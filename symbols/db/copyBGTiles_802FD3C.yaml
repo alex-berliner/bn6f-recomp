@@ -56,8 +56,9 @@ evidence:
     which the subsystem calls directly; no register adapter (the lifted original stays as L_ code for the difftest).'
   refs:
   - cport/src/game/start_screen.c
-  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44
-    --entries startscreen_render_802F544 sub_802FDB0 copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py
+    asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44 --entries startscreen_render_802F544 sub_802FDB0
+    copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
 
     python3 build/archive-2026-12/tools/sig/convert.py opencode/deepseek-v4-pro build/repro/prompt.txt build/repro/start_screen.c   #
     then the repair: build/archive-2026-12/tools/sig/pilot/repair1.txt'
@@ -67,8 +68,8 @@ evidence:
     calls, on random inputs, and on a state sweep: the 40 captured calls of startscreen_render_802F544 with the
     state bytes (JumpTableOff_00/01), LogoShowTimer and the cursor set to every valid value (tools/sig/state_sweep.py),
     so every state handler runs from real memory.'
-  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build-snapshots/startscreen_render_802F544
-    startscreen_render_802F544)
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; (cd cport && BN6F_ROM=../bn6f/bn6f.gba
+    build-host/difftest -S ../build-snapshots/startscreen_render_802F544 startscreen_render_802F544)
 
     python3 build/archive-2026-12/tools/sig/state_sweep.py build-snapshots/startscreen_render_802F544 build/repro/sweep/startscreen_render_802F544
     ''0200AD10:1=0|4|8|12'' ''0200AD11:1=0|4|8|12|16'' ''0200AD14:2=0|1|300|2569|2570'' ''0200AD18:1=0|1|2''
@@ -115,6 +116,10 @@ changes:
     in cport/src/game/start_screen.c
   where: recomp d834c9b6
   tool: tools/sig (subsystem pilot)
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
 readable_c: cport/src/game/start_screen.c
 coverage:
 - battle
@@ -146,6 +151,7 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/bounds.py && python3 build/archive-2026-12/tools/sig/derive.py && python3 build/archive-2026-12/tools/sig/ask.py run && python3
-    build/archive-2026-12/tools/sig/ask.py merge
+  reproduce: git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/bounds.py
+    && python3 build/archive-2026-12/tools/sig/derive.py && python3 build/archive-2026-12/tools/sig/ask.py run &&
+    python3 build/archive-2026-12/tools/sig/ask.py merge
   derived: '2026-10-12'

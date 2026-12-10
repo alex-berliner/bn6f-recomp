@@ -2,36 +2,40 @@ name: CentralTown_EnterMapGroup
 address: '0x0804E62C'
 kind: function
 status: probable
-summary: 'Sets up the whole Central Town map when the player enters it: warp data, map tiles, collision
-  events, camera, background tiles, sprites, text archives and map objects.'
+summary: 'Sets up the whole Central Town map when the player enters it: warp data, map tiles, collision events,
+  camera, background tiles, sprites, text archives and map objects.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function stores a warp data pointer picked by map number, then calls in order: tile state
-    init, coordinate event decompression, camera init (using player X, Y, Z), tile decompression and copy,
-    sprite state init, sprite decompression, chatbox text archive decompression, and map object spawning.
-    It finishes by storing a per-map pointer into the game state at oGameState_Unk_64.'
+  detail: 'The function stores a warp data pointer picked by map number, then calls in order: tile state init, coordinate
+    event decompression, camera init (using player X, Y, Z), tile decompression and copy, sprite state init, sprite
+    decompression, chatbox text archive decompression, and map object spawning. It finishes by storing a per-map
+    pointer into the game state at oGameState_Unk_64.'
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The comments beside each call say that disabling it breaks the map. Examples are glitchy background
-    tiles, missing collision in Lan's Room, red box backgrounds, lag, and missing objects like RoboDog.
-    This fits a routine that loads a map on entry.
+  detail: The comments beside each call say that disabling it breaks the map. Examples are glitchy background tiles,
+    missing collision in Lan's Room, red box backgrounds, lag, and missing objects like RoboDog. This fits a routine
+    that loads a map on entry.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is copyTilemapLayerRowsToWindow_8030892, marked as a referrer rather
-    than a direct caller, so it gives only weak support. It does not show when the function runs on entry.
+  detail: The only listed caller is copyTilemapLayerRowsToWindow_8030892, marked as a referrer rather than a direct
+    caller, so it gives only weak support. It does not show when the function runs on entry.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralTown_EnterMapGroup' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralTown_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/CentralTown/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The listed caller is only a referrer, so the exact trigger (map change, load, or Jack Out) is not confirmed.
-  The exact meaning of the per-map pointer stored at oGameState_Unk_64 is also unknown.
+- The listed caller is only a referrer, so the exact trigger (map change, load, or Jack Out) is not confirmed. The
+  exact meaning of the per-map pointer stored at oGameState_Unk_64 is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

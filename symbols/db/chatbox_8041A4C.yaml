@@ -2,27 +2,32 @@ name: chatbox_8041A4C
 address: '0x08041A4C'
 kind: function
 status: probable
-summary: Looks up a chip category from a small table using a script byte, counts matching chips with event
-  flags set, and plays a chatbox script if the count falls in a script-given range.
+summary: Looks up a chip category from a small table using a script byte, counts matching chips with event flags
+  set, and plays a chatbox script if the count falls in a script-given range.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_EF_checkflag dispatches this handler as a chatbox script opcode, so it is one step in
-    chatbox script processing.
+  detail: chatbox_EF_checkflag dispatches this handler as a chatbox script opcode, so it is one step in chatbox
+    script processing.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041A4C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads script byte 2, uses it as an index into a table at byte_8041AB4 to get a category,
-    and passes that category to countEventFlagChips_81207F8. The returned count is then checked against
-    the minimum in script byte 3 and the maximum in script byte 4, inclusive.
+  detail: It reads script byte 2, uses it as an index into a table at byte_8041AB4 to get a category, and passes
+    that category to countEventFlagChips_81207F8. The returned count is then checked against the minimum in script
+    byte 3 and the maximum in script byte 4, inclusive.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the count is in range it selects script byte 5, otherwise byte 6. If the selected byte is
-    not 0xff it calls chatbox_config_80408D0 with it and returns 1. Otherwise it advances the script pointer
-    by 7 and returns 1.
+  detail: If the count is in range it selects script byte 5, otherwise byte 6. If the selected byte is not 0xff
+    it calls chatbox_config_80408D0 with it and returns 1. Otherwise it advances the script pointer by 7 and returns
+    1.
 open_questions:
-- The contents of byte_8041AB4 and the meaning of the category values are not in the context, so it is
-  unknown which chips are counted.
+- The contents of byte_8041AB4 and the meaning of the category values are not in the context, so it is unknown which
+  chips are counted.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

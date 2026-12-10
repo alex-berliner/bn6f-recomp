@@ -2,34 +2,36 @@ name: Undernet_SpawnMapObjectsForMap
 address: '0x0807CFFC'
 kind: function
 status: probable
-summary: Looks up the object spawn list for the current Undernet map and passes it to SpawnObjectsFromList,
-  which creates the map objects.
+summary: Looks up the object spawn list for the current Undernet map and passes it to SpawnObjectsFromList, which
+  creates the map objects.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the map number from the game state, scales it by four, and loads a pointer from a four
-    entry table. It then calls SpawnObjectsFromList with that pointer.
+  detail: It reads the map number from the game state, scales it by four, and loads a pointer from a four entry
+    table. It then calls SpawnObjectsFromList with that pointer.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table entries point to four separate byte blocks, one per map, which fits per-map object
-    lists.
+  detail: The table entries point to four separate byte blocks, one per map, which fits per-map object lists.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Undernet_EnterMapGroup calls it alongside Undernet_LoadBGAnim, which fits a map setup step.
-    The callee SpawnObjectsFromList spawns each listed object, so this function only chooses which list
-    to spawn.
+  detail: Undernet_EnterMapGroup calls it alongside Undernet_LoadBGAnim, which fits a map setup step. The callee
+    SpawnObjectsFromList spawns each listed object, so this function only chooses which list to spawn.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Undernet_SpawnMapObjectsForMap' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Undernet_SpawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Undernet/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The wrapper passes r5 through to the callee, but the callee's description does not say what r5 is used
-  for. The sub_80343B0 caller is a world-map routine, so its link to Undernet spawning is unclear.
+- The wrapper passes r5 through to the callee, but the callee's description does not say what r5 is used for. The
+  sub_80343B0 caller is a world-map routine, so its link to Undernet spawning is unclear.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

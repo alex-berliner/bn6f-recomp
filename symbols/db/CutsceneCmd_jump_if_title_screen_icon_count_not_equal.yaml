@@ -2,23 +2,27 @@ name: CutsceneCmd_jump_if_title_screen_icon_count_not_equal
 address: '0x080379E4'
 kind: function
 status: probable
-summary: Cutscene command that jumps to a script address if the number of title screen reward icons earned
-  does not equal a given byte value, otherwise moves past the jump target.
+summary: Cutscene command that jumps to a script address if the number of title screen reward icons earned does
+  not equal a given byte value, otherwise moves past the jump target.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: This is the mirror of CutsceneCmd_jump_if_title_screen_icon_count_equals. It uses the same reads
-    and the same comparison, but branches with beq to the skip path. The jump target is read only when
-    the counts differ, and otherwise the cursor advances by 6.
+  detail: This is the mirror of CutsceneCmd_jump_if_title_screen_icon_count_equals. It uses the same reads and the
+    same comparison, but branches with beq to the skip path. The jump target is read only when the counts differ,
+    and otherwise the cursor advances by 6.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both commands have the same caller, ReadCutsceneCameraScriptWord, and the same callees, so they
-    are the paired equal and not-equal forms of one opcode family dispatched from the same cutscene reader.
+  detail: Both commands have the same caller, ReadCutsceneCameraScriptWord, and the same callees, so they are the
+    paired equal and not-equal forms of one opcode family dispatched from the same cutscene reader.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_jump_if_title_screen_icon_count_not_equal'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- The cutscene scripts that use this branch are not shown, so the exact story reason for the check is
-  unknown.
+- The cutscene scripts that use this branch are not shown, so the exact story reason for the check is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

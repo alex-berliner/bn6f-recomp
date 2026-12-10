@@ -2,23 +2,26 @@ name: Underground_SpawnMapObjectsForMap
 address: '0x0807948C'
 kind: function
 status: probable
-summary: Spawns the objects of the current map by picking that maps spawn list from a table by map number,
-  then passing it to the generic spawner.
+summary: Spawns the objects of the current map by picking that maps spawn list from a table by map number, then
+  passing it to the generic spawner.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Underground_EnterMapGroup calls this function, which fits a map-enter setup step. The callee
-    SpawnObjectsFromList spawns 0x14-byte entries from a list ended by type 0xFF, which matches the object
-    spawn job.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_SpawnMapObjectsForMap' bn6f | grep
-    -v '// symdb:'
+  detail: Underground_EnterMapGroup calls this function, which fits a map-enter setup step. The callee SpawnObjectsFromList
+    spawns 0x14-byte entries from a list ended by type 0xFF, which matches the object spawn job.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_SpawnMapObjectsForMap' bn6f | grep -v '//
+    symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Underground/loader.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads oGameState_MapNumber, shifts it by 2, loads a pointer from the two-entry table pt_80794A4,
-    and passes that pointer to SpawnObjectsFromList. The function body is just this lookup and call.
+  detail: Reads oGameState_MapNumber, shifts it by 2, loads a pointer from the two-entry table pt_80794A4, and passes
+    that pointer to SpawnObjectsFromList. The function body is just this lookup and call.
 open_questions:
-- What the two spawn lists (byte_80794AC and byte_80794EC) contain. The listed reference from sub_80343B0
-  is unexplained.
+- What the two spawn lists (byte_80794AC and byte_80794EC) contain. The listed reference from sub_80343B0 is unexplained.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

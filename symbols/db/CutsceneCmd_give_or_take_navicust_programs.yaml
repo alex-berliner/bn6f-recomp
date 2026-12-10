@@ -2,23 +2,28 @@ name: CutsceneCmd_give_or_take_navicust_programs
 address: '0x080383DE'
 kind: function
 status: probable
-summary: Cutscene command that gives NaviCust programs to the player, or takes them away, based on an
-  operation byte in the script.
+summary: Cutscene command that gives NaviCust programs to the player, or takes them away, based on an operation
+  byte in the script.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The code has the same structure as the chip version: a halfword program id, then byte values
-    for color, quantity and operation type. A value of 1 in the operation byte calls TakeNaviCustPrograms,
-    otherwise GiveNaviCustPrograms is called. The header comment for opcode 0x74 describes this layout.'
+  detail: 'The code has the same structure as the chip version: a halfword program id, then byte values for color,
+    quantity and operation type. A value of 1 in the operation byte calls TakeNaviCustPrograms, otherwise GiveNaviCustPrograms
+    is called. The header comment for opcode 0x74 describes this layout.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is ReadCutsceneCameraScriptWord, the same caller as the chip command.
-    Both are likely entries in one cutscene command table.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_give_or_take_navicust_programs'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is ReadCutsceneCameraScriptWord, the same caller as the chip command. Both are
+    likely entries in one cutscene command table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_give_or_take_navicust_programs' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- GiveNaviCustPrograms resolves the award from the current event, so the halfword operand may not be used
-  directly in the give path. The exact handling is not visible here.
+- GiveNaviCustPrograms resolves the award from the current event, so the halfword operand may not be used directly
+  in the give path. The exact handling is not visible here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

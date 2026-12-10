@@ -2,28 +2,32 @@ name: byte_813903A
 address: '0x0813903A'
 kind: data
 status: probable
-summary: 'Proposed name: owNpcGroupScript_813903A. Script bytecode for one overworld NPC in a group, fourth
-  entry of the group''s script table, ending in a call to a shared routine.'
+summary: 'Proposed name: owNpcGroupScript_813903A. Script bytecode for one overworld NPC in a group, fourth entry
+  of the group''s script table, ending in a call to a shared routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_8138F10 lists this label as the fourth of ten script pointers for one overworld NPC group.
   refs:
   - bn6f/data/dat36.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813903A|owNpcGroupScript_813903A' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813903A|owNpcGroupScript_813903A' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat36.s; referenced from off_8138F10; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 26 bytes start with 0x09 like the other NPC scripts and end with a word pointer to byte_809F878,
-    which suggests a shared target used by several NPC scripts.
+  detail: The 26 bytes start with 0x09 like the other NPC scripts and end with a word pointer to byte_809F878, which
+    suggests a shared target used by several NPC scripts.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^(byte_813903A|owNpcGroupScript_813903A)::' bn6f/data/dat36.s
-  result: 'definition and first lines: byte_813903A:: / .byte 0x9, 0x1F, 0x27, 0x25, 0x0, 0x1C, 0x14,
-    0xE0, 0xFF, 0x / .byte 0x0, 0x0, 0x0, 0x16, 0x0, 0x10, 0xFF, 0x10, 0x19, 0x2E / .byte 0x0, 0x2 / .word
-    byte_809F878'
+  result: 'definition and first lines: byte_813903A:: / .byte 0x9, 0x1F, 0x27, 0x25, 0x0, 0x1C, 0x14, 0xE0, 0xFF,
+    0x / .byte 0x0, 0x0, 0x0, 0x16, 0x0, 0x10, 0xFF, 0x10, 0x19, 0x2E / .byte 0x0, 0x2 / .word byte_809F878'
 open_questions:
 - The meaning of byte_809F878 and the exact opcode set are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

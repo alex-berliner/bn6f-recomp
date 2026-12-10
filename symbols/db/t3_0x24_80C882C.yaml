@@ -2,27 +2,31 @@ name: t3_0x24_80C882C
 address: '0x080C882C'
 kind: function
 status: hypothesis
-summary: Per-frame driver for a battle object that acts through the action dispatcher. It runs a state
-  handler from a three-entry table, then always updates the object sprite. Its states are an unknown handler,
-  the action dispatcher, and a destroy step.
+summary: Per-frame driver for a battle object that acts through the action dispatcher. It runs a state handler from
+  a three-entry table, then always updates the object sprite. Its states are an unknown handler, the action dispatcher,
+  and a destroy step.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state table holds sub_80C8850, battle_dispatchObjectAction, and object_genericDestroy. The
-    middle entry is the action dispatcher, and the last is the usual destructor.
+  detail: The state table holds sub_80C8850, battle_dispatchObjectAction, and object_genericDestroy. The middle
+    entry is the action dispatcher, and the last is the usual destructor.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Unlike the two variants above, this driver always calls object_updateSprite and does not check
-    Param1. The sprite update is therefore the same for every object of this type.
+  detail: Unlike the two variants above, this driver always calls object_updateSprite and does not check Param1.
+    The sprite update is therefore the same for every object of this type.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_dispatchObjectAction is described as running the object's current action through a jump
-    table and spawning a death or exit effect when the battle is over. That fits the middle state being
-    the normal action state.
+  detail: battle_dispatchObjectAction is described as running the object's current action through a jump table and
+    spawning a death or exit effect when the battle is over. That fits the middle state being the normal action
+    state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x24_80C882C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80C8850 does, since its description is missing. The object type that uses this driver is also
-  unknown.
+- What sub_80C8850 does, since its description is missing. The object type that uses this driver is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

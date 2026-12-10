@@ -2,28 +2,31 @@ name: GetSoulWeaponsMapIndex
 address: '0x081426CE'
 kind: function
 status: probable
-summary: Finds the current map in the soul weapons map list and returns its position. It returns 0xFF
-  when the current map is not on the list.
+summary: Finds the current map in the soul weapons map list and returns its position. It returns 0xFF when the current
+  map is not on the list.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the map id from the toolkit's game state, then scans the zero-terminated
-    SoulWeaponsMaps halfword table. It returns the entry offset divided by 2, or 0xFF when the map id
-    is not found.
+  detail: The function reads the map id from the toolkit's game state, then scans the zero-terminated SoulWeaponsMaps
+    halfword table. It returns the entry offset divided by 2, or 0xFF when the map id is not found.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Many callers are Beast-Out and soul weapon functions, including battleObject_beastOutActivate_8089A10,
-    battle_getBeastOutAvailability_81422BE and getSoulWeaponsUnlockedCount. They all seem to need a per-map
-    soul weapon slot, which matches the index this returns.
+    battle_getBeastOutAvailability_81422BE and getSoulWeaponsUnlockedCount. They all seem to need a per-map soul
+    weapon slot, which matches the index this returns.
   refs:
   - cport/src/game/asm37_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetSoulWeaponsMapIndex' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetSoulWeaponsMapIndex' bn6f | grep -v '// symdb:'
   result: '18 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 readable_c: cport/src/game/asm37_1.c
 open_questions:
 - How callers use the 0xFF value, and what each slot index means for the per-map flags.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

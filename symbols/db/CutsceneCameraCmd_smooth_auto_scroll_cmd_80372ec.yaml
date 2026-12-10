@@ -2,28 +2,32 @@ name: CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec
 address: '0x080372EC'
 kind: function
 status: probable
-summary: Slides the cutscene camera smoothly to a target position read from the cutscene state, starting
-  the slide on the first call and continuing it until the camera reaches the target.
+summary: Slides the cutscene camera smoothly to a target position read from the cutscene state, starting the slide
+  on the first call and continuing it until the camera reaches the target.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RunCutsceneCameraCommand dispatches this handler as a camera script command, so it runs once
-    per frame while the command is active.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec'
-    bn6f | grep -v '// symdb:'
+  detail: RunCutsceneCameraCommand dispatches this handler as a camera script command, so it runs once per frame
+    while the command is active.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first call (CommandInitialized is FALSE) it copies X, Y and Z from the cutscene parameter
-    block at offsets 0xc, 0x10 and 0x14 into the camera's NewX, NewY and NewZ fields, then tail-calls
-    CutsceneCamera_InitializeSmoothAutoScroll.
+  detail: On the first call (CommandInitialized is FALSE) it copies X, Y and Z from the cutscene parameter block
+    at offsets 0xc, 0x10 and 0x14 into the camera's NewX, NewY and NewZ fields, then tail-calls CutsceneCamera_InitializeSmoothAutoScroll.
 - method: assembly-reading
   date: '2026-12-09'
   detail: On later calls it compares New against Old on each axis. If all three match it tail-calls CutsceneCamera_DoneSmoothAutoScroll,
     otherwise it tail-calls CutsceneCamera_UpdateSmoothAutoScroll.
 open_questions:
-- The header comment says the timer is in hword7, but this code never reads it, so the timer is handled
-  inside the helper functions. The bodies of the three helpers are not in the context, so the actual easing
-  and end condition are unknown.
+- The header comment says the timer is in hword7, but this code never reads it, so the timer is handled inside the
+  helper functions. The bodies of the three helpers are not in the context, so the actual easing and end condition
+  are unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

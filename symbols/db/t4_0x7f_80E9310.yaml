@@ -2,20 +2,25 @@ name: t4_0x7f_80E9310
 address: '0x080E9310'
 kind: function
 status: probable
-summary: 'Same time-freeze state dispatcher, with an unknown handler in the middle state: begin on state
-  0, sub_80E9330 on state 1, end on state 2.'
+summary: 'Same time-freeze state dispatcher, with an unknown handler in the middle state: begin on state 0, sub_80E9330
+  on state 1, end on state 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Same CurState-indexed word table and indirect call as the other two routines. The state 0 and
-    state 2 entries are object_timefreezeBegin and object_timefreezeEnd, and state 1 is sub_80E9330.
+  detail: Same CurState-indexed word table and indirect call as the other two routines. The state 0 and state 2
+    entries are object_timefreezeBegin and object_timefreezeEnd, and state 1 is sub_80E9330.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, which places it in the per-object update path with the other
-    two state tables.
+  detail: sub_80042A6 refers to this routine, which places it in the per-object update path with the other two state
+    tables.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x7f_80E9310' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - What sub_80E9330 does in the middle state, and which kind of battle object uses this table.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

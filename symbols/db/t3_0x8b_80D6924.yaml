@@ -2,23 +2,27 @@ name: t3_0x8b_80D6924
 address: '0x080D6924'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object that is a table-defined hazard or a hit object.
-  It runs the handler for the object's current state.
+summary: Per-frame state dispatcher for a battle object that is a table-defined hazard or a hit object. It runs
+  the handler for the object's current state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the handler for oBattleObject_CurState from a three-entry jump table and
-    calls it. The entries are object_spawnTableHazard, object_hitCountdownTick and sub_80D6944, so it
-    selects spawn, countdown and a third behavior by state.
+  detail: The function loads the handler for oBattleObject_CurState from a three-entry jump table and calls it.
+    The entries are object_spawnTableHazard, object_hitCountdownTick and sub_80D6944, so it selects spawn, countdown
+    and a third behavior by state.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee names show it handles hazard spawning and hit countdown. The caller scene_perFrame_paletteGroupRecordInit_8003E98
-    is a per-frame function, which fits a frame-by-frame update, but its own described purpose (recording
-    a palette count) does not show why it would call this object logic.
+    is a per-frame function, which fits a frame-by-frame update, but its own described purpose (recording a palette
+    count) does not show why it would call this object logic.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x8b_80D6924' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80D6944 does, and whether the caller link is a real per-frame object loop or only a grouping
-  artifact.
+- What sub_80D6944 does, and whether the caller link is a real per-frame object loop or only a grouping artifact.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,27 +2,30 @@ name: t4_0x4d_80E5FBC
 address: '0x080E5FBC'
 kind: function
 status: probable
-summary: 'Runs one step of a time-freeze battle object based on its current state: begin, a middle step,
-  or end.'
+summary: 'Runs one step of a time-freeze battle object based on its current state: begin, a middle step, or end.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads oBattleObject_CurState from the object in r5 and uses it as a byte offset
-    into a three-entry pointer table. It then calls the selected handler through blx-style indirection.
-    The table holds object_timefreezeBegin, sub_80E5FDC, and object_timefreezeEnd, so the state values
-    selecting them are the byte offsets 0, 4, and 8.
+  detail: The function loads oBattleObject_CurState from the object in r5 and uses it as a byte offset into a three-entry
+    pointer table. It then calls the selected handler through blx-style indirection. The table holds object_timefreezeBegin,
+    sub_80E5FDC, and object_timefreezeEnd, so the state values selecting them are the byte offsets 0, 4, and 8.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from sub_80042A6 and t4_0x4c_80E5F9C, which are the only known referrers. Neither
-    has a description, so they only confirm that this is a per-object dispatch step.
+  detail: It is called from sub_80042A6 and t4_0x4c_80E5F9C, which are the only known referrers. Neither has a description,
+    so they only confirm that this is a per-object dispatch step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x4d_80E5FBC' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first and last handlers are described as starting and ending a time freeze on the battle
-    object, which matches a begin, middle, end state machine.
+  detail: The first and last handlers are described as starting and ending a time freeze on the battle object, which
+    matches a begin, middle, end state machine.
 open_questions:
-- The purpose of the middle handler sub_80E5FDC is unknown. The exact meaning of the state values 0, 4,
-  and 8 has not been checked against the state writer code.
+- The purpose of the middle handler sub_80E5FDC is unknown. The exact meaning of the state values 0, 4, and 8 has
+  not been checked against the state writer code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

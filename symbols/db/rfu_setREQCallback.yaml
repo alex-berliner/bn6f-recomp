@@ -2,22 +2,26 @@ name: rfu_setREQCallback
 address: '0x08149470'
 kind: function
 status: probable
-summary: Stores a REQ callback value in the wireless work area, then turns the REQ callback on if the
-  value is nonzero or off if it is zero.
+summary: Stores a REQ callback value in the wireless work area, then turns the REQ callback on if the value is nonzero
+  or off if it is zero.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The argument in r0 is written to the word that the pointer at dword_2010CC8 refers to. Then
-    the code computes (-x | x) >> 31, which is 1 for a nonzero value and 0 for zero, and passes that flag
-    to rfu_enableREQCallback.
+  detail: The argument in r0 is written to the word that the pointer at dword_2010CC8 refers to. Then the code computes
+    (-x | x) >> 31, which is 1 for a nonzero value and 0 for zero, and passes that flag to rfu_enableREQCallback.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_initREQ calls this as part of setting up the REQ request state, which fits a function that
-    sets the REQ callback and its enable state together.
+  detail: rfu_initREQ calls this as part of setting up the REQ request state, which fits a function that sets the
+    REQ callback and its enable state together.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_setREQCallback' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The exact type of the stored word is not shown. It is most likely a callback pointer, since a zero value
-  disables the callback.
+- The exact type of the stored word is not shown. It is most likely a callback pointer, since a zero value disables
+  the callback.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

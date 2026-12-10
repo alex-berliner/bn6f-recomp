@@ -2,35 +2,38 @@ name: dispatch_801DA48
 address: '0x0801DA48'
 kind: function
 status: probable
-summary: Runs a set of battle scene setup routines selected by a bit mask, from bit 0 upward. Each routine
-  gets the battle state struct eStruct2035280 in r5. It sets up the background, tiles, palettes and battle
-  flags.
+summary: Runs a set of battle scene setup routines selected by a bit mask, from bit 0 upward. Each routine gets
+  the battle state struct eStruct2035280 in r5. It sets up the background, tiles, palettes and battle flags.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are battle intro, battle start, pause intro resume, battle init and transition steps.
-    Each of them passes a mask (for example 0x404) to choose which routines run during that battle phase.
+  detail: Its callers are battle intro, battle start, pause intro resume, battle init and transition steps. Each
+    of them passes a mask (for example 0x404) to choose which routines run during that battle phase.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_801DA48' bn6f | grep -v '// symdb:'
   result: '51 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table at off_801DA6C has 24 entries. The loop shifts the mask right and calls each entry
-    whose bit is set, with r5 set to eStruct2035280 and r6 and r7 holding the table cursor and the remaining
-    mask.
+  detail: The table at off_801DA6C has 24 entries. The loop shifts the mask right and calls each entry whose bit
+    is set, with r5 set to eStruct2035280 and r6 and r7 holding the table cursor and the remaining mask.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callees are mostly graphics and flag setters. They include the background setup, overlay
-    tile loads, a fixed tile patch, window backdrop drawing, HP gauge drawing and palette loads. This
-    fits one-time scene setup steps.
+  detail: The callees are mostly graphics and flag setters. They include the background setup, overlay tile loads,
+    a fixed tile patch, window backdrop drawing, HP gauge drawing and palette loads. This fits one-time scene setup
+    steps.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 readable_c: cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- Which mask bits each caller uses and which steps each bit corresponds to in the game are not fully known.
-  The exact meaning of several table entries is unclear from names alone.
+- Which mask bits each caller uses and which steps each bit corresponds to in the game are not fully known. The
+  exact meaning of several table entries is unclear from names alone.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

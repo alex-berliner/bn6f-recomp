@@ -2,28 +2,32 @@ name: t3_0xe_80C6280
 address: '0x080C6280'
 kind: function
 status: probable
-summary: 'Per-frame state dispatcher for a panel-bound battle object: it lands the object on its panel,
-  waits for a related action, then destroys the object.'
+summary: 'Per-frame state dispatcher for a panel-bound battle object: it lands the object on its panel, waits for
+  a related action, then destroys the object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine reads CurState from the battle object (r5) and jumps through a three-entry table:
-    state 0 goes to battle_objectLandOnPanel, state 1 to battle_updateWaitForRelatedAction, and state
-    2 to object_genericDestroy.'
+  detail: 'The routine reads CurState from the battle object (r5) and jumps through a three-entry table: state 0
+    goes to battle_objectLandOnPanel, state 1 to battle_updateWaitForRelatedAction, and state 2 to object_genericDestroy.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The three targets form a land, wait, destroy sequence, which matches the callee descriptions:
-    landing snaps the object to its panel and zeroes its height, waiting destroys the object if its related
-    object does not reach the expected action, and the destructor frees panel reserves and memory.'
+  detail: 'The three targets form a land, wait, destroy sequence, which matches the callee descriptions: landing
+    snaps the object to its panel and zeroes its height, waiting destroys the object if its related object does
+    not reach the expected action, and the destructor frees panel reserves and memory.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its described role
-    is palette counting, which says nothing about this object, so it only shows the routine runs once
-    per frame from the scene loop.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its described role is palette
+    counting, which says nothing about this object, so it only shows the routine runs once per frame from the scene
+    loop.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xe_80C6280' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The name t3_0xe_80C6280 is a placeholder and says nothing about the object. Which battle object uses
-  this dispatcher is not shown in the context.
+- The name t3_0xe_80C6280 is a placeholder and says nothing about the object. Which battle object uses this dispatcher
+  is not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

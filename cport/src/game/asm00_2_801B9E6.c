@@ -1126,7 +1126,7 @@ Next battleObject_animationAndSpriteUpdate_801BCF4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801BD3C ── */
+/* ── battleObject_spawnPanelEffects_801BD3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getAllianceDirection_result;
 /* register form: generated wrapper: object_getAllianceDirection has no typed C interface yet */
@@ -1245,9 +1245,9 @@ static void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u3
     }
 }
 
-/* sub_801BD3C(r0 = panel X, r1 = panel Y, r2 = effect, r3 = panel spec,
+/* battleObject_spawnPanelEffects_801BD3C(r0 = panel X, r1 = panel Y, r2 = effect, r3 = panel spec,
  *             r4 = object, r7 = spawn argument for list effects) */
-Next sub_801BD3C(void) {
+Next battleObject_spawnPanelEffects_801BD3C(void) {
     u32 object = R4;    /* spawning overwrites r4; the caller gets it back */
     PanelEffectsResult result;
     spawn_panel_effects(R0, R1, R2, R3, object, R7, &result);
@@ -2605,8 +2605,8 @@ Next object_countdownTimer_801CA0C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801CA80 ── */
-/* sub_801CA80(r5 = background layout state):
+/* ── background_drawTileStrips_801CA80 ── */
+/* background_drawTileStrips_801CA80(r5 = background layout state):
  * For each entry in the u16 table at [r5+0x28], copy a 9x2 strip of map
  * tiles. Entry i gives a destination column as j = 0x1E - entry; a value of
  * 0xFF marks the end of the table. The tile ids for strip i are two
@@ -2621,7 +2621,7 @@ Next object_countdownTimer_801CA0C(void) {
  * as are the flags from the last CMP on whichever path exits. */
 enum { STRIP_BASE_TILE = 0xD1DA }; /* first tile id used by the strips */
 
-Next sub_801CA80(void) {
+Next background_drawTileStrips_801CA80(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
 
     SP -= 20;                  /* push {r4-r7,lr} frame: the buffer sits below it */
@@ -3167,8 +3167,8 @@ Next palette_QueueObjectPalettePair_801CDEC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801CE28 ── */
-/* sub_801CE28: 0801CE28-0801CE6C THUMB, bn6f asm00_2.s:29901 */
+/* ── stateMachine_stepDispatch_801CE28 ── */
+/* stateMachine_stepDispatch_801CE28: 0801CE28-0801CE6C THUMB, bn6f asm00_2.s:29901 */
 
 /* Calls the state handler at `target` the way `mov lr, pc; bx r1` does. The handler gets
  * r0 = state and r5 = byte_2036840 (its state block). The original pops r5 after the call,
@@ -3202,8 +3202,8 @@ static void step_state_and_run_handler(u32 entry_r5) {
     call_state_handler(state, handler, entry_r5);
 }
 
-/* sub_801CE28: no arguments are used. Preserves r5 and returns to the caller. */
-Next sub_801CE28(void) {
+/* stateMachine_stepDispatch_801CE28: no arguments are used. Preserves r5 and returns to the caller. */
+Next stateMachine_stepDispatch_801CE28(void) {
     step_state_and_run_handler(R5);
     RETURN_TO_CALLER();
 }
@@ -3371,13 +3371,13 @@ Next state_dispatchHandler_801CF0E(void) {
     R1 = A_off_801CF28;
     R7 = A_byte_2036840;
 
-    /* off_801CF28: entries 0-2 share sub_801CF3C, 3 is sub_801CF9E,
+    /* off_801CF28: entries 0-2 share dmaFillMapTiles_801CF3C, 3 is sub_801CF9E,
      * 4 is eBgCounterDrawStep. */
     switch (state) {
     case 0:
     case 1:
     case 2:
-        GUEST_CALL(sub_801CF3C);
+        GUEST_CALL(dmaFillMapTiles_801CF3C);
         break;
     case 3:
         GUEST_CALL(sub_801CF9E);
@@ -3392,7 +3392,7 @@ Next state_dispatchHandler_801CF0E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801CF3C ── */
+/* ── dmaFillMapTiles_801CF3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sub_802FE28_result_sub_801CF3C;
 /* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
@@ -3452,8 +3452,8 @@ static u32 queue_map_fills(u32 r7) {
     return BGMAP_FILL;  /* r1 = 0xB570B398, preserved across the call */
 }
 
-/* sub_801CF3C(r7 = parameter block) -> r1, r2 = 0, r3 = 0 */
-Next sub_801CF3C(void) {
+/* dmaFillMapTiles_801CF3C(r7 = parameter block) -> r1, r2 = 0, r3 = 0 */
+Next dmaFillMapTiles_801CF3C(void) {
     R1 = queue_map_fills(R7);
     R2 = 0;
     R3 = 0;
@@ -4113,7 +4113,7 @@ Next battle_setFlag0x04_eStruct2035280_801DC6E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801DC7C ── */
+/* ── battle_statusListClaimSlot_801DC7C ── */
 /* ---------------------------------------------------------------------------
  * Object status list: four 0x14-byte slots at byte_203EB50.  A slot is free
  * when its kind byte is zero; a claimed slot caches a battle object's name
@@ -4147,7 +4147,7 @@ static u32 request_status_ui_refresh(u32 bits) {
     return R2;    /* the callee's leftover r2; the original's caller sees it in r2 */
 }
 
-/* Everything sub_801DC7C leaves in its output registers.  r2, r3 and the c/v
+/* Everything battle_statusListClaimSlot_801DC7C leaves in its output registers.  r2, r3 and the c/v
  * flags differ per path, so the typed function reports them for the adapter.
  * r1 and lr are not here: they are either untouched or pure callee leftovers
  * that the GUEST_CALL above already left sitting in the guest registers. */
@@ -4216,12 +4216,12 @@ static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object)
     return out;
 }
 
-/* sub_801DC7C(r0 = param0, r1 = param1, r5 = battle object) -> r0.
+/* battle_statusListClaimSlot_801DC7C(r0 = param0, r1 = param1, r5 = battle object) -> r0.
  * r1 and lr are never written back: the original returns via
  * pop {r4,r6,r7,pc}, so on a claim the caller sees the SetRequestBits
  * callee's leftover r1/lr (which the GUEST_CALL already left in place),
  * and on the other paths both registers are simply unchanged. */
-Next sub_801DC7C(void) {
+Next battle_statusListClaimSlot_801DC7C(void) {
     AddStatusResult out = status_list_add(R0, R1, R5);
     R0 = out.added;
     R2 = out.r2;
@@ -4230,7 +4230,7 @@ Next sub_801DC7C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801DD34 ── */
+/* ── battle_statusListReleaseSlot_801DD34 ── */
 /* Scan the four 20-byte slots at byte_203EB50 for an active one (bit 0 of its
  * first byte set) whose word at +0xC equals target. If found, clear the slot's
  * active byte and return 0. Otherwise return 1.
@@ -4255,9 +4255,9 @@ static u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out) 
     return 1;
 }
 
-/* sub_801DD34(r5 = target) -> r0 = 0 if a slot was released else 1; r1 = 1;
+/* battle_statusListReleaseSlot_801DD34(r5 = target) -> r0 = 0 if a slot was released else 1; r1 = 1;
  * r2 = slot pointer; r3 = remaining count. Flags: Z = (r0 == 0), N = 0, C = 1, V = 0. */
-Next sub_801DD34(void) {
+Next battle_statusListReleaseSlot_801DD34(void) {
     u32 slot, remaining;
     R0 = release_matching_slot(R5, &slot, &remaining);
     R1 = 1;
@@ -5166,8 +5166,8 @@ Next battle_redrawCommandMenuWindow_801E1A4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E1E4 ── */
-/* sub_801E1E4: redraw the backdrop strip of an on-screen window object.
+/* ── drawWindowBackdrop_801E1E4 ── */
+/* drawWindowBackdrop_801E1E4: redraw the backdrop strip of an on-screen window object.
  * r5 points at the owning object; the byte at +0xC selects the layout:
  *   2          -> narrow strip, and the dispatcher is NOT notified
  *   anything   -> dispatcher gets flag 0x400 first, then the full-width strip
@@ -5242,9 +5242,9 @@ static void draw_window_backdrop(u32 self) {
     set_flag_bits_sub_801E1E4(1u << 8);          /* bit 0x100 */
 }
 
-/* sub_801E1E4(r5 = window object) -> r0-r3 and lr carry the last callee's
+/* drawWindowBackdrop_801E1E4(r5 = window object) -> r0-r3 and lr carry the last callee's
  * leftovers; r4-r12 are returned unchanged. */
-Next sub_801E1E4(void) {
+Next drawWindowBackdrop_801E1E4(void) {
     draw_window_backdrop(R5);
     RETURN_TO_CALLER();
 }
@@ -5315,7 +5315,7 @@ Next eStruct2035280_DrawMessageMode_801E228(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E270 ── */
+/* ── window_updatePanelTimerAndText_801E270 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r6, r8, r9, r10, r11, r12; } call_dispatch_801DACC_result_sub_801E270;
 /* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
@@ -5399,10 +5399,10 @@ static u32 handle_window_panel(void) {
     return call_dispatch_801DA48_sub_801E270(1u << 8).r0;
 }
 
-/* sub_801E270() – window panel update, called from the main loop.
+/* window_updatePanelTimerAndText_801E270() – window panel update, called from the main loop.
  * Preserves r4-r7 (the original push/pop); outputs r0, r2, r5, r7,
  * r8-r12 from the final dispatch call. */
-Next sub_801E270(void) {
+Next window_updatePanelTimerAndText_801E270(void) {
     u32 sv4 = R4, sv5 = R5, sv6 = R6, sv7 = R7;
     u32 result = handle_window_panel();
     R0 = result;
@@ -5775,7 +5775,7 @@ Next battle_initSceneStart_801E5F8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E660 ── */
+/* ── battle_getEmotionAdjustedBaseValue_801E660 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;
 /* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
@@ -5785,7 +5785,7 @@ static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossibly
     return (call_callPossiblyGetBattleEmotion_8015B54_result){ R0, R3, R4, R5, R6 };
 }
 
-/* Emotion bonus on the slot's base value (sub_801E660).
+/* Emotion bonus on the slot's base value (battle_getEmotionAdjustedBaseValue_801E660).
  * Slots 0x0B and 0x0C add 1 when the emotion table entry is 3.
  * Slots 1..10 add 5 when the entry is 2. Other slots add nothing.
  * The bonus depends on the alliance's current emotion, read from the object at +0x48.
@@ -5818,8 +5818,8 @@ static emotion_bonus_result emotion_bonus(u32 slot, u32 object) {
     return (emotion_bonus_result){ value, emotion.r3 };
 }
 
-/* sub_801E660(r0 = slot, r5 = object) -> r0 = adjusted value, r1 = callee r3 */
-Next sub_801E660(void) {
+/* battle_getEmotionAdjustedBaseValue_801E660(r0 = slot, r5 = object) -> r0 = adjusted value, r1 = callee r3 */
+Next battle_getEmotionAdjustedBaseValue_801E660(void) {
     emotion_bonus_result out = emotion_bonus(R0, R5);
     R0 = out.value;
     R1 = out.r1;
@@ -6365,11 +6365,11 @@ static inline call_countHexDigits_8000C5C_result_chip_renderListEntry call_count
 }
 
 typedef struct { u32 r5, r6; } call_sub_801EA34_result;
-/* register form: generated wrapper: sub_801EA34 has no typed C interface yet */
+/* register form: generated wrapper: chip_queueFourDigitGlyphTransfers_801EA34 has no typed C interface yet */
 static inline call_sub_801EA34_result call_sub_801EA34(u32 r1, u32 r4) {
     R1 = r1;
     R4 = r4;
-    GUEST_CALL(sub_801EA34);
+    GUEST_CALL(chip_queueFourDigitGlyphTransfers_801EA34);
     return (call_sub_801EA34_result){ R5, R6 };
 }
 
@@ -6510,7 +6510,7 @@ Next chip_renderListEntry(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801EA34 ── */
+/* ── chip_queueFourDigitGlyphTransfers_801EA34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
@@ -6541,8 +6541,8 @@ static void queue_four_digit_gfx(u32 dest, u32 packed_digits) {
     }
 }
 
-/* sub_801EA34(r1 = VRAM destination of the lowest digit, r4 = packed digits) */
-Next sub_801EA34(void) {
+/* chip_queueFourDigitGlyphTransfers_801EA34(r1 = VRAM destination of the lowest digit, r4 = packed digits) */
+Next chip_queueFourDigitGlyphTransfers_801EA34(void) {
     queue_four_digit_gfx(R1, R4);
     RETURN_TO_CALLER();
 }

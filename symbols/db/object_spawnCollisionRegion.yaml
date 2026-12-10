@@ -2,36 +2,39 @@ name: object_spawnCollisionRegion
 address: '0x080C536A'
 kind: function
 status: probable
-summary: Spawns a type 3 battle object, then sets its panel position, element and damage disabler, copies
-  the alliance and direction flip from a template object, and stores the color bytes in its extra vars.
+summary: Spawns a type 3 battle object, then sets its panel position, element and damage disabler, copies the alliance
+  and direction flip from a template object, and stores the color bytes in its extra vars.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Calls object_spawnType3 with 3 as the first argument. If the result is nonzero, it writes panel
-    X, panel Y, element and the damage disabler into the new object, then copies the alliance and direction
-    flip from the template in r5.
+  detail: Calls object_spawnType3 with 3 as the first argument. If the result is nonzero, it writes panel X, panel
+    Y, element and the damage disabler into the new object, then copies the alliance and direction flip from the
+    template in r5.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Splits the color argument in r7 into four bytes and writes them to the extra vars at offsets
-    0, 4, 8 and 0xC, then zeroes the slot at 0x10. The color is therefore stored as per-object visual
-    data.
+  detail: Splits the color argument in r7 into four bytes and writes them to the extra vars at offsets 0, 4, 8 and
+    0xC, then zeroes the slot at 0x10. The color is therefore stored as per-object visual data.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Nine callers include landing and attack routines, a timed spawner, and two collision region
-    spawners (object_spawnDimmingCollisionRegion and object_spawnCollisionRegionByParam3). Those callers
-    spawn collision regions on panels, so the name matches how the game uses it.
+  detail: Nine callers include landing and attack routines, a timed spawner, and two collision region spawners (object_spawnDimmingCollisionRegion
+    and object_spawnCollisionRegionByParam3). Those callers spawn collision regions on panels, so the name matches
+    how the game uses it.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_spawnCollisionRegion' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_spawnCollisionRegion' bn6f | grep -v '// symdb:'
   result: '119 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The code does not show a collision data block being created. The collision role rests on the caller
-  descriptions, and the meaning of the color bytes in the extra vars is not described in the context.
+- The code does not show a collision data block being created. The collision role rests on the caller descriptions,
+  and the meaning of the color bytes in the extra vars is not described in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

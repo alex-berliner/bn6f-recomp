@@ -2,38 +2,40 @@ name: snakearmAI_attack0xc_8114E44
 address: '0x08114E44'
 kind: function
 status: probable
-summary: 'Timed snakearm attack step: the object glides forward and rises and falls along a sine arc while
-  its animation advances. When the step counter reaches its target, it spawns a child object, plays a
-  sound, returns the panel reservation and hands over to attack 9.'
+summary: 'Timed snakearm attack step: the object glides forward and rises and falls along a sine arc while its animation
+  advances. When the step counter reaches its target, it spawns a child object, plays a sound, returns the panel
+  reservation and hands over to attack 9.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A halfword at offset 0x84 counts down. When it runs out, the function clears the animation of
-    the object stored at ExtraVars+0x1c and then clears that slot. The rest of the function runs every
-    frame.
+  detail: A halfword at offset 0x84 counts down. When it runs out, the function clears the animation of the object
+    stored at ExtraVars+0x1c and then clears that slot. The rest of the function runs every frame.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each frame X grows by XVelocity. Z is set from math_sinTable, indexed by the high byte of the
-    halfword at 0x6e, and scaled by a constant, so the object follows a sine arc.
+  detail: Each frame X grows by XVelocity. Z is set from math_sinTable, indexed by the high byte of the halfword
+    at 0x6e, and scaled by a constant, so the object follows a sine arc.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The helper result plus 1 is written to the current animation byte. A counter at 0x64 is compared
-    with a target at 0x66. At the target, the code spawns a child object and stores it at ExtraVars+0x20,
-    plays a sound, clears Z, sets a 0x17 step timer on attack vars, calls object_setAttack0 with 9, and
-    removes the panel reserve.
+  detail: The helper result plus 1 is written to the current animation byte. A counter at 0x64 is compared with
+    a target at 0x66. At the target, the code spawns a child object and stores it at ExtraVars+0x20, plays a sound,
+    clears Z, sets a 0x17 step timer on attack vars, calls object_setAttack0 with 9, and removes the panel reserve.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC. The
-    attack number in the name matches the attack 0xc state that sets attack 9 next.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xc_8114E44' bn6f | grep -v
-    '// symdb:'
+  detail: The only listed caller is snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC. The attack number
+    in the name matches the attack 0xc state that sets attack 9 next.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xc_8114E44' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: snakearmAI_attack0x9_8114EFC reads the child stored at ExtraVars+0x20, which this function writes
-    when it spawns the child. That supports the handover from attack 0xc to attack 9.
+  detail: snakearmAI_attack0x9_8114EFC reads the child stored at ExtraVars+0x20, which this function writes when
+    it spawns the child. That supports the handover from attack 0xc to attack 9.
 open_questions:
-- The exact meaning of the values at 0x64, 0x66, 0x68 and 0x6c is not clear from this code alone. It is
-  also unclear whether the object does anything more during the arc, such as collision or damage.
+- The exact meaning of the values at 0x64, 0x66, 0x68 and 0x6c is not clear from this code alone. It is also unclear
+  whether the object does anything more during the arc, such as collision or damage.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,31 +2,35 @@ name: riskyHoneyObject_update_0x4_0x4_80D3278
 address: '0x080D3278'
 kind: function
 status: probable
-summary: Main phase of a Risky Honey object. While a target actor is stored, it moves the object onto
-  that actor's panel. It counts down timers, then either re-enables the object's collision region or clears
-  it and sets the object to destroy.
+summary: Main phase of a Risky Honey object. While a target actor is stored, it moves the object onto that actor's
+  panel. It counts down timers, then either re-enables the object's collision region or clears it and sets the object
+  to destroy.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first pass (PhaseInitialized is 0) it sets PhaseInitialized to 1 and Timer to 5. If the
-    stored target at ExtraVars+8 is not null, it copies that target's PanelX and PanelY, then calls object_setCoordinatesFromPanels
+  detail: On the first pass (PhaseInitialized is 0) it sets PhaseInitialized to 1 and Timer to 5. If the stored
+    target at ExtraVars+8 is not null, it copies that target's PanelX and PanelY, then calls object_setCoordinatesFromPanels
     and object_updateCollisionPanels.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Timer is decremented each frame. When it runs out, Timer2 is decremented. When Timer2 runs out,
-    the code calls object_clearCollisionRegion and sets the state to CUR_STATE_DESTROY. Otherwise it calls
-    object_setCollisionRegion with region 1 and clears PhaseInitialized so the cycle restarts.
+  detail: Timer is decremented each frame. When it runs out, Timer2 is decremented. When Timer2 runs out, the code
+    calls object_clearCollisionRegion and sets the state to CUR_STATE_DESTROY. Otherwise it calls object_setCollisionRegion
+    with region 1 and clears PhaseInitialized so the cycle restarts.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached through the dispatcher for phase 4 and is also called directly by the phase 0
-    setup handler. The setup handler gives it the target and the Timer2 count, which matches the follow-then-expire
-    behavior here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x4_0x4_80D3278' bn6f
-    | grep -v '// symdb:'
+  detail: It is reached through the dispatcher for phase 4 and is also called directly by the phase 0 setup handler.
+    The setup handler gives it the target and the Timer2 count, which matches the follow-then-expire behavior here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x4_0x4_80D3278' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The code does not show what region 1 means for gameplay, such as whether it is hittable or walkable.
-  Also unclear is how many cycles Timer2 allows before the object is removed. The name Risky Honey suggests
-  a trap, but the context does not confirm that.
+- The code does not show what region 1 means for gameplay, such as whether it is hittable or walkable. Also unclear
+  is how many cycles Timer2 allows before the object is removed. The name Risky Honey suggests a trap, but the context
+  does not confirm that.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

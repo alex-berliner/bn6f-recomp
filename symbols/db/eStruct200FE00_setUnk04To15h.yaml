@@ -6,17 +6,21 @@ summary: Writes the value 0x15 into byte offset 4 of the eStruct200FE00 state bl
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the address of eStruct200FE00 and stores the constant 0x15 into the byte at
-    offset 0x4. Nothing else is done, so the name matches the code.
+  detail: The routine loads the address of eStruct200FE00 and stores the constant 0x15 into the byte at offset 0x4.
+    Nothing else is done, so the name matches the code.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers include battle_finishBattle_8007850, which resolves a finished battle, and rfu_connectionStateUpdate,
-    which handles the wireless state machine. This suggests the byte is a state or stage marker shared
-    between battle and link code, but the callers do not say what the value 0x15 means.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200FE00_setUnk04To15h' bn6f | grep -v
-    '// symdb:'
+    which handles the wireless state machine. This suggests the byte is a state or stage marker shared between battle
+    and link code, but the callers do not say what the value 0x15 means.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200FE00_setUnk04To15h' bn6f | grep -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/libs.s'
 open_questions:
 - What the value 0x15 stands for in eStruct200FE00 and which code reads that byte afterwards.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

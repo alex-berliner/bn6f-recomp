@@ -2,22 +2,27 @@ name: CutsceneCameraCmd_set_event_flag
 address: '0x080373CC'
 kind: function
 status: probable
-summary: Cutscene camera script command (opcode 0x40) that reads a 16-bit story flag ID from the script
-  and sets that event flag.
+summary: Cutscene camera script command (opcode 0x40) that reads a 16-bit story flag ID from the script and sets
+  that event flag.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads a halfword at script offset 1 with ReadCutsceneCameraScriptHalfword, passes
-    the value to SetEventFlag, then advances r1 by 3 (one opcode byte plus a two-byte operand).
+  detail: The routine reads a halfword at script offset 1 with ReadCutsceneCameraScriptHalfword, passes the value
+    to SetEventFlag, then advances r1 by 3 (one opcode byte plus a two-byte operand).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The handler is reached from RunCutsceneCameraCommand as an opcode handler. The callee SetEventFlag
-    is described as setting one event (story progress) flag, which fits the name.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_set_event_flag' bn6f | grep
-    -v '// symdb:'
+  detail: The handler is reached from RunCutsceneCameraCommand as an opcode handler. The callee SetEventFlag is
+    described as setting one event (story progress) flag, which fits the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_set_event_flag' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- Which story progress flags are set in cutscenes, and what the 0x40 opcode argument refers to in terms
-  of game events.
+- Which story progress flags are set in cutscenes, and what the 0x40 opcode argument refers to in terms of game
+  events.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

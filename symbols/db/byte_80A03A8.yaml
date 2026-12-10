@@ -2,29 +2,34 @@ name: byte_80A03A8
 address: '0x080A03A8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSequenceRecord_80A03A8. A 12-byte battle sequence record, reached through
-  a tag and pointer pair in the third sub-table.'
+summary: 'Proposed name: battleSequenceRecord_80A03A8. A 12-byte battle sequence record, reached through a tag and
+  pointer pair in the third sub-table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A0338 uses this label as a data pointer right after the tag word 0x15110001, in the
-    same tag and pointer pair list as the other records.
+  detail: dword_80A0338 uses this label as a data pointer right after the tag word 0x15110001, in the same tag and
+    pointer pair list as the other records.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A03A8|battleSequenceRecord_80A03A8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A03A8|battleSequenceRecord_80A03A8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0338; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12-byte block has the same size and layout as the neighbouring records, with 0x20 in the
-    second byte as in the others.
+  detail: The 12-byte block has the same size and layout as the neighbouring records, with 0x20 in the second byte
+    as in the others.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A03A8|battleSequenceRecord_80A03A8)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A03A8:: / .byte 0x1, 0x20, 0xFF, 0xC, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x / byte_80A03B4:: / .byte 0x1, 0x20, 0xFF, 0x13, 0x3, 0x0, 0x0, 0x0, 0x1, 0x20,  / .byte
-    0x38, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x7, 0x9D, 0x0, '
+  result: 'definition and first lines: byte_80A03A8:: / .byte 0x1, 0x20, 0xFF, 0xC, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x / byte_80A03B4:: / .byte 0x1, 0x20, 0xFF, 0x13, 0x3, 0x0, 0x0, 0x0, 0x1, 0x20,  / .byte 0x38, 0x0, 0x0, 0x0,
+    0x1, 0x20, 0xFF, 0x7, 0x9D, 0x0, '
 open_questions:
 - The meaning of the bytes (0x1, 0x20, 0xFF, 0xC, 0x2, and the zero padding) is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

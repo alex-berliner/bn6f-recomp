@@ -2,28 +2,31 @@ name: DecompressTextArchiveForCutscene2
 address: '0x08037AEC'
 kind: function
 status: probable
-summary: Returns a pointer to cutscene text. If the value is a plain pointer it is returned as is. If
-  the top bit is set, the text is LZ77 decompressed into a fixed buffer and a pointer past a 4-byte header
-  is returned.
+summary: Returns a pointer to cutscene text. If the value is a plain pointer it is returned as is. If the top bit
+  is set, the text is LZ77 decompressed into a fixed buffer and a pointer past a 4-byte header is returned.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code checks the sign of r0. A non-negative value skips straight to return. Otherwise it
-    clears bit 31 with a shift pair, calls the LZ77 BIOS routine into DecompressionBuf2033400, and returns
-    that buffer plus 4.
+  detail: The code checks the sign of r0. A non-negative value skips straight to return. Otherwise it clears bit
+    31 with a shift pair, calls the LZ77 BIOS routine into DecompressionBuf2033400, and returns that buffer plus
+    4.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RunLMessageTextScript is the only listed caller. It plays a chatbox line spoken by the player's
-    PET Navi, so this function supplies the text for that line when the text is compressed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'DecompressTextArchiveForCutscene2' bn6f | grep
-    -v '// symdb:'
+  detail: RunLMessageTextScript is the only listed caller. It plays a chatbox line spoken by the player's PET Navi,
+    so this function supplies the text for that line when the text is compressed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'DecompressTextArchiveForCutscene2' bn6f | grep -v '//
+    symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The only callee is the LZ77 decompression BIOS wrapper, so the function does nothing beyond
-    choosing between raw and compressed text.
+  detail: The only callee is the LZ77 decompression BIOS wrapper, so the function does nothing beyond choosing between
+    raw and compressed text.
 open_questions:
-- What the 4-byte header holds, and what text archive contents are stored in the buffer, are not shown
-  in the context.
+- What the 4-byte header holds, and what text archive contents are stored in the buffer, are not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

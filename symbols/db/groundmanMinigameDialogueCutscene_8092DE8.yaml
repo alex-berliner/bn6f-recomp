@@ -1,0 +1,42 @@
+name: groundmanMinigameDialogueCutscene_8092DE8
+address: '0x08092DE8'
+kind: data
+status: probable
+summary: 'Proposed name: groundmanMinigameDialogueCutscene_8092DE8. Cutscene that opens the GroundMan
+  minigame dialogue. It loads the minigame text, calls a native check, and branches to a follow-up cutscene
+  when the returned value is 8.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ow_groundmanStartCutscene loads this script's address (byte_8092DE8) from its table and starts
+    it with StartCutscene as one of the GroundMan cutscene choices.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8092DE8|groundmanMinigameDialogueCutscene_8092DE8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat26.s; referenced from ow_groundmanStartCutscene;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script decompresses TextScriptGroundmanMinigame, calls sub_8092E78 for a return value, and
+    jumps to cutscenescript_8092E02 when that value is 8, which suggests a minigame prompt with a branch.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^(byte_8092DE8|groundmanMinigameDialogueCutscene_8092DE8)::' bn6f/data/dat26.s
+  result: 'definition and first lines: byte_8092DE8:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_decomp_text_archive ptr1=TextScriptGroundmanMinigame / cs_pause byte1=0xFF byte2=0x01'
+open_questions:
+- What the value 8 means in the native check is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8092DE8 -> groundmanMinigameDialogueCutscene_8092DE8
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8092DE8

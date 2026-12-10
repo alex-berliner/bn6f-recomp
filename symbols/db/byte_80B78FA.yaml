@@ -2,8 +2,8 @@ name: byte_80B78FA
 address: '0x080B78FA'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateRecord_80B78FA. A second battle end record of the same layout,
-  referenced from the same battle end state entry list.'
+summary: 'Proposed name: battleTerminateRecord_80B78FA. A second battle end record of the same layout, referenced
+  from the same battle end state entry list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,21 +11,26 @@ evidence:
     so it belongs to the same record group.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B78FA|battleTerminateRecord_80B78FA'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B78FA|battleTerminateRecord_80B78FA' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7520; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block has the same 21-byte shape as its neighbours, with a leading 0x0, 0x11 pairs, a 0x30
-    marker and a closing 0xF0, though the values differ from byte_80B78E5.
+  detail: The block has the same 21-byte shape as its neighbours, with a leading 0x0, 0x11 pairs, a 0x30 marker
+    and a closing 0xF0, though the values differ from byte_80B78E5.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B78FA|battleTerminateRecord_80B78FA)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B78FA:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x34, 0x62, 0x0,
-    0x11, 0x16 / .byte 0x0, 0x30, 0x22, 0x0, 0x0, 0x30, 0x25, 0x0, 0x0, 0xF0 / byte_80B790F:: / .byte
-    0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x75, 0x0, 0x11, 0x26'
+  result: 'definition and first lines: byte_80B78FA:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x34, 0x62, 0x0, 0x11,
+    0x16 / .byte 0x0, 0x30, 0x22, 0x0, 0x0, 0x30, 0x25, 0x0, 0x0, 0xF0 / byte_80B790F:: / .byte 0x0, 0x22, 0x0,
+    0x0, 0x11, 0x15, 0x75, 0x0, 0x11, 0x26'
 open_questions:
-- The meaning of the individual field values and the exact battle end effect this record controls are
-  not shown in the context.
+- The meaning of the individual field values and the exact battle end effect this record controls are not shown
+  in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

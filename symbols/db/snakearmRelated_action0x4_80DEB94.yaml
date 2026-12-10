@@ -2,28 +2,33 @@ name: snakearmRelated_action0x4_80DEB94
 address: '0x080DEB94'
 kind: function
 status: probable
-summary: 'Swing phase of the snakearm: moves the object each frame, sets its height from a sine table,
-  and after a set number of steps spawns a child object and switches the object to action 8.'
+summary: 'Swing phase of the snakearm: moves the object each frame, sets its height from a sine table, and after
+  a set number of steps spawns a child object and switches the object to action 8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is snakearmRelated_80DEB1C, which fits an action dispatcher calling one
-    of several numbered action handlers for the snakearm object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_action0x4_80DEB94' bn6f | grep
-    -v '// symdb:'
+  detail: The only caller listed is snakearmRelated_80DEB1C, which fits an action dispatcher calling one of several
+    numbered action handlers for the snakearm object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_action0x4_80DEB94' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each frame the function adds the X velocity to X, reads an angle from the sine table to set
-    Z, advances a step counter and an angle accumulator, and updates the animation index. When the step
-    counter reaches its limit, it spawns a child object, stores it in ExtraVars+0x14, plays a sound, and
-    sets CurAction to 8 with CurPhase 0. This is a timed move that hands over to the next action.
+  detail: Each frame the function adds the X velocity to X, reads an angle from the sine table to set Z, advances
+    a step counter and an angle accumulator, and updates the animation index. When the step counter reaches its
+    limit, it spawns a child object, stores it in ExtraVars+0x14, plays a sound, and sets CurAction to 8 with CurPhase
+    0. This is a timed move that hands over to the next action.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function ends by refreshing panel position and collision panels, which matches a battle
-    object that moves across the field.
+  detail: The function ends by refreshing panel position and collision panels, which matches a battle object that
+    moves across the field.
 open_questions:
-- What the snakearm looks like in game and the exact attack name are not in the context. The meaning of
-  the value at ExtraVars+0x78 and the child spawned by 0x1c is not confirmed.
+- What the snakearm looks like in game and the exact attack name are not in the context. The meaning of the value
+  at ExtraVars+0x78 and the child spawned by 0x1c is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,37 +2,41 @@ name: LoadBGAnimData
 address: '0x080304E8'
 kind: function
 status: probable
-summary: Loads one background animation frame. It queues the palette transfer, decompresses the tile graphics
-  and copies them to VRAM, then decompresses the tilemap and copies it into the background tilemap.
+summary: Loads one background animation frame. It queues the palette transfer, decompresses the tile graphics and
+  copies them to VRAM, then decompresses the tilemap and copies it into the background tilemap.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads the palette source, the graphics source and the tilemap source from the BG anim
-    data struct. It queues the palette with QueueEightWordAlignedGFXTransfer, decompresses the graphics
-    and copies them to the GFX destination with CopyByEightWords, then decompresses the tilemap and copies
-    it into the BG tilemap at the offset held in the toolkit. Each part is skipped when its source pointer
-    is zero.
+  detail: The code reads the palette source, the graphics source and the tilemap source from the BG anim data struct.
+    It queues the palette with QueueEightWordAlignedGFXTransfer, decompresses the graphics and copies them to the
+    GFX destination with CopyByEightWords, then decompresses the tilemap and copies it into the BG tilemap at the
+    offset held in the toolkit. Each part is skipped when its source pointer is zero.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callers are the battle background setup and several area loaders (Aquarium, CentralArea,
-    Comps1, Comps2, Graveyard, Green), each named *_LoadBGAnim. The area loaders are likely to pass their
-    own anim data block to this function.
+  detail: The callers are the battle background setup and several area loaders (Aquarium, CentralArea, Comps1, Comps2,
+    Graveyard, Green), each named *_LoadBGAnim. The area loaders are likely to pass their own anim data block to
+    this function.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LoadBGAnimData' bn6f | grep -v '// symdb:'
-  result: '20 lines in 17 files: bn6f/asm/asm03_0.s, bn6f/asm/asm21.s, bn6f/maps/AquariumComp/loader.s,
-    bn6f/maps/CentralArea/loader.s, and 13 more'
+  result: '20 lines in 17 files: bn6f/asm/asm03_0.s, bn6f/asm/asm21.s, bn6f/maps/AquariumComp/loader.s, bn6f/maps/CentralArea/loader.s,
+    and 13 more'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callees are a queued GFX transfer, the LZ77 decompress SWI wrapper and a CopyByEightWords
-    block copy. Together they match the load steps the function performs.
+  detail: The callees are a queued GFX transfer, the LZ77 decompress SWI wrapper and a CopyByEightWords block copy.
+    Together they match the load steps the function performs.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 readable_c: cport/src/game/asm03_0_802F2C8.c
 open_questions:
-- The exact layout of the BG anim data struct beyond the named fields, and which background animations
-  each area uses, are not in the context.
+- The exact layout of the BG anim data struct beyond the named fields, and which background animations each area
+  uses, are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

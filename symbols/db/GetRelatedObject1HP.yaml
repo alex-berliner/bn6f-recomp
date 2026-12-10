@@ -6,21 +6,26 @@ summary: Returns the current HP of the battle object linked as this object's fir
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the pointer at oBattleObject_RelatedObject1Ptr from the object in r5, then
-    loads the 16-bit HP field from that related object and returns it in r0. It has no other logic.
+  detail: The function loads the pointer at oBattleObject_RelatedObject1Ptr from the object in r5, then loads the
+    16-bit HP field from that related object and returns it in r0. It has no other logic.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers are snakearm related-object action handlers (action 0x0 and action 0x4). They read
-    the HP of the linked object to decide what the snake arm does next, which fits a simple HP lookup.
+  detail: Both callers are snakearm related-object action handlers (action 0x0 and action 0x4). They read the HP
+    of the linked object to decide what the snake arm does next, which fits a simple HP lookup.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetRelatedObject1HP' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 readable_c: cport/src/game/asm31.c
 open_questions:
-- Which object is the first related object for the snake arm (the snake head, a body part, or something
-  else) and what the callers do with the HP value is not shown here.
+- Which object is the first related object for the snake arm (the snake head, a body part, or something else) and
+  what the callers do with the HP value is not shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

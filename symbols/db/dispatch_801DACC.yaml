@@ -2,35 +2,40 @@ name: dispatch_801DACC
 address: '0x0801DACC'
 kind: function
 status: probable
-summary: Runs the battle screen update handlers for each requested bit that is also enabled in the battle
-  flags word. The handlers redraw parts of the battle HUD, command menu, custom screen and chat windows,
-  and do some object and event work.
+summary: Runs the battle screen update handlers for each requested bit that is also enabled in the battle flags
+  word. The handlers redraw parts of the battle HUD, command menu, custom screen and chat windows, and do some object
+  and event work.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are the battle end sequences (victory, loss, comm error, end countdown, winner announce)
-    and object timers. These are the points where the battle screen is changed or redrawn.
+  detail: Its callers are the battle end sequences (victory, loss, comm error, end countdown, winner announce) and
+    object timers. These are the points where the battle screen is changed or redrawn.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_801DACC' bn6f | grep -v '// symdb:'
-  result: '74 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s,
-    and 1 more'
+  result: '74 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, and
+    1 more'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The request mask is ANDed with the flags word at eStruct2035280+0x44. Only enabled bits run,
-    from bit 0 upward, through a 24-entry table at off_801DAF0.
+  detail: The request mask is ANDed with the flags word at eStruct2035280+0x44. Only enabled bits run, from bit
+    0 upward, through a 24-entry table at off_801DAF0.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The C comment says these handlers redraw parts of the battle and custom-screen graphics. The
-    callees include the command menu window redraw, chat window open and an object spawn from a record,
-    which fits the HUD and window updates.
+  detail: The C comment says these handlers redraw parts of the battle and custom-screen graphics. The callees include
+    the command menu window redraw, chat window open and an object spawn from a record, which fits the HUD and window
+    updates.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 readable_c: cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- The code comment mentions a navi icon and chip icon problem, but it is not clear which handler does
-  which redraw. The object spawn and event handlers in the table are not fully explained by the context.
+- The code comment mentions a navi icon and chip icon problem, but it is not clear which handler does which redraw.
+  The object spawn and event handlers in the table are not fully explained by the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

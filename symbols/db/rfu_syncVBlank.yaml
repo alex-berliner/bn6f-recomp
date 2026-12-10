@@ -2,30 +2,35 @@ name: rfu_syncVBlank
 address: '0x08149F80'
 kind: function
 status: probable
-summary: 'Per-frame wireless link sync: it updates link flags and a countdown timer, and when the timer
-  runs out it drops the linked slots in the mask and returns 1.'
+summary: 'Per-frame wireless link sync: it updates link flags and a countdown timer, and when the timer runs out
+  it drops the linked slots in the mask and returns 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_handleVBlank_81453D4 calls it every VBlank and sends command 0xF1 when it returns non-zero,
-    which matches the C version returning 1 after link data is removed.
+  detail: rfu_handleVBlank_81453D4 calls it every VBlank and sends command 0xF1 when it returns non-zero, which
+    matches the C version returning 1 after link data is removed.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_syncVBlank' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It first calls the comm fail counter check and returns early if the control byte is 0xFF (idle).
-    Otherwise it counts down a byte at link+6 and reads the master or slave status.
+  detail: It first calls the comm fail counter check and returns early if the control byte is 0xFF (idle). Otherwise
+    it counts down a byte at link+6 and reads the master or slave status.
   refs:
   - cport/src/game/libs.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It updates the flag byte at link+0 from the master status, reloads a halfword timer at link+0x20
-    with 0x168, and counts it down. When the timer reaches 0 it calls rfu_STC_removeLinkData for each
-    slot set in the mask at ctrl+2 and ctrl+3, then sets the control byte back to 0xFF.
+  detail: It updates the flag byte at link+0 from the master status, reloads a halfword timer at link+0x20 with
+    0x168, and counts it down. When the timer reaches 0 it calls rfu_STC_removeLinkData for each slot set in the
+    mask at ctrl+2 and ctrl+3, then sets the control byte back to 0xFF.
   refs:
   - cport/src/game/libs.c
 readable_c: cport/src/game/libs.c
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

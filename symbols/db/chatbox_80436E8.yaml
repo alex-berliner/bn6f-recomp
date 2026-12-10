@@ -2,30 +2,34 @@ name: chatbox_80436E8
 address: '0x080436E8'
 kind: function
 status: hypothesis
-summary: 'Per-frame update for a value-entry state in the chatbox: it moves the selected slot, changes
-  the slot value within a fixed range, redraws the slots, and handles confirm or cancel.'
+summary: 'Per-frame update for a value-entry state in the chatbox: it moves the selected slot, changes the slot
+  value within a fixed range, redraws the slots, and handles confirm or cancel.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FE_numberinput dispatches to this function, and it is the sibling of chatbox_80434E0
-    with the same cursor and redraw structure.
+  detail: chatbox_FE_numberinput dispatches to this function, and it is the sibling of chatbox_80434E0 with the
+    same cursor and redraw structure.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80436E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It moves the cursor index like chatbox_80434E0, but it changes a halfword value at offset 0x4c
-    plus slot index times 2 and keeps it between 1 and 0x1b9 (441). That range is larger than the 0 to
-    9 digit range of chatbox_80434E0.
+  detail: It moves the cursor index like chatbox_80434E0, but it changes a halfword value at offset 0x4c plus slot
+    index times 2 and keeps it between 1 and 0x1b9 (441). That range is larger than the 0 to 9 digit range of chatbox_80434E0.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the script byte at r4 plus 1 and compares it with 5 before accepting the cancel input,
-    so the script can change the entry behavior.
+  detail: It reads the script byte at r4 plus 1 and compares it with 5 before accepting the cancel input, so the
+    script can change the entry behavior.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On confirm it clears only the 0x10 flag, which differs from chatbox_80434E0 that clears both
-    flags, and it then resets the line and scroll state.
+  detail: On confirm it clears only the 0x10 flag, which differs from chatbox_80434E0 that clears both flags, and
+    it then resets the line and scroll state.
 open_questions:
-- What the 1 to 441 value range stands for in the game (for example a menu item or a character index)
-  is not known from the code here. The meaning of the script byte value 5 is also unknown.
+- What the 1 to 441 value range stands for in the game (for example a menu item or a character index) is not known
+  from the code here. The meaning of the script byte value 5 is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,14 +2,14 @@ name: rfu_CB_reset
 address: '0x08149768'
 kind: function
 status: probable
-summary: 'Reset step for the wireless adapter link: clears the RFU API state when the second argument
-  is zero, then passes the request on to the REQ callback dispatcher.'
+summary: 'Reset step for the wireless adapter link: clears the RFU API state when the second argument is zero, then
+  passes the request on to the REQ callback dispatcher.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the second argument (r1) is zero, the function calls rfu_STC_clearAPIVariables. It then always
-    calls rfu_STC_REQ_callback with the same two arguments, so the zero case is a full reset and the other
-    case only forwards the request.
+  detail: If the second argument (r1) is zero, the function calls rfu_STC_clearAPIVariables. It then always calls
+    rfu_STC_REQ_callback with the same two arguments, so the zero case is a full reset and the other case only forwards
+    the request.
 - method: caller-analysis
   date: '2026-12-09'
   detail: rfu_REQ_reset is the only referrer and is listed as referring to this function. Its callee rfu_STC_clearAPIVariables
@@ -17,7 +17,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_reset' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The meaning of the two arguments is not known. The caller rfu_REQ_reset has no description, so it is
-  unclear when a reset is requested.
+- The meaning of the two arguments is not known. The caller rfu_REQ_reset has no description, so it is unclear when
+  a reset is requested.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

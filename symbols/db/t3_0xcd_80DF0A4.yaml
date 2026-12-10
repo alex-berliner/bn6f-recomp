@@ -2,26 +2,30 @@ name: t3_0xcd_80DF0A4
 address: '0x080DF0A4'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object. It runs the handler for the object's current
-  state (spawn, post-hit, or destroy), then advances the object's sprite, which freezes under time stop.
+summary: Per-frame state dispatcher for a battle object. It runs the handler for the object's current state (spawn,
+  post-hit, or destroy), then advances the object's sprite, which freezes under time stop.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads a handler from a three-entry table indexed by oBattleObject_CurState, calls
-    it, then always calls object_updateSpriteTimestop before returning.
+  detail: The function loads a handler from a three-entry table indexed by oBattleObject_CurState, calls it, then
+    always calls object_updateSpriteTimestop before returning.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The three table entries are spawn_battleObject, object_postHitHandle and object_genericDestroy.
-    This sequence matches a spawn, hit, and removal lifecycle.
+  detail: The three table entries are spawn_battleObject, object_postHitHandle and object_genericDestroy. This sequence
+    matches a spawn, hit, and removal lifecycle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xcd_80DF0A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: scene_perFrame_paletteGroupRecordInit_8003E98 refers to this function, which suggests it runs
-    once per frame. Its own description, about recording a palette count, does not explain why it calls
-    this function.
+  detail: scene_perFrame_paletteGroupRecordInit_8003E98 refers to this function, which suggests it runs once per
+    frame. Its own description, about recording a palette count, does not explain why it calls this function.
 open_questions:
-- The table index is the raw CurState byte, with no shift, so the valid state values seem to be 0, 4 and
-  8. Confirm how CurState is written. The exact game role of each object type is also unknown.
+- The table index is the raw CurState byte, with no shift, so the valid state values seem to be 0, 4 and 8. Confirm
+  how CurState is written. The exact game role of each object type is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -1199,7 +1199,7 @@ Next sub_803B674(void) {
 /* ── sub_803B91C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_8001890_result;
-/* register form: generated wrapper: sub_8001890 has no typed C interface yet */
+/* register form: generated wrapper: bgTileIdBlit_8001890 has no typed C interface yet */
 static inline call_sub_8001890_result call_sub_8001890(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
@@ -1207,11 +1207,11 @@ static inline call_sub_8001890_result call_sub_8001890(u32 r0, u32 r1, u32 r2, u
     R3 = r3;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_8001890);
+    GUEST_CALL(bgTileIdBlit_8001890);
     return (call_sub_8001890_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Table of 12-byte entries; each entry holds the six arguments for sub_8001890. */
+/* Table of 12-byte entries; each entry holds the six arguments for bgTileIdBlit_8001890. */
 #define CALL_TABLE_ENTRY_SIZE   12
 #define CALL_TABLE_ARG3_PTR      0   /* word: r3 (pointer) */
 #define CALL_TABLE_ARG2          4   /* byte: r2 */
@@ -1220,7 +1220,7 @@ static inline call_sub_8001890_result call_sub_8001890(u32 r0, u32 r1, u32 r2, u
 #define CALL_TABLE_ARG4          7   /* byte: r4 */
 #define CALL_TABLE_ARG5          8   /* byte: r5 */
 
-/* Look up the table entry for `index` and call sub_8001890 with its six
+/* Look up the table entry for `index` and call bgTileIdBlit_8001890 with its six
  * arguments. The callee's results stay in the guest registers. */
 static void call_table_entry(u32 index) {
     u32 entry = A_off_803B93C + index * CALL_TABLE_ENTRY_SIZE;
@@ -1235,7 +1235,7 @@ static void call_table_entry(u32 index) {
     call_sub_8001890(arg0, arg1, arg2, arg3, arg4, arg5);
 }
 
-/* sub_803B91C(r0 = table index) -> r0..r3, flags from sub_8001890.
+/* sub_803B91C(r0 = table index) -> r0..r3, flags from bgTileIdBlit_8001890.
  * The original pops r4, r5 and lr back off the stack, so restore them. */
 Next sub_803B91C(void) {
     u32 saved_r4 = R4;

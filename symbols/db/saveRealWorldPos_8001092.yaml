@@ -1,0 +1,149 @@
+name: saveRealWorldPos_8001092
+address: '0x08001092'
+kind: function
+status: confirmed
+summary: 'Proposed name: saveRealWorldPos_8001092. Saves the current real-world player position, Z layer,
+  facing direction, and map id into the game state for later restoration.'
+interface: "void saveRealWorldPos_8001092(s32 x /*r0*/, s32 y /*r1*/, s32 z /*r2*/,\n                \
+  \              s32 facing /*r3*/, s32 mapId /*r4*/);\n// preserves: r4 r5 r6 r7\n// r10 expected to\
+  \ be the toolkit base; no flags touched\n"
+details: "Resolves the global game-state pointer via [r10 + oToolkit_GameStatePtr],\nthen stores its five\
+  \ arguments into the SavedRealWorld* fields of game state:\n  - oGameState_SavedRealWorldX         \
+  \    <- r0\n  - oGameState_SavedRealWorldY             <- r1\n  - oGameState_SavedRealWorldZ       \
+  \      <- r2\n  - oGameState_SavedRealWorldFacingDirection <- r3\n  - oGameState_SavedRealWorldMapId\
+  \         <- r4\nUsed to snapshot the overworld player before a Cyberworld dive so the real-world\n\
+  pose can be restored on return. No return value; tail-pop restores r4-r7 and PC.\n\nRegister form, old\
+  \ prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
+    sub_8001092
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8001092
+
+    ./wf verify --function sub_8001092 --snapshots build-snapshots'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-205824-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8001092
+
+    ./wf verify --function sub_8001092 --snapshots build-snapshots'
+  result: 96 compared, 0 differed, 0 out of domain (verify run convert-20261011-205824-verify-3)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8001092
+
+    ./wf verify --function sub_8001092 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-205824-verify-3)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: story4.'
+  reproduce: grep -l '^08001092 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the game state pointer through the toolkit at r10 and stores r0 to r4 into
+    the SavedRealWorld X, Y, Z, facing and map id fields. It only writes these values and returns.
+  refs:
+  - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller, sub_80824C8, is documented as running right after sub_8001092 has left
+    its values in r1 to r3, which fits a save step used before a later restore.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001092|saveRealWorldPos_8001092' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/data/dat21.s'
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm00_0.c
+  where: recomp b59b7bb
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8001092 -> saveRealWorldPos_8001092
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm00_0.c
+coverage:
+- story4
+open_questions:
+- Whether the SavedRealWorld* slots are read by a paired restore function or by the general state-restore
+  path.
+- Exact types/storages of the facing direction and map id fields (likely u16 packed, but the struct field
+  count here is from the lifted C, not verified byte-by-byte).
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-205824
+- recomp b59b7bb
+signature:
+  c: void sub_8001092(int x, int y, int z, int facing, int mapId)
+  params:
+  - reg: r0
+    type: int
+    name: x
+  - reg: r1
+    type: int
+    name: y
+  - reg: r2
+    type: int
+    name: z
+  - reg: r3
+    type: int
+    name: facing
+  - reg: r4
+    type: int
+    name: mapId
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r0 r1 r2 r3 r4; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3 r4'
+  - 'r0: captures: 1 calls, int 0x0'
+  - 'r1: captures: 1 calls, int 0x0'
+  - 'r2: captures: 1 calls, int 0x0'
+  - 'r3: captures: 1 calls, int 0x4'
+  - 'r4: captures: 1 calls, int 0x502'
+  - 'model minimax/MiniMax-M3: All five upper-bound registers are stored into GameState fields before
+    being clobbered; r10 is the toolkit pointer used to find GameState.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:e95912e8571de325
+  range: 0x08001092-0x080010A4
+  contract: r0 r1 r2 r3 r4 r10 lr -> -; clobbers -
+  callees: {}
+  headers: 487e3b659d59
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3
+  run: convert-20261011-205824
+  body: 1c7a03cdd21fce6c
+  installed: b59b7bb
+  stamped: '2026-10-12'
+previous_names:
+- sub_8001092

@@ -2,24 +2,27 @@ name: t3_0xc8_80DE13C
 address: '0x080DE13C'
 kind: function
 status: probable
-summary: Per-frame state machine for a battle object that keeps animating while time is stopped. Its states
-  run an unnamed handler, a normal action runner, and a basic destroy.
+summary: Per-frame state machine for a battle object that keeps animating while time is stopped. Its states run
+  an unnamed handler, a normal action runner, and a basic destroy.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code selects a handler from a three-entry table by CurState, calls it, and then always calls
-    object_updateSpritePaused rather than object_updateSprite, so the sprite keeps moving while the object
-    logic is paused.
+  detail: The code selects a handler from a three-entry table by CurState, calls it, and then always calls object_updateSpritePaused
+    rather than object_updateSprite, so the sprite keeps moving while the object logic is paused.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_objectRunAction is the per-frame action dispatcher and object_destroyBasic is a destructor
-    wrapper, so the table covers the normal run and removal states. The sibling routine t3_0xc9_80DE404
-    uses the same paused sprite call.
+  detail: battle_objectRunAction is the per-frame action dispatcher and object_destroyBasic is a destructor wrapper,
+    so the table covers the normal run and removal states. The sibling routine t3_0xc9_80DE404 uses the same paused
+    sprite call.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc8_80DE13C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The handler for state 0 (sub_80DE168) is unknown, so the start state of this object is not confirmed.
-  The shared caller's description concerns a palette count and does not match this dispatch, so it is
-  weak evidence.
+- The handler for state 0 (sub_80DE168) is unknown, so the start state of this object is not confirmed. The shared
+  caller's description concerns a palette count and does not match this dispatch, so it is weak evidence.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

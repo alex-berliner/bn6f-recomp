@@ -2,23 +2,26 @@ name: type3Object_0xb6_80E7CCC
 address: '0x080E7CCC'
 kind: function
 status: probable
-summary: Per-frame state router for a battle object. It runs the handler for the object's current state,
-  and the last state hands off to the memory release routine.
+summary: Per-frame state router for a battle object. It runs the handler for the object's current state, and the
+  last state hands off to the memory release routine.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads CurState from the object in r5 and indexes a three-entry jump table. State
-    0 calls sub_80E7CEC, state 1 calls object_runActionHandler, and state 2 calls object_freeMemory.
+  detail: The routine loads CurState from the object in r5 and indexes a three-entry jump table. State 0 calls sub_80E7CEC,
+    state 1 calls object_runActionHandler, and state 2 calls object_freeMemory.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The callee set fits a lifecycle: a setup or update step, then action handling, then freeing
-    the object''s memory. sub_80042A6 is the only listed caller, and its purpose is not described in the
-    context.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'type3Object_0xb6_80E7CCC' bn6f | grep -v '//
-    symdb:'
+  detail: 'The callee set fits a lifecycle: a setup or update step, then action handling, then freeing the object''s
+    memory. sub_80042A6 is the only listed caller, and its purpose is not described in the context.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'type3Object_0xb6_80E7CCC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80E7CEC does, and what kind of object type 3 with subtype 0xb6 is. The name only encodes the
-  type and subtype, not the gameplay role.
+- What sub_80E7CEC does, and what kind of object type 3 with subtype 0xb6 is. The name only encodes the type and
+  subtype, not the gameplay role.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

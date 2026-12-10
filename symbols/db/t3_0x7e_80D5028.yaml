@@ -2,23 +2,28 @@ name: t3_0x7e_80D5028
 address: '0x080D5028'
 kind: function
 status: hypothesis
-summary: Per-frame state dispatcher for a battle object that also draws its blind effect and updates its
-  sprite while logic is paused.
+summary: Per-frame state dispatcher for a battle object that also draws its blind effect and updates its sprite
+  while logic is paused.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on CurState through a three-entry table, then always calls the blind
-    render helper and object_updateSpritePaused after the state handler returns.
+  detail: The routine dispatches on CurState through a three-entry table, then always calls the blind render helper
+    and object_updateSpritePaused after the state handler returns.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused
-    and time-stop immune, and the third state calls object_genericDestroy, so this object appears to keep
-    animating while its logic is frozen.
+  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused and time-stop
+    immune, and the third state calls object_genericDestroy, so this object appears to keep animating while its
+    logic is frozen.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x7e_80D5028' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The two state handlers sub_80D5050 and sub_80D50C6 have no descriptions, so the object's gameplay role
-  is not known. The caller's description (palette count recording) does not match the dispatch it makes,
-  so that description may be wrong.
+- The two state handlers sub_80D5050 and sub_80D50C6 have no descriptions, so the object's gameplay role is not
+  known. The caller's description (palette count recording) does not match the dispatch it makes, so that description
+  may be wrong.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

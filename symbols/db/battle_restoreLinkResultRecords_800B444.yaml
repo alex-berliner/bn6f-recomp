@@ -2,26 +2,24 @@ name: battle_restoreLinkResultRecords_800B444
 address: '0x0800B444'
 kind: function
 status: probable
-summary: 'Restores the battle result records from the received link payloads: 12 bytes byte_203F4A4 ->
-  unk_2035260 and byte_203F5A4 -> unk_203526C, then runs battle_syncEffectSlotBetweenBuffers_802C9EA.'
+summary: 'Restores the battle result records from the received link payloads: 12 bytes byte_203F4A4 -> unk_2035260
+  and byte_203F5A4 -> unk_203526C, then runs battle_syncEffectSlotBetweenBuffers_802C9EA.'
 interface: void sub_800B444(void)
-details: 'Copies 12 bytes (3 words, via CopyWords) from the saved block at byte_203F4A4 into the working
-  area unk_2035260, then 12 bytes from byte_203F5A4 into unk_203526C — i.e. two parallel 12-byte records
-  (a save slot and its live copy, roughly 0xC bytes apart in each region). After both restores it calls
-  sub_802C9EA with no arguments, which presumably re-derives state (recalculated values, UI, or pointers)
-  from the freshly restored data. No inputs are read from registers besides lr; all work happens through
-  the fixed addresses, so this is a parameterless "reload checkpoint" routine. The paired source/destination
-  layout (0x203F4A4/0x203F5A4 vs 0x2035260/0x203526C) suggests a backup/restore pair of buffers, e.g.
-  for a battle retry/undo or state-rollback path; the exact gameplay trigger is not visible from this
-  function alone.
+details: 'Copies 12 bytes (3 words, via CopyWords) from the saved block at byte_203F4A4 into the working area unk_2035260,
+  then 12 bytes from byte_203F5A4 into unk_203526C — i.e. two parallel 12-byte records (a save slot and its live
+  copy, roughly 0xC bytes apart in each region). After both restores it calls sub_802C9EA with no arguments, which
+  presumably re-derives state (recalculated values, UI, or pointers) from the freshly restored data. No inputs are
+  read from registers besides lr; all work happens through the fixed addresses, so this is a parameterless "reload
+  checkpoint" routine. The paired source/destination layout (0x203F4A4/0x203F5A4 vs 0x2035260/0x203526C) suggests
+  a backup/restore pair of buffers, e.g. for a battle retry/undo or state-rollback path; the exact gameplay trigger
+  is not visible from this function alone.
 
 
 
-  Addition (2026-10-13, vidsync dossier section 3, consistent with the above): byte_203F4A4 is the payload
-  of the received (loopback) battle link packet; the 12-byte record is the battle result record whose
-  word +8 (0x0203F4AC -> 0x02035268) is the battle reward that setupNaviDisplay_802C34E puts on the result
-  screen. The caller (battle_waitLinkSync_8009478) runs it once battle_doBothTrackedIdsMatch_800B46C sees
-  marker 0x1f2f3f4f, the one sub_800B428 sends with the record.'
+  Addition (2026-10-13, vidsync dossier section 3, consistent with the above): byte_203F4A4 is the payload of the
+  received (loopback) battle link packet; the 12-byte record is the battle result record whose word +8 (0x0203F4AC
+  -> 0x02035268) is the battle reward that setupNaviDisplay_802C34E puts on the result screen. The caller (battle_waitLinkSync_8009478)
+  runs it once battle_doBothTrackedIdsMatch_800B46C sees marker 0x1f2f3f4f, the one sub_800B428 sends with the record.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -29,16 +27,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c
-    sub_800B444
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_800B444
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_800B444
 
     ./wf verify --function sub_800B444 --snapshots build-snapshots'
-  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261009-003921-verify-2)'
+  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261009-003921-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -59,8 +56,8 @@ evidence:
   reproduce: grep -l '^0800b444 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-10-13'
-  detail: Read the caller (battle_waitLinkSync_8009478) and the sender sub_800B428 (sub_802C8FA fills
-    dword_203CBE4, marker 0x1f2f3f4f).
+  detail: Read the caller (battle_waitLinkSync_8009478) and the sender sub_800B428 (sub_802C8FA fills dword_203CBE4,
+    marker 0x1f2f3f4f).
   reproduce: grep -n -B12 'bl sub_800B444' bn6f/asm/asm00_1.s; grep -n -A10 '^sub_800B428:' bn6f/asm/asm00_1.s
 - method: runtime
   date: '2026-10-13'
@@ -80,8 +77,8 @@ changes:
   where: bn6f f5b08caa
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm00_1_800801C.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-13'
@@ -96,6 +93,10 @@ changes:
   what: rename sub_800B444 -> battle_restoreLinkResultRecords_800B444
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battles1
@@ -106,10 +107,9 @@ related:
 - setupNaviDisplay_802C34E
 open_questions:
 - What sub_802C9EA does with the restored data (recompute? redraw?)
-- Which gameplay feature writes the snapshots at byte_203F4A4 and byte_203F5A4 (retry, undo, mid-battle
-  save?)
-- Bytes 0..7 of the result record besides the reward word (setupNaviDisplay_802C34E copies bytes 0, 1,
-  3 and word 4 to eS20364C0).
+- Which gameplay feature writes the snapshots at byte_203F4A4 and byte_203F5A4 (retry, undo, mid-battle save?)
+- Bytes 0..7 of the result record besides the reward word (setupNaviDisplay_802C34E copies bytes 0, 1, 3 and word
+  4 to eS20364C0).
 sources:
 - tools/wf run convert-20261009-003921
 - vidsync docs/vidsync/SYMBOL_DOSSIER.md (vidsync commit 80649ee)
@@ -133,8 +133,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:87ea0e7753a5be72

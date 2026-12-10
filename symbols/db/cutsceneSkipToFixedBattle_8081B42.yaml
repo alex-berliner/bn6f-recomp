@@ -1,0 +1,41 @@
+name: cutsceneSkipToFixedBattle_8081B42
+address: '0x08081B42'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipToFixedBattle_8081B42. Cutscene skip script that sets a chatbox flag
+  and jumps into the second fixed battle start path when the player skips.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8081AFA registers this label with cs_set_cutscene_skip_script after decompressing
+    text, the same pattern as cutscenescript_8081A2E.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8081B42|cutsceneSkipToFixedBattle_8081B42'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081AFA; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label sets chatbox flags 0x40 and jumps to cutscenescript_8081B14, which starts fixed battle
+    0x3D, then ends with map reload end commands.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8081B42|cutsceneSkipToFixedBattle_8081B42)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8081B42:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=cutscenescript_8081B14
+    / cs_end_for_map_reload_maybe_8037c64 / cs_end_for_map_reload_maybe_8037c64'
+open_questions:
+- Exact meaning of chatbox flag 0x40 and the reason this cutscene has its own skip path.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8081B42 -> cutsceneSkipToFixedBattle_8081B42
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8081B42

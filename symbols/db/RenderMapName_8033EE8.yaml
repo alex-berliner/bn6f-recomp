@@ -2,8 +2,8 @@ name: RenderMapName_8033EE8
 address: '0x08033EE8'
 kind: function
 status: probable
-summary: Draws the current map's name banner into the text layer, with a border of tiles under the text,
-  unless a cutscene script is running.
+summary: Draws the current map's name banner into the text layer, with a border of tiles under the text, unless
+  a cutscene script is running.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -13,21 +13,26 @@ evidence:
   - cport/src/game/asm03_1_0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It gets the map's BGM id, passes it with the map name text script to renderTextGfx, and copies
-    the map name palette. It then places a border of tiles at row 0x1E minus the number of text rows returned.
+  detail: It gets the map's BGM id, passes it with the map name text script to renderTextGfx, and copies the map
+    name palette. It then places a border of tiles at row 0x1E minus the number of text rows returned.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Six HUD redraw and update functions call it, both in the real-world overworld and in the Internet
-    overworld. That fits a per-frame map name display.
+  detail: Six HUD redraw and update functions call it, both in the real-world overworld and in the Internet overworld.
+    That fits a per-frame map name display.
   refs:
   - cport/src/game/asm03_1_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RenderMapName_8033EE8' bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm03_1_0.s'
 readable_c: cport/src/game/asm03_1_0.c
 open_questions:
-- The meaning of the event flag EVENT_1731 and of the text script arguments (the BGM id and the buffer
-  at unk_2027400) is not shown in this context.
+- The meaning of the event flag EVENT_1731 and of the text script arguments (the BGM id and the buffer at unk_2027400)
+  is not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

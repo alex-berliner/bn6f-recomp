@@ -2,27 +2,32 @@ name: reqBBS_drawHeaderText
 address: '0x0813ED0C'
 kind: function
 status: probable
-summary: Looks up the request entry under the cursor and draws its text to the screen through the text
-  renderer, using the BBS text pointer table.
+summary: Looks up the request entry under the cursor and draws its text to the screen through the text renderer,
+  using the BBS text pointer table.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It adds the page position and cursor position from the GUI struct in r5, then uses the sum as
-    an index into the reqBBS_eRequestEntriesIDs table to get one entry ID byte. It reads the text pointer
-    table from reqBBS_GUI.reqBBS_textualPointers and calls renderTextGfx_8045F8C with the text buffer
-    byte_201B200, the VRAM target 0x6008400 and the font glyph tiles.
+  detail: It adds the page position and cursor position from the GUI struct in r5, then uses the sum as an index
+    into the reqBBS_eRequestEntriesIDs table to get one entry ID byte. It reads the text pointer table from reqBBS_GUI.reqBBS_textualPointers
+    and calls renderTextGfx_8045F8C with the text buffer byte_201B200, the VRAM target 0x6008400 and the font glyph
+    tiles.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Four reqBBS draw and static functions call it. This fits a redraw step that runs whenever the
-    BBS request list is shown or refreshed.
+  detail: Four reqBBS draw and static functions call it. This fits a redraw step that runs whenever the BBS request
+    list is shown or refreshed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_drawHeaderText' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee renderTextGfx_8045F8C publishes a text graphics base pointer and then renders a glyph
-    chunk, so the function is a text draw step, not a layout step.
+  detail: The callee renderTextGfx_8045F8C publishes a text graphics base pointer and then renders a glyph chunk,
+    so the function is a text draw step, not a layout step.
 open_questions:
-- The function draws the text of the highlighted entry, not a fixed header. The name may refer to a header
-  area on screen, or it may be a misnomer. The context does not show which screen area is drawn at 0x6008400.
+- The function draws the text of the highlighted entry, not a fixed header. The name may refer to a header area
+  on screen, or it may be a misnomer. The context does not show which screen area is drawn at 0x6008400.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

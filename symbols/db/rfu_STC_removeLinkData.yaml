@@ -2,33 +2,36 @@ name: rfu_STC_removeLinkData
 address: '0x0814A41C'
 kind: function
 status: probable
-summary: Removes one link partner slot (index in r0) from the RFU link table. When r1 is nonzero it also
-  wipes that slot's 32 byte record and clears its bit in the link flags.
+summary: Removes one link partner slot (index in r0) from the RFU link table. When r1 is nonzero it also wipes that
+  slot's 32 byte record and clears its bit in the link flags.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The slot bit is built as 1 shifted left by the index in r0. The function clears that bit in
-    the byte at offset 2 of the link struct at dword_2010CC0 and sets it in the byte at offset 3. It decrements
-    the count at offset 1 when the bit was set.
+  detail: The slot bit is built as 1 shifted left by the index in r0. The function clears that bit in the byte at
+    offset 2 of the link struct at dword_2010CC0 and sets it in the byte at offset 3. It decrements the count at
+    offset 1 when the bit was set.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When r1 is nonzero, the function calls SWI_CpuSet in fill mode with a count of 0x10 halfwords
-    (32 bytes) on the block at 0x14 + index*0x20. This matches a 32 byte per-slot record. It then clears
-    the slot byte at offset 0x0A + index.
+  detail: When r1 is nonzero, the function calls SWI_CpuSet in fill mode with a count of 0x10 halfwords (32 bytes)
+    on the block at 0x14 + index*0x20. This matches a 32 byte per-slot record. It then clears the slot byte at offset
+    0x0A + index.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_CB_disconnect calls it in a loop over slots 0 to 3, passing r1 = 1, only for slots whose
-    bit is set in the pending mask at dword_2010CC4+5. This is a full teardown of a connected slot.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_removeLinkData' bn6f | grep -v '//
-    symdb:'
+  detail: rfu_CB_disconnect calls it in a loop over slots 0 to 3, passing r1 = 1, only for slots whose bit is set
+    in the pending mask at dword_2010CC4+5. This is a full teardown of a connected slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_removeLinkData' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_CB_defaultCallback, rfu_syncVBlank and rfu_REQBN_watchLink also call it, which suggests
-    the same slot cleanup runs from the callback and per frame paths.
+  detail: rfu_CB_defaultCallback, rfu_syncVBlank and rfu_REQBN_watchLink also call it, which suggests the same slot
+    cleanup runs from the callback and per frame paths.
 open_questions:
-- The exact layout of the link struct and the 32 byte slot record is not known. The meaning of byte 7
-  and of the 0x0A offset is unclear. The game-side meaning of a slot (which player or link partner) is
-  not in the context.
+- The exact layout of the link struct and the 32 byte slot record is not known. The meaning of byte 7 and of the
+  0x0A offset is unclear. The game-side meaning of a slot (which player or link partner) is not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

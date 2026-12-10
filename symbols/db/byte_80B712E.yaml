@@ -2,29 +2,34 @@ name: byte_80B712E
 address: '0x080B712E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateEventScript_80B712E. Third short byte script for a battle-end
-  event, reached by pointer from the battle terminate table. Ends with 0xF0.'
+summary: 'Proposed name: battleTerminateEventScript_80B712E. Third short byte script for a battle-end event, reached
+  by pointer from the battle terminate table. Ends with 0xF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B6E38 uses this label as a .word pointer in one of its per-state records, placed between
-    the same pointer entries as the other two blocks.
+  detail: byte_80B6E38 uses this label as a .word pointer in one of its per-state records, placed between the same
+    pointer entries as the other two blocks.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B712E|battleTerminateEventScript_80B712E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B712E|battleTerminateEventScript_80B712E' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B6E38; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 17 bytes follow the same 0x11 command pattern and end with 0xF0, matching the other script
-    blocks in this region.
+  detail: The 17 bytes follow the same 0x11 command pattern and end with 0xF0, matching the other script blocks
+    in this region.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B712E|battleTerminateEventScript_80B712E)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B712E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x25, 0x0,
-    0x11, 0x35 / .byte 0x0, 0x11, 0x26, 0x37, 0x0, 0xF0 / byte_80B713F:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x35, 0x3E, 0x0, 0x11, 0x16'
+  result: 'definition and first lines: byte_80B712E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x25, 0x0, 0x11,
+    0x35 / .byte 0x0, 0x11, 0x26, 0x37, 0x0, 0xF0 / byte_80B713F:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x3E,
+    0x0, 0x11, 0x16'
 open_questions:
 - The opcode meanings and the exact battle-end behaviour are unknown from this context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,27 +2,30 @@ name: t1_0x26_80BFDFC
 address: '0x080BFDFC'
 kind: function
 status: probable
-summary: Per-frame handler for type 1 object 0x26. It runs a state handler picked by the current state,
-  then updates the sprite only when time is not stopped.
+summary: Per-frame handler for type 1 object 0x26. It runs a state handler picked by the current state, then updates
+  the sprite only when time is not stopped.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'The function uses CurState to pick one of three handlers: object_syncToRelatedObject, battle_objectDispatchCurAction
-    and battleObject_destroy_8016C4E. It then calls battle_isTimeStop and skips object_updateSprite if
-    time is stopped.'
+    and battleObject_destroy_8016C4E. It then calls battle_isTimeStop and skips object_updateSprite if time is stopped.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state handler runs before the time stop check, so state logic still runs during a time stop.
-    object_updateSprite also checks time stop itself according to its description, so the check here may
-    be partly redundant.
+  detail: The state handler runs before the time stop check, so state logic still runs during a time stop. object_updateSprite
+    also checks time stop itself according to its description, so the check here may be partly redundant.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is sub_8003C7A, which has no description, so the calling context is not known
-    from this input.
+  detail: The only caller is sub_8003C7A, which has no description, so the calling context is not known from this
+    input.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x26_80BFDFC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The state values are probably 0, 4 and 8 for the three handlers, but this is not confirmed. The state
-  names are inferred from the callee names only.
+- The state values are probably 0, 4 and 8 for the three handlers, but this is not confirmed. The state names are
+  inferred from the callee names only.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

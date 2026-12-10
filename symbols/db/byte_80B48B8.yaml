@@ -2,30 +2,34 @@ name: byte_80B48B8
 address: '0x080B48B8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateScriptBlock_80B48B8. Short follow-up script block that a battle
-  terminate record points to, ending with a 0xF0 terminator byte.'
+summary: 'Proposed name: battleTerminateScriptBlock_80B48B8. Short follow-up script block that a battle terminate
+  record points to, ending with a 0xF0 terminator byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B4444 stores this label as a .word pointer in the second terminate record of its four-record
-    list, so it is the data block that record refers to.
+  detail: byte_80B4444 stores this label as a .word pointer in the second terminate record of its four-record list,
+    so it is the data block that record refers to.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B48B8|battleTerminateScriptBlock_80B48B8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B48B8|battleTerminateScriptBlock_80B48B8' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4444; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 13 bytes contain paired 0x11 entries and close with 0xF0, which looks like a small command
-    list with an end marker rather than graphics or text.
+  detail: The 13 bytes contain paired 0x11 entries and close with 0xF0, which looks like a small command list with
+    an end marker rather than graphics or text.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B48B8|battleTerminateScriptBlock_80B48B8)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B48B8:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x1, 0x0,
-    0x11, 0x26, / .byte 0xF0 / byte_80B48C5:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x67, 0x0, 0x11,
-    0x26'
+  result: 'definition and first lines: byte_80B48B8:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x1, 0x0, 0x11, 0x26,
+    / .byte 0xF0 / byte_80B48C5:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x67, 0x0, 0x11, 0x26'
 open_questions:
-- The exact meaning of each opcode-like byte, and what the terminate record does with this block at runtime,
-  are not shown in the context.
+- The exact meaning of each opcode-like byte, and what the terminate record does with this block at runtime, are
+  not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

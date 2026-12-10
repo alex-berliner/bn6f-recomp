@@ -2,29 +2,32 @@ name: MrWeatherComp_EnterMapGroup
 address: '0x08069FE8'
 kind: function
 status: probable
-summary: 'Map-enter setup for a Mr. Weather comp map: it stores the map''s warp data pointer, then loads
-  the background, tiles, coordinate events, camera, sprites, text and map objects, and finally checks
-  whether to start the after-jack-in cutscene.'
+summary: 'Map-enter setup for a Mr. Weather comp map: it stores the map''s warp data pointer, then loads the background,
+  tiles, coordinate events, camera, sprites, text and map objects, and finally checks whether to start the after-jack-in
+  cutscene.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It picks a warp data pointer from the table off_80698DC using the map number and stores it in
-    the toolkit warp struct. It then calls each loader in order, and the last call is the map-enter cutscene
-    check.
+  detail: It picks a warp data pointer from the table off_80698DC using the map number and stores it in the toolkit
+    warp struct. It then calls each loader in order, and the last call is the map-enter cutscene check.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees cover every stage of loading a map, including tiles, events, camera, sprites, text,
-    objects and the cutscene trigger. That combination fits a map-enter routine.
+  detail: The callees cover every stage of loading a map, including tiles, events, camera, sprites, text, objects
+    and the cutscene trigger. That combination fits a map-enter routine.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_EnterMapGroup' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/MrWeatherComp/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The only listed caller is copyTilemapLayerRowsToWindow_8030892, tagged as 'refers to', so the real call
-  site is unclear. The name says map group, but the code selects its data by map number.
+- The only listed caller is copyTilemapLayerRowsToWindow_8030892, tagged as 'refers to', so the real call site is
+  unclear. The name says map group, but the code selects its data by map number.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: chatbox_80426F4
 address: '0x080426F4'
 kind: function
 status: probable
-summary: A chatbox script branch that reads a save-data byte, picks a script entry based on its value,
-  and starts that text script unless the entry is empty (0xff), in which case it skips four bytes.
+summary: A chatbox script branch that reads a save-data byte, picks a script entry based on its value, and starts
+  that text script unless the entry is empty (0xff), in which case it skips four bytes.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -13,11 +13,16 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads byte 0x22 from the MegaMan stats record with GetNaviStatsByte, uses a 0 or 1 offset
-    based on whether the value equals 1, and reads a script ID at r4 plus that offset. A 0xff ID skips
-    four bytes, while any other ID is passed to chatbox_config_80408D0.
+  detail: It reads byte 0x22 from the MegaMan stats record with GetNaviStatsByte, uses a 0 or 1 offset based on
+    whether the value equals 1, and reads a script ID at r4 plus that offset. A 0xff ID skips four bytes, while
+    any other ID is passed to chatbox_config_80408D0.
 open_questions:
-- What the stats byte at offset 0x22 represents is not shown in the context, so the reason for choosing
-  between the two script entries is unknown.
+- What the stats byte at offset 0x22 represents is not shown in the context, so the reason for choosing between
+  the two script entries is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

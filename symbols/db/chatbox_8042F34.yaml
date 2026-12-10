@@ -2,26 +2,30 @@ name: chatbox_8042F34
 address: '0x08042F34'
 kind: function
 status: probable
-summary: Converts each non-zero byte of a packed text value into a font or tile index, handling a few
-  special codes separately. It stops at the first zero byte and returns the converted value.
+summary: Converts each non-zero byte of a packed text value into a font or tile index, handling a few special codes
+  separately. It stops at the first zero byte and returns the converted value.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop takes one byte at a time from the packed value, using a shifting mask. Bytes below
-    0x5e get 0x2f added, and bytes from 0x5e on get 0x1d subtracted. Four byte values (0x8f, 0x8a, 0x89,
-    0x79) are mapped to fixed outputs. The loop ends when a byte is zero.
+  detail: The loop takes one byte at a time from the packed value, using a shifting mask. Bytes below 0x5e get 0x2f
+    added, and bytes from 0x5e on get 0x1d subtracted. Four byte values (0x8f, 0x8a, 0x89, 0x79) are mapped to fixed
+    outputs. The loop ends when a byte is zero.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is chatbox_8042F10, which passes it the text parameter and then searches the
-    converted result in a table. This fits a character-code to tile-index conversion before the lookup.
+  detail: Its only caller is chatbox_8042F10, which passes it the text parameter and then searches the converted
+    result in a table. This fits a character-code to tile-index conversion before the lookup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042F34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The offsets 0x2f and 0x1d look like a re-mapping from the game's text encoding to glyph positions.
-    This is an inference from the arithmetic, not a confirmed table.
+  detail: The offsets 0x2f and 0x1d look like a re-mapping from the game's text encoding to glyph positions. This
+    is an inference from the arithmetic, not a confirmed table.
 open_questions:
-- Which character set the input codes belong to, and whether the output indexes a font table in the chat
-  box code.
+- Which character set the input codes belong to, and whether the output indexes a font table in the chat box code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

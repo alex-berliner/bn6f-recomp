@@ -2,34 +2,38 @@ name: GreenArea_LoadBGAnim
 address: '0x08077DE0'
 kind: function
 status: probable
-summary: 'Sets up the background of the current Green Area map: installs its BG scroll callbacks, ORs
-  extra bits into the LCD control register, and loads the map''s background tile animation data.'
+summary: 'Sets up the background of the current Green Area map: installs its BG scroll callbacks, ORs extra bits
+  into the LCD control register, and loads the map''s background tile animation data.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map number from the game state indexes a 16-byte scroll setup entry at off_8077E18. The
-    first three words are passed to SetBGScrollCallbacks, and the fourth word is ORed into the value from
-    GetRenderInfoLCDControl before SetRenderInfoLCDControl is called.
+  detail: The map number from the game state indexes a 16-byte scroll setup entry at off_8077E18. The first three
+    words are passed to SetBGScrollCallbacks, and the fourth word is ORed into the value from GetRenderInfoLCDControl
+    before SetRenderInfoLCDControl is called.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map number also indexes the table at off_8077E3C, and the pointer found there is passed
-    to LoadBGAnimData. The scroll entries use nullsub_39, BGScrollCB_BG3Diagonal3to2Scroll and nullsub_38
-    as callbacks.
+  detail: The map number also indexes the table at off_8077E3C, and the pointer found there is passed to LoadBGAnimData.
+    The scroll entries use nullsub_39, BGScrollCB_BG3Diagonal3to2Scroll and nullsub_38 as callbacks.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: GreenArea_EnterMapGroup calls this function, which fits a map entry setup step. sub_80343B0
-    is also listed as referring to it.
+  detail: GreenArea_EnterMapGroup calls this function, which fits a map entry setup step. sub_80343B0 is also listed
+    as referring to it.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenArea_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/GreenArea/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The scroll and animation tables hold identical entries for map numbers 0 and 1, so it is unclear how
-  many maps use this path. The meaning of the 0x800 and 0x20 values is not known.
+- The scroll and animation tables hold identical entries for map numbers 0 and 1, so it is unclear how many maps
+  use this path. The meaning of the 0x800 and 0x20 values is not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

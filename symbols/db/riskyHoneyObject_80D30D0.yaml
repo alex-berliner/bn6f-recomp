@@ -2,28 +2,31 @@ name: riskyHoneyObject_80D30D0
 address: '0x080D30D0'
 kind: function
 status: probable
-summary: 'Per-frame state machine for the risky honey battle object: init on state 0, update on state
-  1, generic destroy on state 2, then a time-stop immune sprite step.'
+summary: 'Per-frame state machine for the risky honey battle object: init on state 0, update on state 1, generic
+  destroy on state 2, then a time-stop immune sprite step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A three-entry table indexed by oBattleObject_CurState selects init, update, or generic destroy.
-    The function then calls object_updateSpritePaused instead of object_updateSprite.
+  detail: A three-entry table indexed by oBattleObject_CurState selects init, update, or generic destroy. The function
+    then calls object_updateSpritePaused instead of object_updateSprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused
-    and immune to time-stop, which fits the paused sprite call here. object_genericDestroy is described
-    as releasing tile reserves, collision data, and memory, which fits the destroy state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_80D30D0' bn6f | grep -v '//
-    symdb:'
+  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused and immune
+    to time-stop, which fits the paused sprite call here. object_genericDestroy is described as releasing tile reserves,
+    collision data, and memory, which fits the destroy state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_80D30D0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees riskyHoneyObject_init_80D30F4 and riskyHoneyObject_update_80D317C share the riskyHoneyObject
     prefix, which supports the name.
 open_questions:
-- The contents of the init and update handlers are not in the context, so the honey object's exact behaviour
-  in battle is unknown. The reason this object uses the paused sprite step rather than the normal one
-  is not stated.
+- The contents of the init and update handlers are not in the context, so the honey object's exact behaviour in
+  battle is unknown. The reason this object uses the paused sprite step rather than the normal one is not stated.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

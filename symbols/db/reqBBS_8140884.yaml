@@ -2,27 +2,27 @@ name: reqBBS_8140884
 address: '0x08140884'
 kind: function
 status: probable
-summary: Returns 1 if the player's request BBS rank is below a per-index threshold from a byte table,
-  otherwise 0.
+summary: Returns 1 if the player's request BBS rank is below a per-index threshold from a byte table, otherwise
+  0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code calls reqBBS_getRequestBBSRank, loads a byte from byte_813F380 indexed by the saved
-    r0, and compares the two with a signed blt. It returns 1 when the rank is lower.
+  detail: The code calls reqBBS_getRequestBBSRank, loads a byte from byte_813F380 indexed by the saved r0, and compares
+    the two with a signed blt. It returns 1 when the rank is lower.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_81408F0 is the only caller shown. It is the BBS request that checks slot availability,
-    so this rank threshold check is likely one of its requirements.
+  detail: reqBBS_81408F0 is the only caller shown. It is the BBS request that checks slot availability, so this
+    rank threshold check is likely one of its requirements.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140884' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee reqBBS_getRequestBBSRank reads the rank byte from the request BBS GUI work area,
-    which ties the comparison to the player's request BBS rank.
+  detail: The callee reqBBS_getRequestBBSRank reads the rank byte from the request BBS GUI work area, which ties
+    the comparison to the player's request BBS rank.
   refs:
   - cport/src/game/reqBBS.c
 readable_c: cport/src/game/reqBBS.c
@@ -30,3 +30,8 @@ open_questions:
 - The contents of byte_813F380 and which request each index belongs to are not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -1816,13 +1816,13 @@ Next checkCollision_8030b6a(void) {
 #define OW_TGT_X   0xE
 #define OW_TGT_Y   0x12
 
-/* register form: calls sub_8030DA2 outside this file, which has no typed C interface yet.
+/* register form: calls owObject_trailAddTile_8030DA2 outside this file, which has no typed C interface yet.
  * Passes the full register state the original had at each call site. */
 static void draw_tile(u32 r0, u32 r1, u32 r2, u32 r3,
                       u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0; R1 = r1; R2 = r2; R3 = r3;
     R4 = r4; R5 = r5; R6 = r6; R7 = r7;
-    GUEST_CALL(sub_8030DA2);
+    GUEST_CALL(owObject_trailAddTile_8030DA2);
 }
 
 /* Bresenham line-draw on OWObjectCoords: draws from target to current position.
@@ -1923,7 +1923,7 @@ Next owObject_lineDraw_8030CAC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8030DA2 ── */
+/* ── owObject_trailAddTile_8030DA2 ── */
 /* Trail recorder state at dword_2011D10 (disassembly symbols:
  * word_2011D16, byte_2011D18, byte_2011D19, byte_2011D1A, dword_2011D24). */
 #define oTrail_LastTile   0x06 /* u16: flattened index of the last tile recorded */
@@ -1968,10 +1968,10 @@ static void trail_add_tile(s32 x, s32 y) {
     ST32(entry + oTrailEntry_Y, (u32)y & ~7u);
 }
 
-/* sub_8030DA2(r4 = pixel x, r7 = pixel y) -> r0, r4, r5, r7 unchanged.
+/* owObject_trailAddTile_8030DA2(r4 = pixel x, r7 = pixel y) -> r0, r4, r5, r7 unchanged.
  * The original only writes the trail recorder and saves/restores those
  * registers, so the adapter simply leaves them alone. */
-Next sub_8030DA2(void) {
+Next owObject_trailAddTile_8030DA2(void) {
     trail_add_tile((s32)R4, (s32)R7);
     RETURN_TO_CALLER();
 }

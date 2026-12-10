@@ -2,28 +2,32 @@ name: MapScriptCutsceneCmd_end_minigame_effect
 address: '0x080382AE'
 kind: function
 status: probable
-summary: Cutscene command that runs the minigame-end effect, moves the script cursor past its own operand-free
-  command, and returns success.
+summary: Cutscene command that runs the minigame-end effect, moves the script cursor past its own operand-free command,
+  and returns success.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls endMinigameEffectMaybe_8003a90, adds 1 to r7 (the script cursor), sets r0
-    to 1 as the return value, and returns. It reads no script bytes of its own, so the command is one
-    byte long.
+  detail: The function calls endMinigameEffectMaybe_8003a90, adds 1 to r7 (the script cursor), sets r0 to 1 as the
+    return value, and returns. It reads no script bytes of its own, so the command is one byte long.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ReadCutsceneCameraScriptWord is the only listed caller. It dispatches cutscene command handlers
-    like this one, so this function is one entry in the cutscene command table.
+  detail: ReadCutsceneCameraScriptWord is the only listed caller. It dispatches cutscene command handlers like this
+    one, so this function is one entry in the cutscene command table.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_end_minigame_effect' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_end_minigame_effect' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The body of endMinigameEffectMaybe_8003a90 is cut off in the context, so the exact effect of ending
-  the minigame is not confirmed here.
+- The body of endMinigameEffectMaybe_8003a90 is cut off in the context, so the exact effect of ending the minigame
+  is not confirmed here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

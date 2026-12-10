@@ -2,27 +2,31 @@ name: t3_0x9c_80D8C5C
 address: '0x080D8C5C'
 kind: function
 status: hypothesis
-summary: 'Per-frame state dispatcher for a type-3 battle object. It runs one of three handlers chosen
-  by the object''s current state: a custom handler, a generic frame update, or a generic destroy.'
+summary: 'Per-frame state dispatcher for a type-3 battle object. It runs one of three handlers chosen by the object''s
+  current state: a custom handler, a generic frame update, or a generic destroy.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads CurState from the object, uses it as a byte offset into a three-entry table,
-    and calls the selected handler. The table holds sub_80D8C7C, object_updateFrame and object_genericDestroy,
-    which is a common pattern for a battle object with init, update and destroy states.
+  detail: The routine loads CurState from the object, uses it as a byte offset into a three-entry table, and calls
+    the selected handler. The table holds sub_80D8C7C, object_updateFrame and object_genericDestroy, which is a
+    common pattern for a battle object with init, update and destroy states.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The handler set matches object_updateFrame and object_genericDestroy as generic helpers. The
-    first state handler, sub_80D8C7C, is not described in the context, so its role is unknown.
+  detail: The handler set matches object_updateFrame and object_genericDestroy as generic helpers. The first state
+    handler, sub_80D8C7C, is not described in the context, so its role is unknown.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its description says it records
-    a palette count, which does not match a call to a battle object tick, so this caller link is doubtful.
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its description says it records a palette
+    count, which does not match a call to a battle object tick, so this caller link is doubtful.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9c_80D8C5C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80D8C7C does is unknown. The object type is not named. The caller description does not match,
-  so the link to the per-frame scene code may be wrong. The name t3_0x9c only gives the type and offset,
-  not the purpose.
+- What sub_80D8C7C does is unknown. The object type is not named. The caller description does not match, so the
+  link to the per-frame scene code may be wrong. The name t3_0x9c only gives the type and offset, not the purpose.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,22 +2,25 @@ name: battlteSettings_clearFlags_UnkSettings
 address: '0x0802D296'
 kind: function
 status: probable
-summary: Turns off the bits given in r0 in the UnknownOptionalSettings word of the global battle settings
-  block.
+summary: Turns off the bits given in r0 in the UnknownOptionalSettings word of the global battle settings block.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the word at offset 0x8 of BattleSettings_200AF60, clears the bits in r0 with
-    BIC, and writes the word back. This is the mirror of the set function at 0x0802D28C, which uses ORR
-    on the same word.
+  detail: The function reads the word at offset 0x8 of BattleSettings_200AF60, clears the bits in r0 with BIC, and
+    writes the word back. This is the mirror of the set function at 0x0802D28C, which uses ORR on the same word.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of battlteSettings_clearFlags_UnkSettings in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battlteSettings_clearFlags_UnkSettings' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battlteSettings_clearFlags_UnkSettings' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 open_questions:
-- No callers are found in the context, so it is unclear when this clear is used. The label also has a
-  spelling slip (battlte) that could be fixed.
+- No callers are found in the context, so it is unclear when this clear is used. The label also has a spelling slip
+  (battlte) that could be fixed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

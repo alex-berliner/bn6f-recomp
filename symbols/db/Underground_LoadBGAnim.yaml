@@ -2,26 +2,28 @@ name: Underground_LoadBGAnim
 address: '0x080793E8'
 kind: function
 status: probable
-summary: Sets the background scroll callbacks for the current map, turns on one display control bit, and
-  loads that map's background animation data.
+summary: Sets the background scroll callbacks for the current map, turns on one display control bit, and loads that
+  map's background animation data.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the map number from the game state and uses it to index a 16-byte table. The entry
-    gives three callback pointers passed to SetBGScrollCallbacks and a flag word that is ORed into the
-    current LCD control value. A second table, indexed by map number, gives the BG animation data passed
-    to LoadBGAnimData.
+  detail: It reads the map number from the game state and uses it to index a 16-byte table. The entry gives three
+    callback pointers passed to SetBGScrollCallbacks and a flag word that is ORed into the current LCD control value.
+    A second table, indexed by map number, gives the BG animation data passed to LoadBGAnimData.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Underground_EnterMapGroup calls it during map entry, which matches a per-map background setup.
-    sub_80343B0 also calls it, and that caller is a world map animation routine, so the function may be
-    shared across map types.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_LoadBGAnim' bn6f | grep -v '//
-    symdb:'
+  detail: Underground_EnterMapGroup calls it during map entry, which matches a per-map background setup. sub_80343B0
+    also calls it, and that caller is a world map animation routine, so the function may be shared across map types.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Underground/loader.s'
 open_questions:
-- The three scroll callbacks for underground maps are empty stubs (nullsub_39, nullsub_36, nullsub_38),
-  so the effective behavior is only the flag and the animation data. Whether the flag is a display layer
-  enable is not confirmed from this code alone.
+- The three scroll callbacks for underground maps are empty stubs (nullsub_39, nullsub_36, nullsub_38), so the effective
+  behavior is only the flag and the animation data. Whether the flag is a display layer enable is not confirmed
+  from this code alone.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -1,0 +1,42 @@
+name: cutsceneSkipEndScript_8085A25
+address: '0x08085A24'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipEndScript_8085A25. Skip-ending script for cutscenescript_8085A60.
+  It gives the player an item, moves the player, sets an event flag and starts music.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is the cutscene header word pair (0x1540003C, byte_8085A25) of cutscenescript_8085A60, the
+    same layout as the skip descriptor for byte_80857C5.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8085A25|cutsceneSkipEndScript_8085A25'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8085A60; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its body disables skip, fades, takes an item, respawns NPCs, places the player and sets EVENT_529,
+    which matches a cutscene ending state.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8085A25|cutsceneSkipEndScript_8085A25)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8085A25:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_take_item byte2=0x09 byte3=0x01'
+open_questions:
+- Whether the header word is a skip pointer exactly as in dword_80857FC is inferred from the matching
+  layout, not confirmed by a skip call here.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8085A25 -> cutsceneSkipEndScript_8085A25
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8085A25

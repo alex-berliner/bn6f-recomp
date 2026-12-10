@@ -2,29 +2,32 @@ name: NPCCommand_jack_out
 address: '0x0809F4B8'
 kind: function
 status: probable
-summary: 'Makes the current NPC play the Jack Out effect: the sprite fades out in its facing direction,
-  a jack out effect object spawns at its position, the jack out sound plays, and the NPC can no longer
-  be talked to or bumped into.'
+summary: 'Makes the current NPC play the Jack Out effect: the sprite fades out in its facing direction, a jack out
+  effect object spawns at its position, the jack out sound plays, and the NPC can no longer be talked to or bumped
+  into.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code takes the facing direction from the current sprite frame parameters, adds 0x21 to select
-    the jack out animation, and forces an animation update. The source comment says the palette fades
-    to clear.
+  detail: The code takes the facing direction from the current sprite frame parameters, adds 0x21 to select the
+    jack out animation, and forces an animation update. The source comment says the palette fades to clear.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sets the disable-interaction and disable-collision flags on the NPC, then spawns an object
-    at the NPC X, Y and Z with object ID 1 through SpawnOverworldMapObject, and plays SOUND_LOG_OUT_76
-    through PlaySoundEffect. The script advances by one byte.
+  detail: It sets the disable-interaction and disable-collision flags on the NPC, then spawns an object at the NPC
+    X, Y and Z with object ID 1 through SpawnOverworldMapObject, and plays SOUND_LOG_OUT_76 through PlaySoundEffect.
+    The script advances by one byte.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_decrementSecondaryTimer_809ec1c is listed as a caller. The sound ID and the name Jack Out
-    both match the Battle Network term for leaving the Net, so the effect is most likely the network logout
-    effect.
+  detail: npc_decrementSecondaryTimer_809ec1c is listed as a caller. The sound ID and the name Jack Out both match
+    the Battle Network term for leaving the Net, so the effect is most likely the network logout effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_jack_out' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 open_questions:
-- Whether object ID 1 is the jack out visual itself, and whether the NPC is removed later or stays in
-  place as an invisible object.
+- Whether object ID 1 is the jack out visual itself, and whether the NPC is removed later or stays in place as an
+  invisible object.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,28 +2,32 @@ name: spawnDblHeroObject_80BD20A
 address: '0x080BD20A'
 kind: function
 status: probable
-summary: Spawns a type 0x1f battle object at a panel, then copies its panel, element, flip, name and parent
-  link from the parent object.
+summary: Spawns a type 0x1f battle object at a panel, then copies its panel, element, flip, name and parent link
+  from the parent object.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_spawnType1 with object type 0x1f. If the spawn succeeds, it stores
-    the panel X, panel Y and element from r1 to r3 into the new object. It also stores the parent in RelatedObject1Ptr
-    and the extra vars pointer from r7 into ExtraVars.
+  detail: The function calls object_spawnType1 with object type 0x1f. If the spawn succeeds, it stores the panel
+    X, panel Y and element from r1 to r3 into the new object. It also stores the parent in RelatedObject1Ptr and
+    the extra vars pointer from r7 into ExtraVars.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function copies AllianceAndDirectionFlip and NameID from the parent object to the new object,
-    then sets flag 0x10 in the new object header. A small branch at loc_80BD22E handles the case where
-    r7 is set, marking it with 1.
+  detail: The function copies AllianceAndDirectionFlip and NameID from the parent object to the new object, then
+    sets flag 0x10 in the new object header. A small branch at loc_80BD22E handles the case where r7 is set, marking
+    it with 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_dblHeroSpawnPhase calls this function to spawn the double-hero child at the owner's panel.
-    battle_initDblHeroSprite also calls it, which fits a spawn step during sprite setup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnDblHeroObject_80BD20A' bn6f | grep -v
-    '// symdb:'
+  detail: battle_dblHeroSpawnPhase calls this function to spawn the double-hero child at the owner's panel. battle_initDblHeroSprite
+    also calls it, which fits a spawn step during sprite setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnDblHeroObject_80BD20A' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- What the values in r6 and r7 mean. The code stores them into the child object, but their meaning is
-  not given in the context.
+- What the values in r6 and r7 mean. The code stores them into the child object, but their meaning is not given
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

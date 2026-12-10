@@ -2,27 +2,32 @@ name: Undernet_LoadGFXAnims
 address: '0x0807CE90'
 kind: function
 status: probable
-summary: Loads the GFX animation scripts for one of four Undernet area variants by choosing that variant's
-  list from a table.
+summary: Loads the GFX animation scripts for one of four Undernet area variants by choosing that variant's list
+  from a table.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function scales the variant number by 4, reads a pointer from table off_807CEA4 that has
-    four entries, and passes the chosen list to LoadGFXAnims. LoadGFXAnims loads every animation script
-    from a list ended by a negative value.
+  detail: The function scales the variant number by 4, reads a pointer from table off_807CEA4 that has four entries,
+    and passes the chosen list to LoadGFXAnims. LoadGFXAnims loads every animation script from a list ended by a
+    negative value.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only referrer is copyTilemapLayerRowsToWindow_8030892. Its description covers tilemap row
-    copying, so it gives only weak support for the purpose.
+  detail: The only referrer is copyTilemapLayerRowsToWindow_8030892. Its description covers tilemap row copying,
+    so it gives only weak support for the purpose.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Undernet_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Undernet/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- What the variant number represents in the game, and which animations each of the four lists contains,
-  are not shown in the context.
+- What the variant number represents in the game, and which animations each of the four lists contains, are not
+  shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

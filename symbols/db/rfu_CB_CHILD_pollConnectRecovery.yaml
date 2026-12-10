@@ -2,29 +2,33 @@ name: rfu_CB_CHILD_pollConnectRecovery
 address: '0x0814A6AC'
 kind: function
 status: hypothesis
-summary: Callback for connection recovery polling. When the reply has no status and recovery is pending,
-  it marks the child slots whose pending bits are set as recovered, then passes the event on to the generic
-  REQ callback.
+summary: Callback for connection recovery polling. When the reply has no status and recovery is pending, it marks
+  the child slots whose pending bits are set as recovered, then passes the event on to the generic REQ callback.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When r1 is zero, the function checks a flag at state+4 and the pending mask at dword_2010CC4+5.
-    If both allow it, it loops over four slots and, for each slot whose bit is set in the child byte at
-    [+3], sets that bit in byte [+2], clears it in [+3], increments the counter at [+1], and writes zero
-    to a per-slot entry at table+0xa+slot.
+  detail: When r1 is zero, the function checks a flag at state+4 and the pending mask at dword_2010CC4+5. If both
+    allow it, it loops over four slots and, for each slot whose bit is set in the child byte at [+3], sets that
+    bit in byte [+2], clears it in [+3], increments the counter at [+1], and writes zero to a per-slot entry at
+    table+0xa+slot.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: At the end, whatever the branch, it always calls rfu_STC_REQ_callback with the same command
-    and parameter, so it works as a pass-through for the generic handler.
+  detail: At the end, whatever the branch, it always calls rfu_STC_REQ_callback with the same command and parameter,
+    so it works as a pass-through for the generic handler.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is the callback armed by rfu_REQ_CHILD_pollConnectRecovery, and rfu_REQ_CHILD_endConnectRecovery
-    also refers to it, which fits a poll and end cycle for connection recovery.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_CHILD_pollConnectRecovery' bn6f | grep
-    -v '// symdb:'
+  detail: It is the callback armed by rfu_REQ_CHILD_pollConnectRecovery, and rfu_REQ_CHILD_endConnectRecovery also
+    refers to it, which fits a poll and end cycle for connection recovery.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_CHILD_pollConnectRecovery' bn6f | grep -v '//
+    symdb:'
   result: '6 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- What the bytes at [+2], [+3] and the counter at [+1] mean, and whether the per-slot table write at +0xa
-  is a reset or a status value.
+- What the bytes at [+2], [+3] and the counter at [+1] mean, and whether the per-slot table write at +0xa is a reset
+  or a status value.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

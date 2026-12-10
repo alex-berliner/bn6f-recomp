@@ -2,26 +2,31 @@ name: rfu_REQ_CHILD_startConnectRecovery
 address: '0x0814A63C'
 kind: function
 status: probable
-summary: Sends a start request for connection recovery to the first child slot flagged in a bitmask passed
-  in r0, and arms the REQ callback first.
+summary: Sends a start request for connection recovery to the first child slot flagged in a bitmask passed in r0,
+  and arms the REQ callback first.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function stores the byte from r0 into the pending mask at state+5, then scans bits 0 to
-    3 for the first set bit and uses that index to select a 32-byte child slot from the table at dword_2010CC0.
+  detail: The function stores the byte from r0 into the pending mask at state+5, then scans bits 0 to 3 for the
+    first set bit and uses that index to select a 32-byte child slot from the table at dword_2010CC0.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It registers rfu_STC_REQ_callback+1 with STWI_set_Callback_M, then calls STWI_send_CPR_StartREQ
-    with two halfwords read from the slot and the table base, plus the mask.
+  detail: It registers rfu_STC_REQ_callback+1 with STWI_set_Callback_M, then calls STWI_send_CPR_StartREQ with two
+    halfwords read from the slot and the table base, plus the mask.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, sub_81453F0, also calls the sibling poll function, so this is one step
-    in a sequence that starts and polls recovery. The caller's own purpose is not in the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_CHILD_startConnectRecovery' bn6f |
-    grep -v '// symdb:'
+  detail: Its only listed caller, sub_81453F0, also calls the sibling poll function, so this is one step in a sequence
+    that starts and polls recovery. The caller's own purpose is not in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_CHILD_startConnectRecovery' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- What the two halfwords sent with the start request represent, and what sub_81453F0 does before and after
-  calling this.
+- What the two halfwords sent with the start request represent, and what sub_81453F0 does before and after calling
+  this.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,24 +2,28 @@ name: submenu_subchip_81241A0
 address: '0x081241A0'
 kind: function
 status: hypothesis
-summary: Per-frame step that moves HP from a pending pool into the navi's HP, with B to speed it up, then
-  shows the HP as a score and writes the value back to the navi stats.
+summary: Per-frame step that moves HP from a pending pool into the navi's HP, with B to speed it up, then shows
+  the HP as a score and writes the value back to the navi stats.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If B is held the step size is the value at state+0x16, otherwise it is 1. Each frame it adds
-    the step to the HP at state+0x18 up to the max at state+0x1a, decrements the pool, and plays sound
-    0x8A once. When the cap is reached or the pool empties it runs chatbox script 8 or 9. It then draws
-    both values with scoreboard_buildScoreBcdTilemap_8120900 and writes the HP with SetCurPETNaviStatsHword.
+  detail: If B is held the step size is the value at state+0x16, otherwise it is 1. Each frame it adds the step
+    to the HP at state+0x18 up to the max at state+0x1a, decrements the pool, and plays sound 0x8A once. When the
+    cap is reached or the pool empties it runs chatbox script 8 or 9. It then draws both values with scoreboard_buildScoreBcdTilemap_8120900
+    and writes the HP with SetCurPETNaviStatsHword.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from submenu_subchip_dispatch_8124144, the per-frame dispatcher for the sub-chip
-    folder submenu. The chatbox and BCD score callees fit a value that is being counted up on screen.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_81241A0' bn6f | grep -v '//
-    symdb:'
+  detail: It is called from submenu_subchip_dispatch_8124144, the per-frame dispatcher for the sub-chip folder submenu.
+    The chatbox and BCD score callees fit a value that is being counted up on screen.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_81241A0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
-- The meaning of the pool at state+0x16 is not confirmed and may be a healing or transfer amount. The
-  0x40 stat offset is not named in the context, and the text of chatbox scripts 8 and 9 is unknown.
+- The meaning of the pool at state+0x16 is not confirmed and may be a healing or transfer amount. The 0x40 stat
+  offset is not named in the context, and the text of chatbox scripts 8 and 9 is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

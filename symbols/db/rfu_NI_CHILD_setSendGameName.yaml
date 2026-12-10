@@ -2,24 +2,26 @@ name: rfu_NI_CHILD_setSendGameName
 address: '0x0814ABB8'
 kind: function
 status: hypothesis
-summary: Queues a fixed-size block from the link state, at offset 0x98, to one connected child slot. The
-  slot is picked by a bit mask built from the first argument. Likely the game name sent during connection
-  setup.
+summary: Queues a fixed-size block from the link state, at offset 0x98, to one connected child slot. The slot is
+  picked by a bit mask built from the first argument. Likely the game name sent during connection setup.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The target mask is 1 shifted left by the first argument. The data pointer is the link struct
-    base plus 0x98. The fixed 0x1a (26) value is passed as the fifth argument, and the flag is 0x40. It
-    then calls rfu_STC_setSendData_org.
+  detail: The target mask is 1 shifted left by the first argument. The data pointer is the link struct base plus
+    0x98. The fixed 0x1a (26) value is passed as the fifth argument, and the flag is 0x40. It then calls rfu_STC_setSendData_org.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller, rfu_handleConnectionEvent, is a connection state machine that advances search-and-connect
     states. A name send during connection setup would fit that role.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_NI_CHILD_setSendGameName' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_NI_CHILD_setSendGameName' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The contents of the struct at offset 0x98 are not shown, so it is not confirmed that this block is the
-  game name. The meaning of the 26-byte size and the 0x40 flag are unknown.
+- The contents of the struct at offset 0x98 are not shown, so it is not confirmed that this block is the game name.
+  The meaning of the 26-byte size and the 0x40 flag are unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

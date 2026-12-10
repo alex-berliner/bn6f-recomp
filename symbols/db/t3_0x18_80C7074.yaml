@@ -2,24 +2,29 @@ name: t3_0x18_80C7074
 address: '0x080C7074'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object that starts, runs a one-shot panel attack, or
-  destroys itself, then ticks its sprite animation.
+summary: Per-frame state dispatcher for a battle object that starts, runs a one-shot panel attack, or destroys itself,
+  then ticks its sprite animation.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry handler table with the objects CurState byte, calls the selected
-    handler, then always calls object_updateSprite. The table holds init, attack step, and destroy in
-    that order, which looks like a lifecycle.
+  detail: The routine indexes a three-entry handler table with the objects CurState byte, calls the selected handler,
+    then always calls object_updateSprite. The table holds init, attack step, and destroy in that order, which looks
+    like a lifecycle.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees match this lifecycle. object_initForBattle sets up the object for battle, object_breakPanelAttackStep
-    is a one-shot attack that spawns a hitbox and crumbles a panel, and object_genericDestroy frees the
-    object. The only caller, scene_perFrame_paletteGroupRecordInit_8003E98, has a description about palette
-    counts that does not clearly relate, so it gives little support.
+    is a one-shot attack that spawns a hitbox and crumbles a panel, and object_genericDestroy frees the object.
+    The only caller, scene_perFrame_paletteGroupRecordInit_8003E98, has a description about palette counts that
+    does not clearly relate, so it gives little support.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x18_80C7074' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- Which battle object type uses this table, and what the CurState values mean beyond their handler names.
-  The caller's description does not show which object runs it.
+- Which battle object type uses this table, and what the CurState values mean beyond their handler names. The caller's
+  description does not show which object runs it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

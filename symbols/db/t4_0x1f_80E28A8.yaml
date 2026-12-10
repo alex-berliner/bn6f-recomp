@@ -2,22 +2,26 @@ name: t4_0x1f_80E28A8
 address: '0x080E28A8'
 kind: function
 status: hypothesis
-summary: Per-frame state dispatcher for a battle object. It reads the object's current state and jumps
-  to one of three handlers.
+summary: Per-frame state dispatcher for a battle object. It reads the object's current state and jumps to one of
+  three handlers.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from R5, uses it as an index into a three-entry word
-    table, and calls the selected handler through a bx r1 with lr set to return. It is a standard jump-table
-    dispatch with no logic of its own.
+  detail: The routine loads oBattleObject_CurState from R5, uses it as an index into a three-entry word table, and
+    calls the selected handler through a bx r1 with lr set to return. It is a standard jump-table dispatch with
+    no logic of its own.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 calls this routine, so it is part of the battle object update loop. The three handlers
-    are listed only as undescribed callees, so their game-level roles are not known from this context.
+  detail: sub_80042A6 calls this routine, so it is part of the battle object update loop. The three handlers are
+    listed only as undescribed callees, so their game-level roles are not known from this context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x1f_80E28A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What the three handlers (sub_80E28C8, sub_80E292C, sub_80E29E6) do, and which object type uses this
-  table.
+- What the three handlers (sub_80E28C8, sub_80E292C, sub_80E29E6) do, and which object type uses this table.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

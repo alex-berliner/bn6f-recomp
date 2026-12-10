@@ -1720,10 +1720,10 @@ static inline call_sub_80A5690_result call_sub_80A5690(u32 r5, u32 r6) {
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9; } call_sub_8003694_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4;
-/* register form: generated wrapper: sub_8003694 has no typed C interface yet */
+/* register form: generated wrapper: cameraProjectObject_8003694 has no typed C interface yet */
 static inline call_sub_8003694_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4 call_sub_8003694_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8003694);
+    GUEST_CALL(cameraProjectObject_8003694);
     return (call_sub_8003694_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4){ R2, R4, R5, R6, R7, R8, R9 };
 }
 
@@ -4661,10 +4661,10 @@ Next battleObject_updateFromCurAction_80A7354(void) {
 /* ── battleObject_beastStepUpdate_80A73A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9; } call_sub_8003694_result;
-/* register form: generated wrapper: sub_8003694 has no typed C interface yet */
+/* register form: generated wrapper: cameraProjectObject_8003694 has no typed C interface yet */
 static inline call_sub_8003694_result call_sub_8003694(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8003694);
+    GUEST_CALL(cameraProjectObject_8003694);
     return (call_sub_8003694_result){ R2, R4, R5, R6, R7, R8, R9 };
 }
 
@@ -4712,7 +4712,7 @@ static inline u32 call_battle_ai_selectAIPtrFromTable_80A7590(u32 r5) {
 #define BEAST_MOVE_MODE        5     /* u8: 0 = +X, 1 = +Y, 2 = -X, 3 or more = -Y */
 #define BEAST_STEP_COUNT       6     /* u8: steps taken on matching panels */
 #define BEAST_ANIM_VARIANT     7     /* u8: set when steps >= 3 and on a valid panel */
-#define BEAST_POS_X            0x0C  /* s32: X position (also the sub-struct passed to sub_8003694) */
+#define BEAST_POS_X            0x0C  /* s32: X position (also the sub-struct passed to cameraProjectObject_8003694) */
 #define BEAST_POS_Y            0x10  /* s32: Y position */
 #define BEAST_LIMIT_X          0x18  /* s32: X limit (max when moving +X, min when moving -X) */
 #define BEAST_LIMIT_Y          0x1C  /* s32: Y limit (max when moving +Y, min when moving -Y) */

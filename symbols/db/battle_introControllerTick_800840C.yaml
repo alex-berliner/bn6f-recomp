@@ -2,20 +2,18 @@ name: battle_introControllerTick_800840C
 address: '0x0800840C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_introControllerTick_800840C. Pre-battle intro step that copies intro graphics,
-  waits for a busy flag, then runs both player BattleObjects through sub_8015A38 and marks the controller
-  state as 4.'
+summary: 'Proposed name: battle_introControllerTick_800840C. Pre-battle intro step that copies intro graphics, waits
+  for a busy flag, then runs both player BattleObjects through sub_8015A38 and marks the controller state as 4.'
 interface: 'void sub_800840C(struct IntroState *r5 /* clobbered as outputs: id, phase=+3, phase=+2 */)'
-details: "Drive-by function operating on a small control struct in r5 (fields at +0, +2, +3).\nPhase byte\
-  \ at r5+3:\n  - 0 -> first call only: calls sub_80147E4(byte_203F558, byte_203F658) (a VRAM/buffer copy,\n\
-  \    given the A_ prefix these are likely asset/VRAM upload buffers), then writes 4 to advance.\nThen\
-  \ polls sub_801483C(); if non-zero (intro still busy) returns.\nLocal-tick byte at r5+2: if 0, calls\
-  \ timer_resetAndStart_801482C() and writes 4, then returns.\n  (This implements a short wait-after-busy\
-  \ step, gated by the timer.)\nOnce the timer-elapsed state is observed:\n  - battle_findPlayer(0) ->\
-  \ sub_8015A38 (process alliance 0's player)\n  - battle_findPlayer(1) -> sub_8015A38 (process alliance\
-  \ 1's player)\n  - writes 4 into [r5] (the controller state / next-step tag), then returns.\nInputs\
-  \ r10 are unused in this function but called by ABI; preserves r5-r7 per the contract.\n\nRegister form,\
-  \ old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+details: "Drive-by function operating on a small control struct in r5 (fields at +0, +2, +3).\nPhase byte at r5+3:\n\
+  \  - 0 -> first call only: calls sub_80147E4(byte_203F558, byte_203F658) (a VRAM/buffer copy,\n    given the A_\
+  \ prefix these are likely asset/VRAM upload buffers), then writes 4 to advance.\nThen polls sub_801483C(); if\
+  \ non-zero (intro still busy) returns.\nLocal-tick byte at r5+2: if 0, calls timer_resetAndStart_801482C() and\
+  \ writes 4, then returns.\n  (This implements a short wait-after-busy step, gated by the timer.)\nOnce the timer-elapsed\
+  \ state is observed:\n  - battle_findPlayer(0) -> sub_8015A38 (process alliance 0's player)\n  - battle_findPlayer(1)\
+  \ -> sub_8015A38 (process alliance 1's player)\n  - writes 4 into [r5] (the controller state / next-step tag),\
+  \ then returns.\nInputs r10 are unused in this function but called by ABI; preserves r5-r7 per the contract.\n\
+  \nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -31,8 +29,8 @@ evidence:
   reproduce: './wf capture --function sub_800840C
 
     ./wf verify --function sub_800840C --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    299 out of domain (verify run convert-20261012-121941-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out
+    of domain (verify run convert-20261012-121941-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -49,23 +47,23 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261012-121941-verify-2)
 - method: coverage
   date: '2026-10-12'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9.'
   reproduce: grep -l '^0800840c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called from battle_runMainStep_800801C, the per-frame main battle step dispatcher, so it runs
-    as one step of the battle loop.
+  detail: Called from battle_runMainStep_800801C, the per-frame main battle step dispatcher, so it runs as one step
+    of the battle loop.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800840C|battle_introControllerTick_800840C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800840C|battle_introControllerTick_800840C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Calls sub_80147E4 on first run with the intro buffers, polls battle_runControllerStep_801483C
-    until idle, starts a timer once, then passes battle_findPlayer(0) and battle_findPlayer(1) to sub_8015A38
-    before writing 4 to the object.
+  detail: Calls sub_80147E4 on first run with the intro buffers, polls battle_runControllerStep_801483C until idle,
+    starts a timer once, then passes battle_findPlayer(0) and battle_findPlayer(1) to sub_8015A38 before writing
+    4 to the object.
   refs:
   - cport/src/game/asm00_1_800801C.c
 changes:
@@ -85,6 +83,10 @@ changes:
   what: rename sub_800840C -> battle_introControllerTick_800840C
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle
@@ -103,13 +105,13 @@ coverage:
 - story8
 - story9
 open_questions:
-- Exact meaning of the byte at r5+0 being set to 4 (looks like the "step done" tag for whichever parent
-  state machine is iterating this entry).
+- Exact meaning of the byte at r5+0 being set to 4 (looks like the "step done" tag for whichever parent state machine
+  is iterating this entry).
 - What sub_801483C is waiting on (intro busy flag) and which subsystem flips it.
-- What sub_8015A38 does to the BattleObjects (likely pose/visibility/intro animation setup, but unverified
-  without its callers).
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- What sub_8015A38 does to the BattleObjects (likely pose/visibility/intro animation setup, but unverified without
+  its callers).
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-121941
 - recomp efe7331
@@ -134,10 +136,10 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, ram dword_203CA70'
-  - 'model minimax/MiniMax-M3: Only r5 is read (the global state pointer); all other upper-bound registers
-    were spurious (jump-table dispatcher ancestor).'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Only r5 is read (the global state pointer); all other upper-bound registers were
+    spurious (jump-table dispatcher ancestor).'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:7a309b759d7ed20b

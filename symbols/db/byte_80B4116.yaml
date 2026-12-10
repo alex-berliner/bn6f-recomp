@@ -2,29 +2,34 @@ name: byte_80B4116
 address: '0x080B4116'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateRecordB_80B4116. Small data record referenced from the mixed battle
-  terminate entry list, used as one of its pointer targets.'
+summary: 'Proposed name: battleTerminateRecordB_80B4116. Small data record referenced from the mixed battle terminate
+  entry list, used as one of its pointer targets.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B3D24 stores this label as a .word pointer between two entry records, so it is one of
-    the targets of the mixed battle terminate entry list.
+  detail: byte_80B3D24 stores this label as a .word pointer between two entry records, so it is one of the targets
+    of the mixed battle terminate entry list.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4116|battleTerminateRecordB_80B4116'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4116|battleTerminateRecordB_80B4116' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B3D24; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is about 17 bytes and has the same layout as byte_80B4127 (0x22 header, 0x11 pairs,
-    0x36 and 0x32 bytes, 0xF0 terminator), which suggests the two records belong to the same kind of data.
+  detail: The record is about 17 bytes and has the same layout as byte_80B4127 (0x22 header, 0x11 pairs, 0x36 and
+    0x32 bytes, 0xF0 terminator), which suggests the two records belong to the same kind of data.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B4116|battleTerminateRecordB_80B4116)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4116:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x3D, 0x0,
-    0x11, 0x16 / .byte 0x0, 0x11, 0x36, 0x32, 0x0, 0xF0 / byte_80B4127:: / .byte 0x0, 0x21, 0x0, 0x0,
-    0x11, 0x14, 0x3D, 0x0, 0x11, 0x25'
+  result: 'definition and first lines: byte_80B4116:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x3D, 0x0, 0x11,
+    0x16 / .byte 0x0, 0x11, 0x36, 0x32, 0x0, 0xF0 / byte_80B4127:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x14, 0x3D,
+    0x0, 0x11, 0x25'
 open_questions:
 - The exact action this record performs and why it is paired with a different record shape.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,28 +2,33 @@ name: byte_80A1478
 address: '0x080A1478'
 kind: data
 status: hypothesis
-summary: 'Proposed name: objectSpawnRecord_80A1478. One 12-byte object record in a group list, holding
-  a type byte, a constant 0x20 byte, and signed position values.'
+summary: 'Proposed name: objectSpawnRecord_80A1478. One 12-byte object record in a group list, holding a type byte,
+  a constant 0x20 byte, and signed position values.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A145C lists this label as a pointer in the second slot of a group entry, the same way
-    the group header lists records elsewhere.
+  detail: dword_80A145C lists this label as a pointer in the second slot of a group entry, the same way the group
+    header lists records elsewhere.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1478|objectSpawnRecord_80A1478' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1478|objectSpawnRecord_80A1478' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A145C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The record is 12 bytes: 0x01, 0x20, then signed 16-bit values 0xFFAC and 0x0094, then zero
-    padding. The layout looks like an object type and its offsets.'
+  detail: 'The record is 12 bytes: 0x01, 0x20, then signed 16-bit values 0xFFAC and 0x0094, then zero padding. The
+    layout looks like an object type and its offsets.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1478|objectSpawnRecord_80A1478)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1478:: / .byte 0x1, 0x20, 0xAC, 0xFF, 0x94, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A1484:: / .byte 0x1, 0x20, 0xEA, 0x0, 0xF4, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A1490::'
+  result: 'definition and first lines: byte_80A1478:: / .byte 0x1, 0x20, 0xAC, 0xFF, 0x94, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A1484:: / .byte 0x1, 0x20, 0xEA, 0x0, 0xF4, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A1490::'
 open_questions:
 - Which field is the object type and which is the X or Y offset, and what the trailing zero bytes do.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

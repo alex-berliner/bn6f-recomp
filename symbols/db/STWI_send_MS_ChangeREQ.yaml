@@ -2,22 +2,26 @@ name: STWI_send_MS_ChangeREQ
 address: '0x0814C720'
 kind: function
 status: probable
-summary: Sends the master/slave change request command (code 0x27) to the link layer, then starts it if
-  the init step succeeded.
+summary: Sends the master/slave change request command (code 0x27) to the link layer, then starts it if the init
+  step succeeded.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called by rfu_REQ_changeMasterSlave, whose name is the same role change, and by rfu_REQ_sendData,
     which suggests a role change can be requested while sending.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_MS_ChangeREQ' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_MS_ChangeREQ' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The body is the same as STWI_send_DataRxREQ but uses code 0x27: it calls STWI_init, checks
-    the status halfword, clears the byte at work offset 4, and calls STWI_start_Command. The name matches
-    the code 0x27 and the caller names.'
+  detail: 'The body is the same as STWI_send_DataRxREQ but uses code 0x27: it calls STWI_init, checks the status
+    halfword, clears the byte at work offset 4, and calls STWI_start_Command. The name matches the code 0x27 and
+    the caller names.'
 open_questions:
 - The exact role change this request makes, such as which side becomes master, is not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

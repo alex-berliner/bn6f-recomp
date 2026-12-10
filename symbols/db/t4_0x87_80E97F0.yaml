@@ -2,26 +2,31 @@ name: t4_0x87_80E97F0
 address: '0x080E97F0'
 kind: function
 status: probable
-summary: Per-state dispatcher for a fly-to-player battle object. It starts the flight, runs its action
-  or despawns it, and frees its memory, depending on the object's current state.
+summary: Per-state dispatcher for a fly-to-player battle object. It starts the flight, runs its action or despawns
+  it, and frees its memory, depending on the object's current state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads CurState from the object in r5 and calls one of three handlers from a pointer
-    table. State 0 maps to initFlyToPlayer, state 1 to object_runActionOrDespawn, and state 2 to object_freeMemory.
+  detail: The routine reads CurState from the object in r5 and calls one of three handlers from a pointer table.
+    State 0 maps to initFlyToPlayer, state 1 to object_runActionOrDespawn, and state 2 to object_freeMemory.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: initFlyToPlayer sets up the sprite and computes velocities that move the object toward the player.
-    object_runActionOrDespawn ticks the object and despawns it when the battle is over or its panel is
-    invalid. object_freeMemory releases the object slot. Together these form a fly, act, and free sequence.
+  detail: initFlyToPlayer sets up the sprite and computes velocities that move the object toward the player. object_runActionOrDespawn
+    ticks the object and despawns it when the battle is over or its panel is invalid. object_freeMemory releases
+    the object slot. Together these form a fly, act, and free sequence.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine together with the other two state dispatchers of the same
-    shape, so it is part of one shared per-object dispatch step.
+  detail: sub_80042A6 refers to this routine together with the other two state dispatchers of the same shape, so
+    it is part of one shared per-object dispatch step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x87_80E97F0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The exact state numbering is inferred from table order. It is not clear from the context whether the
-  object can return to state 1 after the flight ends, or how sub_80042A6 chooses the state value.
+- The exact state numbering is inferred from table order. It is not clear from the context whether the object can
+  return to state 1 after the flight ends, or how sub_80042A6 chooses the state value.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

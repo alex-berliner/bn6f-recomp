@@ -2,28 +2,32 @@ name: dead_811019C
 address: '0x0811019C'
 kind: function
 status: hypothesis
-summary: Scans up to four entries in a battle object table, skips empty or excluded entries, keeps objects
-  that have flag 0x800 set and a qualifying type, and returns the one with the best position score, or
-  0 if none qualify.
+summary: Scans up to four entries in a battle object table, skips empty or excluded entries, keeps objects that
+  have flag 0x800 set and a qualifying type, and returns the one with the best position score, or 0 if none qualify.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs four times over pointers starting at table offset 0xD0, skipping null entries
-    and entries whose byte at +8 is 8. It unpacks each candidate's type and keeps only those where the
-    type value is 0, 1 or 2.
+  detail: The loop runs four times over pointers starting at table offset 0xD0, skipping null entries and entries
+    whose byte at +8 is 8. It unpacks each candidate's type and keeps only those where the type value is 0, 1 or
+    2.
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function requires object_getFlag to return a word with bit 0x800 set. It then computes sub_811020E
-    for the candidate and for the current best, using the caller's stored position bytes at sp, and replaces
-    the best when the new value is greater. It returns the best object pointer in r0.
+    for the candidate and for the current best, using the caller's stored position bytes at sp, and replaces the
+    best when the new value is greater. It returns the best object pointer in r0.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of dead_811019C in bn6f.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_811019C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- sub_811020E is unnamed, so the exact scoring (distance, or something else) is unknown. The meaning of
-  the type values 0, 1 and 2 and of flag 0x800 is not given in the context, and there are no callers to
-  confirm how the result is used.
+- sub_811020E is unnamed, so the exact scoring (distance, or something else) is unknown. The meaning of the type
+  values 0, 1 and 2 and of flag 0x800 is not given in the context, and there are no callers to confirm how the result
+  is used.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

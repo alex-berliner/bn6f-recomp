@@ -2,23 +2,27 @@ name: t3_0x9a_80D879C
 address: '0x080D879C'
 kind: function
 status: hypothesis
-summary: Per-frame state dispatcher for another battle object type. It runs a front-facing sprite setup,
-  a timed update, or a generic destroy depending on CurState, then advances the sprite animation unless
-  time is stopped.
+summary: Per-frame state dispatcher for another battle object type. It runs a front-facing sprite setup, a timed
+  update, or a generic destroy depending on CurState, then advances the sprite animation unless time is stopped.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code is the same shape as t3_0x99_80D8620. It indexes a three-entry table by CurState and
-    then calls object_updateSpriteTimestop. The table entries are object_initFrontFacingSprite (init),
-    battle_updateTimedObject (update), and object_genericDestroy (destroy).
+  detail: The code is the same shape as t3_0x99_80D8620. It indexes a three-entry table by CurState and then calls
+    object_updateSpriteTimestop. The table entries are object_initFrontFacingSprite (init), battle_updateTimedObject
+    (update), and object_genericDestroy (destroy).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described as a
-    palette-count recorder. That does not match a dispatcher, so the call path is still unclear.
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described as a palette-count
+    recorder. That does not match a dispatcher, so the call path is still unclear.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9a_80D879C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- Which object type owns this table, and does battle_updateTimedObject run its own sub-handlers? The caller
-  link needs checking.
+- Which object type owns this table, and does battle_updateTimedObject run its own sub-handlers? The caller link
+  needs checking.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

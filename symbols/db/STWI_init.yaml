@@ -2,32 +2,37 @@ name: STWI_init
 address: '0x0814CA44'
 kind: function
 status: probable
-summary: Resets the wireless link state block and sets up the serial port registers. Depending on the
-  state, it may instead just run a registered callback and return.
+summary: Resets the wireless link state block and sets up the serial port registers. Depending on the state, it
+  may instead just run a registered callback and return.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the interrupt master enable is off, the routine sets a state value of 6 and calls the callback
-    stored at pSTWIWork+0x18. It then returns 1. If the enable is on and a flag at pSTWIWork+0x2c is set,
-    it sets the state to 2, clears the flag and calls the callback.
+  detail: If the interrupt master enable is off, the routine sets a state value of 6 and calls the callback stored
+    at pSTWIWork+0x18. It then returns 1. If the enable is on and a flag at pSTWIWork+0x2c is set, it sets the state
+    to 2, clears the flag and calls the callback.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When neither of those applies and the byte at pSTWIWork+0x14 is zero, it sets the state to 4
-    and dispatches the callback. Otherwise it sets the flag at +0x2c, clears most of the state block,
-    stores its argument at +6, writes 0x5003 to the SIO control register and 0x0100 to the register named
-    SIOModeSelect_GeneralPurposeData, and returns 0.
+  detail: When neither of those applies and the byte at pSTWIWork+0x14 is zero, it sets the state to 4 and dispatches
+    the callback. Otherwise it sets the flag at +0x2c, clears most of the state block, stores its argument at +6,
+    writes 0x5003 to the SIO control register and 0x0100 to the register named SIOModeSelect_GeneralPurposeData,
+    and returns 0.
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine calls two indirect callback dispatchers (rfu_callFuncByPtr_814DA68 and rfu_dispatchCallFromCallback_814DA6C),
     which fits a state machine that reports progress to the RFU layer.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Every listed caller is a STWI_send_*REQ function, such as ResetREQ, LinkStatusREQ or GameConfigREQ.
-    This suggests init is the shared setup step before a request packet is sent.
+  detail: Every listed caller is a STWI_send_*REQ function, such as ResetREQ, LinkStatusREQ or GameConfigREQ. This
+    suggests init is the shared setup step before a request packet is sent.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_init' bn6f | grep -v '// symdb:'
   result: '32 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The meaning of the argument saved at +6, the flag at +0x2c, and the 0x5003 and 0x0100 register values
-  is not confirmed. The state numbers 1 to 6 are not named. Only 8 of the 30 callers were shown.
+- The meaning of the argument saved at +6, the flag at +0x2c, and the 0x5003 and 0x0100 register values is not confirmed.
+  The state numbers 1 to 6 are not named. Only 8 of the 30 callers were shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,23 +2,27 @@ name: snakearmRelatedObject_t1_0x22_80BE4D8
 address: '0x080BE4D8'
 kind: function
 status: probable
-summary: 'State driver for the snakearm-related battle object: it runs setup, then the per-frame update,
-  and frees the object when it is done.'
+summary: 'State driver for the snakearm-related battle object: it runs setup, then the per-frame update, and frees
+  the object when it is done.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function uses the object's CurState byte to index a three-entry table. Entry 0 is the init
-    routine, entry 1 is the update routine, and entry 2 is object_freeMemory. It has the same layout as
-    t1_0x21_80BDBA4 but does not call object_updateSprite.
+  detail: The function uses the object's CurState byte to index a three-entry table. Entry 0 is the init routine,
+    entry 1 is the update routine, and entry 2 is object_freeMemory. It has the same layout as t1_0x21_80BDBA4 but
+    does not call object_updateSprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The init and update routines have snakearm names, and this dispatcher calls both. Its only caller
-    listed is sub_8003C7A, which refers to it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_80BE4D8' bn6f
-    | grep -v '// symdb:'
+  detail: The init and update routines have snakearm names, and this dispatcher calls both. Its only caller listed
+    is sub_8003C7A, which refers to it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_80BE4D8' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The context does not say what sub_8003C7A does with this object, or what the snakearm itself is in the
-  game.
+- The context does not say what sub_8003C7A does with this object, or what the snakearm itself is in the game.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

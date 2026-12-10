@@ -2,30 +2,34 @@ name: riskyHoneyObject_update_80D317C
 address: '0x080D317C'
 kind: function
 status: probable
-summary: Per-frame main update for a risky honey object. It removes the old collision and spawns a hit
-  effect. It destroys the object if the battle is over, its panel is invalid, or a bad collision flag
-  is set. Otherwise it runs the action handler for its current action, unless time is stopped.
+summary: Per-frame main update for a risky honey object. It removes the old collision and spawns a hit effect. It
+  destroys the object if the battle is over, its panel is invalid, or a bad collision flag is set. Otherwise it
+  runs the action handler for its current action, unless time is stopped.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function first calls object_removeCollisionData and object_spawnCollisionEffect. It then
-    sends the object to the destroy state (CUR_STATE_DESTROY) if battle_isBattleOver reports the end,
-    or if object_isCurrentPanelValid fails.
+  detail: The function first calls object_removeCollisionData and object_spawnCollisionEffect. It then sends the
+    object to the destroy state (CUR_STATE_DESTROY) if battle_isBattleOver reports the end, or if object_isCurrentPanelValid
+    fails.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It checks the collision flags against 0xF3800000, which also leads to destroy. When time is
-    not stopped, it calls a handler from a table (off_80D31E0) indexed by CurAction, and the table has
-    entries for the 0x0, 0x4 and 0x8 handlers.
+  detail: It checks the collision flags against 0xF3800000, which also leads to destroy. When time is not stopped,
+    it calls a handler from a table (off_80D31E0) indexed by CurAction, and the table has entries for the 0x0, 0x4
+    and 0x8 handlers.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is riskyHoneyObject_80D30D0, and the handler callees named riskyHoneyObject_update_0x0
     and riskyHoneyObject_update_0x4 show that this function dispatches the object's actions.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_80D317C' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_80D317C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The dispatch indexes the 4-byte table with the raw CurAction byte, so the action values seem to be 0,
-  4 and 8, yet riskyHoneyObject_update_0x0 writes action 2 and the code compares against 4. The mask byte_80D34B4
-  is 0, so the clear-region branch as written never runs. The meaning of the collision flag bits is unknown.
+- The dispatch indexes the 4-byte table with the raw CurAction byte, so the action values seem to be 0, 4 and 8,
+  yet riskyHoneyObject_update_0x0 writes action 2 and the code compares against 4. The mask byte_80D34B4 is 0, so
+  the clear-region branch as written never runs. The meaning of the collision flag bits is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

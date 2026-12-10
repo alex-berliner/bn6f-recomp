@@ -2,35 +2,39 @@ name: reqBBS_81407D8
 address: '0x081407D8'
 kind: function
 status: probable
-summary: Checks whether a BBS request can move forward. If it can, it advances the request index in the
-  BBS GUI state and returns 1, otherwise it returns 0.
+summary: Checks whether a BBS request can move forward. If it can, it advances the request index in the BBS GUI
+  state and returns 1, otherwise it returns 0.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: tryStartBbsGuiCutscene_809CF2C calls it as the entry point for the BBS GUI cutscene, only when
-    the player can advance and a BBS request is pending. This matches the return value of 1 for an advanced
-    index.
+  detail: tryStartBbsGuiCutscene_809CF2C calls it as the entry point for the BBS GUI cutscene, only when the player
+    can advance and a BBS request is pending. This matches the return value of 1 for an advanced index.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_81407D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It first tests event flag 0x173A and exits with 0 if the flag is clear. It then reads the query
-    byte at eReqBBSGui+0xF and passes it to reqBBS_814084C. If that returns nonzero, it reads a limit
-    at +0xD and an index at +0xE, then looks up byte_8140828[index]. If the entry is nonzero and not above
-    the limit, it increments the index at +0xE and returns 1.
+  detail: It first tests event flag 0x173A and exits with 0 if the flag is clear. It then reads the query byte at
+    eReqBBSGui+0xF and passes it to reqBBS_814084C. If that returns nonzero, it reads a limit at +0xD and an index
+    at +0xE, then looks up byte_8140828[index]. If the entry is nonzero and not above the limit, it increments the
+    index at +0xE and returns 1.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine only writes the index back on the success path. All other paths return 0 without
-    changing the GUI state.
+  detail: The routine only writes the index back on the success path. All other paths return 0 without changing
+    the GUI state.
   refs:
   - cport/src/game/reqBBS.c
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- What the table at byte_8140828 holds, and what the limit at eReqBBSGui+0xD represents in game terms,
-  are not shown in the context.
+- What the table at byte_8140828 holds, and what the limit at eReqBBSGui+0xD represents in game terms, are not shown
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

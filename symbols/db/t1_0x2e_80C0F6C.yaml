@@ -2,23 +2,28 @@ name: t1_0x2e_80C0F6C
 address: '0x080C0F6C'
 kind: function
 status: probable
-summary: State dispatcher for a battle object that mirrors another object. The first state sets up a mirror
-  sprite from a related object, the second state copies that related object's appearance and runs its
-  action, and the last state frees the object's memory slot.
+summary: State dispatcher for a battle object that mirrors another object. The first state sets up a mirror sprite
+  from a related object, the second state copies that related object's appearance and runs its action, and the last
+  state frees the object's memory slot.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on oBattleObject_CurState through a three-entry table. The entries are
-    battle_initMirrorSpriteState, object_syncAppearanceFromRelatedAndDispatchAction and object_freeMemory.
+  detail: The routine dispatches on oBattleObject_CurState through a three-entry table. The entries are battle_initMirrorSpriteState,
+    object_syncAppearanceFromRelatedAndDispatchAction and object_freeMemory.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_8003C7A. The callee descriptions say the first handler clones
-    sprite setup from a related object, and the second copies appearance from RelatedObject1Ptr, which
-    together describe a mirror or copy object.
+  detail: The only listed caller is sub_8003C7A. The callee descriptions say the first handler clones sprite setup
+    from a related object, and the second copies appearance from RelatedObject1Ptr, which together describe a mirror
+    or copy object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x2e_80C0F6C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- It is not known what the related object is in game terms, or which object type uses this routine. The
-  index scaling question from the first function applies here too.
+- It is not known what the related object is in game terms, or which object type uses this routine. The index scaling
+  question from the first function applies here too.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,28 +2,32 @@ name: spawnDollThunderObject_80D5890
 address: '0x080D5890'
 kind: function
 status: probable
-summary: Spawns a Doll Thunder battle object (type 0x82) and copies position, element, alliance and direction
-  data from the calling object into it.
+summary: Spawns a Doll Thunder battle object (type 0x82) and copies position, element, alliance and direction data
+  from the calling object into it.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function passes 0x82 as the object type to object_spawnType3. It then stores the panel X,
-    panel Y and element from its arguments into the new object and copies the alliance and direction flip
-    from the calling object (r5).
+  detail: The function passes 0x82 as the object type to object_spawnType3. It then stores the panel X, panel Y
+    and element from its arguments into the new object and copies the alliance and direction flip from the calling
+    object (r5).
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sets the new object's damage counter disabler from r6, links the calling object as its related
-    object pointer, and stores r7 into its extra variables. This makes the new object a child of the caller
-    that carries over the caller's settings.
+  detail: It sets the new object's damage counter disabler from r6, links the calling object as its related object
+    pointer, and stores r7 into its extra variables. This makes the new object a child of the caller that carries
+    over the caller's settings.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The two callers are dollThunderAttack_update_80EE110, which matches the name, and sub_8110416.
-    The name is consistent with the Doll Thunder attack being the source of the spawn.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnDollThunderObject_80D5890' bn6f | grep
-    -v '// symdb:'
+  detail: The two callers are dollThunderAttack_update_80EE110, which matches the name, and sub_8110416. The name
+    is consistent with the Doll Thunder attack being the source of the spawn.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnDollThunderObject_80D5890' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 open_questions:
-- The exact meaning of the five spawn arguments and of r6 and r7 is not in the context. It is also unclear
-  whether sub_8110416 spawns the same attack or a different one.
+- The exact meaning of the five spawn arguments and of r6 and r7 is not in the context. It is also unclear whether
+  sub_8110416 spawns the same attack or a different one.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,28 +2,31 @@ name: CutsceneCameraCmd_init_shake_effect
 address: '0x080370E4'
 kind: function
 status: probable
-summary: Cutscene camera command that starts a screen shake. It reads two bytes from the script and passes
-  them to the camera shake setup routine.
+summary: Cutscene camera command that starts a screen shake. It reads two bytes from the script and passes them
+  to the camera shake setup routine.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a byte at script offset 2 and a byte at offset 1, then calls camera_initShakeEffect_80302a8
-    with those two values. The header comment says the first byte is the shake duration and the second
-    is the shake intensity.
+  detail: It reads a byte at script offset 2 and a byte at offset 1, then calls camera_initShakeEffect_80302a8 with
+    those two values. The header comment says the first byte is the shake duration and the second is the shake intensity.
 - method: assembly-reading
   date: '2026-12-09'
   detail: It returns r0 = 1 and advances the script pointer by 3, which matches an opcode plus two bytes.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RunCutsceneCameraCommand dispatches to this handler, and the callee is described as writing
-    a magnitude and a duration into the camera struct, so the handler is the cutscene entry point for
-    camera shake.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_init_shake_effect' bn6f |
-    grep -v '// symdb:'
+  detail: RunCutsceneCameraCommand dispatches to this handler, and the callee is described as writing a magnitude
+    and a duration into the camera struct, so the handler is the cutscene entry point for camera shake.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_init_shake_effect' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- The argument order is unclear. The header comment says byte1 is duration and byte2 is intensity, but
-  the callee is described as taking magnitude and duration. The code passes byte1 in r0 and byte2 in r1,
-  so it is not certain which value the callee treats as duration.
+- The argument order is unclear. The header comment says byte1 is duration and byte2 is intensity, but the callee
+  is described as taking magnitude and duration. The code passes byte1 in r0 and byte2 in r1, so it is not certain
+  which value the callee treats as duration.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

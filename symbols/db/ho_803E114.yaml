@@ -2,25 +2,30 @@ name: ho_803E114
 address: '0x0803E114'
 kind: function
 status: hypothesis
-summary: Dispatches to one of five handler routines chosen by the current link state byte (eLinkState),
-  then restores the saved r8 and r9 values.
+summary: Dispatches to one of five handler routines chosen by the current link state byte (eLinkState), then restores
+  the saved r8 and r9 values.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the byte at eLinkState, uses it as an index into a five-entry jump table
-    (jt_803E138), and calls the selected handler with bx r0. Only one handler runs per call.
+  detail: The function loads the byte at eLinkState, uses it as an index into a five-entry jump table (jt_803E138),
+    and calls the selected handler with bx r0. Only one handler runs per call.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It also loads byte_200DD10 into r5, but r5 is not used in the shown code, so the dispatcher
-    passes no clear data to the handlers.
+  detail: It also loads byte_200DD10 into r5, but r5 is not used in the shown code, so the dispatcher passes no
+    clear data to the handlers.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is sub_803E018, which has no description, so the calling context that explains
-    why link state drives this dispatch is not known.
+  detail: The only caller is sub_803E018, which has no description, so the calling context that explains why link
+    state drives this dispatch is not known.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ho_803E114' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- What the five handlers (sub_803E154, sub_803E16C, sub_803E1C0, sub_803E1E0, sub_803E1D0) do, and what
-  sub_803E018 needs this dispatch for. The generic ho_ prefix gives no hint of purpose.
+- What the five handlers (sub_803E154, sub_803E16C, sub_803E1C0, sub_803E1E0, sub_803E1D0) do, and what sub_803E018
+  needs this dispatch for. The generic ho_ prefix gives no hint of purpose.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

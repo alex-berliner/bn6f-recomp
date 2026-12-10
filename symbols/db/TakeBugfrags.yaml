@@ -2,18 +2,17 @@ name: TakeBugfrags
 address: '0x0803D0C8'
 kind: function
 status: probable
-summary: Takes a set amount of BugFrags from the protected game-state counter, re-encrypts the stored
-  value, and returns a result code (0 taken, 1 empty, 2 not enough or tampered).
+summary: Takes a set amount of BugFrags from the protected game-state counter, re-encrypts the stored value, and
+  returns a result code (0 taken, 1 empty, 2 not enough or tampered).
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function first calls encryption_bugfrags_8006fd0 and returns 2 when its Z flag says the
-    value was tampered with. Otherwise it reads oGameState_ProtectedBugfrags and subtracts the amount
-    in r0.
+  detail: The function first calls encryption_bugfrags_8006fd0 and returns 2 when its Z flag says the value was
+    tampered with. Otherwise it reads oGameState_ProtectedBugfrags and subtracts the amount in r0.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the counter is already zero the function returns 1. If the subtraction would go negative
-    it adds the amount back and returns 2. Otherwise it stores the new count, returns 0, and calls encryption_bugfrags_8006fac
+  detail: If the counter is already zero the function returns 1. If the subtraction would go negative it adds the
+    amount back and returns 2. Otherwise it stores the new count, returns 0, and calls encryption_bugfrags_8006fac
     to re-encrypt the value.
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,11 +23,16 @@ evidence:
     and 1 more'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The result codes 0, 1 and 2 match the convention in the TakeItem callee description, so the
-    same meaning is likely used here.
+  detail: The result codes 0, 1 and 2 match the convention in the TakeItem callee description, so the same meaning
+    is likely used here.
 open_questions:
 - The code uses r0 after the first bl call, so the amount to take may be returned by encryption_bugfrags_8006fd0
-  rather than passed in. It is not clear which of these is true, and the caller that sets the amount has
-  not been checked.
+  rather than passed in. It is not clear which of these is true, and the caller that sets the amount has not been
+  checked.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

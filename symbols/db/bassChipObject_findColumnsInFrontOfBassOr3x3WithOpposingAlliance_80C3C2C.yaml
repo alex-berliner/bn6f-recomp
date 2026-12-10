@@ -2,30 +2,35 @@ name: bassChipObject_findColumnsInFrontOfBassOr3x3WithOpposingAlliance_80C3C2C
 address: '0x080C3C2C'
 kind: function
 status: hypothesis
-summary: Scans the columns in front of Bass's chip area and records each column that holds a panel of
-  the opposing alliance, returning the first one found (or 0 if none).
+summary: Scans the columns in front of Bass's chip area and records each column that holds a panel of the opposing
+  alliance, returning the first one found (or 0 if none).
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The start column is clamped to panel X 3 or more when facing forward, and to panel X 4 or less
-    when facing back. The loop then steps one column at a time in the facing direction, using object_getFrontDirection
-    to move forward.
+  detail: The start column is clamped to panel X 3 or more when facing forward, and to panel X 4 or less when facing
+    back. The loop then steps one column at a time in the facing direction, using object_getFrontDirection to move
+    forward.
 - method: assembly-reading
   date: '2026-12-09'
   detail: For each column it builds an alliance table (enemy/ally flags 0x20) with GetAllianceDependentPanelParamArgs2
-    and calls object_getPanelsInColumnFiltered. If any matching panel is found, the column X is written
-    into the Bass extra-vars list at BASS_CHIP_DESIRED_COLUMNS. The list is ended with a zero byte, and
-    the first entry is returned.
+    and calls object_getPanelsInColumnFiltered. If any matching panel is found, the column X is written into the
+    Bass extra-vars list at BASS_CHIP_DESIRED_COLUMNS. The list is ended with a zero byte, and the first entry is
+    returned.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only known caller is bassChipObject_80C3B54, which is a Bass chip object routine. That fits
-    this function preparing a target column list for the chip.
+  detail: The only known caller is bassChipObject_80C3B54, which is a Bass chip object routine. That fits this function
+    preparing a target column list for the chip.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_findColumnsInFrontOfBassOr3x3WithOpposingAlliance_80C3C2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The name mentions 3x3, but the code only shows a 3-column window implied by the start clamp. The comment
-  says the end boundary is 6 when facing forward and 0 when facing back, but the code computes 6 or 1.
-  Which value the loop really uses is not settled. The caller's use of the returned column is unknown.
+- The name mentions 3x3, but the code only shows a 3-column window implied by the start clamp. The comment says
+  the end boundary is 6 when facing forward and 0 when facing back, but the code computes 6 or 1. Which value the
+  loop really uses is not settled. The caller's use of the returned column is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

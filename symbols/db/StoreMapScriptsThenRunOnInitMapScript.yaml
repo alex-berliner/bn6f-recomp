@@ -2,28 +2,31 @@ name: StoreMapScriptsThenRunOnInitMapScript
 address: '0x0803600E'
 kind: function
 status: probable
-summary: Sets up the map script state from two script pointers, then runs the on-init script through the
-  command loop until it finishes.
+summary: Sets up the map script state from two script pointers, then runs the on-init script through the command
+  loop until it finishes.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function clears a 0x14-byte map script state block with ZeroFillByWord. It then stores the
-    on-init script pointer and the continuous script pointer into that block.
+  detail: The function clears a 0x14-byte map script state block with ZeroFillByWord. It then stores the on-init
+    script pointer and the continuous script pointer into that block.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It then loops over the on-init script, reading each command opcode and calling the handler from
-    MapScriptCommandJumptable. The loop repeats while the handler leaves the zero flag clear, so the script
-    runs in order.
+  detail: It then loops over the on-init script, reading each command opcode and calling the handler from MapScriptCommandJumptable.
+    The loop repeats while the handler leaves the zero flag clear, so the script runs in order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: map_8034B4C loads a map and installs its on-init and on-update scripts, and it is the only listed
-    caller. That matches this function taking both script pointers and running the init script at load
-    time.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'StoreMapScriptsThenRunOnInitMapScript' bn6f
-    | grep -v '// symdb:'
+  detail: map_8034B4C loads a map and installs its on-init and on-update scripts, and it is the only listed caller.
+    That matches this function taking both script pointers and running the init script at load time.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'StoreMapScriptsThenRunOnInitMapScript' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s'
 open_questions:
-- The exact flag convention each command uses to end the loop is not documented in the context, so the
-  stop condition is inferred from the branch.
+- The exact flag convention each command uses to end the loop is not documented in the context, so the stop condition
+  is inferred from the branch.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

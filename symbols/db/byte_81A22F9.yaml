@@ -2,8 +2,8 @@ name: byte_81A22F9
 address: '0x081A22F8'
 kind: data
 status: probable
-summary: 'Proposed name: soundMusicTrackChannel_81A22F9. Channel event bytes of a background music track,
-  the note and command stream for one of the track''s voices.'
+summary: 'Proposed name: soundMusicTrackChannel_81A22F9. Channel event bytes of a background music track, the note
+  and command stream for one of the track''s voices.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,22 +11,25 @@ evidence:
     and byte_81A2435, so it is one voice of that track.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A22F9|soundMusicTrackChannel_81A22F9'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A22F9|soundMusicTrackChannel_81A22F9' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A2934; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data is a repeating stream of 0x86 and 0x8C command pairs with note-like values (0x38 to
-    0x52) and rests, matching the channel data style of the neighbouring blocks.
+  detail: The data is a repeating stream of 0x86 and 0x8C command pairs with note-like values (0x38 to 0x52) and
+    rests, matching the channel data style of the neighbouring blocks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A22F9|soundMusicTrackChannel_81A22F9)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A22F9:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x7, 0x81, 0xBE,
-    0x44, 0x81, 0x / .byte 0x5A, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81, 0xC3,  / .byte 0x81, 0xC5,
-    0x0, 0x81, 0xC4, 0x5, 0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0x8D, 0xD5, 0x44, 0x50, 0x8C, 0x38,
-    0x86, '
+  result: 'definition and first lines: byte_81A22F9:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x7, 0x81, 0xBE, 0x44, 0x81,
+    0x / .byte 0x5A, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81, 0xC3,  / .byte 0x81, 0xC5, 0x0, 0x81, 0xC4, 0x5,
+    0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0x8D, 0xD5, 0x44, 0x50, 0x8C, 0x38, 0x86, '
 open_questions:
-- Which instrument or voice this channel plays, and the exact command meanings of 0x86, 0x8C and 0xDB,
-  are not confirmed.
+- Which instrument or voice this channel plays, and the exact command meanings of 0x86, 0x8C and 0xDB, are not confirmed.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

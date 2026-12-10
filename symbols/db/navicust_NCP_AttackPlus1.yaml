@@ -6,22 +6,26 @@ summary: Raises the stored Attack+1 NCP level for the PET navi by one, stopping 
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads stat byte 1 with GetCurPETNaviStatsByte, adds 1, clamps the result to 4 with
-    a signed compare, and writes it back to the same byte with SetCurPETNaviStatsByte.
+  detail: The function reads stat byte 1 with GetCurPETNaviStatsByte, adds 1, clamps the result to 4 with a signed
+    compare, and writes it back to the same byte with SetCurPETNaviStatsByte.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 dispatches to this handler through navicust_jt_NCPs for each active
-    NaviCust program, so this runs once per active Attack+1 part.
+  detail: applyNavicustPrograms_813C684 dispatches to this handler through navicust_jt_NCPs for each active NaviCust
+    program, so this runs once per active Attack+1 part.
   refs:
   - cport/src/game/asm37_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_AttackPlus1' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_AttackPlus1' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 readable_c: cport/src/game/asm37_0.c
 open_questions:
-- The context does not say what stat byte 1 holds in the NaviStats record. The name suggests attack, but
-  that mapping is not shown in the code here.
+- The context does not say what stat byte 1 holds in the NaviStats record. The name suggests attack, but that mapping
+  is not shown in the code here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

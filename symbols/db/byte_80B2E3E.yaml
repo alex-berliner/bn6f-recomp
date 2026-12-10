@@ -2,32 +2,36 @@ name: byte_80B2E3E
 address: '0x080B2E3E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminatePointerBlockA_80B2E3E. One of three small 13-byte data blocks
-  that byte_80B2BA4 points to with .word entries, likely used as a battle terminate sub-state.'
+summary: 'Proposed name: battleTerminatePointerBlockA_80B2E3E. One of three small 13-byte data blocks that byte_80B2BA4
+  points to with .word entries, likely used as a battle terminate sub-state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B2BA4 stores this block's address as a .word between the same record fields used for
-    the other two blocks, so it is a pointer target inside that record. The reference-level note links
-    the record to a battle terminate pointer table, but that link is a proposed name, not verified here.
+  detail: byte_80B2BA4 stores this block's address as a .word between the same record fields used for the other
+    two blocks, so it is a pointer target inside that record. The reference-level note links the record to a battle
+    terminate pointer table, but that link is a proposed name, not verified here.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2E3E|battleTerminatePointerBlockA_80B2E3E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2E3E|battleTerminatePointerBlockA_80B2E3E' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B2BA4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block begins with 0x0, 0x22, 0x0, 0x0, 0x11, 0x14 and ends with 0x0, 0xF0, the same framing
-    as the other two blocks. Only the middle bytes differ (0x67 at offset 6, 0x9E at offset 9), so the
-    three blocks look like variants of one layout.
+  detail: The block begins with 0x0, 0x22, 0x0, 0x0, 0x11, 0x14 and ends with 0x0, 0xF0, the same framing as the
+    other two blocks. Only the middle bytes differ (0x67 at offset 6, 0x9E at offset 9), so the three blocks look
+    like variants of one layout.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B2E3E|battleTerminatePointerBlockA_80B2E3E)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B2E3E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x67, 0x0,
-    0x11, 0x35 / .byte 0x0, 0xF0 / byte_80B2E4B:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x8B, 0x0,
-    0x11, 0x25'
+  result: 'definition and first lines: byte_80B2E3E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x67, 0x0, 0x11,
+    0x35 / .byte 0x0, 0xF0 / byte_80B2E4B:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x8B, 0x0, 0x11, 0x25'
 open_questions:
-- What the 0x22, 0x11 and 0xF0 bytes mean, and whether this block really belongs to a battle terminate
-  table or to some other record.
+- What the 0x22, 0x11 and 0xF0 bytes mean, and whether this block really belongs to a battle terminate table or
+  to some other record.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

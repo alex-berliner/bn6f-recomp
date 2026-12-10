@@ -2,23 +2,28 @@ name: t1_0x23_80BE798
 address: '0x080BE798'
 kind: function
 status: probable
-summary: 'Per-frame state dispatcher for a type 0x23 battle object: it runs the handler for the current
-  state, then updates the sprite. State 2 frees the object.'
+summary: 'Per-frame state dispatcher for a type 0x23 battle object: it runs the handler for the current state, then
+  updates the sprite. State 2 frees the object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads CurState, uses it as an index into a three-entry pointer table (off_80BE7B0),
-    and calls the chosen handler. After the call it calls object_updateSprite. The three handlers are
-    sub_80BE7BC, battle_actionHandlerByCurAction, and object_freeMemory.
+  detail: The code reads CurState, uses it as an index into a three-entry pointer table (off_80BE7B0), and calls
+    the chosen handler. After the call it calls object_updateSprite. The three handlers are sub_80BE7BC, battle_actionHandlerByCurAction,
+    and object_freeMemory.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A refers to this function, which suggests it is taken from a table of object update
-    routines. The last table entry is object_freeMemory, so one state is a removal state. The middle entry
-    dispatches by current action, which is a normal active state.
+  detail: sub_8003C7A refers to this function, which suggests it is taken from a table of object update routines.
+    The last table entry is object_freeMemory, so one state is a removal state. The middle entry dispatches by current
+    action, which is a normal active state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x23_80BE798' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The purpose of sub_80BE7BC, the state 0 handler, is not described in the context. The exact game role
-  of the type 0x23 object is unknown.
+- The purpose of sub_80BE7BC, the state 0 handler, is not described in the context. The exact game role of the type
+  0x23 object is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

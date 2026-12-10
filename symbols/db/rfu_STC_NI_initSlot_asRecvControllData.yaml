@@ -2,26 +2,28 @@ name: rfu_STC_NI_initSlot_asRecvControllData
 address: '0x0814BF10'
 kind: function
 status: hypothesis
-summary: Prepares a connection slot to receive control data. It reserves a small amount of the shared
-  pool, points the slot at a 7-byte receive buffer, and sets the slot state to 0x8041. If the pool is
-  too small it sets a failure state instead.
+summary: Prepares a connection slot to receive control data. It reserves a small amount of the shared pool, points
+  the slot at a 7-byte receive buffer, and sets the slot state to 0x8041. If the pool is too small it sets a failure
+  state instead.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_STC_NI_receive_Receiver calls this function for packet type 1 when the slot is not yet in
-    the 0x8041 state. The caller then checks whether the slot reached 0x8041, which matches the success
-    path here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_initSlot_asRecvControllData' bn6f
-    | grep -v '// symdb:'
+  detail: rfu_STC_NI_receive_Receiver calls this function for packet type 1 when the slot is not yet in the 0x8041
+    state. The caller then checks whether the slot reached 0x8041, which matches the success path here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_initSlot_asRecvControllData' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a pool count from dword_2010CC0 and subtracts 2 or 3 units when there is enough. It
-    then sets the buffer pointer to the slot plus 0x2d, the length to 7, the flag at offset 0x1f to 1,
-    and the state to 0x8041. When the pool is too small it writes 0x702 and state 0x49 and sets a bit
-    in dword_2010CC4.
+  detail: It reads a pool count from dword_2010CC0 and subtracts 2 or 3 units when there is enough. It then sets
+    the buffer pointer to the slot plus 0x2d, the length to 7, the flag at offset 0x1f to 1, and the state to 0x8041.
+    When the pool is too small it writes 0x702 and state 0x49 and sets a bit in dword_2010CC4.
 open_questions:
-- The meaning of the pool units, of the 7-byte length, and of the 0x702 failure value are not stated in
-  the context.
+- The meaning of the pool units, of the 7-byte length, and of the 0x702 failure value are not stated in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

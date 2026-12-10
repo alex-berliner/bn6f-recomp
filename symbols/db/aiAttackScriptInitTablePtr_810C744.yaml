@@ -1,0 +1,32 @@
+name: aiAttackScriptInitTablePtr_810C744
+address: '0x0810C744'
+kind: data
+status: probable
+summary: 'Proposed name: aiAttackScriptInitTablePtr_810C744. Pointer to the table of attack script init
+  handlers, picked by the object''s current AI script id.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_810C72E loads this word as a table address, reads oAIState_ScriptId from the object at r4+0x80,
+    and does ldr r1, [r1,r0] to fetch a handler pointer from off_810C748 by script id.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C744|aiAttackScriptInitTablePtr_810C744'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s; referenced from sub_810C72E; line 1 is the definition'
+open_questions:
+- Why the table is reached through a pointer word instead of directly, and which script ids map to which
+  handler.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename off_810C744 -> aiAttackScriptInitTablePtr_810C744
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- off_810C744

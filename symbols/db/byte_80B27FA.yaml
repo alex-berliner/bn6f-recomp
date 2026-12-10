@@ -2,29 +2,33 @@ name: byte_80B27FA
 address: '0x080B27FA'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSettingsSubBlock_80B27FA. Small 13-byte sub-block pointed to by one battle
-  settings record, holding a short list of 0x11-prefixed entries ended by 0xF0.'
+summary: 'Proposed name: battleSettingsSubBlock_80B27FA. Small 13-byte sub-block pointed to by one battle settings
+  record, holding a short list of 0x11-prefixed entries ended by 0xF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B24EC stores a .word pointer to this block after the 11-byte record fields, so it is
-    the extra data for that battle setting entry.
+  detail: byte_80B24EC stores a .word pointer to this block after the 11-byte record fields, so it is the extra
+    data for that battle setting entry.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B27FA|battleSettingsSubBlock_80B27FA'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B27FA|battleSettingsSubBlock_80B27FA' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B24EC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The block uses the same layout as its neighbours: a 0x22 header, repeated 0x11 xx xx groups
-    and a closing 0xF0.'
+  detail: 'The block uses the same layout as its neighbours: a 0x22 header, repeated 0x11 xx xx groups and a closing
+    0xF0.'
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B27FA|battleSettingsSubBlock_80B27FA)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B27FA:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x73, 0x0,
-    0x11, 0x35 / .byte 0x0, 0xF0 / byte_80B2807:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x7F, 0x0,
-    0x11, 0x36'
+  result: 'definition and first lines: byte_80B27FA:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x73, 0x0, 0x11,
+    0x35 / .byte 0x0, 0xF0 / byte_80B2807:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x7F, 0x0, 0x11, 0x36'
 open_questions:
 - What the 0x11 opcode and its arguments control, and which battle or setting this entry belongs to.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

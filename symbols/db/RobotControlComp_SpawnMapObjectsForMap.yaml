@@ -2,28 +2,27 @@ name: RobotControlComp_SpawnMapObjectsForMap
 address: '0x08066540'
 kind: function
 status: probable
-summary: Spawns the map objects for the current map in the robot control computer. It picks the spawn
-  list for the map number and passes it to the generic object spawner.
+summary: Spawns the map objects for the current map in the robot control computer. It picks the spawn list for the
+  map number and passes it to the generic object spawner.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the map number from the game state and indexes the per-map list table at off_8066558
-    with it. It then calls SpawnObjectsFromList with that list pointer.
+  detail: It reads the map number from the game state and indexes the per-map list table at off_8066558 with it.
+    It then calls SpawnObjectsFromList with that list pointer.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RobotControlComp_EnterMapGroup calls it. The callee SpawnObjectsFromList spawns each object
-    in a list of spawn entries, so the function places the map's objects when the map is entered.
+  detail: RobotControlComp_EnterMapGroup calls it. The callee SpawnObjectsFromList spawns each object in a list
+    of spawn entries, so the function places the map's objects when the map is entered.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_SpawnMapObjectsForMap' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_SpawnMapObjectsForMap' bn6f | grep -v
+    '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/RobotControlComp/loader.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The r5 value is passed through unchanged, so the spawner gets the same extra argument the caller
-    provided.
+  detail: The r5 value is passed through unchanged, so the spawner gets the same extra argument the caller provided.
   refs:
   - cport/src/game/loader.c
 readable_c: cport/src/game/loader.c
@@ -31,3 +30,8 @@ open_questions:
 - What kinds of objects sit in the per-map spawn lists, and what the r5 argument means to SpawnObjectsFromList.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

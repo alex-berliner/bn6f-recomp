@@ -2,22 +2,27 @@ name: t1_0x45_80C3000
 address: '0x080C3000'
 kind: function
 status: probable
-summary: 'Per-frame lifecycle handler for a battle object. It picks a handler by the object''s CurState:
-  state 0 initializes the sprite, state 2 frees the object, and then the sprite timestop ticker runs.'
+summary: 'Per-frame lifecycle handler for a battle object. It picks a handler by the object''s CurState: state 0
+  initializes the sprite, state 2 frees the object, and then the sprite timestop ticker runs.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads oBattleObject_CurState, indexes a three-entry word table with it, calls the chosen
-    handler through mov lr, pc / bx r1, and then always calls object_updateSpriteTimestop before returning.
+  detail: The code loads oBattleObject_CurState, indexes a three-entry word table with it, calls the chosen handler
+    through mov lr, pc / bx r1, and then always calls object_updateSpriteTimestop before returning.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Its only listed caller is sub_8003C7A, which also refers to the two sibling dispatchers. The
-    callees'' own descriptions match a create, middle, free pattern: state 0 is battle_initSpriteFromSourceObject
-    and state 2 is object_freeMemory.'
+  detail: 'Its only listed caller is sub_8003C7A, which also refers to the two sibling dispatchers. The callees''
+    own descriptions match a create, middle, free pattern: state 0 is battle_initSpriteFromSourceObject and state
+    2 is object_freeMemory.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x45_80C3000' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80C30C2 does for the active state. The table index is also used without a visible shift, so
-  it is unclear whether the lift dropped a multiply by four or CurState is stored pre-scaled.
+- What sub_80C30C2 does for the active state. The table index is also used without a visible shift, so it is unclear
+  whether the lift dropped a multiply by four or CurState is stored pre-scaled.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

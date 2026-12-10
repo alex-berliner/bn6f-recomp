@@ -2,8 +2,8 @@ name: t4_0x79_80E8FE0
 address: '0x080E8FE0'
 kind: function
 status: probable
-summary: Time-freeze lifecycle state machine for battle object type 4, variant 0x79. It starts the freeze,
-  runs a middle state, then ends the freeze and cleans up.
+summary: Time-freeze lifecycle state machine for battle object type 4, variant 0x79. It starts the freeze, runs
+  a middle state, then ends the freeze and cleans up.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -16,11 +16,16 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee descriptions say the first state starts a time freeze on the object in r5 and the
-    last state ends it and releases the object's memory. The start and end names agree with each other,
-    which supports a begin, hold, end sequence.
+  detail: The callee descriptions say the first state starts a time freeze on the object in r5 and the last state
+    ends it and releases the object's memory. The start and end names agree with each other, which supports a begin,
+    hold, end sequence.
 open_questions:
-- sub_80E9000, the middle state, has no description, so what happens during the freeze is unknown. The
-  same question about the state index encoding applies as for t4_0x78.
+- sub_80E9000, the middle state, has no description, so what happens during the freeze is unknown. The same question
+  about the state index encoding applies as for t4_0x78.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

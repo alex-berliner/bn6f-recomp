@@ -2,38 +2,40 @@ name: playerAI_update_80EA734
 address: '0x080EA734'
 kind: function
 status: probable
-summary: Per-frame update for the player-controlled AI. It picks the next attack from AI flags and the
-  enemy's attack type, or runs a cleanup path that clears attack state and resets the AI when the battle-state
-  check says so.
+summary: Per-frame update for the player-controlled AI. It picks the next attack from AI flags and the enemy's attack
+  type, or runs a cleanup path that clears attack state and resets the AI when the battle-state check says so.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: playerObject_update_80EA484 calls this function with the player object in r5, and the caller
-    list marks it as the per-frame driver for the player AI.
+  detail: playerObject_update_80EA484 calls this function with the player object in r5, and the caller list marks
+    it as the per-frame driver for the player AI.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerAI_update_80EA734' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerAI_update_80EA734' bn6f | grep -v '// symdb:'
   result: '14 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the flags word masked with 0x8600 is set, it calls ai_useChipAttack. If the 0x80000 flag
-    is set, it calls object_setAttack0 with attack ID 0x49. Otherwise it reads the enemy struct byte at
-    offset 4 and jumps through a table, so the attack type is chosen from data.
+  detail: If the flags word masked with 0x8600 is set, it calls ai_useChipAttack. If the 0x80000 flag is set, it
+    calls object_setAttack0 with attack ID 0x49. Otherwise it reads the enemy struct byte at offset 4 and jumps
+    through a table, so the attack type is chosen from data.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The branch on battle_isBattleOver's result leads to a cleanup block. That block clears the power-attack
-    state and status flags, calls dispatch_801DACC with 0x42, and checks the alliance flag. If the alliance
-    flag is set, it sets AiDifficultyTier to 1 and calls object_setAttack0 with 0x4d. Otherwise it clears
-    CurAnim.
+    state and status flags, calls dispatch_801DACC with 0x42, and checks the alliance flag. If the alliance flag
+    is set, it sets AiDifficultyTier to 1 and calls object_setAttack0 with 0x4d. Otherwise it clears CurAnim.
   refs:
   - cport/src/game/asm31_80E0F02.c
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
-- The callee note says a 0 return from battle_isBattleOver means the battle should end. The code branches
-  to the cleanup path when the return is nonzero, so the sense of that return value needs checking. It
-  is also unclear what the jump-table entries at JumpTable80EA7B0 do.
+- The callee note says a 0 return from battle_isBattleOver means the battle should end. The code branches to the
+  cleanup path when the return is nonzero, so the sense of that return value needs checking. It is also unclear
+  what the jump-table entries at JumpTable80EA7B0 do.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

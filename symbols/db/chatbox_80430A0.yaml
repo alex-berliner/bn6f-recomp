@@ -2,25 +2,30 @@ name: chatbox_80430A0
 address: '0x080430A0'
 kind: function
 status: probable
-summary: Text script handler that starts a nested text block. It increments the script depth, copies a
-  0x40 byte text block from one of twelve RAM sources into the next chatbox text slot, sets the current
-  script cursor, and saves the next cursor for that depth.
+summary: Text script handler that starts a nested text block. It increments the script depth, copies a 0x40 byte
+  text block from one of twelve RAM sources into the next chatbox text slot, sets the current script cursor, and
+  saves the next cursor for that depth.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FA_print dispatches command bytes to handlers, and chatbox_FF_copytext calls this function
-    directly, so it is a command handler in the text script engine.
+  detail: chatbox_FA_print dispatches command bytes to handlers, and chatbox_FF_copytext calls this function directly,
+    so it is a command handler in the text script engine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80430A0' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function increments the text script depth, selects a source pointer from a twelve-entry
-    table using the byte at offset 2 (plus 2 when the byte at offset 1 is nonzero), calls CopyBytes with
-    0x40 bytes into chatboxTextSlots at the slot index from r5+0x64, and stores the slot index on each
-    use. It then stores the source as the current script cursor, stores r4+3 as the next cursor, and saves
-    that next cursor in a per-depth array at r5+0x140 plus 4 times (depth minus 1).
+  detail: The function increments the text script depth, selects a source pointer from a twelve-entry table using
+    the byte at offset 2 (plus 2 when the byte at offset 1 is nonzero), calls CopyBytes with 0x40 bytes into chatboxTextSlots
+    at the slot index from r5+0x64, and stores the slot index on each use. It then stores the source as the current
+    script cursor, stores r4+3 as the next cursor, and saves that next cursor in a per-depth array at r5+0x140 plus
+    4 times (depth minus 1).
 open_questions:
-- What the twelve source buffers contain in-game, and what the per-depth saved cursor is used for when
-  a nested block ends.
+- What the twelve source buffers contain in-game, and what the per-depth saved cursor is used for when a nested
+  block ends.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

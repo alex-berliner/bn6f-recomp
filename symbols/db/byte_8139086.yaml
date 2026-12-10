@@ -2,30 +2,34 @@ name: byte_8139086
 address: '0x08139086'
 kind: data
 status: hypothesis
-summary: 'Proposed name: owNpcGroupScriptEntry_8139086. Another NPC entry of the same overworld NPC group,
-  similar to its neighbour but ending in a pointer.'
+summary: 'Proposed name: owNpcGroupScriptEntry_8139086. Another NPC entry of the same overworld NPC group, similar
+  to its neighbour but ending in a pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8138F10 lists this label directly after byte_813906C, in the same NPC script pointer table,
-    so it is a sibling record in one group.
+  detail: off_8138F10 lists this label directly after byte_813906C, in the same NPC script pointer table, so it
+    is a sibling record in one group.
   refs:
   - bn6f/data/dat36.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8139086|owNpcGroupScriptEntry_8139086'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8139086|owNpcGroupScriptEntry_8139086' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat36.s; referenced from off_8138F10; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It shares the opening bytes of byte_813906C but ends with .word byte_809F878, a pointer to other
-    data, which suggests a per-NPC script or data reference.
+  detail: It shares the opening bytes of byte_813906C but ends with .word byte_809F878, a pointer to other data,
+    which suggests a per-NPC script or data reference.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^(byte_8139086|owNpcGroupScriptEntry_8139086)::' bn6f/data/dat36.s
-  result: 'definition and first lines: byte_8139086:: / .byte 0x9, 0x1F, 0x27, 0x25, 0x0, 0x1C, 0x14,
-    0x28, 0x0, 0x0 / .byte 0x0, 0x0, 0x16, 0x0, 0x10, 0xCD, 0x10, 0x14, 0x2E, 0x0 / .word byte_809F878
-    / off_81390A0::'
+  result: 'definition and first lines: byte_8139086:: / .byte 0x9, 0x1F, 0x27, 0x25, 0x0, 0x1C, 0x14, 0x28, 0x0,
+    0x0 / .byte 0x0, 0x0, 0x16, 0x0, 0x10, 0xCD, 0x10, 0x14, 0x2E, 0x0 / .word byte_809F878 / off_81390A0::'
 open_questions:
-- Which field the trailing pointer targets (byte_809F878) and why this entry differs from its neighbour
-  is not shown in the context.
+- Which field the trailing pointer targets (byte_809F878) and why this entry differs from its neighbour is not shown
+  in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

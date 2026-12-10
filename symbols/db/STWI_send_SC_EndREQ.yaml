@@ -2,21 +2,26 @@ name: STWI_send_SC_EndREQ
 address: '0x0814C564'
 kind: function
 status: probable
-summary: Sends the end-search-child request (code 0x1b) to the link layer and starts it, after clearing
-  a byte in the work block.
+summary: Sends the end-search-child request (code 0x1b) to the link layer and starts it, after clearing a byte in
+  the work block.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls STWI_init with 0x1b. If the result is zero, it writes zero to pSTWIWork+4
-    and calls STWI_start_Command. This is the same send pattern as the other request senders in the block.
+  detail: The function calls STWI_init with 0x1b. If the result is zero, it writes zero to pSTWIWork+4 and calls
+    STWI_start_Command. This is the same send pattern as the other request senders in the block.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are rfu_REQ_endSearchChild and rfu_REQ_disconnect. Both are request-level wrappers,
-    which fits a request that ends the child search.
+  detail: Its callers are rfu_REQ_endSearchChild and rfu_REQ_disconnect. Both are request-level wrappers, which
+    fits a request that ends the child search.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_SC_EndREQ' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The meaning of the 0x1b request code and of the byte at work+4 is not in the context. The return value
-  of STWI_init is also unknown.
+- The meaning of the 0x1b request code and of the byte at work+4 is not in the context. The return value of STWI_init
+  is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

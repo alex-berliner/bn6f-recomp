@@ -2,27 +2,29 @@ name: RunTextScriptBattleRunDialog
 address: '0x0802B5EC'
 kind: function
 status: hypothesis
-summary: Wrapper that plays one text script from the battle run dialog archive, using the index it receives
-  in r0.
+summary: Wrapper that plays one text script from the battle run dialog archive, using the index it receives in r0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the TextScriptBattleRunDialog archive pointer into r0, moves the incoming
-    r0 into r1 as the script index, and tail-calls chatbox_runScript.
+  detail: The function loads the TextScriptBattleRunDialog archive pointer into r0, moves the incoming r0 into r1
+    as the script index, and tail-calls chatbox_runScript.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_drawNextArrowOam starts a dialog script when the chatbox is idle, which fits this wrapper
-    being used to show battle text. This suggests the wrapper is part of the battle message flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunTextScriptBattleRunDialog' bn6f | grep -v
-    '// symdb:'
+  detail: object_drawNextArrowOam starts a dialog script when the chatbox is idle, which fits this wrapper being
+    used to show battle text. This suggests the wrapper is part of the battle message flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunTextScriptBattleRunDialog' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battlePickTwoGridItems is a battle item picker and reads byte_802B5FC as item weights, which
-    the disassembler marked as possibly text. That data is not a dialog, so this caller does not clearly
-    confirm the dialog role.
+  detail: battlePickTwoGridItems is a battle item picker and reads byte_802B5FC as item weights, which the disassembler
+    marked as possibly text. That data is not a dialog, so this caller does not clearly confirm the dialog role.
 open_questions:
-- Which battle moment uses the Run dialog and what the script says. Whether byte_802B5FC is really text
-  or item weights is also unresolved, and it affects how the battlePickTwoGridItems link should be read.
+- Which battle moment uses the Run dialog and what the script says. Whether byte_802B5FC is really text or item
+  weights is also unresolved, and it affects how the battlePickTwoGridItems link should be read.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

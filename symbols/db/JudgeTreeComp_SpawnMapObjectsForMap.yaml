@@ -2,33 +2,36 @@ name: JudgeTreeComp_SpawnMapObjectsForMap
 address: '0x080691FE'
 kind: function
 status: probable
-summary: Spawns the set of map objects listed for the current map number, passing the caller's r5 through
-  to the spawner.
+summary: Spawns the set of map objects listed for the current map number, passing the caller's r5 through to the
+  spawner.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the map number from the game state, multiplies it by 4, and loads a spawn-list pointer
-    from the table off_8069218. It then calls SpawnObjectsFromList with that pointer in r0 and r5 unchanged.
+  detail: It reads the map number from the game state, multiplies it by 4, and loads a spawn-list pointer from the
+    table off_8069218. It then calls SpawnObjectsFromList with that pointer in r0 and r5 unchanged.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: JudgeTreeComp_EnterMapGroup calls it during map entry, which fits a step that places the map's
-    objects.
+  detail: JudgeTreeComp_EnterMapGroup calls it during map entry, which fits a step that places the map's objects.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_SpawnMapObjectsForMap' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_SpawnMapObjectsForMap' bn6f | grep -v '//
+    symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/JudgeTreeComp/loader.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The only callee, SpawnObjectsFromList, spawns each object from a list of spawn records, so the
-    purpose of this function is the same as its name.
+  detail: The only callee, SpawnObjectsFromList, spawns each object from a list of spawn records, so the purpose
+    of this function is the same as its name.
   refs:
   - cport/src/game/loader.c
 readable_c: cport/src/game/loader.c
 open_questions:
-- The contents of the spawn lists and which object types appear on each Judge Tree map are not shown in
-  this context.
+- The contents of the spawn lists and which object types appear on each Judge Tree map are not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

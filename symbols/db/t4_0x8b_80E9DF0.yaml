@@ -2,23 +2,27 @@ name: t4_0x8b_80E9DF0
 address: '0x080E9DF0'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object that runs a time freeze. It starts the freeze,
-  runs the current action while the object is in its normal state, and ends the freeze.
+summary: Per-frame state dispatcher for a battle object that runs a time freeze. It starts the freeze, runs the
+  current action while the object is in its normal state, and ends the freeze.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the object's CurState byte, uses it as an offset into a three-entry pointer
-    table, and calls the selected handler. The table holds object_timefreezeBegin, object_dispatchCurAction
-    and object_timefreezeEnd, in that order.
+  detail: The routine loads the object's CurState byte, uses it as an offset into a three-entry pointer table, and
+    calls the selected handler. The table holds object_timefreezeBegin, object_dispatchCurAction and object_timefreezeEnd,
+    in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine. The callee names show the three states form a start, run
-    and end cycle for a time freeze.
+  detail: sub_80042A6 refers to this routine. The callee names show the three states form a start, run and end cycle
+    for a time freeze.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x8b_80E9DF0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The code uses CurState directly as a byte offset into 4-byte table entries, so the real state values
-  are probably 0, 4 and 8 rather than 0, 1 and 2. Also unclear is what sets CurState and when the freeze
-  actually ends.
+- The code uses CurState directly as a byte offset into 4-byte table entries, so the real state values are probably
+  0, 4 and 8 rather than 0, 1 and 2. Also unclear is what sets CurState and when the freeze actually ends.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

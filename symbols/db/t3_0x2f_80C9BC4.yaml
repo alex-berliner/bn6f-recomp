@@ -2,28 +2,32 @@ name: t3_0x2f_80C9BC4
 address: '0x080C9BC4'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a short lived battle object. It runs the handler for the object's
-  current state (brief collision init, action collision refresh, or destroy) and then updates the object's
-  sprite.
+summary: Per-frame state dispatcher for a short lived battle object. It runs the handler for the object's current
+  state (brief collision init, action collision refresh, or destroy) and then updates the object's sprite.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads oBattleObject_CurState from r5 and uses it to index a three entry jump table.
-    The entries are battleObject_initBriefCollisionObject, battleObject_handleActionCollision and object_genericDestroy,
-    then it calls object_updateSprite after the handler returns.
+  detail: The function loads oBattleObject_CurState from r5 and uses it to index a three entry jump table. The entries
+    are battleObject_initBriefCollisionObject, battleObject_handleActionCollision and object_genericDestroy, then
+    it calls object_updateSprite after the handler returns.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per
-    frame. That fits this function being a per frame object hook, but the caller's own description covers
-    palette counting, so the link is not explained further.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame. That
+    fits this function being a per frame object hook, but the caller's own description covers palette counting,
+    so the link is not explained further.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x2f_80C9BC4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The callees'' descriptions match the state names: a brief two frame object with no hit effect,
-    a collision refresh for the current action, and a generic teardown.'
+  detail: 'The callees'' descriptions match the state names: a brief two frame object with no hit effect, a collision
+    refresh for the current action, and a generic teardown.'
 open_questions:
-- The exact game meaning of the state numbers is unknown. The caller's description does not explain why
-  it dispatches object states.
+- The exact game meaning of the state numbers is unknown. The caller's description does not explain why it dispatches
+  object states.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

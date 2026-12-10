@@ -2,27 +2,32 @@ name: RunCutscene
 address: '0x0803851C'
 kind: function
 status: probable
-summary: 'Runs one frame of the cutscene system: it steps the active cutscene scripts, runs the camera
-  script, and handles the SELECT skip that can switch to a follow-up script.'
+summary: 'Runs one frame of the cutscene system: it steps the active cutscene scripts, runs the camera script, and
+  handles the SELECT skip that can switch to a follow-up script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscene_8034BB8 is a thin entry point that calls RunCutscene, so it is run as a per-frame cutscene
-    step from the caller side.
+  detail: cutscene_8034BB8 is a thin entry point that calls RunCutscene, so it is run as a per-frame cutscene step
+    from the caller side.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunCutscene' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loops over four script slots (CutsceneScriptPos to CutsceneScriptPos4), calling
-    each command through a jumptable until a return signal. It then calls RunCutsceneCameraCommand when
-    a camera script pointer is set.
+  detail: The function loops over four script slots (CutsceneScriptPos to CutsceneScriptPos4), calling each command
+    through a jumptable until a return signal. It then calls RunCutsceneCameraCommand when a camera script pointer
+    is set.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls TryCutsceneSkip. If a skip is taken and an after-skip script pointer is set, it switches
-    to that script and clears the four paused flags and their long variants with ClearCutsceneFlag.
+  detail: It calls TryCutsceneSkip. If a skip is taken and an after-skip script pointer is set, it switches to that
+    script and clears the four paused flags and their long variants with ClearCutsceneFlag.
 open_questions:
-- The code loads DummyCutsceneScript into r0 and then overwrites r0 with NULL before storing the after-skip
-  pointer. Whether that is intended or a leftover is unclear. The meaning of the magic value 0x1 in the
-  script slot check is also unknown.
+- The code loads DummyCutsceneScript into r0 and then overwrites r0 with NULL before storing the after-skip pointer.
+  Whether that is intended or a leftover is unclear. The meaning of the magic value 0x1 in the script slot check
+  is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

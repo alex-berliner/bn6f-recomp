@@ -2,23 +2,26 @@ name: rfu_STC_clearLinkStatus
 address: '0x08149994'
 kind: function
 status: probable
-summary: Resets the wireless link state. It clears all four RFU slots, then clears the link status bytes
-  and a link buffer when the argument is nonzero.
+summary: Resets the wireless link state. It clears all four RFU slots, then clears the link status bytes and a link
+  buffer when the argument is nonzero.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls rfu_clearAllSlot first. If the low byte of r0 is nonzero, it zeroes a halfword
-    on the stack, fills a buffer at dword_2010CC0+0x14 with SWI_CpuSet, and clears the byte at offset
-    8 of that structure. It then clears a four-byte array at offset 0xA and four more status bytes at
-    offsets 1, 2, 3 and 7.
+  detail: The function calls rfu_clearAllSlot first. If the low byte of r0 is nonzero, it zeroes a halfword on the
+    stack, fills a buffer at dword_2010CC0+0x14 with SWI_CpuSet, and clears the byte at offset 8 of that structure.
+    It then clears a four-byte array at offset 0xA and four more status bytes at offsets 1, 2, 3 and 7.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_REQ_startSearchChild and rfu_CB_startSearchParent both call this function, which fits a
-    reset step before a new search for a link partner.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_clearLinkStatus' bn6f | grep -v '//
-    symdb:'
+  detail: rfu_REQ_startSearchChild and rfu_CB_startSearchParent both call this function, which fits a reset step
+    before a new search for a link partner.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_clearLinkStatus' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
 - The exact meaning of the argument in r0 and of the individual status bytes is not known from this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

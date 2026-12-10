@@ -2,29 +2,32 @@ name: SeasideTown_LoadGFXAnims
 address: '0x08059664'
 kind: function
 status: probable
-summary: Loads the animated tile scripts for the Seaside Town map with the given index. It looks up that
-  map's script list in a table of five lists and passes it to the generic GFX animation loader.
+summary: Loads the animated tile scripts for the Seaside Town map with the given index. It looks up that map's script
+  list in a table of five lists and passes it to the generic GFX animation loader.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map index in r1 is shifted left by 2 to form a word offset. The function loads the pointer
-    from the table at that offset and passes it to LoadGFXAnims. The table has five entries, each a list
-    of script pointers ending in 0xFFFFFFFF.
+  detail: The map index in r1 is shifted left by 2 to form a word offset. The function loads the pointer from the
+    table at that offset and passes it to LoadGFXAnims. The table has five entries, each a list of script pointers
+    ending in 0xFFFFFFFF.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed callee is LoadGFXAnims, which loads every script from a terminated array of
-    GFX animation script pointers. This fits the animated tile script role in the name. The listed caller
-    copyTilemapLayerRowsToWindow_8030892 is a tilemap function and does not clearly match this one.
+  detail: The only listed callee is LoadGFXAnims, which loads every script from a terminated array of GFX animation
+    script pointers. This fits the animated tile script role in the name. The listed caller copyTilemapLayerRowsToWindow_8030892
+    is a tilemap function and does not clearly match this one.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideTown_LoadGFXAnims' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideTown_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/SeasideTown/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- Which map index values are passed in and by whom. The caller link is not well explained by the listed
-  description.
+- Which map index values are passed in and by whom. The caller link is not well explained by the listed description.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

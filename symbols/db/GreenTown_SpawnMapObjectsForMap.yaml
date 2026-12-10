@@ -6,29 +6,32 @@ summary: Spawns the objects of the current Green Town map from that map's spawn 
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the game state from the toolkit in r10, takes the MapNumber, and indexes a table of
-    five spawn list pointers. It then calls SpawnObjectsFromList with that list and does nothing after
-    the call.
+  detail: It reads the game state from the toolkit in r10, takes the MapNumber, and indexes a table of five spawn
+    list pointers. It then calls SpawnObjectsFromList with that list and does nothing after the call.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: GreenTown_EnterMapGroup calls it as the last step of map setup, which fits spawning the map
-    objects when a map is entered.
+  detail: GreenTown_EnterMapGroup calls it as the last step of map setup, which fits spawning the map objects when
+    a map is entered.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenTown_SpawnMapObjectsForMap' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenTown_SpawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/GreenTown/loader.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80343B0 also refers to this function. That caller is described as world map animation work,
-    which does not clearly explain why it would spawn Green Town objects.
+  detail: sub_80343B0 also refers to this function. That caller is described as world map animation work, which
+    does not clearly explain why it would spawn Green Town objects.
   refs:
   - cport/src/game/loader.c
 readable_c: cport/src/game/loader.c
 open_questions:
-- The second caller sub_80343B0 is not explained by its own description. The spawn list contents and the
-  object types they create are not known from this context.
+- The second caller sub_80343B0 is not explained by its own description. The spawn list contents and the object
+  types they create are not known from this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

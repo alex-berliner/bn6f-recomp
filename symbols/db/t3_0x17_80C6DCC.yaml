@@ -2,27 +2,31 @@ name: t3_0x17_80C6DCC
 address: '0x080C6DCC'
 kind: function
 status: hypothesis
-summary: Per-frame state dispatcher for battle object type 3, ID 0x17. It runs the handler for the current
-  state, then advances the sprite, using a time-stop-aware update unless Param1 is 4.
+summary: Per-frame state dispatcher for battle object type 3, ID 0x17. It runs the handler for the current state,
+  then advances the sprite, using a time-stop-aware update unless Param1 is 4.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine picks a handler from a three-entry table by CurState: battle_initShadowlessObject
-    (init without shadow), sub_80C6E50 (update or destroy), and object_genericDestroy. After the handler
-    returns, it compares Param1 with 4. On a match it calls object_updateSpriteTimestop, otherwise object_updateSpritePaused.'
+  detail: 'The routine picks a handler from a three-entry table by CurState: battle_initShadowlessObject (init without
+    shadow), sub_80C6E50 (update or destroy), and object_genericDestroy. After the handler returns, it compares
+    Param1 with 4. On a match it calls object_updateSpriteTimestop, otherwise object_updateSpritePaused.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The sprite update choice depends on Param1, so the object type may switch between time-stop-affected
-    and time-stop-immune animation. Both sprite routines are listed as callees.
+  detail: The sprite update choice depends on Param1, so the object type may switch between time-stop-affected and
+    time-stop-immune animation. Both sprite routines are listed as callees.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as recording
-    a palette count, which does not match a battle object dispatcher. This is the same mismatch as for
-    t3_0x12_80C6946.
+  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as recording a palette
+    count, which does not match a battle object dispatcher. This is the same mismatch as for t3_0x12_80C6946.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x17_80C6DCC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The meaning of Param1 value 4 and the object's gameplay role are not described in the context. The caller
-  mismatch is also unresolved.
+- The meaning of Param1 value 4 and the object's gameplay role are not described in the context. The caller mismatch
+  is also unresolved.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

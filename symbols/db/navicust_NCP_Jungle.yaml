@@ -6,15 +6,20 @@ summary: Sets the same navi stat byte at offset 0x27 to 0x10 while this NaviCust
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 dispatches to this handler through navicust_jt_NCPs for the Jungle
-    program, the same way it does for the other NaviCust program handlers.
+  detail: applyNavicustPrograms_813C684 dispatches to this handler through navicust_jt_NCPs for the Jungle program,
+    the same way it does for the other NaviCust program handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Jungle' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The handler loads the constant 0x10 as the value and passes offset 0x27 and first argument 0
-    to SetCurPETNaviStatsByte, matching the other two handlers apart from the value.
+  detail: The handler loads the constant 0x10 as the value and passes offset 0x27 and first argument 0 to SetCurPETNaviStatsByte,
+    matching the other two handlers apart from the value.
 open_questions:
 - Whether the value 0x10 is a flag that combines with 4 and 8 on the same byte, and what it does in game.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

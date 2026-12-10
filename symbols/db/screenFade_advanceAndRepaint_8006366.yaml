@@ -3,39 +3,37 @@ address: '0x08006366'
 kind: function
 status: confirmed
 summary: 'Proposed name: screenFade_advanceAndRepaint_8006366. per-frame update of one entry in the eScreenFade
-  screen-fade array, ticking its counter down and repainting its two palettes with a fading grey until
-  the end counter is hit'
+  screen-fade array, ticking its counter down and repainting its two palettes with a fading grey until the end counter
+  is hit'
 interface: void sub_8006366(u32 r5 /* fade entry */);
-details: "Acts on a fade struct (size 0x20) whose fields are the screen-fade-array entry. Layout:\n  +0x2\
-  \ u8  started (latched to 1 on entry)\n  +0x4 u16 step   (amount subtracted from counter each frame)\n\
-  \  +0x6 u16 counter (fade time left; grey brightness = counter >> 4)\n  +0x8 u16 repaint id\n  +0xA\
-  \ u16 end_counter (counter value at which the fade is finished)\n  +0xC u8  pal_base\n  +0x10 u32 palette\
-  \ 1\n  +0x14 u32 palette 2\n  +0x18 u16 repaint arg 1\n  +0x1C u16 repaint arg 2\n\nFirst update after\
-  \ creation only sets started = 1 and does not tick; from the next frame\ncounter -= step, clamped at\
-  \ 0. While counter > end_counter the routine builds one 15-bit\nBGR15 grey (level = counter >> 4, color\
-  \ = level | (level<<5) | (level<<10)) and calls\nsub_8002378 twice to repaint palette1 through slot\
-  \ pal_base+0x12 and palette2 through\nslot pal_base+0x13, both with the fade's repaint id and the appropriate\
-  \ repaint arg.\n\nWhen counter has reached end_counter it stops: stops the fade via\nscreenFade_StopAndFreePalettes_8006330\
-  \ (offset within eScreenFade is recomputed as\nr5 - eScreenFade and passed in r0). r4 is forced to 1\
-  \ and r3 carries the old started flag\nstraight through that callee.\nr4/r6 are saved/restored around\
-  \ the repaint calls so the function preserves r4..r7.\n"
+details: "Acts on a fade struct (size 0x20) whose fields are the screen-fade-array entry. Layout:\n  +0x2 u8  started\
+  \ (latched to 1 on entry)\n  +0x4 u16 step   (amount subtracted from counter each frame)\n  +0x6 u16 counter (fade\
+  \ time left; grey brightness = counter >> 4)\n  +0x8 u16 repaint id\n  +0xA u16 end_counter (counter value at\
+  \ which the fade is finished)\n  +0xC u8  pal_base\n  +0x10 u32 palette 1\n  +0x14 u32 palette 2\n  +0x18 u16\
+  \ repaint arg 1\n  +0x1C u16 repaint arg 2\n\nFirst update after creation only sets started = 1 and does not tick;\
+  \ from the next frame\ncounter -= step, clamped at 0. While counter > end_counter the routine builds one 15-bit\n\
+  BGR15 grey (level = counter >> 4, color = level | (level<<5) | (level<<10)) and calls\nsub_8002378 twice to repaint\
+  \ palette1 through slot pal_base+0x12 and palette2 through\nslot pal_base+0x13, both with the fade's repaint id\
+  \ and the appropriate repaint arg.\n\nWhen counter has reached end_counter it stops: stops the fade via\nscreenFade_StopAndFreePalettes_8006330\
+  \ (offset within eScreenFade is recomputed as\nr5 - eScreenFade and passed in r0). r4 is forced to 1 and r3 carries\
+  \ the old started flag\nstraight through that callee.\nr4/r6 are saved/restored around the repaint calls so the\
+  \ function preserves r4..r7.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
-  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
-    reviewed by Claude before the commit.
+  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
+    by Claude before the commit.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
-    sub_8006366
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_8006366
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8006366
 
     ./wf verify --function sub_8006366 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-225351-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
+    of domain (verify run convert-20261011-225351-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -52,29 +50,29 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-225351-verify-3)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
+    story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^08006366 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads a counter, step, and end counter from the fade entry, subtracts step from
-    the counter with a floor at zero, and stores it back.
+  detail: The routine reads a counter, step, and end counter from the fade entry, subtracts step from the counter
+    with a floor at zero, and stores it back.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: While the counter is above the end value, it builds a grey colour from the counter and calls
-    sub_8002378 twice, once per palette slot at base +0x12 and +0x13. Otherwise it calls screenFade_StopAndFreePalettes_8006330.
+  detail: While the counter is above the end value, it builds a grey colour from the counter and calls sub_8002378
+    twice, once per palette slot at base +0x12 and +0x13. Otherwise it calls screenFade_StopAndFreePalettes_8006330.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: resetGameStateToOpening_8005F84 refers to it, which is consistent with a per-frame fade driver
-    in the main scene loop.
+  detail: resetGameStateToOpening_8005F84 refers to it, which is consistent with a per-frame fade driver in the
+    main scene loop.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006366|screenFade_advanceAndRepaint_8006366'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006366|screenFade_advanceAndRepaint_8006366' bn6f
+    | grep -v '// symdb:'
   result: '19 lines in 1 files: bn6f/asm/asm00_1.s'
 changes:
 - date: '2026-10-11'
@@ -93,6 +91,10 @@ changes:
   what: rename sub_8006366 -> screenFade_advanceAndRepaint_8006366
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:
 - battle
@@ -139,8 +141,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eScreenFade'
   - 'r5: readable: screen_fade_update(u32 fade) in cport/src/game/asm00_1_8005C04.c'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:485e1a261d74177f

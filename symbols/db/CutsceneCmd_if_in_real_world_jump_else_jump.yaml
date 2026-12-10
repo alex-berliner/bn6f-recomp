@@ -2,28 +2,32 @@ name: CutsceneCmd_if_in_real_world_jump_else_jump
 address: '0x080384F8'
 kind: function
 status: probable
-summary: Cutscene script command 0x7c. Checks whether the player is in the real world or on the Internet.
-  It jumps to one of two script addresses in the command, depending on the result.
+summary: Cutscene script command 0x7c. Checks whether the player is in the real world or on the Internet. It jumps
+  to one of two script addresses in the command, depending on the result.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the current game state's map group and compares it with INTERNET_MAP_GROUP_START.
-    If the group is at or above that value, it reads the Internet destination at offset 8. Otherwise it
-    reads the real-world destination at offset 4. Each read goes through ReadMapScriptWord, and the result
-    is copied into r7.
+  detail: The function reads the current game state's map group and compares it with INTERNET_MAP_GROUP_START. If
+    the group is at or above that value, it reads the Internet destination at offset 8. Otherwise it reads the real-world
+    destination at offset 4. Each read goes through ReadMapScriptWord, and the result is copied into r7.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The header comment names the two destinations as destination4 (real world) and destination8
-    (Internet). The offsets in the code match those names.
+  detail: The header comment names the two destinations as destination4 (real world) and destination8 (Internet).
+    The offsets in the code match those names.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ReadCutsceneCameraScriptWord dispatches this opcode as part of the cutscene script. The only
-    callee listed is ReadMapScriptWord, which fits the two destination reads.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_if_in_real_world_jump_else_jump'
-    bn6f | grep -v '// symdb:'
+  detail: ReadCutsceneCameraScriptWord dispatches this opcode as part of the cutscene script. The only callee listed
+    is ReadMapScriptWord, which fits the two destination reads.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_if_in_real_world_jump_else_jump' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- The context does not show the exact boundary of the INTERNET_MAP_GROUP_START range, or which map groups
-  belong to the real world.
+- The context does not show the exact boundary of the INTERNET_MAP_GROUP_START range, or which map groups belong
+  to the real world.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

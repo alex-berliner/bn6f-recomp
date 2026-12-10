@@ -2,29 +2,34 @@ name: byte_81218D4
 address: '0x081218D4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: effectParamSetRecord_81218D4. One parameter record for a visual effect with a
-  different timing-like value and a longer list of offset and count pairs, ended by a 0xFFFFFFFF terminator.'
+summary: 'Proposed name: effectParamSetRecord_81218D4. One parameter record for a visual effect with a different
+  timing-like value and a longer list of offset and count pairs, ended by a 0xFFFFFFFF terminator.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as the fifth pointer in off_812174C, a table of five effect parameter records, so it
-    is one entry of that set table.
+  detail: Listed as the fifth pointer in off_812174C, a table of five effect parameter records, so it is one entry
+    of that set table.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81218D4|effectParamSetRecord_81218D4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81218D4|effectParamSetRecord_81218D4' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_812174C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'Same overall layout as the other records, but longer: a zero word, a varying word (0x226),
-    then five value and count pairs (4, 16, 20, 32, 8, each with count 1) before the 0xFFFFFFFF terminator.'
+  detail: 'Same overall layout as the other records, but longer: a zero word, a varying word (0x226), then five
+    value and count pairs (4, 16, 20, 32, 8, each with count 1) before the 0xFFFFFFFF terminator.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_81218D4|effectParamSetRecord_81218D4)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_81218D4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x26, 0x2, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0x20, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
+  result: 'definition and first lines: byte_81218D4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x26, 0x2, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0x20, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
+    0x0, 0x8, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
 open_questions:
 - What the varying word (0x226) and the pair values control in the effect is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

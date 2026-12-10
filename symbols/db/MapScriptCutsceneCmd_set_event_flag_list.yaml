@@ -2,27 +2,32 @@ name: MapScriptCutsceneCmd_set_event_flag_list
 address: '0x08035E34'
 kind: function
 status: probable
-summary: Reads a list of event flag numbers from the cutscene script and sets each flag until it reaches
-  a negative terminator.
+summary: Reads a list of event flag numbers from the cutscene script and sets each flag until it reaches a negative
+  terminator.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ReadCutsceneCameraScriptWord is listed as a caller, so this command is dispatched from the cutscene
-    camera script reader and belongs to the cutscene script format.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_set_event_flag_list' bn6f
-    | grep -v '// symdb:'
+  detail: ReadCutsceneCameraScriptWord is listed as a caller, so this command is dispatched from the cutscene camera
+    script reader and belongs to the cutscene script format.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_set_event_flag_list' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a pointer word with ReadMapScriptWord, then loops over signed halfwords,
-    calling SetEventFlag on each non-negative value and stopping on a negative value. It advances the
-    script cursor by 5 bytes (opcode plus one 32-bit word) and returns 1.
+  detail: The function reads a pointer word with ReadMapScriptWord, then loops over signed halfwords, calling SetEventFlag
+    on each non-negative value and stopping on a negative value. It advances the script cursor by 5 bytes (opcode
+    plus one 32-bit word) and returns 1.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The header comment says the list is terminated by a negative number, which matches the blt check
-    on the loaded halfword.
+  detail: The header comment says the list is terminated by a negative number, which matches the blt check on the
+    loaded halfword.
 open_questions:
-- The exact meaning of the r6 value passed to ReadMapScriptWord is not in the context. The specific story
-  events triggered by the flags are also unknown.
+- The exact meaning of the r6 value passed to ReadMapScriptWord is not in the context. The specific story events
+  triggered by the flags are also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

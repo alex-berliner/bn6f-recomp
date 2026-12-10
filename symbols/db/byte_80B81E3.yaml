@@ -2,28 +2,32 @@ name: byte_80B81E3
 address: '0x080B81E2'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateSubScriptB_80B81E3. Second small embedded script block of the
-  battle end state data, following the first one in the same stream.'
+summary: 'Proposed name: battleTerminateSubScriptB_80B81E3. Second small embedded script block of the battle end
+  state data, following the first one in the same stream.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B7CE8 references this label with a .word pointer right after opcode bytes 0xFF, 0x16
-    and 0xE3, so it is another sub-script of the same battle end state block.
+  detail: byte_80B7CE8 references this label with a .word pointer right after opcode bytes 0xFF, 0x16 and 0xE3,
+    so it is another sub-script of the same battle end state block.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B81E3|battleTerminateSubScriptB_80B81E3'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B81E3|battleTerminateSubScriptB_80B81E3' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7CE8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 9 bytes are a short opcode list ending in 0xF0, the same shape as the neighbouring block
-    byte_80B81D2.
+  detail: The 9 bytes are a short opcode list ending in 0xF0, the same shape as the neighbouring block byte_80B81D2.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B81E3|battleTerminateSubScriptB_80B81E3)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B81E3:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x63, 0x1,
-    0xF0 / /*For debugging purposes, connect comment at any range!*/'
+  result: 'definition and first lines: byte_80B81E3:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x63, 0x1, 0xF0 /
+    /*For debugging purposes, connect comment at any range!*/'
 open_questions:
 - The purpose of the individual opcodes and the effect this block triggers are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

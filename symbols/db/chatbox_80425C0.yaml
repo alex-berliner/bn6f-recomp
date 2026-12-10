@@ -2,27 +2,32 @@ name: chatbox_80425C0
 address: '0x080425C0'
 kind: function
 status: probable
-summary: 'Runs once from a chatbox text script: sets a chatbox flag, then requests a BBS launch using
-  the byte at offset 2 of the script command, and marks itself as done.'
+summary: 'Runs once from a chatbox text script: sets a chatbox flag, then requests a BBS launch using the byte at
+  offset 2 of the script command, and marks itself as done.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The code matches chatbox_8042580 except that it calls subsystem_launchReqBBS instead of subsystem_launchBBS.
-    It sets the flag, checks TextScriptState_04, calls the request routine with the byte at offset 2,
-    sets TextScriptState_04 to 1, and returns 0.
+    It sets the flag, checks TextScriptState_04, calls the request routine with the byte at offset 2, sets TextScriptState_04
+    to 1, and returns 0.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller is chatbox_FB_special, the same 0xFB dispatcher that calls its two siblings, so it
-    is one of a group of script actions with the same one-time pattern.
+  detail: The caller is chatbox_FB_special, the same 0xFB dispatcher that calls its two siblings, so it is one of
+    a group of script actions with the same one-time pattern.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80425C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- The difference between subsystem_launchReqBBS and subsystem_launchBBS is not described in the context,
-  so it is unclear why the game has both.
+- The difference between subsystem_launchReqBBS and subsystem_launchBBS is not described in the context, so it is
+  unclear why the game has both.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

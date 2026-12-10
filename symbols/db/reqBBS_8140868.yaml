@@ -2,32 +2,36 @@ name: reqBBS_8140868
 address: '0x08140868'
 kind: function
 status: probable
-summary: Returns 1 if a story event flag is set, where the flag number is a text index plus a value read
-  from the BBS text table. Used as a yes or no check.
+summary: Returns 1 if a story event flag is set, where the flag number is a text index plus a value read from the
+  BBS text table. Used as a yes or no check.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code adds the caller's r0 to a word at reqBBS_textualPointers+0x14, passes the result to
-    TestEventFlag, and returns 1 when the zero flag is clear and 0 when it is set.
+  detail: The code adds the caller's r0 to a word at reqBBS_textualPointers+0x14, passes the result to TestEventFlag,
+    and returns 1 when the zero flag is clear and 0 when it is set.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_81408F0 is a BBS request that validates slot availability and chatbox state before it
-    sets flags. It uses this check as one of its gates, which fits a yes or no story-progress test.
+  detail: reqBBS_81408F0 is a BBS request that validates slot availability and chatbox state before it sets flags.
+    It uses this check as one of its gates, which fits a yes or no story-progress test.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140868' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_813F65C also calls this function, so it is a shared test used in more than one place
-    in the request BBS code.
+  detail: reqBBS_813F65C also calls this function, so it is a shared test used in more than one place in the request
+    BBS code.
   refs:
   - cport/src/game/reqBBS.c
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- Which story flags the text indexes map to, and what the flag values mean in the game, is not shown in
-  this context.
+- Which story flags the text indexes map to, and what the flag values mean in the game, is not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

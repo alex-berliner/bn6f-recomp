@@ -2,29 +2,34 @@ name: reqBBS_813EEF4
 address: '0x0813EEF4'
 kind: function
 status: probable
-summary: Draws one text graphic for the Request BBS screen. It picks a text chunk from the BBS text script
-  archive and renders it into a fixed VRAM area.
+summary: Draws one text graphic for the Request BBS screen. It picks a text chunk from the BBS text script archive
+  and renders it into a fixed VRAM area.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads reqBBS_eTextScript as the text archive and sets a VRAM destination of 0x6003C00.
-    It then calls renderTextGfx_8045F8C with a fixed size and a fixed buffer.
+  detail: The function loads reqBBS_eTextScript as the text archive and sets a VRAM destination of 0x6003C00. It
+    then calls renderTextGfx_8045F8C with a fixed size and a fixed buffer.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The text index is read from byte_813EF24, a small table of values 6 to 0xA. The table offset
-    comes from a byte at [r5,#4], so the caller chooses which line is drawn.
+  detail: The text index is read from byte_813EF24, a small table of values 6 to 0xA. The table offset comes from
+    a byte at [r5,#4], so the caller chooses which line is drawn.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller reqBBS_static_draw_813E0F8 is a static draw routine, which fits drawing a fixed text
-    element on the screen.
+  detail: The caller reqBBS_static_draw_813E0F8 is a static draw routine, which fits drawing a fixed text element
+    on the screen.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813EEF4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee renderTextGfx_8045F8C hands a glyph chunk selected by index to the text renderer,
-    which matches drawing a text graphic.
+  detail: The callee renderTextGfx_8045F8C hands a glyph chunk selected by index to the text renderer, which matches
+    drawing a text graphic.
 open_questions:
-- The function reads r5 before setting it, so the table offset depends on the caller's r5 and the exact
-  struct field is not known. The meaning of the table values 6 to 0xA is not known.
+- The function reads r5 before setting it, so the table offset depends on the caller's r5 and the exact struct field
+  is not known. The meaning of the table values 6 to 0xA is not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

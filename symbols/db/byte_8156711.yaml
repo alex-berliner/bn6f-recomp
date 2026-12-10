@@ -2,31 +2,35 @@ name: byte_8156711
 address: '0x08156710'
 kind: data
 status: hypothesis
-summary: 'Proposed name: libInfoSpawnListA_8156711. Block of fixed-size records, each with a pointer to
-  another data block, probably a list of spawn entries. Only the referencing table is known.'
+summary: 'Proposed name: libInfoSpawnListA_8156711. Block of fixed-size records, each with a pointer to another
+  data block, probably a list of spawn entries. Only the referencing table is known.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced only from LibInfoText_aSramV113_1, a table of pointers to data blocks, so the block
-    is one of several sibling data tables with no function-level use shown.
+  detail: Referenced only from LibInfoText_aSramV113_1, a table of pointers to data blocks, so the block is one
+    of several sibling data tables with no function-level use shown.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156711|libInfoSpawnListA_8156711' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156711|libInfoSpawnListA_8156711' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Entries repeat a word pointer followed by a few flag and value bytes, a layout typical of object
-    or spawn records, but the context does not show what the fields mean.
+  detail: Entries repeat a word pointer followed by a few flag and value bytes, a layout typical of object or spawn
+    records, but the context does not show what the fields mean.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156711|libInfoSpawnListA_8156711)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156711:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0xB, 0x0, 0x0,
-    0x36, 0x0, 0x9 / .word byte_81BF510 / .byte 0xFF, 0x99, 0xDD, 0x0, 0x4, 0x4F, 0x0, 0xC0, 0x0, 0x0,
-    / .byte 0x5, 0x5, 0x6, 0x4, 0x0, 0x3C, 0x0, 0xC0'
+  result: 'definition and first lines: byte_8156711:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0xB, 0x0, 0x0, 0x36, 0x0,
+    0x9 / .word byte_81BF510 / .byte 0xFF, 0x99, 0xDD, 0x0, 0x4, 0x4F, 0x0, 0xC0, 0x0, 0x0, / .byte 0x5, 0x5, 0x6,
+    0x4, 0x0, 0x3C, 0x0, 0xC0'
 open_questions:
-- What the record fields (flags, 0x3C and 0xC0 values, and the pointed-to blocks) control in game, and
-  whether this is really spawn data.
+- What the record fields (flags, 0x3C and 0xC0 values, and the pointed-to blocks) control in game, and whether this
+  is really spawn data.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

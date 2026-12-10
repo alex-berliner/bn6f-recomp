@@ -6,17 +6,22 @@ summary: Wrapper that stops and reloads timer 3 for the link cable, then starts 
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls libStopAndReloadTimer3If_eTimerEnable200F460 and then libSIOControlStart
-    in order, then returns. It does nothing else.
+  detail: The function calls libStopAndReloadTimer3If_eTimerEnable200F460 and then libSIOControlStart in order,
+    then returns. It does nothing else.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: init_installCommIntrHandlers is the startup setup for the communication interrupt handlers,
-    which suggests the link-cable setup path. The listing of disableInterrupts as a referrer looks unusual,
-    so the link is weaker here.
+  detail: init_installCommIntrHandlers is the startup setup for the communication interrupt handlers, which suggests
+    the link-cable setup path. The listing of disableInterrupts as a referrer looks unusual, so the link is weaker
+    here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'libSIO814469C' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/libs.s'
 open_questions:
-- It is unclear when this wrapper runs during the link session and whether the timer reload is needed
-  for each start. The name only reflects the address, so a more descriptive name is still missing.
+- It is unclear when this wrapper runs during the link session and whether the timer reload is needed for each start.
+  The name only reflects the address, so a more descriptive name is still missing.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

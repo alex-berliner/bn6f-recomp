@@ -2,24 +2,28 @@ name: t4_0x53_80E680C
 address: '0x080E680C'
 kind: function
 status: probable
-summary: 'Per-frame dispatcher for a time-freeze battle object. It calls a handler picked by the object''s
-  current state: begin the freeze, a middle step, or end the freeze.'
+summary: 'Per-frame dispatcher for a time-freeze battle object. It calls a handler picked by the object''s current
+  state: begin the freeze, a middle step, or end the freeze.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads oBattleObject_CurState from the object in r5, looks up a handler in a three-entry
-    table, and calls it through a bx r1 with lr set to return to the pop. State entry 0 is object_timefreezeBegin
-    and entry 2 is object_timefreezeEnd.
+  detail: The function loads oBattleObject_CurState from the object in r5, looks up a handler in a three-entry table,
+    and calls it through a bx r1 with lr set to return to the pop. State entry 0 is object_timefreezeBegin and entry
+    2 is object_timefreezeEnd.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this function. Its two sibling dispatchers in this block share the same
-    shape and the same begin and end handlers, so this one is a time-freeze variant of a common state
-    dispatcher.
+  detail: sub_80042A6 refers to this function. Its two sibling dispatchers in this block share the same shape and
+    the same begin and end handlers, so this one is a time-freeze variant of a common state dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x53_80E680C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The middle entry, sub_80E682C, is not documented. The table index is the raw CurState byte with no scaling
-  by 4, so it is unclear how the states map to table words. The exact state numbers for begin, middle
-  and end depend on how CurState is set.
+- The middle entry, sub_80E682C, is not documented. The table index is the raw CurState byte with no scaling by
+  4, so it is unclear how the states map to table words. The exact state numbers for begin, middle and end depend
+  on how CurState is set.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,26 +2,30 @@ name: NPCCommand_set_sprite_0x3_bit5
 address: '0x0809F37E'
 kind: function
 status: probable
-summary: Script command 0x48. Sets one bit (bit 5) in a sprite status field for the current NPC, then
-  moves the script cursor past the opcode.
+summary: Script command 0x48. Sets one bit (bit 5) in a sprite status field for the current NPC, then moves the
+  script cursor past the opcode.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls sprite_setField0x3Bit5 with no arguments, then adds 1 to r6, which is the
-    script cursor. That makes it a one-byte opcode with no operands.
+  detail: The function calls sprite_setField0x3Bit5 with no arguments, then adds 1 to r6, which is the script cursor.
+    That makes it a one-byte opcode with no operands.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_decrementSecondaryTimer_809ec1c dispatches this command as part of the NPC secondary script.
-    The caller relationship supports the reading that this is a script command.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_sprite_0x3_bit5' bn6f | grep
-    -v '// symdb:'
+  detail: npc_decrementSecondaryTimer_809ec1c dispatches this command as part of the NPC secondary script. The caller
+    relationship supports the reading that this is a script command.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_sprite_0x3_bit5' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The source comment says the callee appears unused, since all other calls to sprite_setField0x3Bit5
-    are dead code. So this command probably never runs in normal play.
+  detail: The source comment says the callee appears unused, since all other calls to sprite_setField0x3Bit5 are
+    dead code. So this command probably never runs in normal play.
 open_questions:
-- What bit 5 of sprite field 0x3 controls is unknown. The callee has no description. It is also unclear
-  whether any script in the game uses opcode 0x48.
+- What bit 5 of sprite field 0x3 controls is unknown. The callee has no description. It is also unclear whether
+  any script in the game uses opcode 0x48.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

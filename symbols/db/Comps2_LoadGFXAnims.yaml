@@ -2,27 +2,32 @@ name: Comps2_LoadGFXAnims
 address: '0x0806FCF8'
 kind: function
 status: hypothesis
-summary: Starts the GFX animation scripts for one Comps2 component by looking up its animation list by
-  component index and passing it to LoadGFXAnims.
+summary: Starts the GFX animation scripts for one Comps2 component by looking up its animation list by component
+  index and passing it to LoadGFXAnims.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine scales the component index by 4, reads a pointer from the table at off_806FD0C,
-    and calls LoadGFXAnims with that pointer. Every table entry points to the same list, byte_806D820.
+  detail: The routine scales the component index by 4, reads a pointer from the table at off_806FD0C, and calls
+    LoadGFXAnims with that pointer. Every table entry points to the same list, byte_806D820.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: LoadGFXAnims loads a NULL or negative-terminated array of GFX animation scripts, which matches
-    a per-component call. The only caller listed is copyTilemapLayerRowsToWindow_8030892, a tilemap copy
-    routine, which does not clearly explain why it would start GFX animations.
+  detail: LoadGFXAnims loads a NULL or negative-terminated array of GFX animation scripts, which matches a per-component
+    call. The only caller listed is copyTilemapLayerRowsToWindow_8030892, a tilemap copy routine, which does not
+    clearly explain why it would start GFX animations.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps2_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Comps2/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- Which component indices exist and what the shared animation list animates are not in the context. The
-  reason the tilemap copy routine calls this is unclear.
+- Which component indices exist and what the shared animation list animates are not in the context. The reason the
+  tilemap copy routine calls this is unclear.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

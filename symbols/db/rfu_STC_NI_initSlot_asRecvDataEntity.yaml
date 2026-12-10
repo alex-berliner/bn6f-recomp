@@ -2,30 +2,34 @@ name: rfu_STC_NI_initSlot_asRecvDataEntity
 address: '0x0814BFA0'
 kind: function
 status: probable
-summary: Sets up a receive data entity for one connection slot, pointing it at the slot's receive buffer
-  and splitting that buffer into four sub-buffers.
+summary: Sets up a receive data entity for one connection slot, pointing it at the slot's receive buffer and splitting
+  that buffer into four sub-buffers.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is rfu_STC_NI_receive_Receiver, which is in the receive path, so this
-    function is part of setting up incoming data handling.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_initSlot_asRecvDataEntity' bn6f
-    | grep -v '// symdb:'
+  detail: The only listed caller is rfu_STC_NI_receive_Receiver, which is in the receive path, so this function
+    is part of setting up incoming data handling.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_initSlot_asRecvDataEntity' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the entity flag at +0x2d equals 1, the buffer pointer comes from dword_2010CC0 plus a per-slot
-    offset. Otherwise it comes from rfuConnectionSlots[slot] at +0x68. The function then stores that pointer
-    at entity+4 and loops four times, clearing a flag byte at entity+0x21 and writing a sub-buffer address
-    at entity+4 plus i times the stride at entity+0x2e. It finishes by setting entity+0x14 and the status
-    halfword to 0x8042.
+  detail: When the entity flag at +0x2d equals 1, the buffer pointer comes from dword_2010CC0 plus a per-slot offset.
+    Otherwise it comes from rfuConnectionSlots[slot] at +0x68. The function then stores that pointer at entity+4
+    and loops four times, clearing a flag byte at entity+0x21 and writing a sub-buffer address at entity+4 plus
+    i times the stride at entity+0x2e. It finishes by setting entity+0x14 and the status halfword to 0x8042.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: In the other branch, if entity+0x30 is above the slot value at +0x6c, the function sets a bit
-    in the link flag byte, marks the entity with status 0x701, and calls rfu_STC_releaseFrame before returning.
-    This looks like a rejection or release path for a frame that does not fit.
+  detail: In the other branch, if entity+0x30 is above the slot value at +0x6c, the function sets a bit in the link
+    flag byte, marks the entity with status 0x701, and calls rfu_STC_releaseFrame before returning. This looks like
+    a rejection or release path for a frame that does not fit.
 open_questions:
-- The meanings of entity fields +0x2d, +0x2e, +0x30 and slot fields +0x68, +0x6c are not given. The status
-  values 0x8042 and 0x701 are not identified.
+- The meanings of entity fields +0x2d, +0x2e, +0x30 and slot fields +0x68, +0x6c are not given. The status values
+  0x8042 and 0x701 are not identified.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

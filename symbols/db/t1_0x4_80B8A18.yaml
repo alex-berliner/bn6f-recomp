@@ -2,24 +2,28 @@ name: t1_0x4_80B8A18
 address: '0x080B8A18'
 kind: function
 status: probable
-summary: 'Per-frame state dispatcher for one battle object: runs the handler for its current state, then
-  ticks its sprite animation.'
+summary: 'Per-frame state dispatcher for one battle object: runs the handler for its current state, then ticks its
+  sprite animation.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the object's CurState byte, looks up one of three handler pointers in a table,
-    calls it, then calls object_updateSprite and returns. The third table entry is object_freeMemory,
-    so that state is the one that releases the object.
+  detail: The routine reads the object's CurState byte, looks up one of three handler pointers in a table, calls
+    it, then calls object_updateSprite and returns. The third table entry is object_freeMemory, so that state is
+    the one that releases the object.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A refers to this routine, which fits a battle-wide loop that visits each active object
-    once per frame.
+  detail: sub_8003C7A refers to this routine, which fits a battle-wide loop that visits each active object once
+    per frame.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x4_80B8A18' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The table is indexed with the raw CurState value as a byte offset, not scaled by 4. Either the stored
-  state is already a multiple of 4 or the lifted code is off. The meanings of states 0 and 1 (handlers
-  sub_80B8A3C and sub_80B8AD4) are not known yet. The guess that state 2 means despawn is supported by
-  the callee name only.
+- The table is indexed with the raw CurState value as a byte offset, not scaled by 4. Either the stored state is
+  already a multiple of 4 or the lifted code is off. The meanings of states 0 and 1 (handlers sub_80B8A3C and sub_80B8AD4)
+  are not known yet. The guess that state 2 means despawn is supported by the callee name only.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

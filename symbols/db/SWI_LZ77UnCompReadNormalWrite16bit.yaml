@@ -2,27 +2,32 @@ name: SWI_LZ77UnCompReadNormalWrite16bit
 address: '0x0814D8C0'
 kind: function
 status: probable
-summary: Thin wrapper around the GBA BIOS LZ77 decompression call (SWI 0x12). It unpacks LZ77 data from
-  the source address in r0 to the destination address in r1, usually video memory.
+summary: Thin wrapper around the GBA BIOS LZ77 decompression call (SWI 0x12). It unpacks LZ77 data from the source
+  address in r0 to the destination address in r1, usually video memory.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function body is just svc 0x12 followed by bx lr, so it passes r0 (source) and r1 (destination)
-    straight to the BIOS. The name matches the SWI number and its 16-bit write mode.
+  detail: The function body is just svc 0x12 followed by bx lr, so it passes r0 (source) and r1 (destination) straight
+    to the BIOS. The name matches the SWI number and its 16-bit write mode.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loadSceneGfx_80075CA clears a tile buffer, queues VRAM and palette transfers, and LZ77-decompresses
-    a tile set into VRAM. A 16-bit write mode fits filling VRAM.
+  detail: loadSceneGfx_80075CA clears a tile buffer, queues VRAM and palette transfers, and LZ77-decompresses a
+    tile set into VRAM. A 16-bit write mode fits filling VRAM.
   refs:
   - cport/src/game/libs.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SWI_LZ77UnCompReadNormalWrite16bit' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SWI_LZ77UnCompReadNormalWrite16bit' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/libs.s'
 readable_c: cport/src/game/libs.c
 open_questions:
-- The context does not show which callers use this variant versus the 8-bit one, so the split between
-  VRAM and RAM targets is only inferred.
+- The context does not show which callers use this variant versus the 8-bit one, so the split between VRAM and RAM
+  targets is only inferred.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,25 +2,30 @@ name: t4_0x31_80E3D68
 address: '0x080E3D68'
 kind: function
 status: probable
-summary: 'Per-frame updater for a battle object: it runs the object''s current state handler, then updates
-  its sprite animation only when a test on the object''s HP passes.'
+summary: 'Per-frame updater for a battle object: it runs the object''s current state handler, then updates its sprite
+  animation only when a test on the object''s HP passes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on oBattleObject_CurState through a three-entry table. The entries are
-    sub_80E3D90, battle_objectRunState and object_freeMemory, so one state frees the object's memory.
+  detail: The routine dispatches on oBattleObject_CurState through a three-entry table. The entries are sub_80E3D90,
+    battle_objectRunState and object_freeMemory, so one state frees the object's memory.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the state handler, it reads oBattleObject_HP, shifts it right by one and branches on the
-    carry. The carry is bit 0 of HP, so object_updateSprite runs only when HP is even.
+  detail: After the state handler, it reads oBattleObject_HP, shifts it right by one and branches on the carry.
+    The carry is bit 0 of HP, so object_updateSprite runs only when HP is even.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 calls this routine alongside the other object dispatchers, which points to a per-frame
-    object update loop. object_updateSprite is the animation ticker that the update path calls.
+  detail: sub_80042A6 calls this routine alongside the other object dispatchers, which points to a per-frame object
+    update loop. object_updateSprite is the animation ticker that the update path calls.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x31_80E3D68' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The HP parity test that gates the sprite update is unusual. Its purpose is not shown here, and it may
-  be a leftover or a flag test written as a shift. The state handler sub_80E3D90 is also not described.
+- The HP parity test that gates the sprite update is unusual. Its purpose is not shown here, and it may be a leftover
+  or a flag test written as a shift. The state handler sub_80E3D90 is also not described.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

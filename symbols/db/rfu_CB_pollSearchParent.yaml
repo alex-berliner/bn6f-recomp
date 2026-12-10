@@ -2,22 +2,25 @@ name: rfu_CB_pollSearchParent
 address: '0x08149C30'
 kind: function
 status: probable
-summary: Reply handler for the parent polling request. When the status is zero, it reads the list of parent
-  candidates, then passes the event on to the RFU request dispatcher.
+summary: Reply handler for the parent polling request. When the status is zero, it reads the list of parent candidates,
+  then passes the event on to the RFU request dispatcher.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_REQ_pollSearchParent registers this function as the wireless callback, so it runs when the
-    polling reply arrives.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_pollSearchParent' bn6f | grep -v '//
-    symdb:'
+  detail: rfu_REQ_pollSearchParent registers this function as the wireless callback, so it runs when the polling
+    reply arrives.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_pollSearchParent' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the second argument is zero, the function calls rfu_STC_readParentCandidateList. It then
-    calls rfu_STC_REQ_callback with the first byte and the value. This matches the callback pattern of
-    rfu_CB_startSearchParent.
+  detail: When the second argument is zero, the function calls rfu_STC_readParentCandidateList. It then calls rfu_STC_REQ_callback
+    with the first byte and the value. This matches the callback pattern of rfu_CB_startSearchParent.
 open_questions:
 - The meaning of a non-zero status and the content of the candidate list are not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

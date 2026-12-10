@@ -2,41 +2,45 @@ name: reqBBS_813FE54
 address: '0x0813FE54'
 kind: function
 status: probable
-summary: Rebuilds the Request BBS entry list from the board data. It fills the slot buffer with filler,
-  copies the board's entry IDs in reverse, runs a per-entry step when the menu state byte is zero, then
-  counts how many board event flags are set.
+summary: Rebuilds the Request BBS entry list from the board data. It fills the slot buffer with filler, copies the
+  board's entry IDs in reverse, runs a per-entry step when the menu state byte is zero, then counts how many board
+  event flags are set.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: ByteFill fills the request entry ID buffer with 0x30 bytes of filler value 0x2F. The entry count
-    is read through the board pointer at menu offset 0x28 and stored as a 16-bit value at menu offset
-    0x1E.
+  detail: ByteFill fills the request entry ID buffer with 0x30 bytes of filler value 0x2F. The entry count is read
+    through the board pointer at menu offset 0x28 and stored as a 16-bit value at menu offset 0x1E.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop walks the board entry ID list from the end toward the start, stores each ID into the
-    buffer, and calls reqBBS_8140604 for each entry when the menu state byte at offset 0 is zero.
+  detail: The loop walks the board entry ID list from the end toward the start, stores each ID into the buffer,
+    and calls reqBBS_8140604 for each entry when the menu state byte at offset 0 is zero.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the count is nonzero, the code calls TestEventFlag over 0x30 flags starting at the board
-    first flag, counts the set ones, and stores the total at menu offset 5.
+  detail: If the count is nonzero, the code calls TestEventFlag over 0x30 flags starting at the board first flag,
+    counts the set ones, and stores the total at menu offset 5.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: OpenReqBBSMenu813F474 is described as opening the Request BBS screen and rendering request names,
-    which matches a routine that builds the list the screen shows. The other callers are the request step
-    functions in this file.
+  detail: OpenReqBBSMenu813F474 is described as opening the Request BBS screen and rendering request names, which
+    matches a routine that builds the list the screen shows. The other callers are the request step functions in
+    this file.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FE54' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/reqBBS.s'
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- What the board event flags mean, what reqBBS_8140604 does with each slot, and what the menu state byte
-  at offset 0 selects.
+- What the board event flags mean, what reqBBS_8140604 does with each slot, and what the menu state byte at offset
+  0 selects.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,31 +2,35 @@ name: dollThunderAttack_update_80EE110
 address: '0x080EE110'
 kind: function
 status: probable
-summary: Runs the Doll Thunder attack each frame. After a short wait it spawns the thunder object in front
-  of the attacker and plays a sound, then counts down and moves the attack on to its end state.
+summary: Runs the Doll Thunder attack each frame. After a short wait it spawns the thunder object in front of the
+  attacker and plays a sound, then counts down and moves the attack on to its end state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: While AttackElement is zero, the routine counts StepTimer down. When it reaches zero, it bumps
-    a counter on the temporary attack object, sets ChargeCycles to 15, and sets AttackElement to 4.
+  detail: While AttackElement is zero, the routine counts StepTimer down. When it reaches zero, it bumps a counter
+    on the temporary attack object, sets ChargeCycles to 15, and sets AttackElement to 4.
 - method: assembly-reading
   date: '2026-12-09'
   detail: It gets the facing direction and adds it to the attacker's panel X. It then calls spawnDollThunderObject_80D5890
     with the panel position, damage plus boost values, and the init flag, and plays a sound effect.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The label loc_80EE154 is a local branch target inside this routine, not a separate function.
-    It counts ChargeCycles down, and when that reaches zero it sets HitElement to 8, which hands control
-    to the exit state.
+  detail: The label loc_80EE154 is a local branch target inside this routine, not a separate function. It counts
+    ChargeCycles down, and when that reaches zero it sets HitElement to 8, which hands control to the exit state.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The dispatcher dollThunderAttack_80EE0BC calls this routine as the update handler, so it runs
-    every frame while the attack is active.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_update_80EE110' bn6f | grep
-    -v '// symdb:'
+  detail: The dispatcher dollThunderAttack_80EE0BC calls this routine as the update handler, so it runs every frame
+    while the attack is active.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_update_80EE110' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The value 8 is taken to be the exit state, but the exit routine is not in this context. The meaning
-  of the damage and boost arguments passed to spawnDollThunderObject_80D5890 is not shown.
+- The value 8 is taken to be the exit state, but the exit routine is not in this context. The meaning of the damage
+  and boost arguments passed to spawnDollThunderObject_80D5890 is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

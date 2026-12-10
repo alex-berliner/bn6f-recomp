@@ -2,26 +2,31 @@ name: rfu_REQ_configSystem
 address: '0x0814978C'
 kind: function
 status: probable
-summary: Sends a system configuration request to the wireless adapter and stores a timing value in the
-  RFU state, either 1 or 600 divided by the flag argument.
+summary: Sends a system configuration request to the wireless adapter and stores a timing value in the RFU state,
+  either 1 or 600 divided by the flag argument.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function registers rfu_STC_REQ_callback as the STWI callback, then sends a SystemConfigREQ
-    with command 0x3C combined with the low two bits of the first argument.
+  detail: The function registers rfu_STC_REQ_callback as the STWI callback, then sends a SystemConfigREQ with command
+    0x3C combined with the low two bits of the first argument.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the third argument is zero, the halfword at offset 0x1a of the struct at dword_2010CC4 is
-    set to 1. Otherwise interrupts are disabled, the BIOS divide SWI_Div computes 600 divided by the third
-    argument, the result is stored at the same offset, and the interrupt enable register is restored.
+  detail: If the third argument is zero, the halfword at offset 0x1a of the struct at dword_2010CC4 is set to 1.
+    Otherwise interrupts are disabled, the BIOS divide SWI_Div computes 600 divided by the third argument, the result
+    is stored at the same offset, and the interrupt enable register is restored.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_81453F0 calls this function, and it is the only caller listed. The callees (STWI send and
-    callback registration) match a setup routine that configures the link.
+  detail: sub_81453F0 calls this function, and it is the only caller listed. The callees (STWI send and callback
+    registration) match a setup routine that configures the link.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_configSystem' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The unit of the value stored at offset 0x1a and the meaning of the 600 constant are not known. The caller
-  sub_81453F0 has no description.
+- The unit of the value stored at offset 0x1a and the meaning of the 600 constant are not known. The caller sub_81453F0
+  has no description.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

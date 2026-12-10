@@ -2,17 +2,17 @@ name: t3_0x73_80D2EBC
 address: '0x080D2EBC'
 kind: function
 status: probable
-summary: 'Per-frame state machine for a battle object with three states: two handlers (sub_80D2EDC and
-  sub_80D2F3C) and a teardown that decrements a counter in the extra vars and frees the slot.'
+summary: 'Per-frame state machine for a battle object with three states: two handlers (sub_80D2EDC and sub_80D2F3C)
+  and a teardown that decrements a counter in the extra vars and frees the slot.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function selects a handler from a three-entry table indexed by oBattleObject_CurState and
-    calls it. Unlike its neighbour t3_0x72_80D2BDC, it does not call object_updateSprite afterwards.
+  detail: The function selects a handler from a three-entry table indexed by oBattleObject_CurState and calls it.
+    Unlike its neighbour t3_0x72_80D2BDC, it does not call object_updateSprite afterwards.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_freeDecExtraCounter is described as decrementing a byte counter in a struct referenced
-    by the extra vars and then freeing the slot, which matches the third state being a destroy step.
+  detail: object_freeDecExtraCounter is described as decrementing a byte counter in a struct referenced by the extra
+    vars and then freeing the slot, which matches the third state being a destroy step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x73_80D2EBC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
@@ -20,3 +20,8 @@ open_questions:
   decrements is not identified, so the object's game role is unclear.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

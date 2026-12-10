@@ -2,29 +2,33 @@ name: byte_80B3692
 address: '0x080B3692'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateSubBlockB_80B3692. Small 13-byte terminate sub-block, second of
-  three pointed to from the battle terminate list.'
+summary: 'Proposed name: battleTerminateSubBlockB_80B3692. Small 13-byte terminate sub-block, second of three pointed
+  to from the battle terminate list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B32AC references this address as the second .word entry, after the byte_80B3685 entry
-    and its pad byte.
+  detail: byte_80B32AC references this address as the second .word entry, after the byte_80B3685 entry and its pad
+    byte.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3692|battleTerminateSubBlockB_80B3692'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3692|battleTerminateSubBlockB_80B3692' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B32AC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'Same layout as its neighbours: a 0x22 header, 0x11 marker bytes and a closing 0x0, 0xF0 pair,
-    differing only in the value bytes.'
+  detail: 'Same layout as its neighbours: a 0x22 header, 0x11 marker bytes and a closing 0x0, 0xF0 pair, differing
+    only in the value bytes.'
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B3692|battleTerminateSubBlockB_80B3692)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B3692:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x98, 0x0,
-    0x11, 0x16 / .byte 0x0, 0xF0 / byte_80B369F:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x98, 0x0,
-    0x11, 0x35'
+  result: 'definition and first lines: byte_80B3692:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x98, 0x0, 0x11,
+    0x16 / .byte 0x0, 0xF0 / byte_80B369F:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x98, 0x0, 0x11, 0x35'
 open_questions:
 - The meaning of the field bytes and why the list uses these three near-identical records is not shown.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

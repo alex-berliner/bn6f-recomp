@@ -2,26 +2,29 @@ name: MapScriptCmd_jump_if_game_state_44_not_equal
 address: '0x08035C4A'
 kind: function
 status: hypothesis
-summary: 'Map script command: jumps to a given script when the saved real world map id does not equal
-  a value read from the script.'
+summary: 'Map script command: jumps to a given script when the saved real world map id does not equal a value read
+  from the script.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: This is the mirror of the equals command. It reads the same halfword operand and compares it
-    with oGameState_SavedRealWorldMapId. When the values differ, it reads a word destination and jumps
-    to it. When they match, it skips past the operand.
+  detail: This is the mirror of the equals command. It reads the same halfword operand and compares it with oGameState_SavedRealWorldMapId.
+    When the values differ, it reads a word destination and jumps to it. When they match, it skips past the operand.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The shared structure with the equals command, and the same callees, suggest the two are a pair
-    of conditional jumps in the map script interpreter.
+  detail: The shared structure with the equals command, and the same callees, suggest the two are a pair of conditional
+    jumps in the map script interpreter.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of MapScriptCmd_jump_if_game_state_44_not_equal in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_game_state_44_not_equal'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_game_state_44_not_equal' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- 'No callers are known. The same label mismatch applies: the comment says eGameState_Unk_44, the code
-  uses oGameState_SavedRealWorldMapId.'
+- 'No callers are known. The same label mismatch applies: the comment says eGameState_Unk_44, the code uses oGameState_SavedRealWorldMapId.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

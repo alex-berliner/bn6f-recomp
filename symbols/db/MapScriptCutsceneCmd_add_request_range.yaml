@@ -2,40 +2,45 @@ name: MapScriptCutsceneCmd_add_request_range
 address: '0x08038484'
 kind: function
 status: probable
-summary: Cutscene script command that reads a halfword start id and a byte count, then queues that many
-  BBS requests in order, starting at the start id. It then skips the 4-byte command.
+summary: Cutscene script command that reads a halfword start id and a byte count, then queues that many BBS requests
+  in order, starting at the start id. It then skips the 4-byte command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a halfword into r4 and then a byte. It moves the byte into r6 and loops,
-    calling reqBBS_addRequest_813F9A0 with r6, incrementing r6, and decrementing r4 until the counter
-    is no longer greater than zero. It then adds 4 to r7.
+  detail: The function reads a halfword into r4 and then a byte. It moves the byte into r6 and loops, calling reqBBS_addRequest_813F9A0
+    with r6, incrementing r6, and decrementing r4 until the counter is no longer greater than zero. It then adds
+    4 to r7.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Because the loop tests after the decrement, a count of 0 still makes one call. This matches
-    the readable C, which runs the do-while loop at least once.
+  detail: Because the loop tests after the decrement, a count of 0 still makes one call. This matches the readable
+    C, which runs the do-while loop at least once.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ReadCutsceneCameraScriptWord is the listed caller, so this is a command in the cutscene script
-    stream. The source comment gives the intent as the interval [hword1, hword1+byte3).
+  detail: ReadCutsceneCameraScriptWord is the listed caller, so this is a command in the cutscene script stream.
+    The source comment gives the intent as the interval [hword1, hword1+byte3).
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_add_request_range' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_add_request_range' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee name reqBBS_addRequest_813F9A0 indicates that each call adds one request by id. Its
-    readable C is only a thin adapter, so the meaning of the request itself is not shown.
+  detail: The callee name reqBBS_addRequest_813F9A0 indicates that each call adds one request by id. Its readable
+    C is only a thin adapter, so the meaning of the request itself is not shown.
   refs:
   - cport/src/game/map_script_cutscene.c
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- What a BBS request does once queued is not shown in the context. The count of 0 case queues one request,
-  which differs from the interval comment. Whether that is intended or a quirk is not known.
+- What a BBS request does once queued is not shown in the context. The count of 0 case queues one request, which
+  differs from the interval comment. Whether that is intended or a quirk is not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

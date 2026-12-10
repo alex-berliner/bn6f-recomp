@@ -2,24 +2,28 @@ name: CutsceneCmd_long_pause
 address: '0x08037740'
 kind: function
 status: probable
-summary: Pauses a cutscene script for a set number of frames, with a longer limit than the short pause
-  command. The count comes from a memory slot or an immediate 16-bit value.
+summary: Pauses a cutscene script for a set number of frames, with a longer limit than the short pause command.
+  The count comes from a memory slot or an immediate 16-bit value.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On first entry it sets a per-script long pause flag and loads a 16-bit timer. An operand byte
-    of 0xff means an immediate halfword follows, otherwise the byte is used as an offset into the memory
-    block at r5. Later calls decrement the timer and return 0 while it stays non-negative. When it goes
-    negative, the code clears the flag, adds 4 to the script offset, and returns 1.
+  detail: On first entry it sets a per-script long pause flag and loads a 16-bit timer. An operand byte of 0xff
+    means an immediate halfword follows, otherwise the byte is used as an offset into the memory block at r5. Later
+    calls decrement the timer and return 0 while it stays non-negative. When it goes negative, the code clears the
+    flag, adds 4 to the script offset, and returns 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is ReadCutsceneCameraScriptWord, the cutscene camera script reader. The
-    header comment on the 0x03 opcode matches the timer behavior in the code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_long_pause' bn6f | grep -v '//
-    symdb:'
+  detail: The only caller listed is ReadCutsceneCameraScriptWord, the cutscene camera script reader. The header
+    comment on the 0x03 opcode matches the timer behavior in the code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_long_pause' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- The timer seems to run for N+1 calls rather than exactly N frames, and it is unclear what the 4-byte
-  script skip covers. The exact frame timing depends on how often the caller runs this command.
+- The timer seems to run for N+1 calls rather than exactly N frames, and it is unclear what the 4-byte script skip
+  covers. The exact frame timing depends on how often the caller runs this command.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

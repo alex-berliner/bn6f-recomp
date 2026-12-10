@@ -2,24 +2,27 @@ name: rfu_STC_releaseFrame
 address: '0x0814A8C8'
 kind: function
 status: hypothesis
-summary: Updates a byte counter in a shared transfer state block. It adds a size from the caller's structure
-  or adds a fixed amount (3 or 2), depending on the state flag and the selected direction.
+summary: Updates a byte counter in a shared transfer state block. It adds a size from the caller's structure or
+  adds a fixed amount (3 or 2), depending on the state flag and the selected direction.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a flag byte through a pointer in dword_2010CC4 and tests bit 0x80. In one branch it
-    adds a halfword from the caller's structure at offset 0x2e to a byte at offset 0xf of the state block
-    (dword_2010CC0), then adds 3 to that byte. In the other branch it updates a byte in a table at offset
-    0x10 and adds 2.
+  detail: It reads a flag byte through a pointer in dword_2010CC4 and tests bit 0x80. In one branch it adds a halfword
+    from the caller's structure at offset 0x2e to a byte at offset 0xf of the state block (dword_2010CC0), then
+    adds 3 to that byte. In the other branch it updates a byte in a table at offset 0x10 and adds 2.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: All six callers are slot, send, receive or channel setup functions (rfu_clearSlot, rfu_CB_sendData,
-    rfu_CB_recvData and others). That suggests the counters track buffer or frame accounting for data
-    transfer.
+  detail: All six callers are slot, send, receive or channel setup functions (rfu_clearSlot, rfu_CB_sendData, rfu_CB_recvData
+    and others). That suggests the counters track buffer or frame accounting for data transfer.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_releaseFrame' bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The exact meaning of the counters at offsets 0xf and 0x10 and of the flag bit 0x80 is not known. The
-  name suggests frame release, but the context does not confirm it.
+- The exact meaning of the counters at offsets 0xf and 0x10 and of the flag bit 0x80 is not known. The name suggests
+  frame release, but the context does not confirm it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

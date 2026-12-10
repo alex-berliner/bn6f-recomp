@@ -2,28 +2,32 @@ name: GreenTown_LoadGFXAnims
 address: '0x0805DFA2'
 kind: function
 status: probable
-summary: Starts the background tile and palette animations for the current Green Town map, using a per-map
-  animation script list.
+summary: Starts the background tile and palette animations for the current Green Town map, using a per-map animation
+  script list.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It takes the map number in r1, multiplies it by 4 to index a table of five pointers, and passes
-    the chosen pointer to LoadGFXAnims. Each list is a set of GFX animation script pointers ended by 0xFFFFFFFF.
+  detail: It takes the map number in r1, multiplies it by 4 to index a table of five pointers, and passes the chosen
+    pointer to LoadGFXAnims. Each list is a set of GFX animation script pointers ended by 0xFFFFFFFF.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee LoadGFXAnims loads every GFX animation script from a terminated array, which matches
-    the per-map lists in the table. The only listed referrer is copyTilemapLayerRowsToWindow_8030892,
-    which is a tilemap routine and only weakly related.
+  detail: The callee LoadGFXAnims loads every GFX animation script from a terminated array, which matches the per-map
+    lists in the table. The only listed referrer is copyTilemapLayerRowsToWindow_8030892, which is a tilemap routine
+    and only weakly related.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenTown_LoadGFXAnims' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenTown_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/GreenTown/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The exact animation effects of each script are unknown. The caller that passes the map number is not
-  identified beyond the listed referrer.
+- The exact animation effects of each script are unknown. The caller that passes the map number is not identified
+  beyond the listed referrer.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

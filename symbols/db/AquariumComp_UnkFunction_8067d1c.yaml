@@ -2,33 +2,38 @@ name: AquariumComp_UnkFunction_8067d1c
 address: '0x08067D1C'
 kind: function
 status: hypothesis
-summary: Runs a per-map handler for the current Aquarium Comp map by calling a code pointer chosen by
-  the map number. All three handlers in the table are empty stubs right now, so it does nothing in practice.
+summary: Runs a per-map handler for the current Aquarium Comp map by calling a code pointer chosen by the map number.
+  All three handlers in the table are empty stubs right now, so it does nothing in practice.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the map number from the game state, uses it to index a table of three code
-    pointers, and calls the chosen one through a register branch.
+  detail: The function reads the map number from the game state, uses it to index a table of three code pointers,
+    and calls the chosen one through a register branch.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: All three table entries point to nullsub_64, nullsub_65 and nullsub_66. Each is an empty function
-    that returns at once, so the call has no effect in the current build.
+  detail: All three table entries point to nullsub_64, nullsub_65 and nullsub_66. Each is an empty function that
+    returns at once, so the call has no effect in the current build.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed referrer is sub_80343B0, a world-map animation routine. The link is weak, and
-    it does not show what a real handler would have done.
+  detail: The only listed referrer is sub_80343B0, a world-map animation routine. The link is weak, and it does
+    not show what a real handler would have done.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_UnkFunction_8067d1c' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_UnkFunction_8067d1c' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/AquariumComp/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The name is a generic placeholder. The function looks like a hook for per-map behavior that is unused
-  in this build, but this is a guess. A caller that does not appear in the context could explain it better.
+- The name is a generic placeholder. The function looks like a hook for per-map behavior that is unused in this
+  build, but this is a guess. A caller that does not appear in the context could explain it better.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

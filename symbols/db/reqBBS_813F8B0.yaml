@@ -2,35 +2,40 @@ name: reqBBS_813F8B0
 address: '0x0813F8B0'
 kind: function
 status: probable
-summary: BBS transition step. It shifts the toolkit fade offsets and counts the object timer down. When
-  the timer runs out, it either starts a screen fade and moves the state to 8, or moves the state to 4
-  and calls reqBBS_813FEB0. It then runs the common tail.
+summary: BBS transition step. It shifts the toolkit fade offsets and counts the object timer down. When the timer
+  runs out, it either starts a screen fade and moves the state to 8, or moves the state to 4 and calls reqBBS_813FEB0.
+  It then runs the common tail.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It adds 8 to byte +7 and subtracts 8 from byte +6 of the toolkit fade block, then decrements
-    the object timer at +8. While the timer is positive it does nothing more.
+  detail: It adds 8 to byte +7 and subtracts 8 from byte +6 of the toolkit fade block, then decrements the object
+    timer at +8. While the timer is positive it does nothing more.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the timer expires and the word at +0x1E is zero, it calls SetScreenFade with arguments
-    0xC and 0x10 and writes state 8. When the word is nonzero, it writes state 4 and calls reqBBS_813FEB0
-    with the object. Both paths then run reqBBS_813F8F0.
+  detail: When the timer expires and the word at +0x1E is zero, it calls SetScreenFade with arguments 0xC and 0x10
+    and writes state 8. When the word is nonzero, it writes state 4 and calls reqBBS_813FEB0 with the object. Both
+    paths then run reqBBS_813F8F0.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee reqBBS_813FEB0 is described as taking the menu state, which fits a request for the
-    next BBS state. SetScreenFade is the game's fade routine. reqBBS_subsystemCotnrol refers to this function
-    along with the other BBS handlers.
+  detail: The callee reqBBS_813FEB0 is described as taking the menu state, which fits a request for the next BBS
+    state. SetScreenFade is the game's fade routine. reqBBS_subsystemCotnrol refers to this function along with
+    the other BBS handlers.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813F8B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- Which states 4 and 8 correspond to in the BBS state machine, and what the word at +0x1E holds. The exact
-  effect of the fade arguments 0xC and 0x10 is not in the context.
+- Which states 4 and 8 correspond to in the BBS state machine, and what the word at +0x1E holds. The exact effect
+  of the fade arguments 0xC and 0x10 is not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

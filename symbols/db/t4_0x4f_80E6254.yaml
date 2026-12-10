@@ -2,25 +2,29 @@ name: t4_0x4f_80E6254
 address: '0x080E6254'
 kind: function
 status: probable
-summary: 'Runs one step of a time-freeze battle object based on its current state: begin, a middle step,
-  or end.'
+summary: 'Runs one step of a time-freeze battle object based on its current state: begin, a middle step, or end.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code matches the other two dispatchers in this group. It indexes a three-entry pointer table
-    with oBattleObject_CurState and calls the selected handler. The table holds object_timefreezeBegin,
-    sub_80E6274, and object_timefreezeEnd.
+  detail: The code matches the other two dispatchers in this group. It indexes a three-entry pointer table with
+    oBattleObject_CurState and calls the selected handler. The table holds object_timefreezeBegin, sub_80E6274,
+    and object_timefreezeEnd.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is referenced by sub_80042A6, the same caller as the sibling dispatchers at 0x080E5FBC and
-    0x080E6088, which points to a shared per-object update.
+  detail: It is referenced by sub_80042A6, the same caller as the sibling dispatchers at 0x080E5FBC and 0x080E6088,
+    which points to a shared per-object update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x4f_80E6254' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The begin and end handlers are named for starting and ending a time freeze, which fits a begin,
-    middle, end state machine.
+  detail: The begin and end handlers are named for starting and ending a time freeze, which fits a begin, middle,
+    end state machine.
 open_questions:
 - The middle handler sub_80E6274 has no description, so what it does during the freeze is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

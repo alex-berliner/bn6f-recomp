@@ -2,30 +2,34 @@ name: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C
 address: '0x0813781C'
 kind: function
 status: probable
-summary: When a folder replaces a slot that is already in use and the folder id's high nibble is 2, it
-  first removes the chips of the old S-chip record from the chip pack, then writes the new folder id into
-  the in-use table at that slot.
+summary: When a folder replaces a slot that is already in use and the folder id's high nibble is 2, it first removes
+  the chips of the old S-chip record from the chip pack, then writes the new folder id into the in-use table at
+  that slot.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If isFolderSlotInUse returns 3, the slot index comes from the replace cursor byte. Otherwise
-    the in-use index is used. Only when the id's high nibble equals 2 and the slot is in use does the
-    code loop over 30 halfwords of the S-chip record at that index. Each halfword is split into two 9-bit
-    values and passed to TakeChips with off 2.
+  detail: If isFolderSlotInUse returns 3, the slot index comes from the replace cursor byte. Otherwise the in-use
+    index is used. Only when the id's high nibble equals 2 and the slot is in use does the code loop over 30 halfwords
+    of the S-chip record at that index. Each halfword is split into two 9-bit values and passed to TakeChips with
+    off 2.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: In every case the function ends by storing the folder id into the table at unk_20018EC with
-    the chosen index as the offset.
+  detail: In every case the function ends by storing the folder id into the table at unk_20018EC with the chosen
+    index as the offset.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: GiveFolder calls it right after the slot lookup, before it loads the new record, which fits
-    a step that clears the old folder's chips. clearChipGiftRecordAndTakeChipsSlot0_8137808 also calls
-    it, using slot 0.
+  detail: GiveFolder calls it right after the slot lookup, before it loads the new record, which fits a step that
+    clears the old folder's chips. clearChipGiftRecordAndTakeChipsSlot0_8137808 also calls it, using slot 0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
-- The name says 'Maybe' and the high nibble value 2 is not explained by this code. It is unclear why only
-  that value triggers chip removal.
+- The name says 'Maybe' and the high nibble value 2 is not explained by this code. It is unclear why only that value
+  triggers chip removal.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

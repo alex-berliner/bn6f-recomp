@@ -2,20 +2,24 @@ name: NPCCommand_enable_npc_interaction
 address: '0x0809EE48'
 kind: function
 status: probable
-summary: Script command that turns talking to this overworld NPC back on by clearing the flag that blocks
-  interaction.
+summary: Script command that turns talking to this overworld NPC back on by clearing the flag that blocks interaction.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine inverts the OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION mask, reads the flags word at
-    oOverworldNPCObject_UnkFlags_60, ANDs out that bit, and writes the word back. It then advances the
-    script pointer by 1. The bit is cleared, so interaction is enabled.
+  detail: The routine inverts the OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION mask, reads the flags word at oOverworldNPCObject_UnkFlags_60,
+    ANDs out that bit, and writes the word back. It then advances the script pointer by 1. The bit is cleared, so
+    interaction is enabled.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is dispatched from npc_decrementSecondaryTimer_809ec1c alongside the other NPC script commands,
-    which fits a one-byte opcode that toggles a per-NPC state flag.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_enable_npc_interaction' bn6f | grep
-    -v '// symdb:'
+  detail: It is dispatched from npc_decrementSecondaryTimer_809ec1c alongside the other NPC script commands, which
+    fits a one-byte opcode that toggles a per-NPC state flag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_enable_npc_interaction' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

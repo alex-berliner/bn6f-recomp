@@ -2,27 +2,32 @@ name: rfu_CB_sendData
 address: '0x0814B1F8'
 kind: function
 status: hypothesis
-summary: 'Handles the send-data callback for the wireless link: when called with a zero value it first
-  clears the state of connection slots still in the 0x8020 state (releasing their frames and marking them
-  as 0x26), then reports command 0x24 to the request callback.'
+summary: 'Handles the send-data callback for the wireless link: when called with a zero value it first clears the
+  state of connection slots still in the 0x8020 state (releasing their frames and marking them as 0x26), then reports
+  command 0x24 to the request callback.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the 16-bit argument in r1 is zero, the function loops over four slots from rfuConnectionSlots.
-    Any slot whose first halfword equals 0x8020 is passed to rfu_STC_releaseFrame, has its bits cleared
-    in the shared flag block at dword_2010CC0, and gets its halfword set to 0x26.
+  detail: If the 16-bit argument in r1 is zero, the function loops over four slots from rfuConnectionSlots. Any
+    slot whose first halfword equals 0x8020 is passed to rfu_STC_releaseFrame, has its bits cleared in the shared
+    flag block at dword_2010CC0, and gets its halfword set to 0x26.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the loop, or directly when the argument is nonzero, it clears a byte at offset 0xe of
-    dword_2010CC0 and calls rfu_STC_REQ_callback with command 0x24 and the argument value.
+  detail: After the loop, or directly when the argument is nonzero, it clears a byte at offset 0xe of dword_2010CC0
+    and calls rfu_STC_REQ_callback with command 0x24 and the argument value.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is rfu_REQ_sendData, and the sibling functions rfu_CB_sendData2 and rfu_CB_sendData3
-    use the same 0x24 command, so this is one branch of a shared send-data request path. The exact game
-    meaning of the slot cleanup is not shown in the context.
+    use the same 0x24 command, so this is one branch of a shared send-data request path. The exact game meaning
+    of the slot cleanup is not shown in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_sendData' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
 - What the 0x8020 and 0x26 slot states mean, and what the 0x24 request command represents in game terms.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

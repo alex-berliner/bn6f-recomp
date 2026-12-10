@@ -2,8 +2,8 @@ name: chatbox_804082C
 address: '0x0804082C'
 kind: function
 status: probable
-summary: 'Steps the chatbox mugshot animation when a mask bit is set: it uploads the current mugshot frame
-  to VRAM and queues its sprite entry.'
+summary: 'Steps the chatbox mugshot animation when a mask bit is set: it uploads the current mugshot frame to VRAM
+  and queues its sprite entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -15,10 +15,9 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It tests bit 0x20 with chatbox_maskFlags_3e and returns early if clear. Otherwise it picks a
-    frame from a table indexed by the sub state, copies 0x80 bytes to VRAM at 0x6017F00, advances the
-    table index (with 0xFF as the end marker), and queues an OAM entry with attribute bits 0x40000000
-    and 0xE3F8.
+  detail: It tests bit 0x20 with chatbox_maskFlags_3e and returns early if clear. Otherwise it picks a frame from
+    a table indexed by the sub state, copies 0x80 bytes to VRAM at 0x6017F00, advances the table index (with 0xFF
+    as the end marker), and queues an OAM entry with attribute bits 0x40000000 and 0xE3F8.
   refs:
   - cport/src/game/chatbox.c
 readable_c: cport/src/game/chatbox.c
@@ -26,3 +25,8 @@ open_questions:
 - What the 0x20 mask bit represents, and what the sub state values select (which mugshot or expression).
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

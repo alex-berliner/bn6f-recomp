@@ -2,27 +2,29 @@ name: NPCCommand_set_text_script_index_and_ptr
 address: '0x0809F31C'
 kind: function
 status: probable
-summary: NPC script command that stores a text script index and a text script pointer on the current NPC,
-  and turns on the chatbox flag 0x400 in UnkFlags_60.
+summary: NPC script command that stores a text script index and a text script pointer on the current NPC, and turns
+  on the chatbox flag 0x400 in UnkFlags_60.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The command reads byte 1 of the script and stores it in TextScriptIndex. It ORs the chatbox
-    flag 0x400 into UnkFlags_60, then reads a 32-bit word at offset 2 with ReadNPCScriptWord and stores
-    it in TextScriptPtr.
+  detail: The command reads byte 1 of the script and stores it in TextScriptIndex. It ORs the chatbox flag 0x400
+    into UnkFlags_60, then reads a 32-bit word at offset 2 with ReadNPCScriptWord and stores it in TextScriptPtr.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The script pointer advances by 6 bytes, which matches a 1-byte command code, 1-byte index and
-    4-byte pointer.
+  detail: The script pointer advances by 6 bytes, which matches a 1-byte command code, 1-byte index and 4-byte pointer.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_decrementSecondaryTimer_809ec1c calls this command as part of processing an NPC's secondary
-    script, and ReadNPCScriptWord is the callee that reads the pointer operand.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_text_script_index_and_ptr' bn6f
-    | grep -v '// symdb:'
+  detail: npc_decrementSecondaryTimer_809ec1c calls this command as part of processing an NPC's secondary script,
+    and ReadNPCScriptWord is the callee that reads the pointer operand.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_text_script_index_and_ptr' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 open_questions:
-- It is not clear from this context what the chatbox flag 0x400 does elsewhere, or where TextScriptPtr
-  is used later.
+- It is not clear from this context what the chatbox flag 0x400 does elsewhere, or where TextScriptPtr is used later.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

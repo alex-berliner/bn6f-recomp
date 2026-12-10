@@ -2,26 +2,31 @@ name: chatbox_runScript_803FD9C_on_eTextScript201D280
 address: '0x08135F88'
 kind: function
 status: probable
-summary: Plays a text script from the eTextScript201D280 archive, using the script index passed in r0.
-  Several Navi Customizer and confirm screen handlers use it to show dialog.
+summary: Plays a text script from the eTextScript201D280 archive, using the script index passed in r0. Several Navi
+  Customizer and confirm screen handlers use it to show dialog.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the eTextScript201D280 archive address into r0, moves the index into r1, and
-    tail-calls chatbox_runScript_803FD9C, so it only selects the archive and script.
+  detail: The routine loads the eTextScript201D280 archive address into r0, moves the index into r1, and tail-calls
+    chatbox_runScript_803FD9C, so it only selects the archive and script.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its four callers are confirm selection, Navi Customizer board cancel, a state 0x30 exit handler,
-    and the Navi Customizer wait-then-advance handler, all of which show dialog text in menu flows.
+  detail: Its four callers are confirm selection, Navi Customizer board cancel, a state 0x30 exit handler, and the
+    Navi Customizer wait-then-advance handler, all of which show dialog text in menu flows.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_runScript_803FD9C_on_eTextScript201D280'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_runScript_803FD9C_on_eTextScript201D280' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm36.s'
 readable_c: cport/src/game/asm36.c
 open_questions:
 - Which exact dialog each script index shows, since the script contents are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

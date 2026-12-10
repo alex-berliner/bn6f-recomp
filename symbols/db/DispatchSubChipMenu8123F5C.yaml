@@ -2,29 +2,33 @@ name: DispatchSubChipMenu8123F5C
 address: '0x08123F5C'
 kind: function
 status: probable
-summary: Routes the sub-chip menu to its current phase handler by reading the phase byte at state+1 as
-  an offset into a three-entry jump table.
+summary: Routes the sub-chip menu to its current phase handler by reading the phase byte at state+1 as an offset
+  into a three-entry jump table.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'SubMenuControl is the per-frame dispatcher for the pause sub-menu and calls this routine. The
-    three jump table entries match the listed callees: init, the phase step, and 8124350.'
+  detail: 'SubMenuControl is the per-frame dispatcher for the pause sub-menu and calls this routine. The three jump
+    table entries match the listed callees: init, the phase step, and 8124350.'
   refs:
   - cport/src/game/asm33.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'DispatchSubChipMenu8123F5C' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'DispatchSubChipMenu8123F5C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The byte at state+1 is loaded and used unscaled as a byte offset into the table, so only offsets
-    0, 4 and 8 reach real entries. Entry 0 is the init handler, which writes 4 to state+1, so later frames
-    go to offset 4 (submenu_subchip_dispatch_812407C).
+  detail: The byte at state+1 is loaded and used unscaled as a byte offset into the table, so only offsets 0, 4
+    and 8 reach real entries. Entry 0 is the init handler, which writes 4 to state+1, so later frames go to offset
+    4 (submenu_subchip_dispatch_812407C).
   refs:
   - cport/src/game/asm33.c
 readable_c: cport/src/game/asm33.c
 open_questions:
-- Which code first sets the phase byte to 0, and what submenu_subchip_8124350 does is not shown. The phase
-  step is named submenu_subchip_dispatch_812407C in the callee list but submenu_subchip_dispatch_8124144
-  in another caller entry, so it is unclear whether these are the same function.
+- Which code first sets the phase byte to 0, and what submenu_subchip_8124350 does is not shown. The phase step
+  is named submenu_subchip_dispatch_812407C in the callee list but submenu_subchip_dispatch_8124144 in another caller
+  entry, so it is unclear whether these are the same function.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

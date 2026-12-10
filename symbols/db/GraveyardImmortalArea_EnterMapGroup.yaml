@@ -2,25 +2,28 @@ name: GraveyardImmortalArea_EnterMapGroup
 address: '0x0807ECD0'
 kind: function
 status: probable
-summary: 'Map-enter setup for the Graveyard Immortal Area: picks the warp data for the current map number,
-  then loads the background animation, map tiles, event data, camera, tiles, sprites, chatbox text and
-  map objects, and finally checks whether a post-jack-in cutscene should start.'
+summary: 'Map-enter setup for the Graveyard Immortal Area: picks the warp data for the current map number, then
+  loads the background animation, map tiles, event data, camera, tiles, sprites, chatbox text and map objects, and
+  finally checks whether a post-jack-in cutscene should start.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads oGameState_MapNumber and MapGroup, indexes a per-map pointer table into the
-    toolkit warp data, and then calls a fixed sequence of loaders in order. This is the shape of a map-load
-    routine.
+  detail: The function reads oGameState_MapNumber and MapGroup, indexes a per-map pointer table into the toolkit
+    warp data, and then calls a fixed sequence of loaders in order. This is the shape of a map-load routine.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callees cover map tiles, event data, camera, tile decompression, sprites, text archives
-    and map objects, and the last callee is a map-enter cutscene trigger. Together these describe entering
-    a map.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_EnterMapGroup' bn6f |
-    grep -v '// symdb:'
+  detail: Its callees cover map tiles, event data, camera, tile decompression, sprites, text archives and map objects,
+    and the last callee is a map-enter cutscene trigger. Together these describe entering a map.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_EnterMapGroup' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
 open_questions:
-- The only listed caller, copyTilemapLayerRowsToWindow_8030892, is a tilemap copy routine and does not
-  obviously call this function. The real entry point is still unknown.
+- The only listed caller, copyTilemapLayerRowsToWindow_8030892, is a tilemap copy routine and does not obviously
+  call this function. The real entry point is still unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

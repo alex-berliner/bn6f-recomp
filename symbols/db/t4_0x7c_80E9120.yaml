@@ -2,22 +2,26 @@ name: t4_0x7c_80E9120
 address: '0x080E9120'
 kind: function
 status: probable
-summary: 'Per-state dispatcher for a time-freeze battle object: starts the freeze in state 0, runs sub_80E9140
-  in state 1, and ends the freeze in state 2.'
+summary: 'Per-state dispatcher for a time-freeze battle object: starts the freeze in state 0, runs sub_80E9140 in
+  state 1, and ends the freeze in state 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads the byte oBattleObject_CurState from r5, indexes a three-word table at off_80E9134, and
-    calls the chosen handler. The table holds object_timefreezeBegin, sub_80E9140 and object_timefreezeEnd
-    in that order.
+  detail: Loads the byte oBattleObject_CurState from r5, indexes a three-word table at off_80E9134, and calls the
+    chosen handler. The table holds object_timefreezeBegin, sub_80E9140 and object_timefreezeEnd in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, and the sibling routines t4_0x7e_80E91E4 and t4_0x7f_80E9310
-    have the same shape, so this is one of several per-object state tables called from the same place.
+  detail: sub_80042A6 refers to this routine, and the sibling routines t4_0x7e_80E91E4 and t4_0x7f_80E9310 have
+    the same shape, so this is one of several per-object state tables called from the same place.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x7c_80E9120' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80E9140 does in the middle state. The table index is a raw byte offset with no scaling, so
-  CurState probably takes the values 0, 4 and 8. This should be checked.
+- What sub_80E9140 does in the middle state. The table index is a raw byte offset with no scaling, so CurState probably
+  takes the values 0, 4 and 8. This should be checked.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

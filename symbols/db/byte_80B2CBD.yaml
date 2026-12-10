@@ -2,29 +2,33 @@ name: byte_80B2CBD
 address: '0x080B2CBC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSettingsSubBlock_80B2CBD. Small 13-byte battle settings sub-block referenced
-  from a different settings record list.'
+summary: 'Proposed name: battleSettingsSubBlock_80B2CBD. Small 13-byte battle settings sub-block referenced from
+  a different settings record list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B2A0C stores .word byte_80B2CBD inside its 11-byte records, so this block is a sub-record
-    of a second battle settings list.
+  detail: byte_80B2A0C stores .word byte_80B2CBD inside its 11-byte records, so this block is a sub-record of a
+    second battle settings list.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2CBD|battleSettingsSubBlock_80B2CBD'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2CBD|battleSettingsSubBlock_80B2CBD' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B2A0C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Same 13-byte shape as the other sub-blocks (0x22 at offset 1, 0x11 markers, trailing 0xF0),
-    with values 0x9E and 0x67 in the variable positions.
+  detail: Same 13-byte shape as the other sub-blocks (0x22 at offset 1, 0x11 markers, trailing 0xF0), with values
+    0x9E and 0x67 in the variable positions.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B2CBD|battleSettingsSubBlock_80B2CBD)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B2CBD:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x9E, 0x0,
-    0x11, 0x35 / .byte 0x0, 0xF0 / byte_80B2CCA:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x8B, 0x0,
-    0x11, 0x36'
+  result: 'definition and first lines: byte_80B2CBD:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x9E, 0x0, 0x11,
+    0x35 / .byte 0x0, 0xF0 / byte_80B2CCA:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x8B, 0x0, 0x11, 0x36'
 open_questions:
 - Whether this list is a different battle variant from byte_80B25F0, and what the value bytes select.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,9 +2,9 @@ name: t3_0xa0_80D9350
 address: '0x080D9350'
 kind: function
 status: probable
-summary: 'Per-frame state dispatcher for a battle object: state 0 runs sub_80D937C, state 1 runs the normal
-  object update, state 2 destroys the object. Afterwards it stores the battle pause flag and only steps
-  the sprite in the pause-flag branch.'
+summary: 'Per-frame state dispatcher for a battle object: state 0 runs sub_80D937C, state 1 runs the normal object
+  update, state 2 destroys the object. Afterwards it stores the battle pause flag and only steps the sprite in the
+  pause-flag branch.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -12,9 +12,9 @@ evidence:
     and stores its result in oBattleObject_ExtraVars+8.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The bne after battle_isPaused tests the Z flag that battle_isPaused sets from the pause byte.
-    When the battle is paused, the branch skips object_updateSpritePaused, and when it is not paused the
-    sprite is stepped. This follows the flags as described for battle_isPaused.
+  detail: The bne after battle_isPaused tests the Z flag that battle_isPaused sets from the pause byte. When the
+    battle is paused, the branch skips object_updateSpritePaused, and when it is not paused the sprite is stepped.
+    This follows the flags as described for battle_isPaused.
 - method: caller-analysis
   date: '2026-12-09'
   detail: object_update is the normal per-frame update, which fits state 1 as the active state. object_genericDestroy
@@ -22,8 +22,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa0_80D9350' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The pause branch sends the sprite step to the unpaused case, which is the opposite of what the name
-  object_updateSpritePaused suggests. Confirm the flag polarity and what sub_80D937C does. The caller's
-  description does not explain the dispatch.
+- The pause branch sends the sprite step to the unpaused case, which is the opposite of what the name object_updateSpritePaused
+  suggests. Confirm the flag polarity and what sub_80D937C does. The caller's description does not explain the dispatch.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

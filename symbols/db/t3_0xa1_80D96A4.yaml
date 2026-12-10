@@ -2,27 +2,30 @@ name: t3_0xa1_80D96A4
 address: '0x080D96A4'
 kind: function
 status: hypothesis
-summary: Per-frame state dispatcher for one battle object. It runs one of two unnamed state handlers or
-  the generic destructor, then ticks the object's sprite animation.
+summary: Per-frame state dispatcher for one battle object. It runs one of two unnamed state handlers or the generic
+  destructor, then ticks the object's sprite animation.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry table with oBattleObject_CurState. It then calls the selected
-    handler and always calls object_updateSprite afterward, which is the same pattern as the 0xa2 dispatcher
-    but with sprite updates added.
+  detail: The function indexes a three-entry table with oBattleObject_CurState. It then calls the selected handler
+    and always calls object_updateSprite afterward, which is the same pattern as the 0xa2 dispatcher but with sprite
+    updates added.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The third entry is the generic destructor, which suggests state 2 is the removal state. The
-    first two handlers are unnamed, so their roles are not known. The sprite tick is consistent with an
-    animated object.
+  detail: The third entry is the generic destructor, which suggests state 2 is the removal state. The first two
+    handlers are unnamed, so their roles are not known. The sprite tick is consistent with an animated object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa1_80D96A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described
-    as palette bookkeeping. That gives no direct evidence about this object's purpose.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described as palette
+    bookkeeping. That gives no direct evidence about this object's purpose.
 open_questions:
-- The purposes of sub_80D96C8 and sub_80D9746 are unknown. It is also unclear which object type uses this
-  dispatcher.
+- The purposes of sub_80D96C8 and sub_80D9746 are unknown. It is also unclear which object type uses this dispatcher.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

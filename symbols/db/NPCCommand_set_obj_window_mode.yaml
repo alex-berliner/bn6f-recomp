@@ -2,26 +2,30 @@ name: NPCCommand_set_obj_window_mode
 address: '0x0809F354'
 kind: function
 status: probable
-summary: NPC script command that always turns off object window mode for the NPC's sprite, then turns
-  it on when the operand byte is 0.
+summary: NPC script command that always turns off object window mode for the NPC's sprite, then turns it on when
+  the operand byte is 0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls sprite_disableObjWindowMode unconditionally. It then reads byte 1 of the script,
-    and if that byte is 0 it calls sprite_setObjWindowMode. The pointer advances by 2 bytes.
+  detail: The routine calls sprite_disableObjWindowMode unconditionally. It then reads byte 1 of the script, and
+    if that byte is 0 it calls sprite_setObjWindowMode. The pointer advances by 2 bytes.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loads of oToolkit_Unk200f3a0_Ptr and TextScriptGroundmanMinigame_p are never used, as the
-    assembly comments already note. They do not change the behaviour.
+  detail: The loads of oToolkit_Unk200f3a0_Ptr and TextScriptGroundmanMinigame_p are never used, as the assembly
+    comments already note. They do not change the behaviour.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_decrementSecondaryTimer_809ec1c dispatches this command from the NPC secondary script, so
-    the operand comes from script data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_obj_window_mode' bn6f | grep
-    -v '// symdb:'
+  detail: npc_decrementSecondaryTimer_809ec1c dispatches this command from the NPC secondary script, so the operand
+    comes from script data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_obj_window_mode' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 open_questions:
-- The callee functions have no descriptions here, so what the object window does on screen is not confirmed.
-  The unused toolkit loads may be leftover or dummied-out code.
+- The callee functions have no descriptions here, so what the object window does on screen is not confirmed. The
+  unused toolkit loads may be leftover or dummied-out code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

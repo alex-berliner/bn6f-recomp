@@ -2,22 +2,27 @@ name: chatbox_8041670
 address: '0x08041670'
 kind: function
 status: probable
-summary: Script opcode that starts a text script from a table lookup, or skips 3 bytes when the table
-  entry is the no-script value 0xFF.
+summary: Script opcode that starts a text script from a table lookup, or skips 3 bytes when the table entry is the
+  no-script value 0xFF.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The handler reads the byte at [r4+2], uses it as an index into the table at off_8043C84, and
-    loads the script id byte it points to. If that id is 0xFF it adds 3 to r4 and returns 1. Otherwise
-    it calls chatbox_config_80408D0 with the id and returns 1.
+  detail: The handler reads the byte at [r4+2], uses it as an index into the table at off_8043C84, and loads the
+    script id byte it points to. If that id is 0xFF it adds 3 to r4 and returns 1. Otherwise it calls chatbox_config_80408D0
+    with the id and returns 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_EF_checkflag dispatches the chatbox script opcode at work-area offset 1 through the
-    jump table, so this function is one of the opcode handlers it reaches.
+  detail: chatbox_EF_checkflag dispatches the chatbox script opcode at work-area offset 1 through the jump table,
+    so this function is one of the opcode handlers it reaches.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041670' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 open_questions:
-- The play path returns 1 without advancing r4, so it is unclear how the dispatcher treats that return
-  value and when the script pointer moves forward. The contents of the off_8043C84 table are not shown.
+- The play path returns 1 without advancing r4, so it is unclear how the dispatcher treats that return value and
+  when the script pointer moves forward. The contents of the off_8043C84 table are not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -6,15 +6,20 @@ summary: Sets a navi stat byte at offset 0x27 to 4 while this NaviCust program i
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 calls this handler through navicust_jt_NCPs when the Fish program
-    is active. The handler has no other logic, so its only effect is the stat write.
+  detail: applyNavicustPrograms_813C684 calls this handler through navicust_jt_NCPs when the Fish program is active.
+    The handler has no other logic, so its only effect is the stat write.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Fish' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The handler passes 0 as the first argument, 0x27 as the offset and the constant 4 as the value
-    to SetCurPETNaviStatsByte, then returns.
+  detail: The handler passes 0 as the first argument, 0x27 as the offset and the constant 4 as the value to SetCurPETNaviStatsByte,
+    then returns.
 open_questions:
 - What stat sits at offset 0x27 of the NaviStats record, and what does the value 4 mean in game terms?
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -610,9 +610,9 @@ Next resetAllGraphicsState_8005F40(void) {
 /* ── runSetupStepAndClearWorkArea_8005F6C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4; } call_sub_802FDB0_result;
-/* register form: generated wrapper: sub_802FDB0 has no typed C interface yet */
+/* register form: generated wrapper: start_screen_resetSpritePoolFromTable0_802FDB0 has no typed C interface yet */
 static inline call_sub_802FDB0_result call_sub_802FDB0(void) {
-    GUEST_CALL(sub_802FDB0);
+    GUEST_CALL(start_screen_resetSpritePoolFromTable0_802FDB0);
     return (call_sub_802FDB0_result){ R2, R3, R4 };
 }
 
@@ -646,13 +646,13 @@ static inline call_cleareMemory_802FF2C_result_sub_8005F78 call_cleareMemory_802
     return (call_cleareMemory_802FF2C_result_sub_8005F78){ R2, R3 };
 }
 
-/* loc_802FDB4 has no generated wrapper and no A_ macro, so call it through its
+/* start_screen_resetSpritePoolFromTable1_802FDB4 has no generated wrapper and no A_ macro, so call it through its
  * code address (THUMB entry 0x0802FDB4). It takes no arguments and its results are unused. */
 static void call_loc_802FDB4(void) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(0x0802FDB4);
 }
 
-/* Runs the setup routine at loc_802FDB4, then clears memory with cleareMemory_802FF2C.
+/* Runs the setup routine at start_screen_resetSpritePoolFromTable1_802FDB4, then clears memory with cleareMemory_802FF2C.
  * The original's pop restores r4-r7 to their entry values, which the calls preserve,
  * so nothing is written back. */
 static void run_sub_8005F78(void) {
@@ -1138,7 +1138,7 @@ Next screenFade_stepGrayTwoSlots_800647C(void) {
  * After the position is updated and the palettes repainted via palette_fillSoftwareSlot_8002378
  * (slots base+0x12 and base+0x13), one of the two handlers in the table at
  * off_8006510 is invoked: e_stepColorCycle while the fade is still running
- * (table index 0), sub_8006580 once it finished (table index 4).
+ * (table index 0), effectTransformTeardown_8006580 once it finished (table index 4).
  */
 
 /* register form: calls palette_fillSoftwareSlot_8002378 outside this file, which has no typed C interface yet.
@@ -1164,11 +1164,11 @@ static void call_fade_step_handler(u32 handler) {
     GUEST_CALL(e_stepColorCycle);
 }
 
-/* register form: calls sub_8006580 outside this file, which has no typed C interface yet.
+/* register form: calls effectTransformTeardown_8006580 outside this file, which has no typed C interface yet.
  * Same entry state as the step handler above. */
 static void call_fade_end_handler(u32 handler) {
     R0 = handler;
-    GUEST_CALL(sub_8006580);
+    GUEST_CALL(effectTransformTeardown_8006580);
 }
 
 static void fade_tick(u32 state) {
@@ -1284,14 +1284,14 @@ Next e_stepColorCycle(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8006580 ── */
-/* sub_8006580: tear down the transform/cross-over overlay effect.
+/* ── effectTransformTeardown_8006580 ── */
+/* effectTransformTeardown_8006580: tear down the transform/cross-over overlay effect.
  * Frees the two hardware palettes it grabbed (0x14, 0x15), clears its
  * global state, and restores the render info of the toolkit's current
  * screen: clears the 0x40 "effect window" bits from the three halfword
  * fields at +6/+8/+0xA and zeroes the halfword at +2.
  * Inputs: R5 = effect state object, R10 = toolkit. Outputs: R2 = 0x40. */
-Next sub_8006580(void) {
+Next effectTransformTeardown_8006580(void) {
     /* Release both hardware palettes used by the transform sprites. */
     R0 = 0x14;
     GUEST_CALL(Terminate_ePalette20097a0_Transform);
@@ -3353,20 +3353,20 @@ Next battle_dispatchPhase_8007978(void) {
 /* ── battle_cueThenSetState4_800799C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7; } call_sub_801FE24_result;
-/* register form: generated wrapper: sub_801FE24 has no typed C interface yet */
+/* register form: generated wrapper: battle_startOrRestartEffectsOverlay_801FE24 has no typed C interface yet */
 static inline call_sub_801FE24_result call_sub_801FE24(void) {
-    GUEST_CALL(sub_801FE24);
+    GUEST_CALL(battle_startOrRestartEffectsOverlay_801FE24);
     return (call_sub_801FE24_result){ R5, R6, R7 };
 }
 
-/* battle_cueThenSetState4_800799C: sub_801FE24 leaves the battle state pointer in r5
+/* battle_cueThenSetState4_800799C: battle_startOrRestartEffectsOverlay_801FE24 leaves the battle state pointer in r5
  * (its r5 result). Phase 4 is the end-phase-with-effect phase, so set it on that state. */
 static void cue_then_set_state4(void) {
     call_sub_801FE24_result cued = call_sub_801FE24();
     ST8(cued.r5 + oBattleState_StatePhase, 4);
 }
 
-/* 0800799C: push {lr}; bl sub_801FE24; mov r0,#4; strb r0,[r5,#StatePhase]; pop {pc} */
+/* 0800799C: push {lr}; bl battle_startOrRestartEffectsOverlay_801FE24; mov r0,#4; strb r0,[r5,#StatePhase]; pop {pc} */
 Next battle_cueThenSetState4_800799C(void) {
     cue_then_set_state4();
     RETURN_TO_CALLER();

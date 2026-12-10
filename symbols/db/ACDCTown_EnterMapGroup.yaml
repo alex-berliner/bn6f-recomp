@@ -2,40 +2,44 @@ name: ACDCTown_EnterMapGroup
 address: '0x0804CE90'
 kind: function
 status: probable
-summary: 'Sets up the current ACDC Town map when the player enters it: warp data, map tiles, coordinate
-  events, camera, sprites, text archives and map objects.'
+summary: 'Sets up the current ACDC Town map when the player enters it: warp data, map tiles, coordinate events,
+  camera, sprites, text archives and map objects.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It scales the map number by 4, picks an entry from the off_804CE68 table and stores it into
-    the warp block of the toolkit, so each map number has its own warp data pointer.
+  detail: It scales the map number by 4, picks an entry from the off_804CE68 table and stores it into the warp block
+    of the toolkit, so each map number has its own warp data pointer.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'It calls the loaders in order: initMapTilesState, decompressCoordEventData, camera_init, decompAndCopyMapTiles,
-    the sprite and text loaders, and then ACDCTown_SpawnMapObjectsForMap. Each callee''s description matches
-    one part of a map load.'
+    the sprite and text loaders, and then ACDCTown_SpawnMapObjectsForMap. Each callee''s description matches one
+    part of a map load.'
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: At the end it stores a per-map word from off_804D0E4 into the game state field Unk_64, so it
-    also sets a per-map game state value.
+  detail: At the end it stores a per-map word from off_804D0E4 into the game state field Unk_64, so it also sets
+    a per-map game state value.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed referrer is copyTilemapLayerRowsToWindow_8030892, whose description is a tilemap
-    row copy. That does not explain why it would trigger a map entry, so the link is weak.
+  detail: The only listed referrer is copyTilemapLayerRowsToWindow_8030892, whose description is a tilemap row copy.
+    That does not explain why it would trigger a map entry, so the link is weak.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ACDCTown_EnterMapGroup' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ACDCTown_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/ACDCTown/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- 'What triggers this function, since the only listed referrer does not explain the map entry. Also unknown:
-  what the Unk_64 value means.'
+- 'What triggers this function, since the only listed referrer does not explain the map entry. Also unknown: what
+  the Unk_64 value means.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

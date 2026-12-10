@@ -2,34 +2,38 @@ name: RunContinuousMapScript
 address: '0x08036040'
 kind: function
 status: probable
-summary: Runs the per-frame map script. It reads the opcode at the script cursor, calls the matching handler
-  from the command jump table, and repeats until a handler ends the run.
+summary: Runs the per-frame map script. It reads the opcode at the script cursor, calls the matching handler from
+  the command jump table, and repeats until a handler ends the run.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop loads the cursor from eMapScriptState, takes the opcode byte at the cursor, indexes
-    MapScriptCommandJumptable by opcode times four, and calls the handler. It loops with bne, so it keeps
-    running while Z is clear and stops when a handler sets Z. The readable C agrees with this.
+  detail: The loop loads the cursor from eMapScriptState, takes the opcode byte at the cursor, indexes MapScriptCommandJumptable
+    by opcode times four, and calls the handler. It loops with bne, so it keeps running while Z is clear and stops
+    when a handler sets Z. The readable C agrees with this.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The comment says it is called every frame, and the handler table and cursor in the state struct
-    show it drives a script rather than a single action.
+  detail: The comment says it is called every frame, and the handler table and cursor in the state struct show it
+    drives a script rather than a single action.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is cutscene_8034BB8, which is a thin cutscene entry point, so this routine
-    is the script runner behind cutscene playback.
+  detail: Its only listed caller is cutscene_8034BB8, which is a thin cutscene entry point, so this routine is the
+    script runner behind cutscene playback.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunContinuousMapScript' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunContinuousMapScript' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s'
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The individual handlers in the jump table are not named in this context, so the exact set of script
-  commands is unknown. The meaning of the Z flag contract is inferred from the loop and not from the handlers.
+- The individual handlers in the jump table are not named in this context, so the exact set of script commands is
+  unknown. The meaning of the Z flag contract is inferred from the loop and not from the handlers.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

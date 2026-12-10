@@ -2,23 +2,26 @@ name: t4_0x6d_80E81D8
 address: '0x080E81D8'
 kind: function
 status: probable
-summary: State dispatcher for a time-freeze battle object that also shows a chip name overlay. It runs
-  the freeze begin handler, then the overlay handler, then the freeze end handler.
+summary: State dispatcher for a time-freeze battle object that also shows a chip name overlay. It runs the freeze
+  begin handler, then the overlay handler, then the freeze end handler.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The same dispatch pattern as t4_0x6c_80E8138: the object''s CurState byte selects one of three
-    handlers from a word table. Here the middle entry is object_chipNameOverlayDispatch instead of the
-    unnamed sub_80E8158.'
+  detail: 'The same dispatch pattern as t4_0x6c_80E8138: the object''s CurState byte selects one of three handlers
+    from a word table. Here the middle entry is object_chipNameOverlayDispatch instead of the unnamed sub_80E8158.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_80042A6, the same caller as the sibling state router. The callee
-    name object_chipNameOverlayDispatch points to a chip name display stage between freeze begin and freeze
-    end.
+  detail: Its only listed caller is sub_80042A6, the same caller as the sibling state router. The callee name object_chipNameOverlayDispatch
+    points to a chip name display stage between freeze begin and freeze end.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x6d_80E81D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- Whether the chip name overlay stage is shown only while the freeze is active, and what triggers the
-  move from the overlay state to the end state.
+- Whether the chip name overlay stage is shown only while the freeze is active, and what triggers the move from
+  the overlay state to the end state.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

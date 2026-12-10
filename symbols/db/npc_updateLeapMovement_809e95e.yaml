@@ -2,30 +2,33 @@ name: npc_updateLeapMovement_809e95e
 address: '0x0809E95E'
 kind: function
 status: probable
-summary: 'Runs one frame of a straight leap: it steps the NPC one step along an axis in the chosen direction,
-  follows a hop arc on Z, and on landing snaps Z back to the ground value, unlocks interaction and resumes
-  the NPC''s script.'
+summary: 'Runs one frame of a straight leap: it steps the NPC one step along an axis in the chosen direction, follows
+  a hop arc on Z, and on landing snaps Z back to the ground value, unlocks interaction and resumes the NPC''s script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_doHopMovement_809e8cc dispatches this update handler by the movement flag and then runs
-    the secondary script, which fits a per-frame update of a leap.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_updateLeapMovement_809e95e' bn6f | grep
-    -v '// symdb:'
+  detail: npc_doHopMovement_809e8cc dispatches this update handler by the movement flag and then runs the secondary
+    script, which fits a per-frame update of a leap.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_updateLeapMovement_809e95e' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A direction index taken from the Undetected_06 field selects a pair from NPCLeapDirectionTable.
-    The pair gives a coordinate field (X16 or Y16) and a sign. The coordinate is moved by MovementCoordOffset
-    each frame, so the NPC travels along one axis.
+  detail: A direction index taken from the Undetected_06 field selects a pair from NPCLeapDirectionTable. The pair
+    gives a coordinate field (X16 or Y16) and a sign. The coordinate is moved by MovementCoordOffset each frame,
+    so the NPC travels along one axis.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: HopDeltaCompounded accumulates HopDelta and is added to Z. When Z drops below the ground value
-    from checkZCoordModifiers_8031612, Z is set to that value, InteractionLocked is cleared and npc_enableScript0x19_809f516
-    is called. This is the landing and script resume.
+  detail: HopDeltaCompounded accumulates HopDelta and is added to Z. When Z drops below the ground value from checkZCoordModifiers_8031612,
+    Z is set to that value, InteractionLocked is cleared and npc_enableScript0x19_809f516 is called. This is the
+    landing and script resume.
 open_questions:
-- The meanings of the direction table entries (0 to 3 as +X, +Y, -X, -Y) and of the field name Undetected_06
-  are inferred, not confirmed. checkZCoordModifiers_8031612 is not described, so the exact ground value
-  it returns is unknown.
+- The meanings of the direction table entries (0 to 3 as +X, +Y, -X, -Y) and of the field name Undetected_06 are
+  inferred, not confirmed. checkZCoordModifiers_8031612 is not described, so the exact ground value it returns is
+  unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

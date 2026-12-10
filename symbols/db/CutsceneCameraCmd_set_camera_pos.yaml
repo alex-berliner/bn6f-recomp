@@ -2,34 +2,39 @@ name: CutsceneCameraCmd_set_camera_pos
 address: '0x08037030'
 kind: function
 status: probable
-summary: Cutscene camera command that sets the camera position. It reads three signed 16-bit coordinates
-  (X, Y, Z) from the script, shifts each one left by 12 bits, and writes them into the camera struct.
+summary: Cutscene camera command that sets the camera position. It reads three signed 16-bit coordinates (X, Y,
+  Z) from the script, shifts each one left by 12 bits, and writes them into the camera struct.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads operands at script offsets 1, 3 and 5 through ReadCutsceneCameraScriptSignedHalfword,
-    shifts each value left by 12, and stores them at oCamera_X, oCamera_Y and oCamera_Z of the camera
-    pointer from the toolkit.
+  detail: It reads operands at script offsets 1, 3 and 5 through ReadCutsceneCameraScriptSignedHalfword, shifts
+    each value left by 12, and stores them at oCamera_X, oCamera_Y and oCamera_Z of the camera pointer from the
+    toolkit.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It returns r0 = 1 and adds 7 to the script pointer. One opcode byte plus three half-word operands
-    makes 7 bytes, which matches the command layout in the header comment.
+  detail: It returns r0 = 1 and adds 7 to the script pointer. One opcode byte plus three half-word operands makes
+    7 bytes, which matches the command layout in the header comment.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RunCutsceneCameraCommand dispatches to this handler from the camera script, which fits a handler
-    for one camera script opcode.
+  detail: RunCutsceneCameraCommand dispatches to this handler from the camera script, which fits a handler for one
+    camera script opcode.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_set_camera_pos' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_set_camera_pos' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The units of the coordinates are only implied by the 12-bit shift (the readable C calls it 20.12 fixed
-  point). The camera struct itself is not described here.
+- The units of the coordinates are only implied by the 12-bit shift (the readable C calls it 20.12 fixed point).
+  The camera struct itself is not described here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

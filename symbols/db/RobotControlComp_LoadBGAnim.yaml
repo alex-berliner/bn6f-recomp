@@ -2,30 +2,34 @@ name: RobotControlComp_LoadBGAnim
 address: '0x0806649C'
 kind: function
 status: probable
-summary: 'Sets up the animated background for the current map: installs its scroll callbacks, turns on
-  its LCD control bits, and loads its background animation data.'
+summary: 'Sets up the animated background for the current map: installs its scroll callbacks, turns on its LCD control
+  bits, and loads its background animation data.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads the map number from the game state and uses it to index a 16-byte-per-map table
-    (off_80664D4). It passes the two callbacks and the HBlank callback to SetBGScrollCallbacks, then ORs
-    the table's LCD control flags into the current DISPCNT value. It finally loads a BG animation data
-    pointer chosen by map number from off_80664F8.
+  detail: The code reads the map number from the game state and uses it to index a 16-byte-per-map table (off_80664D4).
+    It passes the two callbacks and the HBlank callback to SetBGScrollCallbacks, then ORs the table's LCD control
+    flags into the current DISPCNT value. It finally loads a BG animation data pointer chosen by map number from
+    off_80664F8.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RobotControlComp_EnterMapGroup calls it during map entry, right after the warp setup, which
-    fits a per-map background setup step. The callee BGScrollCB_BG3UpScroll is a BG3 scroll callback,
-    which matches the scroll callback installation.
+  detail: RobotControlComp_EnterMapGroup calls it during map entry, right after the warp setup, which fits a per-map
+    background setup step. The callee BGScrollCB_BG3UpScroll is a BG3 scroll callback, which matches the scroll
+    callback installation.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_LoadBGAnim' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/RobotControlComp/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The contents of the per-map tables are not in the context, so the specific callbacks and animations
-  used for each map are unknown.
+- The contents of the per-map tables are not in the context, so the specific callbacks and animations used for each
+  map are unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,28 +2,33 @@ name: t3_0xd2_80DFC38
 address: '0x080DFC38'
 kind: function
 status: probable
-summary: Lifecycle dispatcher for a third battle object type. It activates the object with collision on
-  the first state, steps its frame in the second, and destroys it fully in the third.
+summary: Lifecycle dispatcher for a third battle object type. It activates the object with collision on the first
+  state, steps its frame in the second, and destroys it fully in the third.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The three table entries run in order: activation with collision, a per-frame step, and generic
-    destruction. That is a spawn, update, remove lifecycle.'
+  detail: 'The three table entries run in order: activation with collision, a per-frame step, and generic destruction.
+    That is a spawn, update, remove lifecycle.'
 - method: assembly-reading
   date: '2026-12-09'
   detail: Unlike the 0xD0 and 0xD1 handlers, this one makes no separate sprite update call after the dispatch.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_stepObjectFrame is described as the per-frame step for a live object, with a destruction
-    path when the battle ends. That matches the middle state being the active update.
+  detail: battle_stepObjectFrame is described as the per-frame step for a live object, with a destruction path when
+    the battle ends. That matches the middle state being the active update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xd2_80DFC38' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The same per-frame scene function calls this dispatcher each frame, so it runs as part of the
-    regular object loop.
+  detail: The same per-frame scene function calls this dispatcher each frame, so it runs as part of the regular
+    object loop.
 open_questions:
-- Whether battle_stepObjectFrame covers sprite animation, since no sprite step is called here. The 0xD2
-  tag in the name is unknown.
+- Whether battle_stepObjectFrame covers sprite animation, since no sprite step is called here. The 0xD2 tag in the
+  name is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

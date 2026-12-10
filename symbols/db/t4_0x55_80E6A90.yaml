@@ -6,15 +6,20 @@ summary: State dispatcher for a time-freeze battle object. Its middle step is a 
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads CurState, indexes a three-entry table, and calls the chosen handler. The
-    begin entry is object_timefreezeBegin, the middle entry is sub_80E6AB0, and the end entry is object_timefreezeEnd.
+  detail: The function reads CurState, indexes a three-entry table, and calls the chosen handler. The begin entry
+    is object_timefreezeBegin, the middle entry is sub_80E6AB0, and the end entry is object_timefreezeEnd.
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80042A6 refers to this function, grouping it with the other time-freeze state dispatchers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x55_80E6A90' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The purpose of sub_80E6AB0 is unknown. The state-to-entry mapping is also unclear because the table
-  index is not scaled by 4.
+- The purpose of sub_80E6AB0 is unknown. The state-to-entry mapping is also unclear because the table index is not
+  scaled by 4.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

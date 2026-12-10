@@ -2,28 +2,33 @@ name: ply_note
 address: '0x0814E558'
 kind: function
 status: probable
-summary: 'Starts one note on a music track: reads the note bytes from the track stream, computes gate
-  time and velocity, grabs a free voice, links it into the track''s active list, and then plays it.'
+summary: 'Starts one note on a music track: reads the note bytes from the track stream, computes gate time and velocity,
+  grabs a free voice, links it into the track''s active list, and then plays it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: soundInit sets up the single m4a music player struct that this function works on, so ply_note
-    runs as part of the player's sound update.
+  detail: soundInit sets up the single m4a music player struct that this function works on, so ply_note runs as
+    part of the player's sound update.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ply_note' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It indexes mplayGateTimeTable with the clock index to set the gate time, reads up to three note
-    bytes from the stream at track+0x40, takes a voice from the free list at +0x1c, calls m4a_ply_trampoline_814ECA0,
-    and links the voice into the track's list at +0x20 with its owner at +0x2c. The readable C shows it
-    finishes by calling play_note.
+  detail: It indexes mplayGateTimeTable with the clock index to set the gate time, reads up to three note bytes
+    from the stream at track+0x40, takes a voice from the free list at +0x1c, calls m4a_ply_trampoline_814ECA0,
+    and links the voice into the track's list at +0x20 with its owner at +0x2c. The readable C shows it finishes
+    by calling play_note.
   refs:
   - cport/src/game/libs.c
 readable_c: cport/src/game/libs.c
 open_questions:
-- The output is cut off, so the handling of the rest of the note and the exact meaning of the individual
-  flag bits are not fully known.
+- The output is cut off, so the handling of the rest of the note and the exact meaning of the individual flag bits
+  are not fully known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

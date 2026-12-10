@@ -2,8 +2,8 @@ name: t1_0x34_80C2138
 address: '0x080C2138'
 kind: function
 status: probable
-summary: 'Per-frame state router for a battle object: runs its init, middle, or free routine based on
-  its current state, then advances its sprite unless a time stop freezes it.'
+summary: 'Per-frame state router for a battle object: runs its init, middle, or free routine based on its current
+  state, then advances its sprite unless a time stop freezes it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,9 +11,8 @@ evidence:
     and state 2 goes to object_freeMemory, and both callees match their descriptions as init and teardown.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the state handler returns, it always calls object_updateSpriteTimestop, which skips work
-    when the battle is paused or a time stop is active. This makes the sprite advance a common step for
-    every state.
+  detail: After the state handler returns, it always calls object_updateSpriteTimestop, which skips work when the
+    battle is paused or a time stop is active. This makes the sprite advance a common step for every state.
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8003C7A refers to this function, which fits a per-object update hook that runs every frame.
@@ -23,3 +22,8 @@ open_questions:
 - What sub_80C21AC does for state 1, and whether the state numbers match a named enum for battle objects.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

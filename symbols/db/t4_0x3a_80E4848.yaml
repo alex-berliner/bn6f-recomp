@@ -2,20 +2,25 @@ name: t4_0x3a_80E4848
 address: '0x080E4848'
 kind: function
 status: hypothesis
-summary: Per-state dispatcher for a battle object that moves in an arc and is then freed. It calls an
-  unnamed setup or start handler, the arc fall update, or the free wrapper, based on the object's state.
+summary: Per-state dispatcher for a battle object that moves in an arc and is then freed. It calls an unnamed setup
+  or start handler, the arc fall update, or the free wrapper, based on the object's state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry table by oBattleObject_CurState. State 0 goes to sub_80E4868,
-    state 1 to battle_objectArcFallUpdate, and state 2 to object_freeWrapper.
+  detail: The routine indexes a three-entry table by oBattleObject_CurState. State 0 goes to sub_80E4868, state
+    1 to battle_objectArcFallUpdate, and state 2 to object_freeWrapper.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_80042A6, which has no description. The arc and free meaning comes
-    from the callee descriptions, not from the caller.
+  detail: The only listed caller is sub_80042A6, which has no description. The arc and free meaning comes from the
+    callee descriptions, not from the caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x3a_80E4848' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - What sub_80E4868 does in state 0, and what starts the arc movement.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

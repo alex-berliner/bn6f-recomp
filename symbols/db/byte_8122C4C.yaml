@@ -2,29 +2,34 @@ name: byte_8122C4C
 address: '0x08122C4C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectConfigMedium_8122C4C. Middle record of the same battle setup table,
-  with a leading value of 150 and the same layout as its neighbours.'
+summary: 'Proposed name: battleEffectConfigMedium_8122C4C. Middle record of the same battle setup table, with a
+  leading value of 150 and the same layout as its neighbours.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8122BFC references this block between byte_8122C38 and byte_8122C60, so the three records
-    form one sequence.
+  detail: off_8122BFC references this block between byte_8122C38 and byte_8122C60, so the three records form one
+    sequence.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122C4C|battleEffectConfigMedium_8122C4C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122C4C|battleEffectConfigMedium_8122C4C' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122BFC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The leading word is 0x96 (150), sitting between 100 and 200 in the sibling records. The field
-    layout matches byte_8122C38 apart from that value.
+  detail: The leading word is 0x96 (150), sitting between 100 and 200 in the sibling records. The field layout matches
+    byte_8122C38 apart from that value.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8122C4C|battleEffectConfigMedium_8122C4C)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122C4C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x96, 0x0, 0x0, 0x0,
-    0x24, 0x0, 0x / .byte 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_8122C60:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8,
-    0x0, 0x0, 0x0, 0x10, 0x0, 0x'
+  result: 'definition and first lines: byte_8122C4C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x96, 0x0, 0x0, 0x0, 0x24, 0x0,
+    0x / .byte 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_8122C60:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8, 0x0, 0x0, 0x0, 0x10,
+    0x0, 0x'
 open_questions:
 - The meaning of the graded value is not visible from this context. Its use in the calling code is unknown.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,27 +2,31 @@ name: dollThunderAttack_init_80EE0DC
 address: '0x080EE0DC'
 kind: function
 status: probable
-summary: Starts the Doll Thunder attack. It sets the attack animation, spawns a temporary attack object,
-  sets a flag, and starts a 10-frame step timer before the thunder phase.
+summary: Starts the Doll Thunder attack. It sets the attack animation, spawns a temporary attack object, sets a
+  flag, and starts a 10-frame step timer before the thunder phase.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine sets animation 0x0A and resets the counter time. It stores 10 into StepTimer and
-    4 into HitElement, which moves the attack to its next state.
+  detail: The routine sets animation 0x0A and resets the counter time. It stores 10 into StepTimer and 4 into HitElement,
+    which moves the attack to its next state.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It spawns a type-1 attack object with subtype 5 through spawn_t1_0x5_tempAttackObject_80B8E30.
-    It also sets bit 22 of the object flags with object_setFlag1.
+  detail: It spawns a type-1 attack object with subtype 5 through spawn_t1_0x5_tempAttackObject_80B8E30. It also
+    sets bit 22 of the object flags with object_setFlag1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The dispatcher dollThunderAttack_80EE0BC calls this routine as the init handler, so it runs
-    once when the attack begins.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_init_80EE0DC' bn6f | grep
-    -v '// symdb:'
+  detail: The dispatcher dollThunderAttack_80EE0BC calls this routine as the init handler, so it runs once when
+    the attack begins.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_init_80EE0DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The register r4 is set to 0x29 or 0x1906 depending on SubStepIndex. The context does not show what reads
-  r4, so the meaning of that value is unknown. The HitElement value 4 is taken to be the update state,
-  which is inferred from the update routine.
+- The register r4 is set to 0x29 or 0x1906 depending on SubStepIndex. The context does not show what reads r4, so
+  the meaning of that value is unknown. The HitElement value 4 is taken to be the update state, which is inferred
+  from the update routine.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

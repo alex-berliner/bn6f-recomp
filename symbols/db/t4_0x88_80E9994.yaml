@@ -2,21 +2,25 @@ name: t4_0x88_80E9994
 address: '0x080E9994'
 kind: function
 status: probable
-summary: 'Object state dispatcher: waits 40 frames, then runs the object''s normal update, then frees
-  the object.'
+summary: 'Object state dispatcher: waits 40 frames, then runs the object''s normal update, then frees the object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads oBattleObject_CurState from r5 and jumps through a three-entry table. The entries are
-    the 40-frame wait init, the per-frame update, and the memory free wrapper, in that order.
+  detail: Reads oBattleObject_CurState from r5 and jumps through a three-entry table. The entries are the 40-frame
+    wait init, the per-frame update, and the memory free wrapper, in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 is listed as referring to this function. Its code is not in the context, so only
-    the table entries link this function to the object's lifecycle.
+  detail: sub_80042A6 is listed as referring to this function. Its code is not in the context, so only the table
+    entries link this function to the object's lifecycle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x88_80E9994' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- Which battle object type uses this state machine, and what the 40-frame wait represents in game terms,
-  is not shown in the context.
+- Which battle object type uses this state machine, and what the 40-frame wait represents in game terms, is not
+  shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

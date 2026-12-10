@@ -2,28 +2,31 @@ name: spawnRiskyHoneyObject_80D32FE
 address: '0x080D32FE'
 kind: function
 status: probable
-summary: Spawns a risky honey object of type 0x74 and copies position, element, damage settings, alliance
-  and a link back to the spawning object onto it.
+summary: Spawns a risky honey object of type 0x74 and copies position, element, damage settings, alliance and a
+  link back to the spawning object onto it.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_spawnType3 with object type 0x74. If the spawn succeeds, it writes
-    panel X, panel Y and element fields from the arguments it was given.
+  detail: The function calls object_spawnType3 with object type 0x74. If the spawn succeeds, it writes panel X,
+    panel Y and element fields from the arguments it was given.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It copies the spawner's alliance and direction flags onto the new object, stores the spawner
-    pointer in RelatedObject1Ptr, and stores r6 as the damage counter disabler. It also sets flag bit
-    0x10 on the new object.
+  detail: It copies the spawner's alliance and direction flags onto the new object, stores the spawner pointer in
+    RelatedObject1Ptr, and stores r6 as the damage counter disabler. It also sets flag bit 0x10 on the new object.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: riskyHoneyAttack_update_sub_80EDE4A calls this function, which fits it being the spawn step
-    of a risky honey attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnRiskyHoneyObject_80D32FE' bn6f | grep
-    -v '// symdb:'
+  detail: riskyHoneyAttack_update_sub_80EDE4A calls this function, which fits it being the spawn step of a risky
+    honey attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnRiskyHoneyObject_80D32FE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The code does mov r0, r5 right before the field stores, so the stores may write to the spawner instead
-  of the new object. This could be a lifting artifact, and it needs checking against the original instructions.
-  The meaning of flag bit 0x10 and of r6 is also not given.
+- The code does mov r0, r5 right before the field stores, so the stores may write to the spawner instead of the
+  new object. This could be a lifting artifact, and it needs checking against the original instructions. The meaning
+  of flag bit 0x10 and of r6 is also not given.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

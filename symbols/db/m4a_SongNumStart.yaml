@@ -2,27 +2,31 @@ name: m4a_SongNumStart
 address: '0x0814E924'
 kind: function
 status: probable
-summary: 'Starts a song by number: looks up its table entry, finds the music player it is assigned to,
-  and hands the player and song header to sound_814F104.'
+summary: 'Starts a song by number: looks up its table entry, finds the music player it is assigned to, and hands
+  the player and song header to sound_814F104.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The song number is scaled to an 8 byte entry in sound_MusicTable. The routine reads a player
-    index from that entry, multiplies it by 12 to index gMPlayTable to get the player info pointer, reads
-    the song header pointer, and then calls sound_814F104 with those two values.
+  detail: The song number is scaled to an 8 byte entry in sound_MusicTable. The routine reads a player index from
+    that entry, multiplies it by 12 to index gMPlayTable to get the player info pointer, reads the song header pointer,
+    and then calls sound_814F104 with those two values.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sound_80006A2 plays a background music track and records the song id, and sound_8000822 switches
-    background music. Both reach this routine, which fits a song-start entry point for the music system.
+  detail: sound_80006A2 plays a background music track and records the song id, and sound_8000822 switches background
+    music. Both reach this routine, which fits a song-start entry point for the music system.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'm4a_SongNumStart' bn6f | grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
 readable_c: cport/src/game/libs.c
 open_questions:
-- The exact layout of the song table beyond the player index and header pointer is not known from this
-  code.
+- The exact layout of the song table beyond the player index and header pointer is not known from this code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

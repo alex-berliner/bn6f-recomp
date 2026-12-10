@@ -2,34 +2,37 @@ name: SeasideArea_UnkFunction_80755c4
 address: '0x080755C4'
 kind: function
 status: hypothesis
-summary: Runs a per-map hook for the current Seaside Area map by calling one of three handler functions
-  picked by map number. All three handlers currently do nothing.
+summary: Runs a per-map hook for the current Seaside Area map by calling one of three handler functions picked by
+  map number. All three handlers currently do nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the map number from the game state, uses it to index a three-entry jump table,
-    and calls the chosen handler through a register branch.
+  detail: The function reads the map number from the game state, uses it to index a three-entry jump table, and
+    calls the chosen handler through a register branch.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table entries are nullsub_74, nullsub_75, and nullsub_76, and each one is an empty placeholder
-    that returns at once. The per-map hook therefore has no effect in this build.
+  detail: The table entries are nullsub_74, nullsub_75, and nullsub_76, and each one is an empty placeholder that
+    returns at once. The per-map hook therefore has no effect in this build.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only linked caller is sub_80343B0, which the context proposes to name ow_worldMapAnimTableAdvance_80343B0.
-    This suggests the hook runs during a world-map animation step, but that is not confirmed by the code
-    here.
+    This suggests the hook runs during a world-map animation step, but that is not confirmed by the code here.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideArea_UnkFunction_80755c4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideArea_UnkFunction_80755c4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/SeasideArea/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- Whether the handlers are filled in another build or revision, and what sub_80343B0 needs from this hook.
-  The generic name is kept because the purpose is not clear from the code.
+- Whether the handlers are filled in another build or revision, and what sub_80343B0 needs from this hook. The generic
+  name is kept because the purpose is not clear from the code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

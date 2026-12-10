@@ -2,22 +2,27 @@ name: CutsceneCmd_set_beast_out_counter_to_3
 address: '0x080384D0'
 kind: function
 status: probable
-summary: Cutscene script command 0x7a. Resets the PET navi's Beast Out counter to 3, then moves the script
-  cursor past this one-byte command.
+summary: Cutscene script command 0x7a. Resets the PET navi's Beast Out counter to 3, then moves the script cursor
+  past this one-byte command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls SetBeastOutCounterTo3 directly, then adds 1 to r7 (the script cursor) and
-    returns 1. The single-byte advance matches the opcode-only command shape in the comment header.
+  detail: The function calls SetBeastOutCounterTo3 directly, then adds 1 to r7 (the script cursor) and returns 1.
+    The single-byte advance matches the opcode-only command shape in the comment header.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ReadCutsceneCameraScriptWord is the only caller listed. It dispatches cutscene script opcodes,
-    and this function sits at opcode 0x7a in the same range as the other two commands in this group, so
-    it is handled as one command of that script language.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_set_beast_out_counter_to_3' bn6f
-    | grep -v '// symdb:'
+  detail: ReadCutsceneCameraScriptWord is the only caller listed. It dispatches cutscene script opcodes, and this
+    function sits at opcode 0x7a in the same range as the other two commands in this group, so it is handled as
+    one command of that script language.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_set_beast_out_counter_to_3' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
 - The game situations that trigger this command in cutscenes are not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

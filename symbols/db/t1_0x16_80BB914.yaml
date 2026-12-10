@@ -2,22 +2,26 @@ name: t1_0x16_80BB914
 address: '0x080BB914'
 kind: function
 status: probable
-summary: 'Per-frame state dispatcher for a battle object: on state 0 it resets its sprite and state, on
-  state 1 it runs sub_80BB976, on state 2 it frees the object slot, then it advances the sprite animation.'
+summary: 'Per-frame state dispatcher for a battle object: on state 0 it resets its sprite and state, on state 1
+  it runs sub_80BB976, on state 2 it frees the object slot, then it advances the sprite animation.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine has the same shape as t1_0x15_80BB608: a CurState-indexed table, one indirect call,
-    then object_updateSpriteTimestop. Here the table holds object_resetSpriteAndState, sub_80BB976 and
-    object_freeMemory.'
+  detail: 'The routine has the same shape as t1_0x15_80BB608: a CurState-indexed table, one indirect call, then
+    object_updateSpriteTimestop. Here the table holds object_resetSpriteAndState, sub_80BB976 and object_freeMemory.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_8003C7A. The reset routine's description (panel coordinates, Z,
-    sprite resources, switch to normal update) fits a reset step that comes before the free step.
+  detail: Its only listed caller is sub_8003C7A. The reset routine's description (panel coordinates, Z, sprite resources,
+    switch to normal update) fits a reset step that comes before the free step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x16_80BB914' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The purpose of sub_80BB976, the handler for state 1, is unknown, so what this object does while in that
-  state is not known. The bounds check issue from the sibling function applies here too.
+- The purpose of sub_80BB976, the handler for state 1, is unknown, so what this object does while in that state
+  is not known. The bounds check issue from the sibling function applies here too.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

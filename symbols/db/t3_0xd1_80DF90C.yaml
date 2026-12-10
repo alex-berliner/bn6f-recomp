@@ -2,29 +2,33 @@ name: t3_0xd1_80DF90C
 address: '0x080DF90C'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a second battle object type. It runs a state handler, resolves
-  collision in the active state, destroys the object in the last state, and keeps the sprite stepping
-  through the paused path.
+summary: Per-frame state dispatcher for a second battle object type. It runs a state handler, resolves collision
+  in the active state, destroys the object in the last state, and keeps the sprite stepping through the paused path.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Same dispatch shape as the 0xD0 handler: CurState indexes a three-entry word table, the chosen
-    handler runs, then a sprite step follows.'
+  detail: 'Same dispatch shape as the 0xD0 handler: CurState indexes a three-entry word table, the chosen handler
+    runs, then a sprite step follows.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The sprite step is object_updateSpritePaused, which the callee description says is the time-stop
-    immune path. This type keeps animating while its logic is frozen.
+  detail: The sprite step is object_updateSpritePaused, which the callee description says is the time-stop immune
+    path. This type keeps animating while its logic is frozen.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The second entry is object_updateCollisionStateBasic, which resolves hits and destroys the object
-    when the battle ends. The third entry is object_genericDestroy, a full teardown.
+  detail: The second entry is object_updateCollisionStateBasic, which resolves hits and destroys the object when
+    the battle ends. The third entry is object_genericDestroy, a full teardown.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The same per-frame scene function calls this dispatcher each frame, so it is part of the regular
-    object update loop.
+  detail: The same per-frame scene function calls this dispatcher each frame, so it is part of the regular object
+    update loop.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xd1_80DF90C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - What sub_80DF930 does, and which state value maps to each entry. The 0xD1 tag in the name is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

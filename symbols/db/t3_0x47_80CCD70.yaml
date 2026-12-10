@@ -2,8 +2,8 @@ name: t3_0x47_80CCD70
 address: '0x080CCD70'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object. It runs a handler for the current state, then
-  updates the sprite in paused mode. State 1 handles collisions and state 2 destroys the object.
+summary: Per-frame state dispatcher for a battle object. It runs a handler for the current state, then updates the
+  sprite in paused mode. State 1 handles collisions and state 2 destroys the object.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,16 +11,21 @@ evidence:
     entry 1 is object_runCollisionHandler, and entry 2 is object_genericDestroy.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the dispatch, the routine always calls object_updateSpritePaused. Unlike the other two
-    dispatchers, it advances the sprite on every frame, including the frame of the handler.
+  detail: After the dispatch, the routine always calls object_updateSpritePaused. Unlike the other two dispatchers,
+    it advances the sprite on every frame, including the frame of the handler.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98. The caller's described purpose
-    does not match this object logic, so it does not confirm the role here.
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98. The caller's described purpose does
+    not match this object logic, so it does not confirm the role here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x47_80CCD70' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The handler at state 0 (sub_80CCD94) has no description, so the exact work in that state is unknown.
-  It is also unclear why this routine pauses the sprite instead of using the normal update.
+- The handler at state 0 (sub_80CCD94) has no description, so the exact work in that state is unknown. It is also
+  unclear why this routine pauses the sprite instead of using the normal update.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

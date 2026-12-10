@@ -2,33 +2,37 @@ name: getChipID_802A54E
 address: '0x0802A54E'
 kind: function
 status: probable
-summary: Returns the chip ID it was given, unless an anti-cheat check fails. In that case it returns the
-  fallback chip ID 0x3785.
+summary: Returns the chip ID it was given, unless an anti-cheat check fails. In that case it returns the fallback
+  chip ID 0x3785.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine saves r0, calls tooManyGigasMegasAntiCheatHappensHere_800B022 with it, and returns
-    r0 unchanged when the call's result is zero. Otherwise it returns 0x3785.
+  detail: The routine saves r0, calls tooManyGigasMegasAntiCheatHappensHere_800B022 with it, and returns r0 unchanged
+    when the call's result is zero. Otherwise it returns 0x3785.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Nine chip-related callers, including custMenuSomeHandler_8028B74, customScreen_confirmPlaceChip
-    and classifyActiveChipElements_8028E4C, use this routine to get a chip ID. Several of them work with
-    the chip select screen and the battle chip icons.
+  detail: Nine chip-related callers, including custMenuSomeHandler_8028B74, customScreen_confirmPlaceChip and classifyActiveChipElements_8028E4C,
+    use this routine to get a chip ID. Several of them work with the chip select screen and the battle chip icons.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getChipID_802A54E' bn6f | grep -v '// symdb:'
   result: '14 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: custMenuSomeHandler_8028B74 calls it right before it fetches the chip script, so the ID it returns
-    is the one used for the chip text display.
+  detail: custMenuSomeHandler_8028B74 calls it right before it fetches the chip script, so the ID it returns is
+    the one used for the chip text display.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
-- What tooManyGigasMegasAntiCheatHappensHere_800B022 actually checks is not in the context. Only its Z
-  flag result is known. Also unknown is why 0x3785 is the fallback value.
+- What tooManyGigasMegasAntiCheatHappensHere_800B022 actually checks is not in the context. Only its Z flag result
+  is known. Also unknown is why 0x3785 is the fallback value.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

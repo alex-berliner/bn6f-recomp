@@ -2,29 +2,34 @@ name: snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC
 address: '0x08114DAC'
 kind: function
 status: hypothesis
-summary: Sets the snake arm's DirectionFlip so it faces toward a column stored at object offset 0x62,
-  based on the half distance from its own panel X.
+summary: Sets the snake arm's DirectionFlip so it faces toward a column stored at object offset 0x62, based on the
+  half distance from its own panel X.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It clears DirectionFlip, then reads the current front direction (+1 or -1) from object_getFrontDirection.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It computes (byte at object offset 0x62 minus own PanelX) arithmetic-shifted right by 1. If
-    that value equals the front direction, DirectionFlip stays 0. Otherwise it is set to 1.
+  detail: It computes (byte at object offset 0x62 minus own PanelX) arithmetic-shifted right by 1. If that value
+    equals the front direction, DirectionFlip stays 0. Otherwise it is set to 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8114AF0 calls this routine alongside snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E,
-    so it is part of the same positioning step.
+  detail: sub_8114AF0 calls this routine alongside snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E, so it is
+    part of the same positioning step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The name suggests the byte at 0x62 is the enemy's panel X. The code treats it as a column, but
-    nothing here confirms where that byte is written.
+  detail: The name suggests the byte at 0x62 is the enemy's panel X. The code treats it as a column, but nothing
+    here confirms where that byte is written.
 open_questions:
-- What writes the byte at object offset 0x62, and whether it is really the enemy's panel X, is not shown
-  in this context. The other callees are not used by this routine's own code path.
+- What writes the byte at object offset 0x62, and whether it is really the enemy's panel X, is not shown in this
+  context. The other callees are not used by this routine's own code path.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

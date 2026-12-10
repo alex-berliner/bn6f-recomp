@@ -2,30 +2,34 @@ name: byte_80B4993
 address: '0x080B4992'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateFollowupData_80B4993. Follow-up data block for one entry of the
-  battle terminate state table, reached through a pointer stored in that entry.'
+summary: 'Proposed name: battleTerminateFollowupData_80B4993. Follow-up data block for one entry of the battle terminate
+  state table, reached through a pointer stored in that entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only reference is a word pointer inside the record of byte_80B4554, which the caller analysis
-    describes as a battle terminate state entry with a follow-up data block.
+  detail: The only reference is a word pointer inside the record of byte_80B4554, which the caller analysis describes
+    as a battle terminate state entry with a follow-up data block.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4993|battleTerminateFollowupData_80B4993'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4993|battleTerminateFollowupData_80B4993' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4554; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a run of 0x11 and 0x30 command-like bytes ending in 0xF0, which looks like a short
-    script rather than plain config values.
+  detail: The block is a run of 0x11 and 0x30 command-like bytes ending in 0xF0, which looks like a short script
+    rather than plain config values.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B4993|battleTerminateFollowupData_80B4993)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4993:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x7A, 0x0,
-    0x11, 0x36 / .byte 0x0, 0x30, 0x23, 0x0, 0x0, 0x30, 0x24, 0x0, 0x0, 0xF0 / byte_80B49A8:: / .byte
-    0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x7A, 0x0, 0x11, 0x15'
+  result: 'definition and first lines: byte_80B4993:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x7A, 0x0, 0x11,
+    0x36 / .byte 0x0, 0x30, 0x23, 0x0, 0x0, 0x30, 0x24, 0x0, 0x0, 0xF0 / byte_80B49A8:: / .byte 0x0, 0x22, 0x0,
+    0x0, 0x11, 0x34, 0x7A, 0x0, 0x11, 0x15'
 open_questions:
-- The exact opcode meanings and what the terminate state actually does in battle are not shown in the
-  context.
+- The exact opcode meanings and what the terminate state actually does in battle are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

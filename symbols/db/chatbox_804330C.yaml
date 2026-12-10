@@ -2,8 +2,8 @@ name: chatbox_804330C
 address: '0x0804330C'
 kind: function
 status: hypothesis
-summary: Runs one frame of a second number entry variant. It moves the cursor up and down within a row
-  count taken from offset 0x80, changes the selected digit, and redraws the lines.
+summary: Runs one frame of a second number entry variant. It moves the cursor up and down within a row count taken
+  from offset 0x80, changes the selected digit, and redraws the lines.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -13,14 +13,19 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The cursor is limited by the value at offset 0x80 minus 1. Up and Down move the cursor and clear
-    the flags on confirm, and held Down or Up change the digit at offset 0x4C plus the cursor.
+  detail: The cursor is limited by the value at offset 0x80 minus 1. Up and Down move the cursor and clear the flags
+    on confirm, and held Down or Up change the digit at offset 0x4C plus the cursor.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It uses a different button table at byte_80434D8 and branches on the byte at r4+1 equal to 5,
-    which points to a separate input mode.
+  detail: It uses a different button table at byte_80434D8 and branches on the byte at r4+1 equal to 5, which points
+    to a separate input mode.
 open_questions:
-- What the count at offset 0x80 represents, and where the B button branch at loc_80434A6 leads, are not
-  shown in this context.
+- What the count at offset 0x80 represents, and where the B button branch at loc_80434A6 leads, are not shown in
+  this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

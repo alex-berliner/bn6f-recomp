@@ -2030,10 +2030,10 @@ static inline call_sub_801469C_result call_sub_801469C(u32 r2, u32 r3, u32 r4, u
     return (call_sub_801469C_result){ R5, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sub_800FF5E has no typed C interface yet */
+/* register form: generated wrapper: ai_refreshNaviAiDataFromStats_800FF5E has no typed C interface yet */
 static inline void call_sub_800FF5E(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_800FF5E);
+    GUEST_CALL(ai_refreshNaviAiDataFromStats_800FF5E);
 }
 
 /* Status IDs read from the collision data at turn end (oCollisionData + 0xA4). */
@@ -2262,7 +2262,7 @@ Next init_8013B4E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8013D5E ── */
+/* ── battle_rollChargeShotOutcome_8013D5E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8013D5E;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
@@ -2346,8 +2346,8 @@ static u32 roll_navi_stat_pick(u32 battle_object) {
     return pick;
 }
 
-/* sub_8013D5E(r5 = battle object) -> r0 = 0, 1 or 2 */
-Next sub_8013D5E(void) {
+/* battle_rollChargeShotOutcome_8013D5E(r5 = battle object) -> r0 = 0, 1 or 2 */
+Next battle_rollChargeShotOutcome_8013D5E(void) {
     R0 = roll_navi_stat_pick(R5);
     RETURN_TO_CALLER();
 }
@@ -2484,7 +2484,7 @@ Next battle_naviAI_tick_8013DA0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8013E58 ── */
+/* ── battle_dispatchNaviBattleEffectHandler_8013E58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
 static inline u32 call_GetBattleEffects(void) {
@@ -2514,7 +2514,7 @@ static inline call_GetRNG_result call_GetRNG(void) {
     return (call_GetRNG_result){ R0, R2, R3, R7 };
 }
 
-/* Battle-effect dispatcher (sub_8013E58).
+/* Battle-effect dispatcher (battle_dispatchNaviBattleEffectHandler_8013E58).
  * Picks a handler from the battle-effect table, based on the NAVI's alliance, and calls it.
  * Input: r5 = battle object. */
 
@@ -2548,8 +2548,8 @@ static void run_battle_effect_handler(u32 battle_object) {
     call_table_handler(entry, A_off_8013E9C);
 }
 
-/* sub_8013E58(r5 = battle object) -> handler's results (no results of its own) */
-Next sub_8013E58(void) {
+/* battle_dispatchNaviBattleEffectHandler_8013E58(r5 = battle object) -> handler's results (no results of its own) */
+Next battle_dispatchNaviBattleEffectHandler_8013E58(void) {
     run_battle_effect_handler(R5);
     RETURN_TO_CALLER();
 }
@@ -4152,7 +4152,7 @@ Next battle_runControllerStep_801483C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801486C ── */
+/* ── battle_stepSlotsAndCheckBeastGate_801486C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r5; } call_sub_802DCDE_result;
 /* register form: generated wrapper: sub_802DCDE has no typed C interface yet */
@@ -4223,8 +4223,8 @@ static void inspect_battle_slots(u32 slot_a, u32 slot_b, u32 result_ptr) {
     ST32(result_ptr, has_pending ? 4u : 8u);
 }
 
-/* sub_801486C(r5 = result ptr, r6 = slot A, r7 = slot B; r10, lr in) -> writes [r5] */
-Next sub_801486C(void) {
+/* battle_stepSlotsAndCheckBeastGate_801486C(r5 = result ptr, r6 = slot A, r7 = slot B; r10, lr in) -> writes [r5] */
+Next battle_stepSlotsAndCheckBeastGate_801486C(void) {
     inspect_battle_slots(R6, R7, R5);
     RETURN_TO_CALLER();
 }
@@ -4579,7 +4579,7 @@ Next battle_runBeastTransformationAction_8014A38(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8014B98 ── */
+/* ── aiAttack_windUpAndFlashTick_8014B98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_battle_ai_getActorInfo_801595E_result_sub_8014B98;
 /* register form: generated wrapper: battle_ai_getActorInfo_801595E has no typed C interface yet */
@@ -4658,11 +4658,11 @@ static u32 ai_attack_tick(u32 entry_r2, u32 battle_obj, u32 vars) {
     return obj;
 }
 
-/* sub_8014B98(r2, r5 = battle object, r7 = attack vars) -> r5
+/* aiAttack_windUpAndFlashTick_8014B98(r2, r5 = battle object, r7 = attack vars) -> r5
  * register form: the wrapper for battle_spawnLinkedType1b loads r4 as an argument
  * and the callee leaves it changed; the original's pop {r4,...} restores the entry
  * value, so the adapter saves r4 on entry and restores it before returning. */
-Next sub_8014B98(void) {
+Next aiAttack_windUpAndFlashTick_8014B98(void) {
     u32 saved_r4 = R4;
     R5 = ai_attack_tick(R2, R5, R7);
     R4 = saved_r4;
@@ -4796,12 +4796,12 @@ static inline void call_battle_setObjectTextId_8015B22_battle_runTransformationI
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011268_result_battle_runTransformationIntroStep_8014BEE;
-/* register form: generated wrapper: sub_8011268 has no typed C interface yet */
+/* register form: generated wrapper: dispatchMode_8011268 has no typed C interface yet */
 static inline call_sub_8011268_result_battle_runTransformationIntroStep_8014BEE call_sub_8011268_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r3, u32 r5) {
     R0 = r0;
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(sub_8011268);
+    GUEST_CALL(dispatchMode_8011268);
     return (call_sub_8011268_result_battle_runTransformationIntroStep_8014BEE){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -5395,12 +5395,12 @@ static inline void call_battle_setObjectTextId_8015B22(u32 r0, u32 r5) {
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011268_result;
-/* register form: generated wrapper: sub_8011268 has no typed C interface yet */
+/* register form: generated wrapper: dispatchMode_8011268 has no typed C interface yet */
 static inline call_sub_8011268_result call_sub_8011268(u32 r0, u32 r3, u32 r5) {
     R0 = r0;
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(sub_8011268);
+    GUEST_CALL(dispatchMode_8011268);
     return (call_sub_8011268_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -5660,7 +5660,7 @@ Next object_aiAttackVarsExitState_8014F04(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80158FA ── */
+/* ── battleObject_clearStatusAndTimers_80158FA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
 static inline void call_object_clearFlag_sub_80158FA(u32 r0, u32 r5) {
@@ -5708,8 +5708,8 @@ static void reset_object_ai_and_timers(u32 obj) {
     ST32(collision + oCollisionData_StunSubTimer, 0);
 }
 
-/* sub_80158FA(r5 = battle object) -> no results */
-Next sub_80158FA(void) {
+/* battleObject_clearStatusAndTimers_80158FA(r5 = battle object) -> no results */
+Next battleObject_clearStatusAndTimers_80158FA(void) {
     reset_object_ai_and_timers(R5);
     RETURN_TO_CALLER();
 }
@@ -7329,12 +7329,12 @@ static inline u32 call_GetBattleMode_battle_objectIntroEntryAndActedSetup_801646
 }
 
 typedef struct { u32 r1, r2, r3, r4, r6, r7; bool c, v; } call_sub_801DC7C_result;
-/* register form: generated wrapper: sub_801DC7C has no typed C interface yet */
+/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
 static inline call_sub_801DC7C_result call_sub_801DC7C(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_801DC7C);
+    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
     return (call_sub_801DC7C_result){ R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 

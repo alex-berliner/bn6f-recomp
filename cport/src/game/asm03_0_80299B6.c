@@ -772,8 +772,8 @@ Next countUnmaskedEventFlags_8029EC8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8029EF8 ── */
-/* sub_8029EF8: Build the list of selectable candidates into the caller's work area.
+/* ── battle_buildSelectableNaviList_8029EF8 ── */
+/* battle_buildSelectableNaviList_8029EF8: Build the list of selectable candidates into the caller's work area.
  *
  * Five candidates (index 0..4) are considered.  Candidate i is listed only when
  *  - its story event flag is set (flags 0xE7..0xEB, table at byte_8029F4C),
@@ -827,7 +827,7 @@ static u32 list_selectable_candidates(u32 work) {
     return listed;
 }
 
-Next sub_8029EF8(void) {
+Next battle_buildSelectableNaviList_8029EF8(void) {
     R0 = list_selectable_candidates(R5);
     RETURN_TO_CALLER();
 }
@@ -1049,11 +1049,11 @@ static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result call_batt
 }
 
 typedef struct { u32 r0, r5; } call_sub_801E660_result;
-/* register form: generated wrapper: sub_801E660 has no typed C interface yet */
+/* register form: generated wrapper: battle_getEmotionAdjustedBaseValue_801E660 has no typed C interface yet */
 static inline call_sub_801E660_result call_sub_801E660(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_801E660);
+    GUEST_CALL(battle_getEmotionAdjustedBaseValue_801E660);
     return (call_sub_801E660_result){ R0, R5 };
 }
 
@@ -1093,7 +1093,7 @@ Next e_loadHudBattleFormByte(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802A088 ── */
+/* ── battle_loadPlayerEmotionStatusGfx_802A088 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r4, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_sub_802A088;
 /* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
@@ -1112,11 +1112,11 @@ static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_sub_802A0
 }
 
 typedef struct { u32 r0, r3, r5; } call_sub_801E660_result_sub_802A088;
-/* register form: generated wrapper: sub_801E660 has no typed C interface yet */
+/* register form: generated wrapper: battle_getEmotionAdjustedBaseValue_801E660 has no typed C interface yet */
 static inline call_sub_801E660_result_sub_802A088 call_sub_801E660_sub_802A088(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_801E660);
+    GUEST_CALL(battle_getEmotionAdjustedBaseValue_801E660);
     return (call_sub_801E660_result_sub_802A088){ R0, R3, R5 };
 }
 
@@ -1156,8 +1156,8 @@ static KeptRegs_sub_802A088 load_emotion_status_gfx(u32 gfx_variant, KeptRegs_su
     return kept;
 }
 
-/* sub_802A088(r0 = graphic variant); r4, r5, r6 come back unchanged */
-Next sub_802A088(void) {
+/* battle_loadPlayerEmotionStatusGfx_802A088(r0 = graphic variant); r4, r5, r6 come back unchanged */
+Next battle_loadPlayerEmotionStatusGfx_802A088(void) {
     KeptRegs_sub_802A088 kept = load_emotion_status_gfx(R0, (KeptRegs_sub_802A088){ R4, R5, R6 });
     R4 = kept.r4;
     R5 = kept.r5;
@@ -2021,7 +2021,7 @@ Next battle_chipSelectStep_802BDC0(void) {
 /* ── object_dispatchByStep ── */
 /* object_dispatchByStep (0802BDF0): calls the handler for the object's current step.
  * The step is a byte at object+2, used directly as a byte offset into the handler table
- * at off_802BE04. Handler 0 is objStepFinishSetState4 (802BE0C), handler 4 is sub_802BE36.
+ * at off_802BE04. Handler 0 is objStepFinishSetState4 (802BE0C), handler 4 is battleObject_tickProgressCounter_802BE36.
  * Returns the caller's return address, which the adapter restores into lr. */
 
 /* Calls a step handler through its code address. The original sets r0 to the step and
@@ -2102,31 +2102,31 @@ Next objStepFinishSetState4_802BE0C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802BE36 ── */
+/* ── battleObject_tickProgressCounter_802BE36 ── */
 /* ----------------------------------------------------------------------
- * sub_802BE36 -- one per-frame tick of a battle object (r5 -> object).
+ * battleObject_tickProgressCounter_802BE36 -- one per-frame tick of a battle object (r5 -> object).
  *
  * Object fields touched here:
  *   +0x01  u8   state     switched to 4 once the progress counter tops out
  *   +0x02  u16  timer     cleared at the same moment
  *   +0x04  u8   mode      mode 2 skips the per-frame updates below
  *   +0x06  s8   progress  stepped by 2 each tick, clamped at 3
- *   +0x08  u8   id        argument of sub_802C6EC
- *   +0x0e  u8   frame     second argument of sub_802C4E8
- *   +0x1c  ptr  component first argument of sub_802C4E8
+ *   +0x08  u8   id        argument of battle_drawCounterDigitsToRow_802C6EC
+ *   +0x0e  u8   frame     second argument of battle_drawBattleTimerDigits_802C4E8
+ *   +0x1c  ptr  component first argument of battle_drawBattleTimerDigits_802C4E8
  * ---------------------------------------------------------------------- */
 
-/* register form: calls sub_802C4E8 outside this file, which has no typed C interface yet */
+/* register form: calls battle_drawBattleTimerDigits_802C4E8 outside this file, which has no typed C interface yet */
 static void run_component_update(u32 component, u32 frame) {
     R0 = component;
     R1 = frame;
-    GUEST_CALL(sub_802C4E8);
+    GUEST_CALL(battle_drawBattleTimerDigits_802C4E8);
 }
 
-/* register form: calls sub_802C6EC outside this file, which has no typed C interface yet */
+/* register form: calls battle_drawCounterDigitsToRow_802C6EC outside this file, which has no typed C interface yet */
 static void run_display_update(u32 id) {
     R0 = id;
-    GUEST_CALL(sub_802C6EC);
+    GUEST_CALL(battle_drawCounterDigitsToRow_802C6EC);
 }
 
 /* Advance the object's progress counter by 2.  When it reaches 3 the
@@ -2158,13 +2158,13 @@ static void tick_object(u32 obj) {
     SP += 4;                  /* the original's pop {pc} */
 }
 
-/* sub_802BE36(r5 = object) -> r5 unchanged; r6/r7 as the last callee leaves them */
-Next sub_802BE36(void) {
+/* battleObject_tickProgressCounter_802BE36(r5 = object) -> r5 unchanged; r6/r7 as the last callee leaves them */
+Next battleObject_tickProgressCounter_802BE36(void) {
     tick_object(R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802BE90 ── */
+/* ── battle_dispatchBattleObjectState_802BE90 ── */
 /* Register-form helper for the one call no generated wrapper covers: the
  * battle object's state handler is reached through the four-entry jump table
  * at off_802BEA4, so its address is only known at runtime. This reproduces
@@ -2214,17 +2214,17 @@ static void dispatch_battle_object_state_sub_802BE90(u32 object) {
     call_state_handler_sub_802BE90(handler_addr, state_byte);
 }
 
-/* sub_802BE90: dispatch the battle object in r5 to its per-state handler.
+/* battle_dispatchBattleObjectState_802BE90: dispatch the battle object in r5 to its per-state handler.
  * The other input registers (r2, r4, r6, r7, r10) are live only because the
  * handler consumes them; they pass straight through the untouched guest
  * registers, as do r3/r8/r9/r11/r12. Outputs r5-r12 are left behind by the
  * handler itself, so the adapter writes nothing. */
-Next sub_802BE90(void) {
+Next battle_dispatchBattleObjectState_802BE90(void) {
     dispatch_battle_object_state_sub_802BE90(R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802BEB4 ── */
+/* ── battle_objectDispatchByType_802BEB4 ── */
 /* register form: the callee is reached through the runtime jump table at
  * A_off_802BEC8 (ldr r1,[table,type]; bx r1), so the target address only
  * exists at runtime and no typed wrapper covers the call. The helper sets
@@ -2246,12 +2246,12 @@ static void sub_802BEB4_dispatch(u32 object_ptr) {
     call_jump_table_target(type, target);
 }
 
-/* sub_802BEB4(r5 = object pointer): jump-table trampoline to one of the three
+/* battle_objectDispatchByType_802BEB4(r5 = object pointer): jump-table trampoline to one of the three
  * per-type handlers. The push/pop of lr around the call only preserves the
  * caller's return address, which the call mechanism already handles; all
  * result registers are whatever the callee leaves behind, so the adapter
  * computes nothing itself. */
-Next sub_802BEB4(void) {
+Next battle_objectDispatchByType_802BEB4(void) {
     sub_802BEB4_dispatch(R5);
     RETURN_TO_CALLER();
 }
@@ -3043,7 +3043,7 @@ Next blitTileBlockToRowBuffer_802C4B6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802C4E8 ── */
+/* ── battle_drawBattleTimerDigits_802C4E8 ── */
 /* Five-big-digit timer display: converts a value to BCD and draws it as five
  * 1x2-tile digits in an M'SS"CC layout (the gaps in the x positions below hold
  * the separator tiles), capped at 9'59"99. Digit glyphs start at tile 0xA0,
@@ -3102,8 +3102,8 @@ static void draw_timer(u32 time, u32 palette) {
     }
 }
 
-/* sub_802C4E8(r0 = time value, r1 = palette) -> r5 unchanged, r6/r7 left as by the loop */
-Next sub_802C4E8(void) {
+/* battle_drawBattleTimerDigits_802C4E8(r0 = time value, r1 = palette) -> r5 unchanged, r6/r7 left as by the loop */
+Next battle_drawBattleTimerDigits_802C4E8(void) {
     draw_timer(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -3228,7 +3228,7 @@ Next textWindow_openDialog_802C5B0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802C5E6 ── */
+/* ── submenu_drawCounterPanel_802C5E6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r7; } call_memory_bcdConvert_result_sub_802C5E6;
 /* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
@@ -3303,13 +3303,13 @@ static u32 draw_counter_panel(u32 value, u32 toolkit, u32 r5_in) {
     return r5_in;
 }
 
-/* sub_802C5E6: draws the counter panel for r0, using toolkit pointer r10. */
-Next sub_802C5E6(void) {
+/* submenu_drawCounterPanel_802C5E6: draws the counter panel for r0, using toolkit pointer r10. */
+Next submenu_drawCounterPanel_802C5E6(void) {
     R5 = draw_counter_panel(R0, R10, R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802C6EC ── */
+/* ── battle_drawCounterDigitsToRow_802C6EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r7; } call_memory_bcdConvert_result;
 /* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
@@ -3409,10 +3409,10 @@ static void draw_value_as_tiles(u32 value, u32 entry_r4) {
     R4 = entry_r4;
 }
 
-/* sub_802C6EC(r0 = value to draw)
+/* battle_drawCounterDigitsToRow_802C6EC(r0 = value to draw)
  * r4-r6 are callee-saved (the original pushes/pops them); r7 ends as the
  * blit helper leaves it. */
-Next sub_802C6EC(void) {
+Next battle_drawCounterDigitsToRow_802C6EC(void) {
     draw_value_as_tiles(R0, R4);
     RETURN_TO_CALLER();
 }
@@ -3617,7 +3617,7 @@ Next battle_getStateTableEntryPtr_802C8EA(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802C8FA ── */
+/* ── battle_fillBattleResultRecord_802C8FA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
 static inline u32 call_GetBattleEffects_sub_802C8FA(void) {
@@ -3759,9 +3759,9 @@ static busting_result busting_update(u32 base, u32 toolkit) {
     return res;
 }
 
-/* sub_802C8FA(r0 = base, r10 = toolkit) -> r2, c, v; r4 left by the callee;
+/* battle_fillBattleResultRecord_802C8FA(r0 = base, r10 = toolkit) -> r2, c, v; r4 left by the callee;
  * r5-r7 and lr restored to their entry values. */
-Next sub_802C8FA(void) {
+Next battle_fillBattleResultRecord_802C8FA(void) {
     u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, return_lr = LR;
     busting_result res = busting_update(R0, R10);
     R2 = res.count;
@@ -3986,26 +3986,26 @@ Next sound_pushRequest_802CA5C(void) {
 /* ── eStruct200A008_redrawOnDirtyFlags_802CA82 ── */
 /* eStruct200A008_redrawOnDirtyFlags_802CA82:
  * Refresh handler for the eStruct at 0x200A008: whenever its unk04 field is
- * non-zero, run the redraw pair decodePackedIdFields_802C54C + sub_802CAA6, then do the same
+ * non-zero, run the redraw pair decodePackedIdFields_802C54C + battle_applyRewardByType_802CAA6, then do the same
  * for unk06. Both fields are checked independently (both may trigger).
  * r4-r7 and everything else are passed through untouched. */
 Next eStruct200A008_redrawOnDirtyFlags_802CA82(void) {
     GUEST_CALL(eStruct200A008_getUnk04);
     if (R0 != 0) {
         GUEST_CALL(decodePackedIdFields_802C54C);
-        GUEST_CALL(sub_802CAA6);
+        GUEST_CALL(battle_applyRewardByType_802CAA6);
     }
 
     GUEST_CALL(eStruct200A008_getUnk06);
     if (R0 != 0) {
         GUEST_CALL(decodePackedIdFields_802C54C);
-        GUEST_CALL(sub_802CAA6);
+        GUEST_CALL(battle_applyRewardByType_802CAA6);
     }
 
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802CAA6 ── */
+/* ── battle_applyRewardByType_802CAA6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
 static inline u32 call_GetBattleEffects_sub_802CAA6(void) {
@@ -4104,8 +4104,8 @@ static u32 dispatch_reward(u32 kind, u32 arg, u32 extra) {
     return KEEP_R2_AS_CALLEE_LEFT;
 }
 
-/* sub_802CAA6(r0 = kind, r1 = argument, r2 = extra) -> r2 */
-Next sub_802CAA6(void) {
+/* battle_applyRewardByType_802CAA6(r0 = kind, r1 = argument, r2 = extra) -> r2 */
+Next battle_applyRewardByType_802CAA6(void) {
     u32 set_r2_to_one = dispatch_reward(R0, R1, R2);
     /* Read R2 only after the call, so a callee's r2 is kept when the mask is 0 */
     R2 = (R2 & ~set_r2_to_one) | (1u & set_r2_to_one);

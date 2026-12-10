@@ -2,23 +2,27 @@ name: initGfx_80386CC
 address: '0x080386CC'
 kind: function
 status: probable
-summary: Resets video memory and the graphics buffers, then loads graphics data from a table of asset
-  references into RAM.
+summary: Resets video memory and the graphics buffers, then loads graphics data from a table of asset references
+  into RAM.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: init_battleScene is listed as the caller. Its description says it resets graphics and fade state
-    while setting up a battle scene, which matches a graphics init step.
+  detail: init_battleScene is listed as the caller. Its description says it resets graphics and fade state while
+    setting up a battle scene, which matches a graphics init step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initGfx_80386CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls zeroFillVRAM and ZeroFillGFX30025c0 to clear VRAM and the BG tile buffer.
-    It then passes a reference table to decompAndCopyData, which is described as a table-driven loader
-    for game assets.
+  detail: The function calls zeroFillVRAM and ZeroFillGFX30025c0 to clear VRAM and the BG tile buffer. It then passes
+    a reference table to decompAndCopyData, which is described as a table-driven loader for game assets.
 open_questions:
-- The reference pointer it passes to decompAndCopyData points at a word that is NULL, so the loader may
-  read nothing as written. The byte tables below it (byte_80386E8 and others) may be the real data and
-  the label may be off. Which assets are loaded is not known from this context.
+- The reference pointer it passes to decompAndCopyData points at a word that is NULL, so the loader may read nothing
+  as written. The byte tables below it (byte_80386E8 and others) may be the real data and the label may be off.
+  Which assets are loaded is not known from this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,29 +2,32 @@ name: rfu_STC_NI_constructLLSF
 address: '0x0814B400'
 kind: function
 status: probable
-summary: Writes the header bytes and payload pointer for one data piece of a connection slot into the
-  outgoing frame buffer. It also advances fragment and offset counters and passes the data to a callback.
+summary: Writes the header bytes and payload pointer for one data piece of a connection slot into the outgoing frame
+  buffer. It also advances fragment and offset counters and passes the data to a callback.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_constructSendLLFrame calls it once per connection slot, passing the slot index in r0 and
-    an output pointer in r1. That matches a function that builds one slot's frame content and returns
-    a length.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_constructLLSF' bn6f | grep -v '//
-    symdb:'
+  detail: rfu_constructSendLLFrame calls it once per connection slot, passing the slot index in r0 and an output
+    pointer in r1. That matches a function that builds one slot's frame content and returns a length.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_constructLLSF' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It picks an entry from rfuLLSFParamTable_81C03AC using the mode byte at dword_2010CC0, multiplied
-    by 16. It compares the half-word at the start of the slot with 0x8022 and works through a fragment
-    index that wraps at 4, which is stored in the slot at offset 0x20.
+  detail: It picks an entry from rfuLLSFParamTable_81C03AC using the mode byte at dword_2010CC0, multiplied by 16.
+    It compares the half-word at the start of the slot with 0x8022 and works through a fragment index that wraps
+    at 4, which is stored in the slot at offset 0x20.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It builds a 32-bit header word from the parameter table fields and the slot's fields. It writes
-    the header bytes to the output pointer and then calls rfu_dispatchCallFromCallback_814DA6C with the
-    slot data and the length. Finally it updates the state byte at offset 0xe of the mode structure.
+  detail: It builds a 32-bit header word from the parameter table fields and the slot's fields. It writes the header
+    bytes to the output pointer and then calls rfu_dispatchCallFromCallback_814DA6C with the slot data and the length.
+    Finally it updates the state byte at offset 0xe of the mode structure.
 open_questions:
-- The listing is cut off before the end of the function, so the return value and the full set of state
-  updates are not confirmed. The meaning of NI and STC is unknown.
+- The listing is cut off before the end of the function, so the return value and the full set of state updates are
+  not confirmed. The meaning of NI and STC is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

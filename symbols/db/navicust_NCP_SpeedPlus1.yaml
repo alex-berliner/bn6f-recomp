@@ -6,23 +6,26 @@ summary: Raises the current PET navi speed stat by one, stopping at 4.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads stat byte 2, adds 1, clamps to 4 with a signed compare, and writes the result
-    back to byte 2 through SetCurPETNaviStatsByte. The readable C comment also says byte 2 holds the speed
-    value.
+  detail: The function reads stat byte 2, adds 1, clamps to 4 with a signed compare, and writes the result back
+    to byte 2 through SetCurPETNaviStatsByte. The readable C comment also says byte 2 holds the speed value.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 calls this handler from its per-program dispatch table, so it
-    applies when the Speed+1 part is active.
+  detail: applyNavicustPrograms_813C684 calls this handler from its per-program dispatch table, so it applies when
+    the Speed+1 part is active.
   refs:
   - cport/src/game/asm37_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SpeedPlus1' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SpeedPlus1' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 readable_c: cport/src/game/asm37_0.c
 open_questions:
-- The stat meaning comes from the comment in the readable C, not from a separate struct definition. Whether
-  the speed byte is used the same way by the battle code is not shown here.
+- The stat meaning comes from the comment in the readable C, not from a separate struct definition. Whether the
+  speed byte is used the same way by the battle code is not shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

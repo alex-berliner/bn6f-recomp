@@ -2,28 +2,31 @@ name: rfu_REQ_configGameData
 address: '0x081497F4'
 kind: function
 status: probable
-summary: Builds a 16-byte game configuration block with a checksum and sends it to the wireless adapter
-  as a game config request.
+summary: Builds a 16-byte game configuration block with a checksum and sends it to the wireless adapter as a game
+  config request.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function copies 13 bytes from the pointer in the third argument into a stack buffer, starting
-    at offset 2. It then adds bytes from the fourth argument's array and the third argument's bytes into
-    a running sum, and stores the bitwise NOT of the final sum at offset 0xf as a checksum.
+  detail: The function copies 13 bytes from the pointer in the third argument into a stack buffer, starting at offset
+    2. It then adds bytes from the fourth argument's array and the third argument's bytes into a running sum, and
+    stores the bitwise NOT of the final sum at offset 0xf as a checksum.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the first argument is nonzero, the function sets bits in byte 1 and clears byte 0xe of
-    the buffer. It then registers rfu_CB_configGameData as the STWI callback and sends the buffer with
-    STWI_send_GameConfigREQ.
+  detail: When the first argument is nonzero, the function sets bits in byte 1 and clears byte 0xe of the buffer.
+    It then registers rfu_CB_configGameData as the STWI callback and sends the buffer with STWI_send_GameConfigREQ.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_81453F0 calls this function, the same caller as rfu_REQ_configSystem. The names of the callback
-    and the send routine both point to game configuration data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_configGameData' bn6f | grep -v '//
-    symdb:'
+  detail: sub_81453F0 calls this function, the same caller as rfu_REQ_configSystem. The names of the callback and
+    the send routine both point to game configuration data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_configGameData' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The exact layout of the 16-byte block and the meaning of the flag bits in byte 1 are not known. The
-  caller sub_81453F0 has no description.
+- The exact layout of the 16-byte block and the meaning of the flag bits in byte 1 are not known. The caller sub_81453F0
+  has no description.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,26 +2,31 @@ name: chatbox_8042804
 address: '0x08042804'
 kind: function
 status: probable
-summary: Passes the current BBS GUI request byte to reqBBS_81408B4, which marks that BBS request as read
-  or completed, then advances the text cursor by 2 and returns 1.
+summary: Passes the current BBS GUI request byte to reqBBS_81408B4, which marks that BBS request as read or completed,
+  then advances the text cursor by 2 and returns 1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads the byte at eReqBBSGui plus 0xF, calls reqBBS_81408B4 with it, adds 2 to r4,
-    and sets r0 to 1.
+  detail: The code loads the byte at eReqBBSGui plus 0xF, calls reqBBS_81408B4 with it, adds 2 to r4, and sets r0
+    to 1.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee reqBBS_81408B4 is described as marking a BBS request as read or completed by setting
-    an event flag, which matches the call made with the request byte here.
+  detail: The callee reqBBS_81408B4 is described as marking a BBS request as read or completed by setting an event
+    flag, which matches the call made with the request byte here.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042804' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- Whether this step always runs after the request is shown, and what the returned r4 cursor points to
-  in the chatbox script.
+- Whether this step always runs after the request is shown, and what the returned r4 cursor points to in the chatbox
+  script.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -1,0 +1,41 @@
+name: cutsceneCameraPosScript_8096B40
+address: '0x08096B40'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneCameraPosScript_8096B40. Camera script that sets the same fixed camera
+  position as the other camera position script, used later in the same cutscene.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8096B5C runs this label after a chatbox wait and sets a variable, then pauses
+    and disables cutscene skip. This is a later camera move in the same cutscene.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8096B40|cutsceneCameraPosScript_8096B40'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8096B5C; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The data is identical to byte_8096B1C: a ccs_set_camera_pos opcode with the same coordinates,
+    followed by ccs_end.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_8096B40|cutsceneCameraPosScript_8096B40)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_8096B40:: / ccs_set_camera_pos hword1=0x06C0 hword3=0xEC40
+    hword5=0x0180 / ccs_end /  / byte_8096B48::'
+open_questions:
+- Whether the repeated position is a deliberate second shot or a reset is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8096B40 -> cutsceneCameraPosScript_8096B40
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8096B40

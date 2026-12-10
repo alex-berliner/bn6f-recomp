@@ -2,26 +2,30 @@ name: t3_0x62_80D07CC
 address: '0x080D07CC'
 kind: function
 status: probable
-summary: Per-frame state driver for a battle object that can be time stopped. It runs the handler for
-  its current state, then advances its sprite either paused or under time stop, depending on Param1.
+summary: Per-frame state driver for a battle object that can be time stopped. It runs the handler for its current
+  state, then advances its sprite either paused or under time stop, depending on Param1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code dispatches on CurState through a three-entry table, calls the selected handler, then
-    reads Param1. If Param1 is 0 it calls object_updateSpritePaused, otherwise it calls object_updateSpriteTimestop.
+  detail: The code dispatches on CurState through a three-entry table, calls the selected handler, then reads Param1.
+    If Param1 is 0 it calls object_updateSpritePaused, otherwise it calls object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_updateSpritePaused is described as time stop immune, and object_updateSpriteTimestop
-    as frozen by a time stop. So Param1 appears to choose whether the object ignores or respects time
-    stop, though this comes from the callee summaries.
+  detail: object_updateSpritePaused is described as time stop immune, and object_updateSpriteTimestop as frozen
+    by a time stop. So Param1 appears to choose whether the object ignores or respects time stop, though this comes
+    from the callee summaries.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x62_80D07CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The third table entry is object_genericDestroy, which suggests a final destroy state. The first
-    two handlers are unnamed, so their roles are not known.
+  detail: The third table entry is object_genericDestroy, which suggests a final destroy state. The first two handlers
+    are unnamed, so their roles are not known.
 open_questions:
-- What the two unnamed handlers (sub_80D07FC and sub_80D0868) do, and what Param1 means for this object
-  type.
+- What the two unnamed handlers (sub_80D07FC and sub_80D0868) do, and what Param1 means for this object type.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

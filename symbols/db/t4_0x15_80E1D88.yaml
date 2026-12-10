@@ -2,18 +2,18 @@ name: t4_0x15_80E1D88
 address: '0x080E1D88'
 kind: function
 status: probable
-summary: 'Per-state lifecycle handler for a battle object: state 0 spawns and sets it up, state 1 removes
-  it when the battle is over, state 2 frees it, and it always updates the sprite while paused.'
+summary: 'Per-state lifecycle handler for a battle object: state 0 spawns and sets it up, state 1 removes it when
+  the battle is over, state 2 frees it, and it always updates the sprite while paused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'A table indexed by oBattleObject_CurState selects one of three routines: spawn_panelObjectRowOffset,
-    battle_destroySelfIfBattleOver, or object_freeClearingOwnerRef. After the call, object_updateSpritePaused
-    runs on every frame.'
+    battle_destroySelfIfBattleOver, or object_freeClearingOwnerRef. After the call, object_updateSpritePaused runs
+    on every frame.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee descriptions show a setup state, a battle-end check, and a final free that clears
-    an owner reference. Together they describe a complete object lifecycle.
+  detail: The callee descriptions show a setup state, a battle-end check, and a final free that clears an owner
+    reference. Together they describe a complete object lifecycle.
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80042A6 refers to this routine, which matches the same per-type dispatch pattern as t4_0x13_80E1B48.
@@ -23,3 +23,8 @@ open_questions:
 - Which object type uses 0x15, and whether the sprite update should run even in the free state.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

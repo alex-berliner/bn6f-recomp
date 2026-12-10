@@ -2,27 +2,31 @@ name: rfu_REQ_endSearchParent
 address: '0x08149C54'
 kind: function
 status: probable
-summary: Ends the parent-side search for nearby wireless partners by switching the wireless callback to
-  the REQ handler and sending the search-end request.
+summary: Ends the parent-side search for nearby wireless partners by switching the wireless callback to the REQ
+  handler and sending the search-end request.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the address of rfu_STC_REQ_callback, passes it to STWI_set_Callback_M, then
-    calls STWI_send_SP_EndREQ before returning. It does no other work.
+  detail: The function loads the address of rfu_STC_REQ_callback, passes it to STWI_set_Callback_M, then calls STWI_send_SP_EndREQ
+    before returning. It does no other work.
 - method: caller-analysis
   date: '2026-12-09'
   detail: rfu_handleConnectionEvent is a connection state-machine dispatcher that advances or clears search-and-connect
-    states, which fits a function that ends a search. sub_81453F0 also calls it, so it is part of the
-    same search flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_endSearchParent' bn6f | grep -v '//
-    symdb:'
+    states, which fits a function that ends a search. sub_81453F0 also calls it, so it is part of the same search
+    flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_endSearchParent' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The SP prefix in STWI_send_SP_EndREQ matches the search-parent naming used in the function name,
-    so the request is the one that closes the search.
+  detail: The SP prefix in STWI_send_SP_EndREQ matches the search-parent naming used in the function name, so the
+    request is the one that closes the search.
 open_questions:
-- STWI_send_SP_EndREQ has no description, so the exact packet it sends and the state it leaves the adapter
-  in are not confirmed.
+- STWI_send_SP_EndREQ has no description, so the exact packet it sends and the state it leaves the adapter in are
+  not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

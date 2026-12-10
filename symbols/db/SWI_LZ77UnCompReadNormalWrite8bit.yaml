@@ -2,35 +2,40 @@ name: SWI_LZ77UnCompReadNormalWrite8bit
 address: '0x0814D8C4'
 kind: function
 status: probable
-summary: Thin wrapper around the GBA BIOS LZ77 decompression call (SWI 0x11). It unpacks LZ77 data from
-  the source in r0 to the destination in r1 using 8-bit writes, which suits ordinary RAM buffers.
+summary: Thin wrapper around the GBA BIOS LZ77 decompression call (SWI 0x11). It unpacks LZ77 data from the source
+  in r0 to the destination in r1 using 8-bit writes, which suits ordinary RAM buffers.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function body is svc 0x11 followed by bx lr. The name matches the SWI number and its 8-bit
-    write mode, and the arguments pass straight through in r0 and r1.
+  detail: The function body is svc 0x11 followed by bx lr. The name matches the SWI number and its 8-bit write mode,
+    and the arguments pass straight through in r0 and r1.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers include the generic ROM data loader decompAndCopyData, the text loader text_decompressMessageAssets_80471F8,
-    and decompressCoordEventData_8030aa4, which unpacks into a shared scratch buffer. These point to unpacking
-    into RAM buffers, with the data later copied on to VRAM.
+    and decompressCoordEventData_8030aa4, which unpacks into a shared scratch buffer. These point to unpacking into
+    RAM buffers, with the data later copied on to VRAM.
   refs:
   - cport/src/game/libs.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SWI_LZ77UnCompReadNormalWrite8bit' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SWI_LZ77UnCompReadNormalWrite8bit' bn6f | grep -v '//
+    symdb:'
   result: '39 lines in 11 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s,
     and 7 more'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: QueueGFXTransfersInList and decompAndCopyMapTiles_8030472 also call it, which suggests the output
-    is staged in RAM before being moved to video memory.
+  detail: QueueGFXTransfersInList and decompAndCopyMapTiles_8030472 also call it, which suggests the output is staged
+    in RAM before being moved to video memory.
   refs:
   - cport/src/game/libs.c
 readable_c: cport/src/game/libs.c
 open_questions:
-- Some callers, such as QueueGFXTransfersInList, may write to video memory through a RAM staging buffer.
-  The context does not show the full data path for each caller.
+- Some callers, such as QueueGFXTransfersInList, may write to video memory through a RAM staging buffer. The context
+  does not show the full data path for each caller.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

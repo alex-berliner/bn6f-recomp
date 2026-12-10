@@ -2,22 +2,26 @@ name: t3_0x19_80C71A4
 address: '0x080C71A4'
 kind: function
 status: hypothesis
-summary: Per-frame state dispatcher for a battle object with two unnamed state handlers followed by a
-  generic destroy step.
+summary: Per-frame state dispatcher for a battle object with two unnamed state handlers followed by a generic destroy
+  step.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine selects a handler from a three-entry table using the objects CurState byte and calls
-    it. The third entry is object_genericDestroy, so the last state most likely removes the object.
+  detail: The routine selects a handler from a three-entry table using the objects CurState byte and calls it. The
+    third entry is object_genericDestroy, so the last state most likely removes the object.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description is about
-    palette counts and does not explain this routine. The two unnamed handlers have no descriptions, so
-    their roles are unknown.
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description is about palette counts
+    and does not explain this routine. The two unnamed handlers have no descriptions, so their roles are unknown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x19_80C71A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80C71C4 and sub_80C7250 do. Their names and purposes would confirm or change the reading of
-  this state machine.
+- What sub_80C71C4 and sub_80C7250 do. Their names and purposes would confirm or change the reading of this state
+  machine.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

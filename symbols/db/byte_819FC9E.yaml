@@ -2,29 +2,34 @@ name: byte_819FC9E
 address: '0x0819FC9E'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongTrackData_819FC9E. Sequence data for one track of a music song, starting
-  with instrument and volume set commands.'
+summary: 'Proposed name: musicSongTrackData_819FC9E. Sequence data for one track of a music song, starting with
+  instrument and volume set commands.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81A0280 is a song header and track pointer table, and this label is the third track pointer
-    in it, so it is one track of that song.
+  detail: dword_81A0280 is a song header and track pointer table, and this label is the third track pointer in it,
+    so it is one track of that song.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819FC9E|musicSongTrackData_819FC9E' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819FC9E|musicSongTrackData_819FC9E' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A0280; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data opens with command bytes such as 0xBC, 0xBD, 0xBE, 0xBF and 0xC0 followed by note values,
-    which fits a sequenced music track.
+  detail: The data opens with command bytes such as 0xBC, 0xBD, 0xBE, 0xBF and 0xC0 followed by note values, which
+    fits a sequenced music track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819FC9E|musicSongTrackData_819FC9E)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819FC9E:: / .byte 0xBC, 0x0, 0xBD, 0x27, 0x81, 0xBE, 0x40,
-    0x81, 0xBF / .byte 0x64, 0x81, 0xC0, 0x40, 0x88, 0xBF, 0x14, 0x81, 0xDB / .byte 0x38, 0x64, 0xDB,
-    0x3E, 0x8C, 0x38, 0x28, 0xDB, 0x3E / .byte 0x97, 0xBF, 0x64, 0x81, 0xDB, 0x38, 0x64, 0xDB, 0x3E'
+  result: 'definition and first lines: byte_819FC9E:: / .byte 0xBC, 0x0, 0xBD, 0x27, 0x81, 0xBE, 0x40, 0x81, 0xBF
+    / .byte 0x64, 0x81, 0xC0, 0x40, 0x88, 0xBF, 0x14, 0x81, 0xDB / .byte 0x38, 0x64, 0xDB, 0x3E, 0x8C, 0x38, 0x28,
+    0xDB, 0x3E / .byte 0x97, 0xBF, 0x64, 0x81, 0xDB, 0x38, 0x64, 0xDB, 0x3E'
 open_questions:
 - The song this track belongs to and the exact role of each command byte are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

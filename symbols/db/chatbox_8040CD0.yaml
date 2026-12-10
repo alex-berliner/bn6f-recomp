@@ -2,29 +2,32 @@ name: chatbox_8040CD0
 address: '0x08040CD0'
 kind: function
 status: hypothesis
-summary: Draws a list of up to three rows, each with its own uploaded graphics and a sprite placed by
-  row index and x position, likely the icons or entries of a chatbox list.
+summary: Draws a list of up to three rows, each with its own uploaded graphics and a sprite placed by row index
+  and x position, likely the icons or entries of a chatbox list.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A halfword at chatbox offset 0x1D6 sets the loop count, so the loop runs once per item. For
-    each item it reads an index byte from offset 0x1EC plus the loop index, and uses that index to pick
-    a 4-byte descriptor from the pointer table off_8045DD4.
+  detail: A halfword at chatbox offset 0x1D6 sets the loop count, so the loop runs once per item. For each item
+    it reads an index byte from offset 0x1EC plus the loop index, and uses that index to pick a 4-byte descriptor
+    from the pointer table off_8045DD4.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each descriptor supplies two pairs of graphics transfers (source, destination, size), which
-    are queued before the sprite is drawn. The sprite's y comes from a row byte at offset 0x1E8 multiplied
-    by 14 and offset by CursorY, and its x comes from a word at 0x1D8 plus 4 times the loop index, plus
-    the byte at offset 0x94.
+  detail: Each descriptor supplies two pairs of graphics transfers (source, destination, size), which are queued
+    before the sprite is drawn. The sprite's y comes from a row byte at offset 0x1E8 multiplied by 14 and offset
+    by CursorY, and its x comes from a word at 0x1D8 plus 4 times the loop index, plus the byte at offset 0x94.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_onUpdate is the only listed caller, so this is most likely a per-frame update step that
-    redraws the list each frame.
+  detail: chatbox_onUpdate is the only listed caller, so this is most likely a per-frame update step that redraws
+    the list each frame.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040CD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 open_questions:
-- What the graphics in the descriptor table off_8045DD4 represent (item icons, choice icons, or something
-  else) is not shown here. The exact meaning of offsets 0x1D6, 0x1D8, and 0x1E8 needs the chatbox struct
-  definition.
+- What the graphics in the descriptor table off_8045DD4 represent (item icons, choice icons, or something else)
+  is not shown here. The exact meaning of offsets 0x1D6, 0x1D8, and 0x1E8 needs the chatbox struct definition.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,30 +2,35 @@ name: NPCCommand_remove_shadow_ignore_flags
 address: '0x0809F388'
 kind: function
 status: probable
-summary: Script command 0x49. Removes the current NPC's shadow without setting the persistent flags that
-  would keep the shadow hidden after a sprite change.
+summary: Script command 0x49. Removes the current NPC's shadow without setting the persistent flags that would keep
+  the shadow hidden after a sprite change.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls sprite_removeShadow with no arguments, then advances the script cursor by
-    1. It is a one-byte opcode with no operands.
+  detail: The function calls sprite_removeShadow with no arguments, then advances the script cursor by 1. It is
+    a one-byte opcode with no operands.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The source comment says the shadow is removed but the flags that keep it removed across sprite
-    changes are not set. The name ignore_flags matches this.
+  detail: The source comment says the shadow is removed but the flags that keep it removed across sprite changes
+    are not set. The name ignore_flags matches this.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_decrementSecondaryTimer_809ec1c runs this command from the NPC secondary script, which fits
-    a script command that changes NPC visuals.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_remove_shadow_ignore_flags' bn6f
-    | grep -v '// symdb:'
+  detail: npc_decrementSecondaryTimer_809ec1c runs this command from the NPC secondary script, which fits a script
+    command that changes NPC visuals.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_remove_shadow_ignore_flags' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee description says sprite_removeShadow clears the shadow flag and the bit-2 flag. That
-    is the removal action this command performs.
+  detail: The callee description says sprite_removeShadow clears the shadow flag and the bit-2 flag. That is the
+    removal action this command performs.
 open_questions:
-- The exact flag that the sibling command sets to make the removal persist is not in the context. It is
-  also unclear whether bit 2 is always cleared or only in some cases.
+- The exact flag that the sibling command sets to make the removal persist is not in the context. It is also unclear
+  whether bit 2 is always cleared or only in some cases.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,34 +2,38 @@ name: CentralTown_LoadGFXAnims
 address: '0x0804E6D0'
 kind: function
 status: probable
-summary: Starts the background tile and palette animations for one Central Town map by loading that map's
-  animation script list.
+summary: Starts the background tile and palette animations for one Central Town map by loading that map's animation
+  script list.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map index in r1 is multiplied by 4 and used to index a pointer table at off_804E6E4. The
-    chosen script list is passed to LoadGFXAnims. The tables are 0xFFFFFFFF-terminated lists of animation
-    scripts, which matches the wrapper comment.
+  detail: The map index in r1 is multiplied by 4 and used to index a pointer table at off_804E6E4. The chosen script
+    list is passed to LoadGFXAnims. The tables are 0xFFFFFFFF-terminated lists of animation scripts, which matches
+    the wrapper comment.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function does nothing else. It is a thin per-map dispatcher onto the generic LoadGFXAnims,
-    which loads every script from a terminated array.
+  detail: The function does nothing else. It is a thin per-map dispatcher onto the generic LoadGFXAnims, which loads
+    every script from a terminated array.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is copyTilemapLayerRowsToWindow_8030892, marked as a referrer. This gives
-    only weak support for when the animations start.
+  detail: The listed caller is copyTilemapLayerRowsToWindow_8030892, marked as a referrer. This gives only weak
+    support for when the animations start.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralTown_LoadGFXAnims' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralTown_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/CentralTown/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- It is not confirmed which map each table entry covers. The table has five slots for Central Town's maps,
-  and the empty entries are not mapped to specific rooms. The effect of each animation script is not known.
+- It is not confirmed which map each table entry covers. The table has five slots for Central Town's maps, and the
+  empty entries are not mapped to specific rooms. The effect of each animation script is not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

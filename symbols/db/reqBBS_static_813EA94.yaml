@@ -2,8 +2,8 @@ name: reqBBS_static_813EA94
 address: '0x0813EA94'
 kind: function
 status: probable
-summary: Redraws the 8 request-list rows on the BBS screen. Each row is drawn with one of two tile sets
-  depending on whether its event flag is set, and a fixed background block is drawn at the end.
+summary: Redraws the 8 request-list rows on the BBS screen. Each row is drawn with one of two tile sets depending
+  on whether its event flag is set, and a fixed background block is drawn at the end.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -12,16 +12,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs 8 times from the page position stored at oReqBBSGui_PagePos. Each step tests an
-    event flag from reqBBS_eRequestEntriesIDs. If the flag is set, it calls CopyBackgroundTiles with a
-    tile table selected by the frame counter. If not, it calls call_sub_3005EBA, which is a pass-through
-    to another drawing routine.
+  detail: The loop runs 8 times from the page position stored at oReqBBSGui_PagePos. Each step tests an event flag
+    from reqBBS_eRequestEntriesIDs. If the flag is set, it calls CopyBackgroundTiles with a tile table selected
+    by the frame counter. If not, it calls call_sub_3005EBA, which is a pass-through to another drawing routine.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the loop, one more CopyBackgroundTiles call draws a fixed block at row 0x13, column 0.
-    The tile positions move by 2 for each row, which matches a list of rows.
+  detail: After the loop, one more CopyBackgroundTiles call draws a fixed block at row 0x13, column 0. The tile
+    positions move by 2 for each row, which matches a list of rows.
 open_questions:
-- What the event flags mean for each request (completed, available or unlocked), and what call_sub_3005EBA
-  draws when the flag is clear.
+- What the event flags mean for each request (completed, available or unlocked), and what call_sub_3005EBA draws
+  when the flag is clear.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

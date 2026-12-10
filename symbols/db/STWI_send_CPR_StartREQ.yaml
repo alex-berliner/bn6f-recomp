@@ -2,13 +2,13 @@ name: STWI_send_CPR_StartREQ
 address: '0x0814C860'
 kind: function
 status: probable
-summary: Sends the start request (command 0x32) for connect recovery to the wireless link chip, passing
-  a 16-bit pair and one byte, then starts the command if the init step succeeds.
+summary: Sends the start request (command 0x32) for connect recovery to the wireless link chip, passing a 16-bit
+  pair and one byte, then starts the command if the init step succeeds.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function packs two 16-bit arguments into one word as (arg1 << 16) | arg2 and stores it at
-    offset 4 of the request buffer. It stores the third argument, a byte, at offset 8. It then calls STWI_start_Command,
+  detail: The function packs two 16-bit arguments into one word as (arg1 << 16) | arg2 and stores it at offset 4
+    of the request buffer. It stores the third argument, a byte, at offset 8. It then calls STWI_start_Command,
     but only when STWI_init returns zero.
 - method: assembly-reading
   date: '2026-12-09'
@@ -16,13 +16,17 @@ evidence:
     and the 0 set by STWI_send_CPR_PollingREQ, so the field likely holds a request type.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller is rfu_REQ_CHILD_startConnectRecovery. Its name and the CPR prefix both point to
-    a connect recovery start request, and the sibling PollingREQ is called from rfu_REQ_CHILD_pollConnectRecovery.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_CPR_StartREQ' bn6f | grep -v '//
-    symdb:'
+  detail: The caller is rfu_REQ_CHILD_startConnectRecovery. Its name and the CPR prefix both point to a connect
+    recovery start request, and the sibling PollingREQ is called from rfu_REQ_CHILD_pollConnectRecovery.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_CPR_StartREQ' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The exact meaning of the two 16-bit values and the byte is not shown here. The request type reading
-  of the field at offset 4 is a guess from three sibling functions.
+- The exact meaning of the two 16-bit values and the byte is not shown here. The request type reading of the field
+  at offset 4 is a guess from three sibling functions.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

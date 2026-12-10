@@ -2,24 +2,29 @@ name: navicust_NCP_ChpShufl
 address: '0x0813C918'
 kind: function
 status: hypothesis
-summary: Sets the byte at offset 0x60 in the stat record of the PET's currently selected navi to 1 while
-  the NaviCust program it belongs to is active.
+summary: Sets the byte at offset 0x60 in the stat record of the PET's currently selected navi to 1 while the NaviCust
+  program it belongs to is active.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function passes navi index 0, the raw offset 0x60, and the value 1 to SetCurPETNaviStatsByte.
-    The offset has no named constant, unlike the Air Shoes and Under Shirt handlers.
+  detail: The function passes navi index 0, the raw offset 0x60, and the value 1 to SetCurPETNaviStatsByte. The
+    offset has no named constant, unlike the Air Shoes and Under Shirt handlers.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 dispatches to this handler for each active NaviCust program, so
-    the write happens only when the program is present.
+  detail: applyNavicustPrograms_813C684 dispatches to this handler for each active NaviCust program, so the write
+    happens only when the program is present.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_ChpShufl' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-09'
   detail: navicust_NCP_BodyPack does not call this handler, so it is not part of the body pack group.
 open_questions:
-- The name suggests the Chip Shuffle program, but the context has no named constant for offset 0x60 and
-  does not show what the byte controls. The mapping to Chip Shuffle is not confirmed.
+- The name suggests the Chip Shuffle program, but the context has no named constant for offset 0x60 and does not
+  show what the byte controls. The mapping to Chip Shuffle is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,23 +2,26 @@ name: reqBBS_drawSelectChatbox
 address: '0x081404B8'
 kind: function
 status: hypothesis
-summary: Copies a 20 by 10 tile block from a RAM tile buffer (unk_201BA04) into background tile block
-  1 at column 5, row 5. It likely redraws a selection message box.
+summary: Copies a 20 by 10 tile block from a RAM tile buffer (unk_201BA04) into background tile block 1 at column
+  5, row 5. It likely redraws a selection message box.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the RAM address unk_201BA04 as the tile source, sets j=5, i=5, tile block
-    1, and size 0x14 by 0xA, then calls CopyBackgroundTiles. The source is a RAM buffer, not a fixed ROM
-    table like the chat box sibling reqBBS_drawChatbox_dup1.
+  detail: The function loads the RAM address unk_201BA04 as the tile source, sets j=5, i=5, tile block 1, and size
+    0x14 by 0xA, then calls CopyBackgroundTiles. The source is a RAM buffer, not a fixed ROM table like the chat
+    box sibling reqBBS_drawChatbox_dup1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Only reqBBS_813FAB0 calls it. Its name and the 'select' word suggest a choice or selection box,
-    but the single caller gives little detail on what is drawn.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_drawSelectChatbox' bn6f | grep -v '//
-    symdb:'
+  detail: Only reqBBS_813FAB0 calls it. Its name and the 'select' word suggest a choice or selection box, but the
+    single caller gives little detail on what is drawn.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_drawSelectChatbox' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 open_questions:
-- What the RAM buffer unk_201BA04 holds, and whether the box is really a selection window, is not shown
-  in the context.
+- What the RAM buffer unk_201BA04 holds, and whether the box is really a selection window, is not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,29 +2,34 @@ name: byte_8122C60
 address: '0x08122C60'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectConfigLarge_8122C60. Largest-value record of the battle setup table,
-  with a leading value of 200 and an extra 0x24 word before the terminator.'
+summary: 'Proposed name: battleEffectConfigLarge_8122C60. Largest-value record of the battle setup table, with a
+  leading value of 200 and an extra 0x24 word before the terminator.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8122BFC references this block as the third entry, followed by byte_8122C7C and byte_8122C98,
-    so it sits inside a longer list.
+  detail: off_8122BFC references this block as the third entry, followed by byte_8122C7C and byte_8122C98, so it
+    sits inside a longer list.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122C60|battleEffectConfigLarge_8122C60'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122C60|battleEffectConfigLarge_8122C60' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122BFC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The leading word is 0xC8 (200), the top of the 100, 150, 200 series. Unlike the first two records,
-    it has one extra 0x24 and 0x1 pair before the 0xFFFFFFFF terminators, and it is 28 bytes long.
+  detail: The leading word is 0xC8 (200), the top of the 100, 150, 200 series. Unlike the first two records, it
+    has one extra 0x24 and 0x1 pair before the 0xFFFFFFFF terminators, and it is 28 bytes long.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8122C60|battleEffectConfigLarge_8122C60)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122C60:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8, 0x0, 0x0, 0x0,
-    0x10, 0x0, 0x / .byte 0x0, 0x24, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0x / byte_8122C7C:: / .byte
-    0x0, 0x0, 0x0, 0x0, 0xFA, 0x0, 0x0, 0x0, 0x10, 0x0, 0x'
+  result: 'definition and first lines: byte_8122C60:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8, 0x0, 0x0, 0x0, 0x10, 0x0,
+    0x / .byte 0x0, 0x24, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0x / byte_8122C7C:: / .byte 0x0, 0x0, 0x0, 0x0,
+    0xFA, 0x0, 0x0, 0x0, 0x10, 0x0, 0x'
 open_questions:
 - The extra fields may mark a different kind of entry. The game-level meaning of the series is still unknown.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

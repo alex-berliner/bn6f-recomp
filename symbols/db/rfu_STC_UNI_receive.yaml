@@ -2,27 +2,32 @@ name: rfu_STC_UNI_receive
 address: '0x0814BAF4'
 kind: function
 status: probable
-summary: Accepts a unicast data frame for one connection slot, checks that the buffer has room, sets a
-  status code, and calls that slot's receive callback.
+summary: Accepts a unicast data frame for one connection slot, checks that the buffer has room, sets a status code,
+  and calls that slot's receive callback.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_STC_analyzeLLSF calls it only when the frame type is 4 and the slot's bit is set, which
-    matches a unicast frame addressed to one slot.
+  detail: rfu_STC_analyzeLLSF calls it only when the frame type is 4 and the slot's bit is set, which matches a
+    unicast frame addressed to one slot.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_UNI_receive' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It indexes a per-slot table (off_2010CA0) by the slot number and compares the slot's capacity
-    value with the frame length in the incoming header. If the frame is too big, it sets error code 0x49
-    and status 0x701. Otherwise it sets status 0x709 or 0x7xx depending on flags, writes header 0x8042,
-    and calls the slot's function pointer through rfu_dispatchCallFromCallback_814DA6C.
+  detail: It indexes a per-slot table (off_2010CA0) by the slot number and compares the slot's capacity value with
+    the frame length in the incoming header. If the frame is too big, it sets error code 0x49 and status 0x701.
+    Otherwise it sets status 0x709 or 0x7xx depending on flags, writes header 0x8042, and calls the slot's function
+    pointer through rfu_dispatchCallFromCallback_814DA6C.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On exit, if a status was set, it sets the slot's bit in a flags byte at offset 4 of the structure
-    from dword_2010CC4, which looks like a notification of received data or an error for that slot.
+  detail: On exit, if a status was set, it sets the slot's bit in a flags byte at offset 4 of the structure from
+    dword_2010CC4, which looks like a notification of received data or an error for that slot.
 open_questions:
-- The exact meanings of the status values 0x701, 0x709 and 0x8042 and the slot callback's purpose are
-  not known. The name UNI is taken as unicast from the name alone, not from the code.
+- The exact meanings of the status values 0x701, 0x709 and 0x8042 and the slot callback's purpose are not known.
+  The name UNI is taken as unicast from the name alone, not from the code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

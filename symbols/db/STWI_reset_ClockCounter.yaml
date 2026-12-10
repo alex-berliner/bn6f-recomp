@@ -2,26 +2,30 @@ name: STWI_reset_ClockCounter
 address: '0x0814CC10'
 kind: function
 status: hypothesis
-summary: Resets the serial link state and reprograms the serial data and control registers. It does not
-  touch any clock counter.
+summary: Resets the serial link state and reprograms the serial data and control registers. It does not touch any
+  clock counter.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is STWI_intr_timer, so it is run from the timer interrupt path, probably as
-    a reset step during error handling or recovery.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_reset_ClockCounter' bn6f | grep -v '//
-    symdb:'
+  detail: Its only caller is STWI_intr_timer, so it is run from the timer interrupt path, probably as a reset step
+    during error handling or recovery.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_reset_ClockCounter' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes state 5 and clears two work fields. It then writes to the serial data register at
-    0x04000120 and to the serial control register at 0x04000128, first clearing it and then writing 0x5003
-    and 0x5082. The 0x5082 value differs from the 0x5083 used in STWI_start_Command only in the low bit.
+  detail: It writes state 5 and clears two work fields. It then writes to the serial data register at 0x04000120
+    and to the serial control register at 0x04000128, first clearing it and then writing 0x5003 and 0x5082. The
+    0x5082 value differs from the 0x5083 used in STWI_start_Command only in the low bit.
 open_questions:
-- 'The name may be wrong: The code does not reset any clock or counter. It sets the state field to 5,
-  clears two flags, writes 0x80000000 to the serial data register, zeroes the serial control register,
-  and then writes 0x5003 and 0x5082 to it. That is a serial link reset, not a clock counter reset.'
-- The meaning of state 5, the 0x80000000 data value, and the reason for the two-step control write are
-  not shown. A better name would describe a serial port or link reset.
+- 'The name may be wrong: The code does not reset any clock or counter. It sets the state field to 5, clears two
+  flags, writes 0x80000000 to the serial data register, zeroes the serial control register, and then writes 0x5003
+  and 0x5082 to it. That is a serial link reset, not a clock counter reset.'
+- The meaning of state 5, the 0x80000000 data value, and the reason for the two-step control write are not shown.
+  A better name would describe a serial port or link reset.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

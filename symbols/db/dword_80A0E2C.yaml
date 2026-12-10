@@ -2,30 +2,33 @@ name: dword_80A0E2C
 address: '0x080A0E2C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: mapObjectSpawnTable_80A0E2C. Keyed table of object spawn entries, each an ID
-  word followed by a pointer to a small placement record, ending in a zero terminator.'
+summary: 'Proposed name: mapObjectSpawnTable_80A0E2C. Keyed table of object spawn entries, each an ID word followed
+  by a pointer to a small placement record, ending in a zero terminator.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80A0ADC lists dword_80A0E2C as one of its entries, alongside dword_80A0C24 and dword_80A0D28,
-    which suggests a set of parallel data tables selected by index.
+  detail: off_80A0ADC lists dword_80A0E2C as one of its entries, alongside dword_80A0C24 and dword_80A0D28, which
+    suggests a set of parallel data tables selected by index.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A0E2C|mapObjectSpawnTable_80A0E2C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A0E2C|mapObjectSpawnTable_80A0E2C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A0ADC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The table is a list of pairs: a 0x158x-series ID word followed by a pointer to a byte record,
-    closed by a zero word. This pattern fits a keyed list of placements, but the game-level purpose is
-    not confirmed.'
+  detail: 'The table is a list of pairs: a 0x158x-series ID word followed by a pointer to a byte record, closed
+    by a zero word. This pattern fits a keyed list of placements, but the game-level purpose is not confirmed.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A0E2C|mapObjectSpawnTable_80A0E2C)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A0E2C:: / .word 0x158C0001 / .word byte_80A0E60 / .word
-    byte_80A0E90 / .word 0x158D0001'
+  result: 'definition and first lines: dword_80A0E2C:: / .word 0x158C0001 / .word byte_80A0E60 / .word byte_80A0E90
+    / .word 0x158D0001'
 open_questions:
-- What the 0x158C to 0x158F IDs refer to (object type, sprite, or event), and which map or scene uses
-  this table.
+- What the 0x158C to 0x158F IDs refer to (object type, sprite, or event), and which map or scene uses this table.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -7138,12 +7138,12 @@ static inline void call_object_clearFlag_ai_abortAttack(u32 r0, u32 r5) {
 }
 
 typedef struct { u32 r4, r6, r7; } call_sub_801DC7C_result_ai_abortAttack;
-/* register form: generated wrapper: sub_801DC7C has no typed C interface yet */
+/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
 static inline call_sub_801DC7C_result_ai_abortAttack call_sub_801DC7C_ai_abortAttack(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_801DC7C);
+    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
     return (call_sub_801DC7C_result_ai_abortAttack){ R4, R6, R7 };
 }
 
@@ -15815,12 +15815,12 @@ static inline void call_object_clearFlag_object_initCollisionSelfDamage(u32 r0, 
 }
 
 typedef struct { u32 r4, r6, r7; } call_sub_801DC7C_result;
-/* register form: generated wrapper: sub_801DC7C has no typed C interface yet */
+/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
 static inline call_sub_801DC7C_result call_sub_801DC7C(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_801DC7C);
+    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
     return (call_sub_801DC7C_result){ R4, R6, R7 };
 }
 
@@ -15850,7 +15850,7 @@ struct init_self_damage_result {
 };
 
 /* Initialise collision data for self-damage on a battle object.
- * Clears a flag, resets sub_801DC7C state, updates collision regions,
+ * Clears a flag, resets battle_statusListClaimSlot_801DC7C state, updates collision regions,
  * then writes the object's own damage/stamina-counter field into its
  * collision-data block (low halfword → SelfDamage, low byte → Stamina
  * counter disabler). */

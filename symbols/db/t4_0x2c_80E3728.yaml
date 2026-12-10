@@ -2,27 +2,31 @@ name: t4_0x2c_80E3728
 address: '0x080E3728'
 kind: function
 status: probable
-summary: Per-state dispatcher for a time-freeze battle object. It runs the begin handler, a middle handler,
-  or the end handler based on the object's current state.
+summary: Per-state dispatcher for a time-freeze battle object. It runs the begin handler, a middle handler, or the
+  end handler based on the object's current state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState and uses it as an index into a three-entry pointer
-    table. The entries point to object_timefreezeBegin, sub_80E3748 and object_timefreezeEnd, in that
-    order.
+  detail: The routine loads oBattleObject_CurState and uses it as an index into a three-entry pointer table. The
+    entries point to object_timefreezeBegin, sub_80E3748 and object_timefreezeEnd, in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_80042A6, which also calls the sibling dispatchers t4_0x2d_80E37F4
-    and t4_0x2e_80E39A0. This suggests a shared table-driven object step.
+  detail: The only listed caller is sub_80042A6, which also calls the sibling dispatchers t4_0x2d_80E37F4 and t4_0x2e_80E39A0.
+    This suggests a shared table-driven object step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x2c_80E3728' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee object_timefreezeBegin is described as starting a time freeze on the object in R5.
-    object_timefreezeEnd is described as end-of-turn cleanup for a time-freeze object. Together they match
-    the begin and end states of the dispatcher.
+  detail: The callee object_timefreezeBegin is described as starting a time freeze on the object in R5. object_timefreezeEnd
+    is described as end-of-turn cleanup for a time-freeze object. Together they match the begin and end states of
+    the dispatcher.
 open_questions:
-- The purpose of the middle state handler sub_80E3748 has no description in the context. The exact trigger
-  for each state is also unknown.
+- The purpose of the middle state handler sub_80E3748 has no description in the context. The exact trigger for each
+  state is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,30 +2,33 @@ name: snakearmAI_8114CF2
 address: '0x08114CF2'
 kind: function
 status: hypothesis
-summary: 'Snake arm AI dispatcher. Does nothing when the object''s flag 0x8000 is set. Otherwise it runs
-  one of two behaviours picked by the AI version byte: a 4-step cycle counter or sub_8114D44.'
+summary: 'Snake arm AI dispatcher. Does nothing when the object''s flag 0x8000 is set. Otherwise it runs one of
+  two behaviours picked by the AI version byte: a 4-step cycle counter or sub_8114D44.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: snakearmAI_update_0x0_8114824 calls this routine, so it is the per-frame AI step for the snake
-    arm object.
+  detail: snakearmAI_update_0x0_8114824 calls this routine, so it is the per-frame AI step for the snake arm object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_8114CF2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls object_getFlag and tests bit 0x8000. If the bit is set, it returns 0 without doing
-    anything else.
+  detail: It calls object_getFlag and tests bit 0x8000. If the bit is set, it returns 0 without doing anything else.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Otherwise it indexes a six-entry table with the AI version byte at oAIData_Version_16 (version
-    0 to 2, 4 bytes each). The table alternates battle_stepCycleCounter3 and sub_8114D44, so each version
-    maps to one of these two handlers.
+  detail: Otherwise it indexes a six-entry table with the AI version byte at oAIData_Version_16 (version 0 to 2,
+    4 bytes each). The table alternates battle_stepCycleCounter3 and sub_8114D44, so each version maps to one of
+    these two handlers.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: battle_stepCycleCounter3 is a counter that returns 1 once it passes 3 and then resets. This
-    suggests the even versions run a timed, repeating action.
+  detail: battle_stepCycleCounter3 is a counter that returns 1 once it passes 3 and then resets. This suggests the
+    even versions run a timed, repeating action.
 open_questions:
-- What the 0x8000 flag means, what sub_8114D44 does, and what the version values stand for in game terms
-  are not shown here.
+- What the 0x8000 flag means, what sub_8114D44 does, and what the version values stand for in game terms are not
+  shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

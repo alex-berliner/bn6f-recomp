@@ -1,0 +1,168 @@
+name: drawWindowBackdrop_801E1E4
+address: '0x0801E1E4'
+kind: function
+status: confirmed
+summary: 'Proposed name: drawWindowBackdrop_801E1E4. Redraw the 2-row background strip of a window/dialog
+  object, picking between a narrow and full-width tile layout, and mark the background dirty.'
+interface: void drawWindowBackdrop_801E1E4(void); // r5 in = window object; r4-r12 and lr are preserved;
+  r0-r3 and lr return with the last callee's leftovers; NZCV clobbered.
+details: 'r5 points at the owning window object; byte at +0xC selects the layout.
+
+  If +0xC != 2 (the narrow case) the function first dispatches flag 0x400
+
+  (1 << 10) via dispatch_801DACC, then uses the full-width tile table at
+
+  word_801EE14; otherwise it uses the narrow tile table at word_801EE58 and
+
+  skips the dispatcher. Tile region written via CopyBackgroundTiles: column
+
+  j = 7 + tiles_cut/2, row i = 2, block 3, of size (17 - tiles_cut) x 2,
+
+  where tiles_cut is 0 (full) or 9 (narrow). Finally sets bit 0x100 (1 << 8)
+
+  in the flag word of the global struct at 0x2035280 via
+
+  flagSetBits_eStruct2035280_801BEB8, marking the background as
+
+  drawn/dirty. r4-r6 are preserved across each guest call by a single
+
+  push/pop frame.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
+    sub_801E1E4
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_801E1E4
+
+    ./wf verify --function sub_801E1E4 --snapshots build-snapshots'
+  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-225351-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_801E1E4
+
+    ./wf verify --function sub_801E1E4 --snapshots build-snapshots'
+  result: 47 compared, 0 differed, 49 out of domain (verify run convert-20261011-225351-verify-3)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_801E1E4
+
+    ./wf verify --function sub_801E1E4 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-225351-verify-3)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: battles1, battles2, battlesweep, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9.'
+  reproduce: grep -l '^0801e1e4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the byte at +0xC of the window object in r5. If it is 2, it uses the narrow
+    tile table. Otherwise it calls dispatch_801DACC with flag 0x400 and uses the full-width table. Both
+    paths call CopyBackgroundTiles with a 2-row block, then set bit 0x100 through flagSetBits_eStruct2035280_801BEB8.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from dispatch_801DA48, which dispatches routines by bit mask. This fits a routine
+    that draws a window backdrop when requested.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E1E4|drawWindowBackdrop_801E1E4' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm00_2_801B9E6.c
+  where: recomp de99dd6
+  tool: tools/wf convert (zai/glm-5.3)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_801E1E4 -> drawWindowBackdrop_801E1E4
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm00_2_801B9E6.c
+coverage:
+- battles1
+- battles2
+- battlesweep
+- fuzz
+- menus2
+- menus3
+- story2
+- story4
+- story5
+- story6
+- story7
+- story8
+- story9
+open_questions:
+- What exactly does dispatch_801DACC's flag 0x400 trigger (likely a redraw notification of some related
+  layer)?
+- Which window types use state +0xC == 2 (narrow strip) vs other values (full strip)? Likely dialog/chat
+  variants.
+- Are word_801EE14 / word_801EE58 simply raw u16 tile-id arrays, or do they carry paired palette/flip
+  data?
+sources:
+- tools/wf run convert-20261011-225351
+- recomp de99dd6
+signature:
+  c: U32Pair sub_801E1E4(Struct2035280 *self)
+  params:
+  - reg: r5
+    type: Struct2035280 *
+    name: self
+  ret:
+    reg: r0:r1
+    type: u64 (r0, r1)
+  globals:
+  - toolkit
+  keep:
+  - r2
+  - r3
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5; result r0:r1'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
+  - 'r5: captures: 7 calls, struct eStruct2035280'
+  - 'r5: readable: draw_window_backdrop(u32 self) in cport/src/game/asm00_2_801B9E6.c'
+  - 'result: captures at exit: r0 int 0x100'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:2827f3b663adb17b
+  range: 0x0801E1E4-0x0801E228
+  contract: r5 r10 lr -> r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr; clobbers nz c v
+  callees:
+    dispatch_801DACC: nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr
+    CopyBackgroundTiles: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
+    flagSetBits_eStruct2035280_801BEB8: nz r1 r2
+  headers: e477663d7091
+  lifter: 70c8d832ffcf
+  prompt: 8ad67e179f33
+  model: zai/glm-5.3
+  run: convert-20261011-225351
+  body: 8754d41816d8c5bf
+  installed: de99dd6
+  stamped: '2026-10-12'
+previous_names:
+- sub_801E1E4

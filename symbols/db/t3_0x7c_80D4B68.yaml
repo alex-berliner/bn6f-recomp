@@ -7,16 +7,21 @@ summary: State dispatcher for a battle object that is spawned, then moves as a p
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the object's CurState byte and jumps through a three-entry table to the handler
-    for that state, then returns. The states are spawn, update and a third handler.
+  detail: The routine reads the object's CurState byte and jumps through a three-entry table to the handler for
+    that state, then returns. The states are spawn, update and a third handler.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee names battle_spawnInitObjectCollision and object_updateProjectileFrame suggest a
-    spawn state that sets up collision data and an update state that moves the object and refreshes collision.
-    The update callee's description covers a hit effect and destruction after a collision.
+  detail: The callee names battle_spawnInitObjectCollision and object_updateProjectileFrame suggest a spawn state
+    that sets up collision data and an update state that moves the object and refreshes collision. The update callee's
+    description covers a hit effect and destruction after a collision.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x7c_80D4B68' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - What sub_80D4BF6 does, and which specific attack this object represents, is not known from the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

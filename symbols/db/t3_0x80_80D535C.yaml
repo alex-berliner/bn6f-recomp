@@ -2,19 +2,18 @@ name: t3_0x80_80D535C
 address: '0x080D535C'
 kind: function
 status: probable
-summary: Per-frame state machine for a battle object with two working states and a destroy state. After
-  the state handler runs, it advances the sprite either normally or with timestop handling, chosen by
-  the Param2 field.
+summary: Per-frame state machine for a battle object with two working states and a destroy state. After the state
+  handler runs, it advances the sprite either normally or with timestop handling, chosen by the Param2 field.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The CurState byte indexes a table with sub_80D538C, sub_80D53F4 and object_genericDestroy. The
-    third entry is the destructor, so the first two are the object's active states.
+  detail: The CurState byte indexes a table with sub_80D538C, sub_80D53F4 and object_genericDestroy. The third entry
+    is the destructor, so the first two are the object's active states.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the Param2 byte. When it is zero it calls object_updateSpritePaused, which
-    is the timestop-immune path. When it is nonzero it calls object_updateSpriteTimestop, which freezes
-    the animation during a time stop. The choice is made per object.
+  detail: The function reads the Param2 byte. When it is zero it calls object_updateSpritePaused, which is the timestop-immune
+    path. When it is nonzero it calls object_updateSpriteTimestop, which freezes the animation during a time stop.
+    The choice is made per object.
 - method: caller-analysis
   date: '2026-12-09'
   detail: It has the same single per-frame caller as the other two functions, scene_perFrame_paletteGroupRecordInit_8003E98,
@@ -22,7 +21,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x80_80D535C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The two active states (sub_80D538C and sub_80D53F4) have no descriptions, so what the object does in
-  them is unknown. The meaning of Param2 is inferred only from which sprite routine it selects.
+- The two active states (sub_80D538C and sub_80D53F4) have no descriptions, so what the object does in them is unknown.
+  The meaning of Param2 is inferred only from which sprite routine it selects.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

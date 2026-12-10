@@ -2,26 +2,31 @@ name: STWI_start_Command
 address: '0x0814CB1C'
 kind: function
 status: probable
-summary: Starts sending one serial command packet to the link hardware, then turns on the serial interrupt
-  and the multi-player serial mode.
+summary: Starts sending one serial command packet to the link hardware, then turns on the serial interrupt and the
+  multi-player serial mode.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Eight STWI_send_*REQ wrappers call it, so it is the common entry point that transmits a request.
-    STWI_restart_Command also calls it to retry.
+  detail: Eight STWI_send_*REQ wrappers call it, so it is the common entry point that transmits a request. STWI_restart_Command
+    also calls it to retry.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_start_Command' bn6f | grep -v '// symdb:'
   result: '33 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It builds a word from a fixed 0x99660000 constant plus two bytes from the work block and writes
-    it to the transfer data register. It then sets the state field to 0 and a flag to 1, and writes 0x5083
-    to the serial control register, which starts the transfer.
+  detail: It builds a word from a fixed 0x99660000 constant plus two bytes from the work block and writes it to
+    the transfer data register. It then sets the state field to 0 and a flag to 1, and writes 0x5083 to the serial
+    control register, which starts the transfer.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It briefly clears the interrupt master enable, sets the serial interrupt enable bits, and restores
-    the master enable. This prepares the interrupt for the reply.
+  detail: It briefly clears the interrupt master enable, sets the serial interrupt enable bits, and restores the
+    master enable. This prepares the interrupt for the reply.
 open_questions:
-- The meaning of the 0x99660000 constant and of the byte fields is not shown here. The exact command codes
-  are not given in the context.
+- The meaning of the 0x99660000 constant and of the byte fields is not shown here. The exact command codes are not
+  given in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

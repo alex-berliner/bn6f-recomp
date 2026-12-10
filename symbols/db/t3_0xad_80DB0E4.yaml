@@ -2,28 +2,32 @@ name: t3_0xad_80DB0E4
 address: '0x080DB0E4'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object. It runs a state handler picked by CurState, then
-  updates the object's sprite.
+summary: Per-frame state dispatcher for a battle object. It runs a state handler picked by CurState, then updates
+  the object's sprite.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads CurState from the object at r5 and indexes a three-entry pointer table. State
-    0 goes to sub_80DB108, state 1 to sub_80DB148, and state 2 to object_genericDestroy. It then calls
-    object_updateSprite once the handler returns.
+  detail: The function loads CurState from the object at r5 and indexes a three-entry pointer table. State 0 goes
+    to sub_80DB108, state 1 to sub_80DB148, and state 2 to object_genericDestroy. It then calls object_updateSprite
+    once the handler returns.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The destroy entry in the table is the same generic destructor used by the other t3 dispatchers,
-    so state 2 is the removal state.
+  detail: The destroy entry in the table is the same generic destructor used by the other t3 dispatchers, so state
+    2 is the removal state.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per
-    frame. That fits this function being called each frame for every battle object. The caller's own description
-    (palette count bookkeeping) does not match a per-object dispatcher, so that caller may be misnamed
-    or the link may be loose.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame. That
+    fits this function being called each frame for every battle object. The caller's own description (palette count
+    bookkeeping) does not match a per-object dispatcher, so that caller may be misnamed or the link may be loose.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xad_80DB0E4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The game meaning of states 0 and 1 depends on sub_80DB108 and sub_80DB148, which are still unnamed.
-  The lifecycle of the object type that uses this table is not known yet.
+- The game meaning of states 0 and 1 depends on sub_80DB108 and sub_80DB148, which are still unnamed. The lifecycle
+  of the object type that uses this table is not known yet.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: t4_0x46_80E59E8
 address: '0x080E59E8'
 kind: function
 status: probable
-summary: State dispatcher for a battle object. State 0 picks a random opposing target and starts a timer,
-  state 1 runs an update routine, state 2 frees the object.
+summary: State dispatcher for a battle object. State 0 picks a random opposing target and starts a timer, state
+  1 runs an update routine, state 2 frees the object.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the current state byte from the object at r5 and calls the handler found in
-    a three-entry table. The table holds battle_objPickRandomTargetAndStartTimer, sub_80E5A22 and object_freeMemory.
+  detail: The routine loads the current state byte from the object at r5 and calls the handler found in a three-entry
+    table. The table holds battle_objPickRandomTargetAndStartTimer, sub_80E5A22 and object_freeMemory.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is sub_80042A6, which also refers to the sibling dispatchers t4_0x48_80E5C2C
-    and t4_0x49_80E5D44. This suggests a shared per-object dispatch step.
+  detail: The only caller is sub_80042A6, which also refers to the sibling dispatchers t4_0x48_80E5C2C and t4_0x49_80E5D44.
+    This suggests a shared per-object dispatch step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x46_80E59E8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - The table index is the raw state byte with no scaling shift, so the state values may be stored pre-multiplied
-  by 4, or the listing may be missing a shift. The role of sub_80E5A22 is unknown, and the in-game effect
-  of the object is not established.
+  by 4, or the listing may be missing a shift. The role of sub_80E5A22 is unknown, and the in-game effect of the
+  object is not established.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

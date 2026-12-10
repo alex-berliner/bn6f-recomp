@@ -2,27 +2,31 @@ name: t3_0xa2_80D954C
 address: '0x080D954C'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for one battle object. It runs the init, damage-relay update, or destroy
-  routine depending on the object's current state.
+summary: Per-frame state dispatcher for one battle object. It runs the init, damage-relay update, or destroy routine
+  depending on the object's current state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads oBattleObject_CurState from the object in r5 and uses it to index a three-entry
-    jump table. Each entry is a different handler, and the function calls the selected one through blx-style
-    dispatch.
+  detail: The function loads oBattleObject_CurState from the object in r5 and uses it to index a three-entry jump
+    table. Each entry is a different handler, and the function calls the selected one through blx-style dispatch.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The three handlers are an init routine that builds a collision body, an update routine that
-    relays HP changes from damage, and a generic destructor. Together they form a spawn, active, and destroy
-    lifecycle. That supports a state machine for a battle object.
+  detail: The three handlers are an init routine that builds a collision body, an update routine that relays HP
+    changes from damage, and a generic destructor. Together they form a spawn, active, and destroy lifecycle. That
+    supports a state machine for a battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa2_80D954C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as recording
-    a palette count. That does not match battle object logic, so the caller link is weak.
+  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as recording a palette
+    count. That does not match battle object logic, so the caller link is weak.
 open_questions:
-- The only caller does not clearly relate to battle objects. It is not known which object type uses this
-  dispatcher or what calls it from battle logic. The 0xa2 label is also not explained.
+- The only caller does not clearly relate to battle objects. It is not known which object type uses this dispatcher
+  or what calls it from battle logic. The 0xa2 label is also not explained.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

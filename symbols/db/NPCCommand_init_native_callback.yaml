@@ -2,29 +2,31 @@ name: NPCCommand_init_native_callback
 address: '0x0809F198'
 kind: function
 status: probable
-summary: Script command that sets the current NPC to run a native callback function, stores that function's
-  address, clears its native variables, and pauses the NPC's main script.
+summary: Script command that sets the current NPC to run a native callback function, stores that function's address,
+  clears its native variables, and pauses the NPC's main script.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a 32-bit word at script offset 1 with ReadNPCScriptWord and stores it in
-    the NPC object. It sets CurAction to MOVEMENT_FLAG_CALL_NATIVE_FUNCTION, which ties the stored word
-    to a native call.
+  detail: The function reads a 32-bit word at script offset 1 with ReadNPCScriptWord and stores it in the NPC object.
+    It sets CurAction to MOVEMENT_FLAG_CALL_NATIVE_FUNCTION, which ties the stored word to a native call.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes the script address r6 plus 5 into the LinkRegister field, clears the native variable
-    block up to LinkRegister, and calls npc_disableScript0x19_809f51e. It then advances r6 by 5, which
-    is one opcode plus a 4-byte word.
+  detail: It writes the script address r6 plus 5 into the LinkRegister field, clears the native variable block up
+    to LinkRegister, and calls npc_disableScript0x19_809f51e. It then advances r6 by 5, which is one opcode plus
+    a 4-byte word.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller npc_decrementSecondaryTimer_809ec1c runs secondary NPC scripts, so this opcode is
-    read from script data during that flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_init_native_callback' bn6f | grep
-    -v '// symdb:'
+  detail: The caller npc_decrementSecondaryTimer_809ec1c runs secondary NPC scripts, so this opcode is read from
+    script data during that flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_init_native_callback' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 open_questions:
-- The field name oOverworldNPCObject_Undetected_7c is a placeholder, so the stored word is only known
-  to be a callback pointer from the source comment. What the native function does when it runs is not
-  in the context.
+- The field name oOverworldNPCObject_Undetected_7c is a placeholder, so the stored word is only known to be a callback
+  pointer from the source comment. What the native function does when it runs is not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

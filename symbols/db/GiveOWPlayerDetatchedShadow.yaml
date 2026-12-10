@@ -10,13 +10,17 @@ evidence:
     which sets the shadow bit and clears the no-shadow bit in the sprite state byte.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from CutsceneCmd_ow_player_sprite_special, a map-script command, so it is a scripted
-    action rather than part of the normal player loop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GiveOWPlayerDetatchedShadow' bn6f | grep -v
-    '// symdb:'
+  detail: It is called from CutsceneCmd_ow_player_sprite_special, a map-script command, so it is a scripted action
+    rather than part of the normal player loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GiveOWPlayerDetatchedShadow' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
 open_questions:
-- The name says detached shadow, but the code only sets the normal shadow flag. It is unclear whether
-  a separate detached-shadow state exists elsewhere.
+- The name says detached shadow, but the code only sets the normal shadow flag. It is unclear whether a separate
+  detached-shadow state exists elsewhere.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

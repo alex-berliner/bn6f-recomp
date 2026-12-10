@@ -2,29 +2,33 @@ name: selectChipTraderRewardList_804BFF0
 address: '0x0804BFF0'
 kind: function
 status: probable
-summary: Looks up the chip trader reward list for the current map. It packs the map group and map number
-  into one key, searches a 5-entry table, and returns the matching list pointer and a second byte table
-  pointer.
+summary: Looks up the chip trader reward list for the current map. It packs the map group and map number into one
+  key, searches a 5-entry table, and returns the matching list pointer and a second byte table pointer.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the map group and map number from the game state, combines them as (group << 8) | number,
-    and walks a table of 12-byte entries. The table holds keys 0x104, 0x501, 0x0, 0x400 and 0x9301, and
-    the loop stops after 0x3c bytes (5 entries).
+  detail: It reads the map group and map number from the game state, combines them as (group << 8) | number, and
+    walks a table of 12-byte entries. The table holds keys 0x104, 0x501, 0x0, 0x400 and 0x9301, and the loop stops
+    after 0x3c bytes (5 entries).
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On a match it returns the entry's second word in r0 and its third word in r1. Both are pointers
-    to reward-related byte tables, such as byte_804B070 and byte_804B011.
+  detail: On a match it returns the entry's second word in r0 and its third word in r1. Both are pointers to reward-related
+    byte tables, such as byte_804B070 and byte_804B011.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chipTraderRollReward is the only caller and it chooses the reward list entry. That matches a
-    function that picks the reward list for the current location.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'selectChipTraderRewardList_804BFF0' bn6f |
-    grep -v '// symdb:'
+  detail: chipTraderRollReward is the only caller and it chooses the reward list entry. That matches a function
+    that picks the reward list for the current location.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'selectChipTraderRewardList_804BFF0' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 open_questions:
-- If no key matches, the loop ends and returns whatever values r0 and r1 hold at that point. The caller
-  may not expect this, and it is unknown whether the table is always complete for every map where the
-  trader appears. The meaning of the byte tables is not known.
+- If no key matches, the loop ends and returns whatever values r0 and r1 hold at that point. The caller may not
+  expect this, and it is unknown whether the table is always complete for every map where the trader appears. The
+  meaning of the byte tables is not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: chatbox_onUpdate
 address: '0x0803FEB4'
 kind: function
 status: probable
-summary: Per-frame chatbox update. It reads joypad input when the chatbox is visible, handles text print
-  delay and advance, and runs the current text drawing step.
+summary: Per-frame chatbox update. It reads joypad input when the chatbox is visible, handles text print delay and
+  advance, and runs the current text drawing step.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -12,22 +12,26 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/chatbox.s, bn6f/asm/main.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It returns at once if the chatbox visible byte is zero. Otherwise it clears bits in the event
-    flag word, and when flag 0x40 is set it copies held, pressed and low sensitivity joypad values into
-    the chatbox. When the flag is clear it zeroes those values.
+  detail: It returns at once if the chatbox visible byte is zero. Otherwise it clears bits in the event flag word,
+    and when flag 0x40 is set it copies held, pressed and low sensitivity joypad values into the chatbox. When the
+    flag is clear it zeroes those values.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It checks FLAGS_3E_UNK_0001. The print delay counts down while it is nonzero, and when the delay
-    is zero it calls chatbox_checkAdvanceTextPrint_8040154. In the other branch it sets the jump table
-    offset to 1.
+  detail: It checks FLAGS_3E_UNK_0001. The print delay counts down while it is nonzero, and when the delay is zero
+    it calls chatbox_checkAdvanceTextPrint_8040154. In the other branch it sets the jump table offset to 1.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls a function from jt_803FF30 indexed by the jump table offset byte. The two entries are
-    chatbox_interpreteAndDrawDialogChar_1 and chatbox_interpreteAndDrawDialogChar. After that it calls
-    chatbox_8040CD0 when a halfword at chatbox offset 0x1D4 is nonzero.
+  detail: It calls a function from jt_803FF30 indexed by the jump table offset byte. The two entries are chatbox_interpreteAndDrawDialogChar_1
+    and chatbox_interpreteAndDrawDialogChar. After that it calls chatbox_8040CD0 when a halfword at chatbox offset
+    0x1D4 is nonzero.
 open_questions:
-- The polarity of the chatbox_maskFlags_3e test is unclear from the assembly alone. It is not certain
-  which branch means that text is printing and which means it is waiting. The meaning of the 0x1D4 halfword
-  and of chatbox_8040CD0 is not shown.
+- The polarity of the chatbox_maskFlags_3e test is unclear from the assembly alone. It is not certain which branch
+  means that text is printing and which means it is waiting. The meaning of the 0x1D4 halfword and of chatbox_8040CD0
+  is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,32 +2,34 @@ name: chatbox_F4_unk
 address: '0x08041C84'
 kind: function
 status: probable
-summary: 'Item command for the chatbox script: gives an item, takes an item, or removes a key item and
-  hands it over, based on the low nibble of the second byte.'
+summary: 'Item command for the chatbox script: gives an item, takes an item, or removes a key item and hands it
+  over, based on the low nibble of the second byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The low nibble of the byte at offset 1 selects one of three branches. Sub-command 0 plays a
-    sound and calls GiveItem with the bytes at offsets 2 and 3. Sub-command 1 calls TakeItem with the
-    same arguments. Sub-command 2 plays a sound and calls keyItems_RemoveFromInventoryAndGive_803CDF8
-    with the same arguments.
+  detail: The low nibble of the byte at offset 1 selects one of three branches. Sub-command 0 plays a sound and
+    calls GiveItem with the bytes at offsets 2 and 3. Sub-command 1 calls TakeItem with the same arguments. Sub-command
+    2 plays a sound and calls keyItems_RemoveFromInventoryAndGive_803CDF8 with the same arguments.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the high nibble equals 0x10, the handler first calls chatbox_8041DF4. In the sub-command
-    0 path, when the byte at offset 2 is 0xff, the handler writes a text parameter computed from the work
-    area, so that value is probably used to show the received item in the text. Each branch then advances
-    the script pointer by 4 and returns 1.
+  detail: If the high nibble equals 0x10, the handler first calls chatbox_8041DF4. In the sub-command 0 path, when
+    the byte at offset 2 is 0xff, the handler writes a text parameter computed from the work area, so that value
+    is probably used to show the received item in the text. Each branch then advances the script pointer by 4 and
+    returns 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees GiveItem, TakeItem, and keyItems_RemoveFromInventoryAndGive_803CDF8 are described
-    as adding, removing, and handing over key items, which matches the three branches. The only listed
-    caller, chatbox_clearWorkBuffers_8040DDC, is a work-area clearing routine, so it does not show the
-    dispatch path.
+  detail: The callees GiveItem, TakeItem, and keyItems_RemoveFromInventoryAndGive_803CDF8 are described as adding,
+    removing, and handing over key items, which matches the three branches. The only listed caller, chatbox_clearWorkBuffers_8040DDC,
+    is a work-area clearing routine, so it does not show the dispatch path.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_F4_unk' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 open_questions:
-- The opcode value (0xF4 in the name is a guess from the label), the purpose of the high nibble check
-  that calls chatbox_8041DF4, and why the listed caller is the buffer clearing routine instead of the
-  opcode dispatcher.
+- The opcode value (0xF4 in the name is a guess from the label), the purpose of the high nibble check that calls
+  chatbox_8041DF4, and why the listed caller is the buffer clearing routine instead of the opcode dispatcher.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

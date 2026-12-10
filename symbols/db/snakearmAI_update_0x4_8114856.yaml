@@ -2,37 +2,38 @@ name: snakearmAI_update_0x4_8114856
 address: '0x08114856'
 kind: function
 status: probable
-summary: Attack launch state for the snakearm. It loads speed, damage and animation data for the enemy's
-  variant, computes a velocity toward a panel, sets the attack, and then returns to the idle state.
+summary: Attack launch state for the snakearm. It loads speed, damage and animation data for the enemy's variant,
+  computes a velocity toward a panel, sets the attack, and then returns to the idle state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls snakearmAI_81149E0 first. If that returns zero, it sets the script id to
-    0 and exits. If it returns nonzero, the attack setup runs.
+  detail: The function calls snakearmAI_81149E0 first. If that returns zero, it sets the script id to 0 and exits.
+    If it returns nonzero, the attack setup runs.
 - method: assembly-reading
   date: '2026-12-09'
   detail: It reads a per-variant index from the AI data and uses it to load two halfwords into extra variables,
     a damage byte into the attack variables, and a speed halfword into extra variable 0x10.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It converts the panel column and row from extra variables 2 and 3 into screen coordinates with
-    object_getCoordinatesForPanels. It then calls battleCoordCalc_8114F6A and stores the result as the
-    X, Y and Z velocity of the object.
+  detail: It converts the panel column and row from extra variables 2 and 3 into screen coordinates with object_getCoordinatesForPanels.
+    It then calls battleCoordCalc_8114F6A and stores the result as the X, Y and Z velocity of the object.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sets the current animation to 1, calls snakearmAI_8114FB8, sets the attack with object_setAttack0
-    using value 0xc, and calls snakearmAI_spawnCollisionRegionIfPanelTest_8115028. It then writes 0 to
-    the script id.
+  detail: It sets the current animation to 1, calls snakearmAI_8114FB8, sets the attack with object_setAttack0 using
+    value 0xc, and calls snakearmAI_spawnCollisionRegionIfPanelTest_8115028. It then writes 0 to the script id.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: snakearmAI_main_update_81147F4 calls this function as the handler for state 4. It also calls
-    battleObject_refreshSpriteAndArm_800F2C6 and snakearmAI_8115074 at the end, which are per-frame display
-    and update steps.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_update_0x4_8114856' bn6f | grep
-    -v '// symdb:'
+  detail: snakearmAI_main_update_81147F4 calls this function as the handler for state 4. It also calls battleObject_refreshSpriteAndArm_800F2C6
+    and snakearmAI_8115074 at the end, which are per-frame display and update steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_update_0x4_8114856' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - The game name for the attack is not confirmed. The meaning of the byte and halfword tables, of snakearmAI_81149E0,
   and of the value 0x160000 passed to snakearmAI_8114FB8 is not known from this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

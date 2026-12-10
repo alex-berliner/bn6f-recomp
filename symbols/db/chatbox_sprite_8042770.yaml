@@ -2,27 +2,31 @@ name: chatbox_sprite_8042770
 address: '0x08042770'
 kind: function
 status: probable
-summary: 'Switches the sprite shown for the selected PET navi: it records the navi in the game state,
-  loads the matching sprite onto the overworld player object, and starts its idle animation.'
+summary: 'Switches the sprite shown for the selected PET navi: it records the navi in the game state, loads the
+  matching sprite onto the overworld player object, and starts its idle animation.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It stores the byte from [r4,#2] into the game state's CurPETNavi field. It then looks up a sprite
-    index in a table at dword_80427B0 using that byte, and calls sprite_load on eOWPlayerObject with arguments
-    0x80 and 0x18.
+  detail: It stores the byte from [r4,#2] into the game state's CurPETNavi field. It then looks up a sprite index
+    in a table at dword_80427B0 using that byte, and calls sprite_load on eOWPlayerObject with arguments 0x80 and
+    0x18.
 - method: assembly-reading
   date: '2026-12-09'
   detail: After loading, it calls sprite_setAnimation with index 0, then sprite_noShadow, sprite_loadAnimationData
     and sprite_update. These are the usual steps for showing a new sprite on an object.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FC_interface is the only listed caller. The name says sprite, and the callees confirm
-    that sprite loading and animation setup are what happens.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_sprite_8042770' bn6f | grep -v '//
-    symdb:'
+  detail: chatbox_FC_interface is the only listed caller. The name says sprite, and the callees confirm that sprite
+    loading and animation setup are what happens.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_sprite_8042770' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 open_questions:
-- What the 0x80 and 0x18 load arguments mean, and whether the overworld player object is the only target
-  in every case.
+- What the 0x80 and 0x18 load arguments mean, and whether the overworld player object is the only target in every
+  case.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

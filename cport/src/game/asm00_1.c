@@ -974,7 +974,7 @@ Next projectObjectToScreen_800362C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8003694 ── */
+/* ── cameraProjectObject_8003694 ── */
 /* Project a world-space object position through the camera into screen
  * coordinates and depth, then clip against the visible viewport.
  *
@@ -1035,8 +1035,8 @@ static ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, u32 to
     return res;
 }
 
-/* sub_8003694(r0 = obj_ptr, r10 = toolkit) -> r0..r3, nzcv */
-Next sub_8003694(void) {
+/* cameraProjectObject_8003694(r0 = obj_ptr, r10 = toolkit) -> r0..r3, nzcv */
+Next cameraProjectObject_8003694(void) {
     ProjectionResult p = project_object_to_screen_sub_8003694(R0, R10);
     R0 = p.screen_x;
     R1 = p.screen_y;

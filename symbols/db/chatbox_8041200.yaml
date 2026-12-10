@@ -2,22 +2,27 @@ name: chatbox_8041200
 address: '0x08041200'
 kind: function
 status: probable
-summary: Reads a flag index and a count from the script stream and clears that run of event flags, then
-  moves the script pointer past the 5-byte command.
+summary: Reads a flag index and a count from the script stream and clears that run of event flags, then moves the
+  script pointer past the 5-byte command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The body is identical to chatbox_80411E8: a 16-bit value from offsets 2 and 3, a byte from
-    offset 4 passed in r2, a call to ClearEventFlagRange, then a 5-byte advance of r4.'
+  detail: 'The body is identical to chatbox_80411E8: a 16-bit value from offsets 2 and 3, a byte from offset 4 passed
+    in r2, a call to ClearEventFlagRange, then a 5-byte advance of r4.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee ClearEventFlagRange is documented as clearing a run of consecutive event flags. The
-    caller Description refers to this function, which points to a script command that clears flags, the
-    counterpart of chatbox_80411E8.
+  detail: The callee ClearEventFlagRange is documented as clearing a run of consecutive event flags. The caller
+    Description refers to this function, which points to a script command that clears flags, the counterpart of
+    chatbox_80411E8.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041200' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 open_questions:
-- As with chatbox_80411E8, the exact meaning of the count argument and which flags are affected in game
-  are not shown in the context.
+- As with chatbox_80411E8, the exact meaning of the count argument and which flags are affected in game are not
+  shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

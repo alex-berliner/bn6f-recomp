@@ -2,23 +2,28 @@ name: t1_0x19_80BC17C
 address: '0x080BC17C'
 kind: function
 status: probable
-summary: State dispatcher for battle object type 0x19. It initializes the sprite, then each frame mirrors
-  a related object's visuals, and frees the object's memory in its final state.
+summary: State dispatcher for battle object type 0x19. It initializes the sprite, then each frame mirrors a related
+  object's visuals, and frees the object's memory in its final state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'The routine indexes a jump table by CurState and calls one of three handlers: battle_initObjectSprite,
-    battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA, and object_freeMemory. This is the same init,
-    update, and destroy pattern as the other type dispatchers.'
+    battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA, and object_freeMemory. This is the same init, update, and
+    destroy pattern as the other type dispatchers.'
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_initObjectSprite loads a sprite and starts an animation. battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA
-    copies visibility, palette, flip and alpha from a related object each frame. object_freeMemory releases
-    the slot. These descriptions match the three table entries. The caller sub_8003C7A has no description.
+    copies visibility, palette, flip and alpha from a related object each frame. object_freeMemory releases the
+    slot. These descriptions match the three table entries. The caller sub_8003C7A has no description.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x19_80BC17C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The exact role of the related object that type 0x19 mirrors is not given in the context. Unlike the
-  0x18 routine, this one does not call a sprite update after the handler.
+- The exact role of the related object that type 0x19 mirrors is not given in the context. Unlike the 0x18 routine,
+  this one does not call a sprite update after the handler.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

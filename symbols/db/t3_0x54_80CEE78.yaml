@@ -2,21 +2,26 @@ name: t3_0x54_80CEE78
 address: '0x080CEE78'
 kind: function
 status: probable
-summary: 'Per-frame state dispatcher for a battle object: runs a middle state, a post-hit reaction state,
-  or destroys it, then updates its sprite in paused mode.'
+summary: 'Per-frame state dispatcher for a battle object: runs a middle state, a post-hit reaction state, or destroys
+  it, then updates its sprite in paused mode.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Picks a handler from a three-entry table by CurState, calls it, then calls object_updateSpritePaused
-    instead of the normal sprite update used by the sibling dispatcher t3_0x53_80CEB00.
+  detail: Picks a handler from a three-entry table by CurState, calls it, then calls object_updateSpritePaused instead
+    of the normal sprite update used by the sibling dispatcher t3_0x53_80CEB00.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its handlers include object_stepAfterHit, a routine that handles a battle object just hit. The
-    only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is a weak link to the rest.
+  detail: Its handlers include object_stepAfterHit, a routine that handles a battle object just hit. The only listed
+    caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is a weak link to the rest.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x54_80CEE78' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The paused sprite update suggests this table runs for objects that ignore time-stop or pause, but the
-  code alone does not confirm it. The first state sub_80CEE9C has no description.
+- The paused sprite update suggests this table runs for objects that ignore time-stop or pause, but the code alone
+  does not confirm it. The first state sub_80CEE9C has no description.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

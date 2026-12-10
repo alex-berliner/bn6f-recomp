@@ -2,27 +2,32 @@ name: CutsceneCameraCmd_run_text_script
 address: '0x08037332'
 kind: function
 status: probable
-summary: Opens a chatbox text script from a text archive during a cutscene, using a script index and archive
-  pointer read from the camera script.
+summary: Opens a chatbox text script from a text archive during a cutscene, using a script index and archive pointer
+  read from the camera script.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RunCutsceneCameraCommand dispatches this handler, which means it is one of the camera script
-    opcodes that run in sequence during a cutscene.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_run_text_script' bn6f | grep
-    -v '// symdb:'
+  detail: RunCutsceneCameraCommand dispatches this handler, which means it is one of the camera script opcodes that
+    run in sequence during a cutscene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_run_text_script' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads one byte from the camera script as the script index and one 32-bit word as the text
-    archive pointer, then calls chatbox_runScript with the archive and index.
+  detail: It reads one byte from the camera script as the script index and one 32-bit word as the text archive pointer,
+    then calls chatbox_runScript with the archive and index.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The handler returns 1 and adds 6 to the script pointer before returning, which the code uses
-    to step past the command arguments.
+  detail: The handler returns 1 and adds 6 to the script pointer before returning, which the code uses to step past
+    the command arguments.
 open_questions:
-- The total advance is 6 bytes but the reads cover 5 bytes (1 index byte and a 4-byte word), so the extra
-  byte, probably the opcode, is not explained by this code alone. The meaning of the return value of 1
-  is also not confirmed here.
+- The total advance is 6 bytes but the reads cover 5 bytes (1 index byte and a 4-byte word), so the extra byte,
+  probably the opcode, is not explained by this code alone. The meaning of the return value of 1 is also not confirmed
+  here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

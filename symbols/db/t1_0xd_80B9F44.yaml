@@ -2,25 +2,29 @@ name: t1_0xd_80B9F44
 address: '0x080B9F44'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for battle object type 0xd. It runs the handler for the object's current
-  state, then advances its sprite animation.
+summary: Per-frame state dispatcher for battle object type 0xd. It runs the handler for the object's current state,
+  then advances its sprite animation.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry table with CurState. State 0 goes to sub_80B9F68, state 1
-    to battle_objDispatchCurAction, and state 2 to object_freeMemory. It then always calls object_updateSpriteTimestop.
+  detail: The routine indexes a three-entry table with CurState. State 0 goes to sub_80B9F68, state 1 to battle_objDispatchCurAction,
+    and state 2 to object_freeMemory. It then always calls object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A calls this routine alongside the sibling dispatchers for types 0xb and 0xc, using
-    the same state-table pattern.
+  detail: sub_8003C7A calls this routine alongside the sibling dispatchers for types 0xb and 0xc, using the same
+    state-table pattern.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0xd_80B9F44' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state 1 step calls battle_objDispatchCurAction, which is a generic per-action dispatcher
-    and not tied to one object type. This type may therefore use the shared action system rather than
-    custom logic.
+  detail: The state 1 step calls battle_objDispatchCurAction, which is a generic per-action dispatcher and not tied
+    to one object type. This type may therefore use the shared action system rather than custom logic.
 open_questions:
 - What sub_80B9F68 does in game, and which battle object this type represents.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

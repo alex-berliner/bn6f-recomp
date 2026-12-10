@@ -1,0 +1,46 @@
+name: battleObject_spawnLinkedRelatedObject2_8010F7A
+address: '0x08010F7A'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnLinkedRelatedObject2_8010F7A. Spawns a linked type-55 battle
+  object for the given object and stores it in that object''s RelatedObject2 slot.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 07c94114; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8010F7A(' -- cport/src/game
+  result: 07c94114
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function sets r4 to 0, calls object_spawnType55Linked with r5 as the owner, and stores the
+    returned pointer at oBattleObject_RelatedObject2Ptr of the object in r5.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee object_spawnType55Linked is described as spawning a type 0x55 object linked back
+    to its source object. The caller sub_8010DF6 is unnamed, so the caller evidence is weak.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010F7A|battleObject_spawnLinkedRelatedObject2_8010F7A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- What the type-55 object does and what sub_8010DF6 uses the RelatedObject2 link for are not in the context.
+sources:
+- tools/name_data.py functions 20261209-224250 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8010F7A -> battleObject_spawnLinkedRelatedObject2_8010F7A
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8010F7A

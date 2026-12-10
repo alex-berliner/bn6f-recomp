@@ -2,24 +2,27 @@ name: rfu_REQBN_softReset_and_checkID
 address: '0x08149718'
 kind: function
 status: probable
-summary: Soft-resets the wireless adapter, clears its API state, and checks the adapter ID against 0x1e.
-  It returns that result, and returns -1 if interrupts are disabled. On a failed check it also writes
-  0x2000 to the serial control register.
+summary: Soft-resets the wireless adapter, clears its API state, and checks the adapter ID against 0x1e. It returns
+  that result, and returns -1 if interrupts are disabled. On a failed check it also writes 0x2000 to the serial
+  control register.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_checkIdMatch wraps this function and returns TRUE when the IDs match. rfu_softResetLinkState
-    calls it while tearing down the connection, which fits a soft reset followed by an ID check.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQBN_softReset_and_checkID' bn6f | grep
-    -v '// symdb:'
+  detail: rfu_checkIdMatch wraps this function and returns TRUE when the IDs match. rfu_softResetLinkState calls
+    it while tearing down the connection, which fits a soft reset followed by an ID check.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQBN_softReset_and_checkID' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls AgbRFU_SoftReset, then rfu_STC_clearAPIVariables, then AgbRFU_checkID with
-    0x1e. It returns the check result. The same 0x2000 serial control write as rfu_CB_stopMode appears
-    on the failure path.
+  detail: The function calls AgbRFU_SoftReset, then rfu_STC_clearAPIVariables, then AgbRFU_checkID with 0x1e. It
+    returns the check result. The same 0x2000 serial control write as rfu_CB_stopMode appears on the failure path.
 open_questions:
-- The REQBN part of the name is not explained by the code shown. The meaning of the 0x1e check value is
-  not given in the context.
+- The REQBN part of the name is not explained by the code shown. The meaning of the 0x1e check value is not given
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

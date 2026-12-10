@@ -6,8 +6,8 @@ summary: Reads and returns the byte stored at offset 0x0D of the BBS request GUI
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the address of eReqBBSGui from off_81409AC and does a byte load from offset
-    0xD into r0. With no store, r0 is the return value, so this is a plain one-byte getter.
+  detail: The function loads the address of eReqBBSGui from off_81409AC and does a byte load from offset 0xD into
+    r0. With no store, r0 is the return value, so this is a plain one-byte getter.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of reqBBS_81407B8 in bn6f.
@@ -17,3 +17,8 @@ open_questions:
 - What the value at offset 0x0D means in game terms and which code reads it. No callers are listed yet.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

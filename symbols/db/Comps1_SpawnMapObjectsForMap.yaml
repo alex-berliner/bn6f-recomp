@@ -2,25 +2,23 @@ name: Comps1_SpawnMapObjectsForMap
 address: '0x0806DCD4'
 kind: function
 status: probable
-summary: Spawns the map objects for the current Comps1 map by picking the spawn list for the current map
-  number and passing it to SpawnObjectsFromList.
+summary: Spawns the map objects for the current Comps1 map by picking the spawn list for the current map number
+  and passing it to SpawnObjectsFromList.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads GameState.MapNumber, scales it by 4, indexes the pointer table pt_806DCEC, and
-    passes the entry in r0 to SpawnObjectsFromList. The table holds 16 spawn-list pointers, one per map
-    number.
+  detail: The code loads GameState.MapNumber, scales it by 4, indexes the pointer table pt_806DCEC, and passes the
+    entry in r0 to SpawnObjectsFromList. The table holds 16 spawn-list pointers, one per map number.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Comps1_EnterMapGroup calls this routine, which fits a map-entry step that places objects once
-    the map is set up. SpawnObjectsFromList is documented as spawning ObjectSpawnData entries through
-    a type jump table, so the routine places the map's objects.
+  detail: Comps1_EnterMapGroup calls this routine, which fits a map-entry step that places objects once the map
+    is set up. SpawnObjectsFromList is documented as spawning ObjectSpawnData entries through a type jump table,
+    so the routine places the map's objects.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps1_SpawnMapObjectsForMap' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps1_SpawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Comps1/loader.s'
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,7 +28,11 @@ evidence:
   - cport/src/game/loader.c
 readable_c: cport/src/game/loader.c
 open_questions:
-- Why sub_80343B0 refers to this routine is unclear. The contents of the 16 spawn lists are not in the
-  context.
+- Why sub_80343B0 refers to this routine is unclear. The contents of the 16 spawn lists are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

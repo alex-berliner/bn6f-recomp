@@ -10,16 +10,21 @@ evidence:
     and returns 0. The add of 0 in between does nothing.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee stores a fixed animation ID into eStruct200ace0 and raises EVENT_1719, so this function
-    locks the player's animation to the facing direction.
+  detail: The callee stores a fixed animation ID into eStruct200ace0 and raises EVENT_1719, so this function locks
+    the player's animation to the facing direction.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8099E2C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: camera_followOverworldPlayer refers to this function. That fits a camera-follow mode in which
-    the player keeps a facing-based animation, but the context does not show a direct call.
+  detail: camera_followOverworldPlayer refers to this function. That fits a camera-follow mode in which the player
+    keeps a facing-based animation, but the context does not show a direct call.
 open_questions:
-- The name byte_8099E2C is an automatic label and says nothing about the purpose. The exact situation
-  that triggers this fixed animation, and whether EVENT_1719 is read elsewhere, are not in the context.
+- The name byte_8099E2C is an automatic label and says nothing about the purpose. The exact situation that triggers
+  this fixed animation, and whether EVENT_1719 is read elsewhere, are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

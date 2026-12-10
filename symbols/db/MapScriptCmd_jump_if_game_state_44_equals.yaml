@@ -2,28 +2,32 @@ name: MapScriptCmd_jump_if_game_state_44_equals
 address: '0x08035C26'
 kind: function
 status: hypothesis
-summary: 'Map script command: jumps to a given script when the saved real world map id equals a value
-  read from the script.'
+summary: 'Map script command: jumps to a given script when the saved real world map id equals a value read from
+  the script.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The command reads a halfword operand from the script and compares it with the value of oGameState_SavedRealWorldMapId,
-    loaded through the toolkit's game state pointer. If they are equal, it reads a word destination and
-    sets the script cursor to it. If not, it advances the cursor past the operand.
+    loaded through the toolkit's game state pointer. If they are equal, it reads a word destination and sets the
+    script cursor to it. If not, it advances the cursor past the operand.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The header comment calls the compared field eGameState_Unk_44, but the code uses the named field
-    oGameState_SavedRealWorldMapId. Both point to the same game state offset, so the two labels appear
-    to describe one value.
+  detail: The header comment calls the compared field eGameState_Unk_44, but the code uses the named field oGameState_SavedRealWorldMapId.
+    Both point to the same game state offset, so the two labels appear to describe one value.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of MapScriptCmd_jump_if_game_state_44_equals in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_game_state_44_equals'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_game_state_44_equals' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- No callers are known, so it is unclear which scripts use this command. The 0x44 label in the name comes
-  from the header comment and does not match the field name used in the code. Confirm that offset 0x44
-  is the saved real world map id.
+- No callers are known, so it is unclear which scripts use this command. The 0x44 label in the name comes from the
+  header comment and does not match the field name used in the code. Confirm that offset 0x44 is the saved real
+  world map id.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

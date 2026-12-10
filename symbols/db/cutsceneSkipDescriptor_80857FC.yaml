@@ -1,0 +1,41 @@
+name: cutsceneSkipDescriptor_80857FC
+address: '0x080857FC'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipDescriptor_80857FC. Two-word header for a cutscene skip setup. It
+  holds a constant 0x1540003C and a pointer to the skip-ending script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_80856E8 passes this address to cs_set_cutscene_skip_script as ptr1, so it is
+    the skip record for that cutscene.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80857FC|cutsceneSkipDescriptor_80857FC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80856E8; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'It is two words: the constant 0x1540003C followed by the address of byte_80857C5, the same
+    pattern as the cutscene headers that follow it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(dword_80857FC|cutsceneSkipDescriptor_80857FC)::' bn6f/data/dat21.s
+  result: 'definition and first lines: dword_80857FC:: / .word 0x1540003C, byte_80857C5 /  / ccs_8085804:
+    / ccs_set_camera_pos hword1=0xF460 hword3=0xF5A0 hword5=0x0000'
+open_questions:
+- The meaning of the constant 0x1540003C is not shown in this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_80857FC -> cutsceneSkipDescriptor_80857FC
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_80857FC

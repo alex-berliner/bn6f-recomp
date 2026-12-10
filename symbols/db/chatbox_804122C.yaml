@@ -2,25 +2,30 @@ name: chatbox_804122C
 address: '0x0804122C'
 kind: function
 status: hypothesis
-summary: Small script-side wrapper that records a BBS bulletin-board message and then moves the script
-  pointer forward by 4 bytes.
+summary: Small script-side wrapper that records a BBS bulletin-board message and then moves the script pointer forward
+  by 4 bytes.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function saves lr, calls reqBBS_addBBSMessage_813e5dc, adds 4 to r4, and returns. It does
-    nothing else, so it is a thin adapter.
+  detail: The function saves lr, calls reqBBS_addBBSMessage_813e5dc, adds 4 to r4, and returns. It does nothing
+    else, so it is a thin adapter.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee is described as recording a BBS message into the boards message table. The wrapper
-    passes control straight to it, so this function posts a BBS message.
+  detail: The callee is described as recording a BBS message into the boards message table. The wrapper passes control
+    straight to it, so this function posts a BBS message.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804122C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Advancing r4 by 4 after the call looks like skipping a fixed-size script operand, which suggests
-    this is a text or event script command. This is inferred from the pattern, not shown directly.
+  detail: Advancing r4 by 4 after the call looks like skipping a fixed-size script operand, which suggests this
+    is a text or event script command. This is inferred from the pattern, not shown directly.
 open_questions:
-- Which script opcode or event calls this wrapper, and what the 4-byte operand after it holds. The only
-  listed referrer has no description.
+- Which script opcode or event calls this wrapper, and what the 4-byte operand after it holds. The only listed referrer
+  has no description.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

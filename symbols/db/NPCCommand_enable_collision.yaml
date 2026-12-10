@@ -2,23 +2,26 @@ name: NPCCommand_enable_collision
 address: '0x0809EFA6'
 kind: function
 status: probable
-summary: Script command that makes the current overworld NPC solid again by clearing its disable-collision
-  flag, then advances the script by one byte.
+summary: Script command that makes the current overworld NPC solid again by clearing its disable-collision flag,
+  then advances the script by one byte.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The code loads the NPC flags word at offset 0x60, ANDs it with the inverse of OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION,
-    and stores it back. Clearing the disable bit turns collision on. The routine then adds 1 to the script
-    pointer in r6 and returns.
+    and stores it back. Clearing the disable bit turns collision on. The routine then adds 1 to the script pointer
+    in r6 and returns.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is npc_decrementSecondaryTimer_809ec1c, which runs NPC script commands from
-    the secondary-script timer. This fits a script opcode dispatched from the NPC script interpreter.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_enable_collision' bn6f | grep -v
-    '// symdb:'
+  detail: The only caller is npc_decrementSecondaryTimer_809ec1c, which runs NPC script commands from the secondary-script
+    timer. This fits a script opcode dispatched from the NPC script interpreter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_enable_collision' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 open_questions:
-- The exact in-game uses of this command, such as which events make an NPC solid, are not shown in this
-  context.
+- The exact in-game uses of this command, such as which events make an NPC solid, are not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

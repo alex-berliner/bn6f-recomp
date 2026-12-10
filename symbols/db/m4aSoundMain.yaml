@@ -6,21 +6,26 @@ summary: Runs one frame of the m4a sound engine by calling SoundMain, then retur
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine pushes lr, calls SoundMain, pops the saved return address into r0 and returns through
-    it. It does no other work, so it is a pure pass-through to the sound engine's per-frame update.
+  detail: The routine pushes lr, calls SoundMain, pops the saved return address into r0 and returns through it.
+    It does no other work, so it is a pure pass-through to the sound engine's per-frame update.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: call_m4aSoundMain is described as the wrapper the VCount interrupt path uses to invoke the m4a
-    per-frame update, which matches a once-per-frame sound tick.
+  detail: call_m4aSoundMain is described as the wrapper the VCount interrupt path uses to invoke the m4a per-frame
+    update, which matches a once-per-frame sound tick.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'm4aSoundMain' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
 readable_c: cport/src/game/libs.c
 open_questions:
-- The readable C adds a check of the engine ident word and a computed r3 value. Those details come from
-  the lifted code and were not cross-checked against the original assembly beyond the trampoline itself.
+- The readable C adds a check of the engine ident word and a computed r3 value. Those details come from the lifted
+  code and were not cross-checked against the original assembly beyond the trampoline itself.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

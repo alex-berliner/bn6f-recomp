@@ -2,23 +2,26 @@ name: CutsceneCmd_give_or_take_zenny
 address: '0x08038362'
 kind: function
 status: probable
-summary: Cutscene script command that gives or takes a set amount of Zenny, based on an operation byte,
-  then moves the script cursor forward by 4 bytes.
+summary: Cutscene script command that gives or takes a set amount of Zenny, based on an operation byte, then moves
+  the script cursor forward by 4 bytes.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ReadCutsceneCameraScriptWord is listed as its caller, which places it among the cutscene script
-    commands.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_give_or_take_zenny' bn6f | grep
-    -v '// symdb:'
+  detail: ReadCutsceneCameraScriptWord is listed as its caller, which places it among the cutscene script commands.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_give_or_take_zenny' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'It reads a halfword amount and a byte operation type, branches to TakeZenny when the type equals
-    1 and to GiveZenny otherwise, then adds 4 to the cursor. The header comment gives the same reading:
-    byte1 0 means give, 1 means take.'
+  detail: 'It reads a halfword amount and a byte operation type, branches to TakeZenny when the type equals 1 and
+    to GiveZenny otherwise, then adds 4 to the cursor. The header comment gives the same reading: byte1 0 means
+    give, 1 means take.'
 open_questions:
-- Whether the 4-byte cursor step matches the exact stream layout of this command, and whether the caller
-  reads the return codes from GiveZenny or TakeZenny.
+- Whether the 4-byte cursor step matches the exact stream layout of this command, and whether the caller reads the
+  return codes from GiveZenny or TakeZenny.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

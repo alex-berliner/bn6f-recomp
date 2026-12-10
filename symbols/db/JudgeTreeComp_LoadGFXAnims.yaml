@@ -2,29 +2,31 @@ name: JudgeTreeComp_LoadGFXAnims
 address: '0x080690C2'
 kind: function
 status: probable
-summary: Starts the GFX animations for one Judge Tree Comp map by looking up that map's animation script
-  list and passing it to the generic GFX animation loader.
+summary: Starts the GFX animations for one Judge Tree Comp map by looking up that map's animation script list and
+  passing it to the generic GFX animation loader.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map index in r1 is shifted left by 2 to form a 32-bit table offset. The code loads the pointer
-    at that offset from off_80690D4 and passes it to LoadGFXAnims, which is a short wrapper around a single
-    call.
+  detail: The map index in r1 is shifted left by 2 to form a 32-bit table offset. The code loads the pointer at
+    that offset from off_80690D4 and passes it to LoadGFXAnims, which is a short wrapper around a single call.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee LoadGFXAnims loads every GFX animation script from a pointer array, which matches
-    the list passed in. The referrer copyTilemapLayerRowsToWindow_8030892 is listed as the only caller
-    context.
+  detail: The callee LoadGFXAnims loads every GFX animation script from a pointer array, which matches the list
+    passed in. The referrer copyTilemapLayerRowsToWindow_8030892 is listed as the only caller context.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_LoadGFXAnims' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/JudgeTreeComp/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The map index source is not confirmed from the context. It is only known that r1 carries a map index
-  that becomes the table offset.
+- The map index source is not confirmed from the context. It is only known that r1 carries a map index that becomes
+  the table offset.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: navicust_NCP_HPPlus50
 address: '0x0813CB60'
 kind: function
 status: probable
-summary: Adds 50 to a 16-bit value at the address held in the toolkit pointer, which looks like a stat
-  or HP bonus from a NaviCust plus part.
+summary: Adds 50 to a 16-bit value at the address held in the toolkit pointer, which looks like a stat or HP bonus
+  from a NaviCust plus part.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads oToolkit_Unk2004334_Ptr from r10, reads a halfword at that pointer, adds 0x32 (50), and
-    stores it back. It does nothing else.
+  detail: Loads oToolkit_Unk2004334_Ptr from r10, reads a halfword at that pointer, adds 0x32 (50), and stores it
+    back. It does nothing else.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 calls it through navicust_jt_NCPs for each active NaviCust program,
-    so it is one of the per-program effect handlers. The name's 'HPPlus' part suggests HP, and the pointed-to
-    structure is not named here, so the exact stat is inferred from the name and the +50 amount.
+  detail: applyNavicustPrograms_813C684 calls it through navicust_jt_NCPs for each active NaviCust program, so it
+    is one of the per-program effect handlers. The name's 'HPPlus' part suggests HP, and the pointed-to structure
+    is not named here, so the exact stat is inferred from the name and the +50 amount.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_HPPlus50' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 open_questions:
-- What structure oToolkit_Unk2004334_Ptr points to, and whether the halfword is really HP, is not shown
-  in this context.
+- What structure oToolkit_Unk2004334_Ptr points to, and whether the halfword is really HP, is not shown in this
+  context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

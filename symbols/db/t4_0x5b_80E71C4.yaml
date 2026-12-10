@@ -2,22 +2,26 @@ name: t4_0x5b_80E71C4
 address: '0x080E71C4'
 kind: function
 status: probable
-summary: Same three-state time-freeze dispatcher, indexed by the object's current state. State 0 begins
-  the freeze, state 1 runs sub_80E71E4, and state 2 ends the freeze.
+summary: Same three-state time-freeze dispatcher, indexed by the object's current state. State 0 begins the freeze,
+  state 1 runs sub_80E71E4, and state 2 ends the freeze.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Same code shape as the other dispatcher: reads oBattleObject_CurState from r5, indexes a word
-    table, and calls the entry through bx r1. The table entries are object_timefreezeBegin, sub_80E71E4,
-    and object_timefreezeEnd.'
+  detail: 'Same code shape as the other dispatcher: reads oBattleObject_CurState from r5, indexes a word table,
+    and calls the entry through bx r1. The table entries are object_timefreezeBegin, sub_80E71E4, and object_timefreezeEnd.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this function, and the begin and end callees match the time-freeze lifecycle
-    named in their descriptions.
+  detail: sub_80042A6 refers to this function, and the begin and end callees match the time-freeze lifecycle named
+    in their descriptions.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x5b_80E71C4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80E71E4 does in the middle state, and why this object variant uses it instead of the generic
-  action state handler.
+- What sub_80E71E4 does in the middle state, and why this object variant uses it instead of the generic action state
+  handler.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

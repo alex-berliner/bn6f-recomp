@@ -2,34 +2,37 @@ name: menuCopyBackgroundTiles_804A7C0
 address: '0x0804A7C0'
 kind: function
 status: probable
-summary: 'Redraws the battle chip select and chip folder screen: it copies background tiles for the panels
-  and sprites, and loads folder chip graphics, chip pack OAM entries and chip icon slots.'
+summary: 'Redraws the battle chip select and chip folder screen: it copies background tiles for the panels and sprites,
+  and loads folder chip graphics, chip pack OAM entries and chip icon slots.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls CopyBackgroundTiles five times, each time with a 32x32 tile block index of
-    2 and a different tile ID table, and a fixed row count of 0x1e. Between these calls it calls the chip
-    folder, chip pack and chip icon loaders.
+  detail: The function calls CopyBackgroundTiles five times, each time with a 32x32 tile block index of 2 and a
+    different tile ID table, and a fixed row count of 0x1e. Between these calls it calls the chip folder, chip pack
+    and chip icon loaders.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Its callees are all chip and folder display helpers: fighter names for the select row, folder
-    chip graphics, folder OAM packs, chip icon slots, chip pack entries and panel tile decoding. Together
-    they describe a chip select screen layout.'
+  detail: 'Its callees are all chip and folder display helpers: fighter names for the select row, folder chip graphics,
+    folder OAM packs, chip icon slots, chip pack entries and panel tile decoding. Together they describe a chip
+    select screen layout.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: menu_processFrameInput and submenu_updateCursorLoop are per-frame menu handlers, so this runs
-    as part of menu drawing. The name fits the tile copying part. The function also loads sprites and
-    OAM data, which the name does not mention.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'menuCopyBackgroundTiles_804A7C0' bn6f | grep
-    -v '// symdb:'
+  detail: menu_processFrameInput and submenu_updateCursorLoop are per-frame menu handlers, so this runs as part
+    of menu drawing. The name fits the tile copying part. The function also loads sprites and OAM data, which the
+    name does not mention.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'menuCopyBackgroundTiles_804A7C0' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: e_giveChipStep is a scenario effect that grants a chip. It also calls this function, so the
-    same screen rebuild may be triggered from a chip reward path.
+  detail: e_giveChipStep is a scenario effect that grants a chip. It also calls this function, so the same screen
+    rebuild may be triggered from a chip reward path.
 open_questions:
-- Why e_giveChipStep calls this screen rebuild is unclear. It may be a shared redraw or a side effect
-  of the reward flow. The name may also be too narrow, since the function sets up sprites and OAM as well
-  as background tiles.
+- Why e_giveChipStep calls this screen rebuild is unclear. It may be a shared redraw or a side effect of the reward
+  flow. The name may also be too narrow, since the function sets up sprites and OAM as well as background tiles.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

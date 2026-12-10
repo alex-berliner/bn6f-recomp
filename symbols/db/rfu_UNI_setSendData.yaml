@@ -2,23 +2,27 @@ name: rfu_UNI_setSendData
 address: '0x0814AB7C'
 kind: function
 status: probable
-summary: Thin wrapper that queues one outgoing wireless send. It adds a small header size to the length,
-  depending on a mode byte, then hands the data to the core send-queue routine with flag 0x10.
+summary: Thin wrapper that queues one outgoing wireless send. It adds a small header size to the length, depending
+  on a mode byte, then hands the data to the core send-queue routine with flag 0x10.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the byte at the pointer in dword_2010CC0. If that byte is 1 it adds 3 to
-    the length, otherwise it adds 2. It then calls rfu_STC_setSendData_org with r0=0x10, the first argument
-    as the target, the adjusted length, and the data pointer.
+  detail: The function reads the byte at the pointer in dword_2010CC0. If that byte is 1 it adds 3 to the length,
+    otherwise it adds 2. It then calls rfu_STC_setSendData_org with r0=0x10, the first argument as the target, the
+    adjusted length, and the data pointer.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_initWirelessSession is described as starting a periodic send, which matches a wrapper that
-    queues a send. rfu_startLinkTransfer is described as setting up a multiplayer data transfer, which
-    also fits.
+  detail: rfu_initWirelessSession is described as starting a periodic send, which matches a wrapper that queues
+    a send. rfu_startLinkTransfer is described as setting up a multiplayer data transfer, which also fits.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_UNI_setSendData' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The meaning of the mode byte (value 1 versus other values) and of the 0x10 flag is not known from the
-  context. The name UNI is not explained.
+- The meaning of the mode byte (value 1 versus other values) and of the 0x10 flag is not known from the context.
+  The name UNI is not explained.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

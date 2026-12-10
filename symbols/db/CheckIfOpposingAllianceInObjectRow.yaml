@@ -2,26 +2,30 @@ name: CheckIfOpposingAllianceInObjectRow
 address: '0x08109746'
 kind: function
 status: probable
-summary: Scans the battle object's row, starting one panel ahead in its facing direction, for the first
-  panel that matches the alliance-dependent parameter flags. It returns that panel's X coordinate, or
-  0 if none is found.
+summary: Scans the battle object's row, starting one panel ahead in its facing direction, for the first panel that
+  matches the alliance-dependent parameter flags. It returns that panel's X coordinate, or 0 if none is found.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function gets the facing multiplier from object_getFrontDirection and steps PanelX by that
-    amount. Each step looks up the alliance-dependent parameter entry and tests it with object_checkPanelParameters.
-    On a match it returns the current X, with PanelY left in r1. The loop stops at the row edge or when
-    X reaches 7, so column 7 is never tested inside the loop.
+  detail: The function gets the facing multiplier from object_getFrontDirection and steps PanelX by that amount.
+    Each step looks up the alliance-dependent parameter entry and tests it with object_checkPanelParameters. On
+    a match it returns the current X, with PanelY left in r1. The loop stops at the row edge or when X reaches 7,
+    so column 7 is never tested inside the loop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_80EF004. The context does not show what that caller does with
-    the result, so the use of the returned panel is unconfirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CheckIfOpposingAllianceInObjectRow' bn6f |
-    grep -v '// symdb:'
+  detail: The only listed caller is sub_80EF004. The context does not show what that caller does with the result,
+    so the use of the returned panel is unconfirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CheckIfOpposingAllianceInObjectRow' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The table at off_8109784 holds two flag words (0x4000000 and 0x8000000) with zero masks, so the exact
-  panel state that counts as opposing is not confirmed. It is also unclear why the match returns Y in
-  r1 while the miss returns 0, and whether column 7 is skipped on purpose.
+- The table at off_8109784 holds two flag words (0x4000000 and 0x8000000) with zero masks, so the exact panel state
+  that counts as opposing is not confirmed. It is also unclear why the match returns Y in r1 while the miss returns
+  0, and whether column 7 is skipped on purpose.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

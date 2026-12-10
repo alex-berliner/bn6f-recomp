@@ -2,23 +2,27 @@ name: chatbox_8041944
 address: '0x08041944'
 kind: function
 status: probable
-summary: Reads the battle result byte and uses it to pick a chatbox text script from the work area, or
-  skips that entry if the slot is empty.
+summary: Reads the battle result byte and uses it to pick a chatbox text script from the work area, or skips that
+  entry if the slot is empty.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_EF_checkflag dispatches the script opcode at work-area offset 1 to this handler through
-    the jump table, so it is one of several script-opcode handlers that choose a text entry.
+  detail: chatbox_EF_checkflag dispatches the script opcode at work-area offset 1 to this handler through the jump
+    table, so it is one of several script-opcode handlers that choose a text entry.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041944' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls eStruct200A008_getBattleResult, adds 1 to the result, and loads a byte from
-    the work area at that index. If the byte is not 0xff, it calls chatbox_config_80408D0 to start that
-    text script and returns 1. If the byte is 0xff, it advances the work-area pointer by 6 and returns
-    1.
+  detail: The function calls eStruct200A008_getBattleResult, adds 1 to the result, and loads a byte from the work
+    area at that index. If the byte is not 0xff, it calls chatbox_config_80408D0 to start that text script and returns
+    1. If the byte is 0xff, it advances the work-area pointer by 6 and returns 1.
 open_questions:
-- What the battle result values mean in game terms, and which text scripts the slots hold, is not shown
-  in this context.
+- What the battle result values mean in game terms, and which text scripts the slots hold, is not shown in this
+  context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

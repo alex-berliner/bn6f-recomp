@@ -2,27 +2,32 @@ name: t3_0xae_80DB304
 address: '0x080DB304'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object that has been launched away. State 0 starts the
-  launch, state 1 runs a follow-up handler, and state 2 destroys the object.
+summary: Per-frame state dispatcher for a battle object that has been launched away. State 0 starts the launch,
+  state 1 runs a follow-up handler, and state 2 destroys the object.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function indexes a three-entry table by CurState. State 0 goes to battleObject_initLaunchedState,
-    state 1 to sub_80DB376, and state 2 to object_genericDestroy. Unlike the t3_0xad dispatcher, it does
-    not call object_updateSprite.
+    state 1 to sub_80DB376, and state 2 to object_genericDestroy. Unlike the t3_0xad dispatcher, it does not call
+    object_updateSprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_initLaunchedState is described as setting up a launched-away state with a velocity,
-    a backward shift, and a 16-frame timer. That matches the state 0 entry here, so this dispatcher drives
-    the launched-away sequence.
+  detail: battleObject_initLaunchedState is described as setting up a launched-away state with a velocity, a backward
+    shift, and a 16-frame timer. That matches the state 0 entry here, so this dispatcher drives the launched-away
+    sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xae_80DB304' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per
-    frame. As with the t3_0xad dispatcher, that caller's description does not match a per-object dispatcher.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame. As
+    with the t3_0xad dispatcher, that caller's description does not match a per-object dispatcher.
 open_questions:
-- sub_80DB376 is unnamed, so the meaning of state 1 (probably the flight or landing phase) is not confirmed.
-  It is not known which object types use this table.
+- sub_80DB376 is unnamed, so the meaning of state 1 (probably the flight or landing phase) is not confirmed. It
+  is not known which object types use this table.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

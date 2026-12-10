@@ -2,25 +2,30 @@ name: t3_0x83_80D58B4
 address: '0x080D58B4'
 kind: function
 status: hypothesis
-summary: 'Per-frame state dispatcher for battle object type 0x83: runs an init, frame update or destroy
-  routine based on its current state, then steps its sprite.'
+summary: 'Per-frame state dispatcher for battle object type 0x83: runs an init, frame update or destroy routine
+  based on its current state, then steps its sprite.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads CurState and uses it as an index into a three-entry table. The entries are
-    battle_initSprite, object_frameUpdate and object_genericDestroy. After the call, it always runs object_updateSpritePaused.
+  detail: The function reads CurState and uses it as an index into a three-entry table. The entries are battle_initSprite,
+    object_frameUpdate and object_genericDestroy. After the call, it always runs object_updateSpritePaused.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The index is used without scaling, so the state values must match the table offsets in the real
-    game. This detail is unverified.
+  detail: The index is used without scaling, so the state values must match the table offsets in the real game.
+    This detail is unverified.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is scene_perFrame_paletteGroupRecordInit_8003E98. Its description (recording
-    a palette count) does not clearly relate to this object, so the link is weak.
+  detail: The only caller listed is scene_perFrame_paletteGroupRecordInit_8003E98. Its description (recording a
+    palette count) does not clearly relate to this object, so the link is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x83_80D58B4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The role of object 0x83 is unknown. It may be the visible effect or companion of the Doll Thunder spawned
-  with 0x82, but the context does not show this. The state index scaling also needs checking.
+- The role of object 0x83 is unknown. It may be the visible effect or companion of the Doll Thunder spawned with
+  0x82, but the context does not show this. The state index scaling also needs checking.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,13 +2,13 @@ name: t4_0x1e_80E25D0
 address: '0x080E25D0'
 kind: function
 status: hypothesis
-summary: Three-state dispatcher for a battle object whose middle state updates a panel trail effect over
-  the battle field.
+summary: Three-state dispatcher for a battle object whose middle state updates a panel trail effect over the battle
+  field.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry state table by oBattleObject_CurState and calls the matching
-    handler, the same pattern as the time freeze dispatchers.
+  detail: The function indexes a three-entry state table by oBattleObject_CurState and calls the matching handler,
+    the same pattern as the time freeze dispatchers.
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80042A6 refers to this function, the same caller as the two time freeze dispatchers.
@@ -16,11 +16,16 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The middle handler is battle_panelTrailStepUpdate, which the context describes as spawning panel
-    trail effects from a list of panel coordinates. The first and last handlers are unnamed, so the overall
-    purpose is only partly known.
+  detail: The middle handler is battle_panelTrailStepUpdate, which the context describes as spawning panel trail
+    effects from a list of panel coordinates. The first and last handlers are unnamed, so the overall purpose is
+    only partly known.
 open_questions:
-- What sub_80E25F0 (start state) and sub_80E268C (end state) do, and whether the object is a panel trail
-  attack in general.
+- What sub_80E25F0 (start state) and sub_80E268C (end state) do, and whether the object is a panel trail attack
+  in general.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

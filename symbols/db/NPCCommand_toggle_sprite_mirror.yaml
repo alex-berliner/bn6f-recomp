@@ -2,23 +2,27 @@ name: NPCCommand_toggle_sprite_mirror
 address: '0x0809F030'
 kind: function
 status: probable
-summary: Script command that flips the horizontal mirror flag of the current NPC sprite, then advances
-  the script by one byte.
+summary: Script command that flips the horizontal mirror flag of the current NPC sprite, then advances the script
+  by one byte.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code XORs the flags word at offset 0x60 with OW_NPC_UNK_FLAGS_60_SPRITE_MIRRORED, which
-    toggles that bit. The routine then adds 1 to r6 and returns. The leading comment says a mirrored sprite
-    stays mirrored when the NPC is interacted with.
+  detail: The code XORs the flags word at offset 0x60 with OW_NPC_UNK_FLAGS_60_SPRITE_MIRRORED, which toggles that
+    bit. The routine then adds 1 to r6 and returns. The leading comment says a mirrored sprite stays mirrored when
+    the NPC is interacted with.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is npc_decrementSecondaryTimer_809ec1c, the secondary-script timer routine.
-    This matches the other NPC script commands that share the same flags word and script pointer convention.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_toggle_sprite_mirror' bn6f | grep
-    -v '// symdb:'
+  detail: The only caller is npc_decrementSecondaryTimer_809ec1c, the secondary-script timer routine. This matches
+    the other NPC script commands that share the same flags word and script pointer convention.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_toggle_sprite_mirror' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 open_questions:
 - The exact in-game effect, such as which NPCs use mirroring or how the mirror interacts with facing direction,
   is not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

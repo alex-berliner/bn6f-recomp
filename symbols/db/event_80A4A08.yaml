@@ -2,37 +2,42 @@ name: event_80A4A08
 address: '0x080A4A08'
 kind: function
 status: probable
-summary: 'Applies one event-record entry to a battle or overworld object: checks a gate flag, sets or
-  clears entry flags, picks a palette and animation, then updates the sprite.'
+summary: 'Applies one event-record entry to a battle or overworld object: checks a gate flag, sets or clears entry
+  flags, picks a palette and animation, then updates the sprite.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads an event record through r7, using offsets 0x8 to 0xC and 0xE. It tests a
-    gate flag at 0xA with TestEventFlag. If the gate is clear, it jumps to the animation check. Otherwise
-    it sets the state bytes at r5+6 and r5+7, sets the entry flags at 0xC and 0xE, and then clears them
-    again, which matches the comment that they are set on entry and cleared when applied.
+  detail: The function reads an event record through r7, using offsets 0x8 to 0xC and 0xE. It tests a gate flag
+    at 0xA with TestEventFlag. If the gate is clear, it jumps to the animation check. Otherwise it sets the state
+    bytes at r5+6 and r5+7, sets the entry flags at 0xC and 0xE, and then clears them again, which matches the comment
+    that they are set on entry and cleared when applied.
   refs:
   - cport/src/game/asm29.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The palette is chosen from byte 9 if EVENT_171C is set, otherwise from byte 8. A palette value
-    of 0xFF triggers sprite_forceWhitePalette. The function then calls sprite_setPalette, and if a pending
-    state bit is set it calls sprite_setAnimation with byte 2 of the record and then sprite_loadAnimationData.
-    It ends by calling sprite_update.
+  detail: The palette is chosen from byte 9 if EVENT_171C is set, otherwise from byte 8. A palette value of 0xFF
+    triggers sprite_forceWhitePalette. The function then calls sprite_setPalette, and if a pending state bit is
+    set it calls sprite_setAnimation with byte 2 of the record and then sprite_loadAnimationData. It ends by calling
+    sprite_update.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_initFromParams_80A49B0 calls this during object setup right after loading the sprite,
-    and ho_80A4984 dispatches to it from the overworld map object table. Both fit a routine that applies
-    per-object event visuals on setup or update.
+  detail: battleObject_initFromParams_80A49B0 calls this during object setup right after loading the sprite, and
+    ho_80A4984 dispatches to it from the overworld map object table. Both fit a routine that applies per-object
+    event visuals on setup or update.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'event_80A4A08' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 readable_c: cport/src/game/asm29.c
 open_questions:
-- What the state values 1 and 3 mean to the object, what the gate and entry flags represent in game terms,
-  and what EVENT_171C tracks.
+- What the state values 1 and 3 mean to the object, what the gate and entry flags represent in game terms, and what
+  EVENT_171C tracks.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

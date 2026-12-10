@@ -2,25 +2,29 @@ name: t4_0x13_80E1B48
 address: '0x080E1B48'
 kind: function
 status: probable
-summary: 'Per-state dispatcher for a battle object: state 0 resets it to idle, state 1 runs an unnamed
-  routine, and state 2 frees the object slot.'
+summary: 'Per-state dispatcher for a battle object: state 0 resets it to idle, state 1 runs an unnamed routine,
+  and state 2 frees the object slot.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine loads a function pointer from a table indexed by oBattleObject_CurState and calls
-    it. The table has three entries: object_resetToIdle, sub_80E1BBE, and object_freeMemory.'
+  detail: 'The routine loads a function pointer from a table indexed by oBattleObject_CurState and calls it. The
+    table has three entries: object_resetToIdle, sub_80E1BBE, and object_freeMemory.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, so it is part of a per-type update path. The caller has
-    no description, so its exact role is not known from the context.
+  detail: sub_80042A6 refers to this routine, so it is part of a per-type update path. The caller has no description,
+    so its exact role is not known from the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x13_80E1B48' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The idle reset and the free routine form a start and end lifecycle, which suggests the middle
-    state is the active phase of the object.
+  detail: The idle reset and the free routine form a start and end lifecycle, which suggests the middle state is
+    the active phase of the object.
 open_questions:
-- What sub_80E1BBE does, what object type 0x13 is, and which game event moves CurState from 0 to 1 to
-  2.
+- What sub_80E1BBE does, what object type 0x13 is, and which game event moves CurState from 0 to 1 to 2.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

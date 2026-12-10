@@ -2,28 +2,33 @@ name: byte_80A1B5C
 address: '0x080A1B5C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: scriptedSeqCommands_80A1B5C. Short scripted sequence command list, referenced
-  from the sequence header table dword_80A1AE8.'
+summary: 'Proposed name: scriptedSeqCommands_80A1B5C. Short scripted sequence command list, referenced from the
+  sequence header table dword_80A1AE8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A1AE8 pairs the header word 0x14080001 with this block as a pointer, so the block is
-    the body of one sequence entry rather than a standalone table.
+  detail: dword_80A1AE8 pairs the header word 0x14080001 with this block as a pointer, so the block is the body
+    of one sequence entry rather than a standalone table.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1B5C|scriptedSeqCommands_80A1B5C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1B5C|scriptedSeqCommands_80A1B5C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1AE8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes contain a 0x20 marker and 0xFF fields in the same layout as the other sequence
-    blocks, which suggests command records with an opcode, a type byte and an argument.
+  detail: The 12 bytes contain a 0x20 marker and 0xFF fields in the same layout as the other sequence blocks, which
+    suggests command records with an opcode, a type byte and an argument.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1B5C|scriptedSeqCommands_80A1B5C)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1B5C:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x73, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A1B68:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0xBE, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A1B74::'
+  result: 'definition and first lines: byte_80A1B5C:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x73, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A1B68:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0xBE, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A1B74::'
 open_questions:
 - The exact meaning of each byte and what the sequence does in game are not known from this context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

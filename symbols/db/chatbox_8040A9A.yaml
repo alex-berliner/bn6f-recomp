@@ -2,25 +2,30 @@ name: chatbox_8040A9A
 address: '0x08040A9A'
 kind: function
 status: hypothesis
-summary: Draws a second animated cursor pair at a fixed spot in the chatbox, using a different animation
-  table, likely a prompt or single-selection marker rather than a choice list.
+summary: Draws a second animated cursor pair at a fixed spot in the chatbox, using a different animation table,
+  likely a prompt or single-selection marker rather than a choice list.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The code closely follows chatbox_80409E0: it uploads the same chatboxTileGraphics_86A4A40 block
-    to VRAM 0x6017F80 using a frame table (word_8040B20), then queues two OAM entries.'
+  detail: 'The code closely follows chatbox_80409E0: it uploads the same chatboxTileGraphics_86A4A40 block to VRAM
+    0x6017F80 using a frame table (word_8040B20), then queues two OAM entries.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Unlike chatbox_80409E0, it does not read ChoiceCursorPos. Both sprites sit at fixed offsets
-    from the text position and cursor Y, so the marker does not follow a choice index.
+  detail: Unlike chatbox_80409E0, it does not read ChoiceCursorPos. Both sprites sit at fixed offsets from the text
+    position and cursor Y, so the marker does not follow a choice index.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is chatbox_80438EC, whose purpose is not described in the context, so
-    the exact use stays uncertain.
+  detail: Its only listed caller is chatbox_80438EC, whose purpose is not described in the context, so the exact
+    use stays uncertain.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040A9A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 open_questions:
-- Which prompt or state chatbox_80438EC is handling, and whether this is a next-page or confirm arrow,
-  is not shown in the context.
+- Which prompt or state chatbox_80438EC is handling, and whether this is a next-page or confirm arrow, is not shown
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,30 +2,33 @@ name: reqBBS_813EDE4
 address: '0x0813EDE4'
 kind: function
 status: probable
-summary: Draws the animated selector sprite for the current BBS list row by uploading a frame graphic
-  and queueing an OAM entry at the cursor row.
+summary: Draws the animated selector sprite for the current BBS list row by uploading a frame graphic and queueing
+  an OAM entry at the cursor row.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called from reqBBS_draw_813E188, which is the BBS draw routine, so this runs as part of the
-    screen drawing.
+  detail: Called from reqBBS_draw_813E188, which is the BBS draw routine, so this runs as part of the screen drawing.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813EDE4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads a frame index from [r5+9], looks it up in a byte table at dword_813EE40+2, and uses the
-    value times 0x80 as the source for QueueEightWordAlignedGFXTransfer. The destination is VRAM at 0x6017F80.
+  detail: Reads a frame index from [r5+9], looks it up in a byte table at dword_813EE40+2, and uses the value times
+    0x80 as the source for QueueEightWordAlignedGFXTransfer. The destination is VRAM at 0x6017F80.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Advances the frame index and wraps it back to 1 when the table reaches 0xFF (loc_813EE18). The
-    table shows a sequence of frames with repeated entries, which looks like an animation cycle.
+  detail: Advances the frame index and wraps it back to 1 when the table reaches 0xFF (loc_813EE18). The table shows
+    a sequence of frames with repeated entries, which looks like an animation cycle.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Builds the OAM position from the cursor at [r5+0x20]: row times 16 plus 0x18. It then calls
-    sprite_queueOamEntryThunk_802FE28 with the fixed attribute word 0xC3FC, so the sprite sits on the
-    selected row.'
+  detail: 'Builds the OAM position from the cursor at [r5+0x20]: row times 16 plus 0x18. It then calls sprite_queueOamEntryThunk_802FE28
+    with the fixed attribute word 0xC3FC, so the sprite sits on the selected row.'
 open_questions:
-- The exact sprite is not named in the context. The description of it as a selector is inferred from its
-  placement by the cursor row.
+- The exact sprite is not named in the context. The description of it as a selector is inferred from its placement
+  by the cursor row.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

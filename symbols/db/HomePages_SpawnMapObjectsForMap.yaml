@@ -2,28 +2,26 @@ name: HomePages_SpawnMapObjectsForMap
 address: '0x0806C59C'
 kind: function
 status: probable
-summary: Spawns the objects of the current home page map by looking up that map's spawn list and passing
-  it to SpawnObjectsFromList.
+summary: Spawns the objects of the current home page map by looking up that map's spawn list and passing it to SpawnObjectsFromList.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the map number from the game state, indexes the 7-entry pointer table pt_806C5B4
-    by that number times 4, and tail-passes the result with the object context in r5 to SpawnObjectsFromList.
+  detail: The function reads the map number from the game state, indexes the 7-entry pointer table pt_806C5B4 by
+    that number times 4, and tail-passes the result with the object context in r5 to SpawnObjectsFromList.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SpawnObjectsFromList is documented as spawning each entry of a spawn list through the spawn
-    jump table. That matches a per-map object spawn step.
+  detail: SpawnObjectsFromList is documented as spawning each entry of a spawn list through the spawn jump table.
+    That matches a per-map object spawn step.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HomePages_SpawnMapObjectsForMap' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HomePages_SpawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/HomePages/loader.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: HomePages_EnterMapGroup is listed as a caller, which fits a function that runs when a home page
-    map group is entered.
+  detail: HomePages_EnterMapGroup is listed as a caller, which fits a function that runs when a home page map group
+    is entered.
   refs:
   - cport/src/game/loader.c
 readable_c: cport/src/game/loader.c
@@ -32,3 +30,8 @@ open_questions:
   handles a NULL list safely or whether those maps never use this path.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

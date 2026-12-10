@@ -2,28 +2,32 @@ name: rfu_UNI_PARENT_getDRAC_ACK
 address: '0x081493F8'
 kind: function
 status: probable
-summary: Reads a reply packet from the wireless receive buffer and stores a value for the caller, or returns
-  an error code if the link state or packet type is wrong.
+summary: Reads a reply packet from the wireless receive buffer and stores a value for the caller, or returns an
+  error code if the link state or packet type is wrong.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function clears the byte at the output pointer, checks that a state flag at dword_2010CC0
-    equals 1, and returns 0x300 otherwise. With the flag set, it fetches the receive buffer and accepts
-    only packets whose first byte is 0x28 or 0x36.
+  detail: The function clears the byte at the output pointer, checks that a state flag at dword_2010CC0 equals 1,
+    and returns 0x300 otherwise. With the flag set, it fetches the receive buffer and accepts only packets whose
+    first byte is 0x28 or 0x36.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: For an accepted packet, it stores either a byte from the state struct (offset 2) or a byte from
-    the packet (offset 4) into the output, depending on packet byte 1. Any other packet type returns 0x10,
-    and success returns 0.
+  detail: For an accepted packet, it stores either a byte from the state struct (offset 2) or a byte from the packet
+    (offset 4) into the output, depending on packet byte 1. Any other packet type returns 0x10, and success returns
+    0.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_8145D54, which is undescribed. The name fits a getter that waits
-    for an acknowledgement, but the caller is not described.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_UNI_PARENT_getDRAC_ACK' bn6f | grep -v
-    '// symdb:'
+  detail: The only listed caller is sub_8145D54, which is undescribed. The name fits a getter that waits for an
+    acknowledgement, but the caller is not described.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_UNI_PARENT_getDRAC_ACK' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- What the packet codes 0x28 and 0x36 mean, what the DRAC acronym stands for, and what the stored value
-  represents. The return codes 0x300 and 0x10 are not named in the context.
+- What the packet codes 0x28 and 0x36 mean, what the DRAC acronym stands for, and what the stored value represents.
+  The return codes 0x300 and 0x10 are not named in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

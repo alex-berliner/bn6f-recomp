@@ -2,29 +2,33 @@ name: snakearmRelatedObject_t1_0x22_init_80BE4F8
 address: '0x080BE4F8'
 kind: function
 status: probable
-summary: 'Setup routine for the snakearm-related battle object: it loads its sprite, removes its shadow,
-  copies a palette from its related object, picks a starting animation from a table, then runs one update.'
+summary: 'Setup routine for the snakearm-related battle object: it loads its sprite, removes its shadow, copies
+  a palette from its related object, picks a starting animation from a table, then runs one update.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sprite_load with arguments 0x80, 4 and 0x1a, then sprite_loadAnimationData. It calls
-    sprite_noShadow and then sprite_removeShadow. It gets the palette from the object's RelatedObject1Ptr
-    and passes it to sprite_setPalette.
+  detail: It calls sprite_load with arguments 0x80, 4 and 0x1a, then sprite_loadAnimationData. It calls sprite_noShadow
+    and then sprite_removeShadow. It gets the palette from the object's RelatedObject1Ptr and passes it to sprite_setPalette.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a byte at offset 0x62, uses it to index a pointer table, and takes the first byte of
-    the selected entry as the starting animation. It stores that value in CurAnim and in offsets 0x61
-    and 0x63, then calls sprite_setAnimation, sprite_loadAnimationData and sprite_update. It sets the
-    state to CUR_STATE_UPDATE and calls the update routine directly.
+  detail: It reads a byte at offset 0x62, uses it to index a pointer table, and takes the first byte of the selected
+    entry as the starting animation. It stores that value in CurAnim and in offsets 0x61 and 0x63, then calls sprite_setAnimation,
+    sprite_loadAnimationData and sprite_update. It sets the state to CUR_STATE_UPDATE and calls the update routine
+    directly.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is snakearmRelatedObject_t1_0x22_80BE4D8, which uses it as the state
-    0 handler, so this is the setup step before the object runs.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_init_80BE4F8'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is snakearmRelatedObject_t1_0x22_80BE4D8, which uses it as the state 0 handler,
+    so this is the setup step before the object runs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_init_80BE4F8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- What the byte at offset 0x62 selects (which variant or form of the snakearm) and what the related object
-  is are not shown in the context.
+- What the byte at offset 0x62 selects (which variant or form of the snakearm) and what the related object is are
+  not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

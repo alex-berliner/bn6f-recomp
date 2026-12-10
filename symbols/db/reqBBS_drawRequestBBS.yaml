@@ -2,25 +2,30 @@ name: reqBBS_drawRequestBBS
 address: '0x0813EF2C'
 kind: function
 status: probable
-summary: Copies a block of background tiles for the Request BBS screen. The block is 12 by 2 tiles from
-  a tile list, placed at column 0, row 1.
+summary: Copies a block of background tiles for the Request BBS screen. The block is 12 by 2 tiles from a tile list,
+  placed at column 0, row 1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function sets up arguments for CopyBackgroundTiles: j=1, i=0, tile block type 2, a tile
-    id list pointer, j_size=0xC and i_size=2, then calls it.'
+  detail: 'The function sets up arguments for CopyBackgroundTiles: j=1, i=0, tile block type 2, a tile id list pointer,
+    j_size=0xC and i_size=2, then calls it.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller reqBBS_813E534 is part of the Request BBS code. Its call to a background tile copy
-    fits drawing the BBS screen.
+  detail: The caller reqBBS_813E534 is part of the Request BBS code. Its call to a background tile copy fits drawing
+    the BBS screen.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_drawRequestBBS' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The tile id list is a large table of 16-bit tile ids in the 0x42xx, 0x52xx, 0x43xx and 0x53xx
-    ranges, which looks like tile graphics for the screen.
+  detail: The tile id list is a large table of 16-bit tile ids in the 0x42xx, 0x52xx, 0x43xx and 0x53xx ranges,
+    which looks like tile graphics for the screen.
 open_questions:
-- The code loads the tile list from tileIds_813DF44, but the dump lists the table as tileIds_813EF4C,
-  so the label may be wrong. The screen area that the 12 by 2 block covers is not confirmed.
+- The code loads the tile list from tileIds_813DF44, but the dump lists the table as tileIds_813EF4C, so the label
+  may be wrong. The screen area that the 12 by 2 block covers is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

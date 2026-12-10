@@ -2,21 +2,24 @@ name: STWI_send_VersionStatusREQ
 address: '0x0814C3F4'
 kind: function
 status: hypothesis
-summary: Sends a version status request (command 0x12) to the wireless link layer, using the same init
-  and start pattern as the other status requests.
+summary: Sends a version status request (command 0x12) to the wireless link layer, using the same init and start
+  pattern as the other status requests.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code is the same as the link and system status senders, except that it passes 0x12 to STWI_init.
-    It only starts the command when the init result is zero.
+  detail: The code is the same as the link and system status senders, except that it passes 0x12 to STWI_init. It
+    only starts the command when the init result is zero.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of STWI_send_VersionStatusREQ in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_VersionStatusREQ' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_VersionStatusREQ' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- No callers are listed, so it is not known when the game asks for version information or how the reply
-  is used.
+- No callers are listed, so it is not known when the game asks for version information or how the reply is used.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

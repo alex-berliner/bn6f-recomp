@@ -137,14 +137,14 @@ Next sub_80822B8(void) {
 
 /* ── sub_80824C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8001092 has no typed C interface yet */
+/* register form: generated wrapper: saveRealWorldPos_8001092 has no typed C interface yet */
 static inline void call_sub_8001092(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
-    GUEST_CALL(sub_8001092);
+    GUEST_CALL(saveRealWorldPos_8001092);
 }
 
 /* What sub_80824C8 hands back: the caller's r4, restored after the call
@@ -154,7 +154,7 @@ typedef struct {
     u32 flag_value;
 } FixedCallResult;
 
-/* Make one fixed call to sub_8001092 (arguments 0, 0, 0, 4, 0x502).
+/* Make one fixed call to saveRealWorldPos_8001092 (arguments 0, 0, 0, 4, 0x502).
  * The wrapper overwrites r4 with 0x502, so the caller's r4 is passed through
  * and returned for the adapter to put back. The original ends with r0 = 0,
  * which sets the caller-visible flags (Z set). */
@@ -167,7 +167,7 @@ static FixedCallResult run_fixed_sub_8001092_call(u32 caller_r4) {
 }
 
 /* sub_80824C8() -> N/Z flags from 0 (Z set).
- * r1-r3 are whatever sub_8001092 left there; r4 is restored, r5 and r7 are preserved. */
+ * r1-r3 are whatever saveRealWorldPos_8001092 left there; r4 is restored, r5 and r7 are preserved. */
 Next sub_80824C8(void) {
     FixedCallResult result = run_fixed_sub_8001092_call(R4);
     R4 = result.saved_r4;

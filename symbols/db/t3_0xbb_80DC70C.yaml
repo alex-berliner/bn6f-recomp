@@ -2,28 +2,33 @@ name: t3_0xbb_80DC70C
 address: '0x080DC70C'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object. It runs the handler picked by the objects current
-  state (fly away, enemy collision timers, or destroy), then updates the objects sprite.
+summary: Per-frame state dispatcher for a battle object. It runs the handler picked by the objects current state
+  (fly away, enemy collision timers, or destroy), then updates the objects sprite.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads oBattleObject_CurState from r5, looks up a three-entry handler table, and calls
-    the matching handler. Afterward it always calls object_updateSprite, so the handler runs first and
-    the sprite update follows each frame.
+  detail: The code reads oBattleObject_CurState from r5, looks up a three-entry handler table, and calls the matching
+    handler. Afterward it always calls object_updateSprite, so the handler runs first and the sprite update follows
+    each frame.
 - method: assembly-reading
   date: '2026-12-09'
   detail: The table entries are battle_initFlyAwayState, battle_enemyStepCollisionTimers and object_genericDestroy.
-    Together they cover a fly-away exit, an enemy action and timer loop, and final removal, which suggests
-    a generic battle enemy or object lifecycle.
+    Together they cover a fly-away exit, an enemy action and timer loop, and final removal, which suggests a generic
+    battle enemy or object lifecycle.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame.
-    That supports this being a frame-driven update, but the caller's listed purpose (recording a palette
-    count) does not clearly match a battle object update.
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame. That supports
+    this being a frame-driven update, but the caller's listed purpose (recording a palette count) does not clearly
+    match a battle object update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xbb_80DC70C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- Which object type uses state 0xbb and what its first state actually does. The caller description looks
-  unrelated, so the frame driver is not fully confirmed.
+- Which object type uses state 0xbb and what its first state actually does. The caller description looks unrelated,
+  so the frame driver is not fully confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -6,16 +6,21 @@ summary: Arms the poll callback and sends a polling request for connection recov
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads rfu_CB_CHILD_pollConnectRecovery+1, registers it with STWI_set_Callback_M,
-    then calls STWI_send_CPR_PollingREQ and returns.
+  detail: The function loads rfu_CB_CHILD_pollConnectRecovery+1, registers it with STWI_set_Callback_M, then calls
+    STWI_send_CPR_PollingREQ and returns.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee names and the caller sub_81453F0 both point to the connect recovery polling step,
-    and the function's only job is to set the callback and send the poll.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_CHILD_pollConnectRecovery' bn6f | grep
-    -v '// symdb:'
+  detail: The callee names and the caller sub_81453F0 both point to the connect recovery polling step, and the function's
+    only job is to set the callback and send the poll.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_CHILD_pollConnectRecovery' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
 - How often sub_81453F0 calls this function and what it does with the polling results.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,22 +2,26 @@ name: STWI_send_SystemConfigREQ
 address: '0x0814C4DC'
 kind: function
 status: probable
-summary: Sends a system configuration request (command 0x17) to the wireless link, passing a byte, a byte
-  and a halfword taken from the arguments.
+summary: Sends a system configuration request (command 0x17) to the wireless link, passing a byte, a byte and a
+  halfword taken from the arguments.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls STWI_init with 0x17, and only continues when the result is zero. It then
-    writes 1 to a flag byte at offset 4 of pSTWIWork, copies the two byte arguments and one halfword argument
-    into the buffer pointed to by offset 0x24, and calls STWI_start_Command.
+  detail: The function calls STWI_init with 0x17, and only continues when the result is zero. It then writes 1 to
+    a flag byte at offset 4 of pSTWIWork, copies the two byte arguments and one halfword argument into the buffer
+    pointed to by offset 0x24, and calls STWI_start_Command.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is rfu_REQ_configSystem, which fits a request that configures the system before
-    a link session.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_SystemConfigREQ' bn6f | grep -v '//
-    symdb:'
+  detail: Its only caller is rfu_REQ_configSystem, which fits a request that configures the system before a link
+    session.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_SystemConfigREQ' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
 - The meaning of the three arguments and the exact fields of the 0x17 packet are not known from this code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

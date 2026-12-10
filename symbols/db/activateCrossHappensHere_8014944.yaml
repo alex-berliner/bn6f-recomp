@@ -2,30 +2,35 @@ name: activateCrossHappensHere_8014944
 address: '0x08014944'
 kind: function
 status: probable
-summary: Two-phase controller for a pair of slots. Phase 0 clears the AI 0x4000 flag on each live slot's
-  object, then moves to phase 4. Phase 1 waits until neither object has the 0x80 flag in its AI data,
-  then empties both slots and moves to phase 8.
+summary: Two-phase controller for a pair of slots. Phase 0 clears the AI 0x4000 flag on each live slot's object,
+  then moves to phase 4. Phase 1 waits until neither object has the 0x80 flag in its AI data, then empties both
+  slots and moves to phase 8.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function branches on a phase byte at controller+3. Phase 0 calls battle_clearAIFlag4000_801596E
-    on each slot that is not 0xFF, then stores 4. Phase 1 calls battleObject_checkAIUnk0x48Flag0x80_801597C
-    on both slot objects and returns early if either is still set. Otherwise it stores 0xFF into both
-    slots and sets the phase byte to 8 and the word at controller+2 to 0.
+  detail: The function branches on a phase byte at controller+3. Phase 0 calls battle_clearAIFlag4000_801596E on
+    each slot that is not 0xFF, then stores 4. Phase 1 calls battleObject_checkAIUnk0x48Flag0x80_801597C on both
+    slot objects and returns early if either is still set. Otherwise it stores 0xFF into both slots and sets the
+    phase byte to 8 and the word at controller+2 to 0.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is battle_dispatchBeastOutEvent_80148CC, a Beast Out sub-state dispatcher.
-    That places this step inside the Beast Out flow.
+  detail: The listed caller is battle_dispatchBeastOutEvent_80148CC, a Beast Out sub-state dispatcher. That places
+    this step inside the Beast Out flow.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'activateCrossHappensHere_8014944' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'activateCrossHappensHere_8014944' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- The context does not say what the two slots hold, or what the cross is. The name hints at a cross-type
-  event, but that is not shown in the code.
+- The context does not say what the two slots hold, or what the cross is. The name hints at a cross-type event,
+  but that is not shown in the code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

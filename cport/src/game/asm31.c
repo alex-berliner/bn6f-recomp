@@ -8566,7 +8566,7 @@ static inline call_object_isCurrentPanelSolid_result_battleObject_updateBombPane
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8; } call_sub_801BD3C_result_battleObject_updateBombPanelBomb_80C5C9C;
-/* register form: generated wrapper: sub_801BD3C has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnPanelEffects_801BD3C has no typed C interface yet */
 static inline call_sub_801BD3C_result_battleObject_updateBombPanelBomb_80C5C9C call_sub_801BD3C_battleObject_updateBombPanelBomb_80C5C9C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -8574,7 +8574,7 @@ static inline call_sub_801BD3C_result_battleObject_updateBombPanelBomb_80C5C9C c
     R3 = r3;
     R4 = r4;
     R7 = r7;
-    GUEST_CALL(sub_801BD3C);
+    GUEST_CALL(battleObject_spawnPanelEffects_801BD3C);
     return (call_sub_801BD3C_result_battleObject_updateBombPanelBomb_80C5C9C){ R1, R2, R3, R4, R5, R6, R7, R8 };
 }
 
@@ -10470,7 +10470,7 @@ static inline call_battle_refreshObjectCollisionFromExtraVars_80C6AB8_result cal
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8; } call_sub_801BD3C_result;
-/* register form: generated wrapper: sub_801BD3C has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnPanelEffects_801BD3C has no typed C interface yet */
 static inline call_sub_801BD3C_result call_sub_801BD3C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -10478,7 +10478,7 @@ static inline call_sub_801BD3C_result call_sub_801BD3C(u32 r0, u32 r1, u32 r2, u
     R3 = r3;
     R4 = r4;
     R7 = r7;
-    GUEST_CALL(sub_801BD3C);
+    GUEST_CALL(battleObject_spawnPanelEffects_801BD3C);
     return (call_sub_801BD3C_result){ R1, R2, R3, R4, R5, R6, R7, R8 };
 }
 

@@ -2,30 +2,33 @@ name: rfu_constructSendLLFrame
 address: '0x0814B2C8'
 kind: function
 status: probable
-summary: Builds the outgoing wireless link frame for all four connection slots by calling the per-slot
-  frame builders, then stores the total byte count and a bit mask of active slots in shared state.
+summary: Builds the outgoing wireless link frame for all four connection slots by calling the per-slot frame builders,
+  then stores the total byte count and a bit mask of active slots in shared state.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is rfu_REQ_sendData, which fits a request to send data over the link.
-    The function is named for building a send frame, and that is what it does here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_constructSendLLFrame' bn6f | grep -v '//
-    symdb:'
+  detail: Its only listed caller is rfu_REQ_sendData, which fits a request to send data over the link. The function
+    is named for building a send frame, and that is what it does here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_constructSendLLFrame' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loops over four entries from rfuConnectionSlots (index 0 to 3). For each slot it checks flag
-    bits in the slot structure and calls rfu_STC_NI_constructLLSF for the slot and its secondary field
-    at offset 0x34. It also calls rfu_STC_UNI_constructLLSF when the table at off_2010CA0 holds the 0x8024
-    value.
+  detail: It loops over four entries from rfuConnectionSlots (index 0 to 3). For each slot it checks flag bits in
+    the slot structure and calls rfu_STC_NI_constructLLSF for the slot and its secondary field at offset 0x34. It
+    also calls rfu_STC_UNI_constructLLSF when the table at off_2010CA0 holds the 0x8024 value.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each per-slot result is added to a running count in r5. If the mode byte at dword_2010CC0 is
-    1, the count is added to r8. Otherwise a bit for the slot (shifted by slot index plus 8) is OR'd into
-    r8. At the end r8 is written to the structure at dword_2010CC4 offset 0x24, and the buffer at dword_2010CC8
-    offset 0x68 is written when the count is nonzero.
+  detail: Each per-slot result is added to a running count in r5. If the mode byte at dword_2010CC0 is 1, the count
+    is added to r8. Otherwise a bit for the slot (shifted by slot index plus 8) is OR'd into r8. At the end r8 is
+    written to the structure at dword_2010CC4 offset 0x24, and the buffer at dword_2010CC8 offset 0x68 is written
+    when the count is nonzero.
 open_questions:
-- The exact meaning of the mode byte values and of the bit mask in r8 is not clear from this code alone.
-  The names of the globals (dword_2010CC0, dword_2010CC4, dword_2010CC8) are not known.
+- The exact meaning of the mode byte values and of the bit mask in r8 is not clear from this code alone. The names
+  of the globals (dword_2010CC0, dword_2010CC4, dword_2010CC8) are not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

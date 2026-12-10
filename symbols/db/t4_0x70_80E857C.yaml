@@ -2,8 +2,8 @@ name: t4_0x70_80E857C
 address: '0x080E857C'
 kind: function
 status: hypothesis
-summary: Per-state handler for a battle object that resets its action state, runs a middle step, then
-  frees the object's memory.
+summary: Per-state handler for a battle object that resets its action state, runs a middle step, then frees the
+  object's memory.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,12 +11,17 @@ evidence:
     sub_80E85A8 and object_freeMemory, which suggests a start, middle and cleanup order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine. The callee names suggest an object lifecycle, but the object
-    type is not identified.
+  detail: sub_80042A6 refers to this routine. The callee names suggest an object lifecycle, but the object type
+    is not identified.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x70_80E857C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80E85A8 does, and which battle object type uses this handler. The label gives only the type
-  byte 0x70 and the address.
+- What sub_80E85A8 does, and which battle object type uses this handler. The label gives only the type byte 0x70
+  and the address.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,22 +2,26 @@ name: t4_0x8c_80EA010
 address: '0x080EA010'
 kind: function
 status: probable
-summary: State dispatcher for a battle object that moves it through an update phase, runs phase updates,
-  and then frees its external byte and slot when it is done.
+summary: State dispatcher for a battle object that moves it through an update phase, runs phase updates, and then
+  frees its external byte and slot when it is done.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine indexes a three-entry table with the object's CurState byte. The entries are battle_setStateUpdatePhase,
-    battle_dispatchPhaseUpdate and object_freeClearingExternalByte, which form a set up, update and teardown
-    sequence.
+    battle_dispatchPhaseUpdate and object_freeClearingExternalByte, which form a set up, update and teardown sequence.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, and its callees show a clear progression from marking the
-    update phase to running phase updates to freeing the object.
+  detail: sub_80042A6 refers to this routine, and its callees show a clear progression from marking the update phase
+    to running phase updates to freeing the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x8c_80EA010' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The table is indexed by the raw CurState byte, so the real state values are probably 0, 4 and 8. It
-  is also unclear what causes the move from the update phase to teardown.
+- The table is indexed by the raw CurState byte, so the real state values are probably 0, 4 and 8. It is also unclear
+  what causes the move from the update phase to teardown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

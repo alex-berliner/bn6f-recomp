@@ -2,29 +2,32 @@ name: SkyACDCArea_LoadGFXAnims
 address: '0x0807A974'
 kind: function
 status: probable
-summary: Starts the background tile animations for the current Sky/ACDC area map by picking that map's
-  GFX animation script list and passing it to LoadGFXAnims.
+summary: Starts the background tile animations for the current Sky/ACDC area map by picking that map's GFX animation
+  script list and passing it to LoadGFXAnims.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map index in r1 is shifted left by 2, used as an offset into the pointer table at off_807A988,
-    and the chosen list pointer is passed in r0 to LoadGFXAnims. The table holds three lists, each ending
-    in 0xFFFFFFFF, one per map index.
+  detail: The map index in r1 is shifted left by 2, used as an offset into the pointer table at off_807A988, and
+    the chosen list pointer is passed in r0 to LoadGFXAnims. The table holds three lists, each ending in 0xFFFFFFFF,
+    one per map index.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee LoadGFXAnims loads every GFX animation script from a terminated array of script pointers,
-    which matches the list shape in the table. The caller copyTilemapLayerRowsToWindow_8030892 is a tilemap
-    copy routine, so it gives only a weak hint about the purpose.
+  detail: The callee LoadGFXAnims loads every GFX animation script from a terminated array of script pointers, which
+    matches the list shape in the table. The caller copyTilemapLayerRowsToWindow_8030892 is a tilemap copy routine,
+    so it gives only a weak hint about the purpose.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyACDCArea_LoadGFXAnims' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyACDCArea_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/SkyACDCArea/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The context does not show what the animated tiles look like or which map each of the three lists belongs
-  to.
+- The context does not show what the animated tiles look like or which map each of the three lists belongs to.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

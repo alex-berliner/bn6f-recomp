@@ -2,20 +2,19 @@ name: chatbox_8040818
 address: '0x08040818'
 kind: function
 status: probable
-summary: Hides the chatbox by clearing its visible flag, then clears the chatbox effect state for id 0xC8
-  and passes that call's flags back to the caller.
+summary: Hides the chatbox by clearing its visible flag, then clears the chatbox effect state for id 0xC8 and passes
+  that call's flags back to the caller.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the chatbox pointer from the toolkit, writes 0 to the chatbox Visible byte,
-    then calls chatbox_clear_eFlags2009F38 with 0xC8 and returns that call's flags through SET_FLAGS_NZ.
+  detail: The function loads the chatbox pointer from the toolkit, writes 0 to the chatbox Visible byte, then calls
+    chatbox_clear_eFlags2009F38 with 0xC8 and returns that call's flags through SET_FLAGS_NZ.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are battle teardown, scene update, and fade-transition routines. These are places
-    where the chatbox would need to be dismissed before the scene changes, which fits a hide-on-teardown
-    role.
+  detail: Its callers are battle teardown, scene update, and fade-transition routines. These are places where the
+    chatbox would need to be dismissed before the scene changes, which fits a hide-on-teardown role.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040818' bn6f | grep -v '// symdb:'
@@ -23,7 +22,11 @@ evidence:
     and 11 more'
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- What the 0xC8 value means for chatbox_clear_eFlags2009F38, and whether any caller depends on the returned
-  flags.
+- What the 0xC8 value means for chatbox_clear_eFlags2009F38, and whether any caller depends on the returned flags.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

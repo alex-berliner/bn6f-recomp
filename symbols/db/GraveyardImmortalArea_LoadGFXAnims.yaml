@@ -2,23 +2,27 @@ name: GraveyardImmortalArea_LoadGFXAnims
 address: '0x0807ED6C'
 kind: function
 status: hypothesis
-summary: Loads the GFX animation script list for one map variant, chosen by a table index passed in r1
-  (probably the map number), by handing it to the generic GFX animation loader.
+summary: Loads the GFX animation script list for one map variant, chosen by a table index passed in r1 (probably
+  the map number), by handing it to the generic GFX animation loader.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function shifts r1 left by 2 to make a word index, loads a pointer table, reads the entry
-    at that index and passes it to LoadGFXAnims. It is a thin table lookup and call.
+  detail: The function shifts r1 left by 2 to make a word index, loads a pointer table, reads the entry at that
+    index and passes it to LoadGFXAnims. It is a thin table lookup and call.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee LoadGFXAnims loads every GFX animation script from an array, so the table entry is
-    a list of animation scripts. The map index comes from r1, which this function never sets, so the caller
-    that supplies it is not in the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_LoadGFXAnims' bn6f |
-    grep -v '// symdb:'
+  detail: The callee LoadGFXAnims loads every GFX animation script from an array, so the table entry is a list of
+    animation scripts. The map index comes from r1, which this function never sets, so the caller that supplies
+    it is not in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_LoadGFXAnims' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
 open_questions:
-- Which caller passes r1 and what value it holds is not shown. The assumption that it is the map number
-  is unverified.
+- Which caller passes r1 and what value it holds is not shown. The assumption that it is the map number is unverified.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

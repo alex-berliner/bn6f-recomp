@@ -2,23 +2,27 @@ name: rfu_UNI_changeAndReadySendData
 address: '0x0814AFD4'
 kind: function
 status: hypothesis
-summary: Queues outgoing data for one wireless link slot if the slot's buffer has enough space, and returns
-  an error otherwise.
+summary: Queues outgoing data for one wireless link slot if the slot's buffer has enough space, and returns an error
+  otherwise.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Only sub_8148884 calls it, and that function has no name or description, so the calling context
-    does not confirm the purpose.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_UNI_changeAndReadySendData' bn6f | grep
-    -v '// symdb:'
+  detail: Only sub_8148884 calls it, and that function has no name or description, so the calling context does not
+    confirm the purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_UNI_changeAndReadySendData' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The slot must be in state 0x8024, or the function returns 0x403. It then adds the slot's value
-    at +4 to a buffer counter byte, and if the total is at least the requested length, it stores the data
-    pointer at slot +8, the length at +4, and the flag 1 at +2. Otherwise it returns 0x500.
+  detail: The slot must be in state 0x8024, or the function returns 0x403. It then adds the slot's value at +4 to
+    a buffer counter byte, and if the total is at least the requested length, it stores the data pointer at slot
+    +8, the length at +4, and the flag 1 at +2. Otherwise it returns 0x500.
 open_questions:
-- The meaning of the UNI prefix and the word Ready in the name are not confirmed. The buffer layout depends
-  on dword_2010CC0 byte [0], and its meaning is not known.
+- The meaning of the UNI prefix and the word Ready in the name are not confirmed. The buffer layout depends on dword_2010CC0
+  byte [0], and its meaning is not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

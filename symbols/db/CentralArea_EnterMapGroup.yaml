@@ -2,36 +2,38 @@ name: CentralArea_EnterMapGroup
 address: '0x08071B50'
 kind: function
 status: probable
-summary: 'Loads everything needed when the player enters a Central Area map: warp data, background animation,
-  map tiles, coordinate events, camera, sprites, text archives and map objects, then checks for the after-jack-in
-  cutscene.'
+summary: 'Loads everything needed when the player enters a Central Area map: warp data, background animation, map
+  tiles, coordinate events, camera, sprites, text archives and map objects, then checks for the after-jack-in cutscene.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function first stores a per-map pointer into the toolkit''s warp data, picked from a table
-    by the map number. It then calls a fixed sequence of loaders in order: background animation, map tiles
-    state, coordinate events, camera init, tile decompression, sprite setup, text archives, map objects
-    and the cutscene check.'
+  detail: 'The function first stores a per-map pointer into the toolkit''s warp data, picked from a table by the
+    map number. It then calls a fixed sequence of loaders in order: background animation, map tiles state, coordinate
+    events, camera init, tile decompression, sprite setup, text archives, map objects and the cutscene check.'
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Most loader calls take the map group and map number, or the player X, Y and Z position, read
-    from the game state. This fits a function that sets up a whole map on entry.
+  detail: Most loader calls take the map group and map number, or the player X, Y and Z position, read from the
+    game state. This fits a function that sets up a whole map on entry.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed referrer is copyTilemapLayerRowsToWindow_8030892, whose description does not
-    mention map entry. So the caller evidence is weak. The callee list is what supports the purpose.
+  detail: The only listed referrer is copyTilemapLayerRowsToWindow_8030892, whose description does not mention map
+    entry. So the caller evidence is weak. The callee list is what supports the purpose.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralArea_EnterMapGroup' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralArea_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/CentralArea/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- Which code path calls this function on a real map change, and whether the warp pointer table (off_8071584)
-  is indexed by map number only or also by group.
+- Which code path calls this function on a real map change, and whether the warp pointer table (off_8071584) is
+  indexed by map number only or also by group.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

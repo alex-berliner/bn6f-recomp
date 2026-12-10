@@ -1317,13 +1317,13 @@ static inline call_battle_initCustomScreen_8026840_result call_battle_initCustom
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; } call_sub_8026A28_result;
-/* register form: generated wrapper: sub_8026A28 has no typed C interface yet */
+/* register form: generated wrapper: battle_endSequenceDispatchStateTick_8026A28 has no typed C interface yet */
 static inline call_sub_8026A28_result call_sub_8026A28(u32 r2, u32 r4, u32 r6, u32 r7) {
     R2 = r2;
     R4 = r4;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_8026A28);
+    GUEST_CALL(battle_endSequenceDispatchStateTick_8026A28);
     return (call_sub_8026A28_result){ R0, R2, R3, R4, R5, R6, R8, R9, R10, R11, R12 };
 }
 
@@ -1450,9 +1450,9 @@ static inline void call_eStruct200A008_setUnk00(u32 r0) {
 }
 
 typedef struct { u32 r3, r6, r7; bool v; } call_sub_800B6F2_result;
-/* register form: generated wrapper: sub_800B6F2 has no typed C interface yet */
+/* register form: generated wrapper: battle_scanPendingEventFlags_800B6F2 has no typed C interface yet */
 static inline call_sub_800B6F2_result call_sub_800B6F2(void) {
-    GUEST_CALL(sub_800B6F2);
+    GUEST_CALL(battle_scanPendingEventFlags_800B6F2);
     return (call_sub_800B6F2_result){ R3, R6, R7, OVERFLOW_FLAG() };
 }
 
@@ -5523,13 +5523,13 @@ Next transferBattleHandNaviStats_800B3D8(void) {
 
 /* ── sub_800B428 ── */
 /* sub_800B428:
- * Reinitializes the record whose pointer lives at dword_203CBE4 (via sub_802C8FA),
+ * Reinitializes the record whose pointer lives at dword_203CBE4 (via battle_fillBattleResultRecord_802C8FA),
  * writes the marker word 0x1F2F3F4F to dword_203CBE0, then invokes battle_requestSetBattleMode_80200A4
  * with mode 4. battle_requestSetBattleMode_80200A4's r1-r3 results pass straight through to our caller. */
 Next sub_800B428(void) {
     /* Reset/clear the structure at dword_203CBE4. */
     R0 = A_dword_203CBE4;
-    GUEST_CALL(sub_802C8FA);
+    GUEST_CALL(battle_fillBattleResultRecord_802C8FA);
 
     /* Stamp the magic value into dword_203CBE0. */
     ST32(A_dword_203CBE0, 0x1F2F3F4F);
@@ -5694,7 +5694,7 @@ Next eStruct200A008_setUnk03(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800B6F2 ── */
+/* ── battle_scanPendingEventFlags_800B6F2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
 static inline u32 call_GetBattleEffects_sub_800B6F2(void) {
@@ -5764,8 +5764,8 @@ static u32 scan_battle_event_table(u32 toolkit) {
     return (u32)counter_before_last_step;
 }
 
-/* sub_800B6F2(r10 = toolkit) -> flags C, V; r3, r6, r7 as the original leaves them */
-Next sub_800B6F2(void) {
+/* battle_scanPendingEventFlags_800B6F2(r10 = toolkit) -> flags C, V; r3, r6, r7 as the original leaves them */
+Next battle_scanPendingEventFlags_800B6F2(void) {
     u32 cmp_lhs = scan_battle_event_table(R10);
     SET_FLAGS_CMP(cmp_lhs, 1);
     RETURN_TO_CALLER();

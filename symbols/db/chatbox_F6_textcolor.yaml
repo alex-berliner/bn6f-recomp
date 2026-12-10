@@ -2,28 +2,32 @@ name: chatbox_F6_textcolor
 address: '0x08041DBC'
 kind: function
 status: hypothesis
-summary: Copies one 32-byte block of graphics data into the chatbox scratch buffer, choosing the source
-  by a flag byte, then moves the script cursor forward 3 bytes.
+summary: Copies one 32-byte block of graphics data into the chatbox scratch buffer, choosing the source by a flag
+  byte, then moves the script cursor forward 3 bytes.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the flag byte at [r4+1] is zero, the function copies 32 bytes from dword_86B7AA0 plus (byte
-    [r4+2] shifted left 5) into chatboxTileRowScratchBuf. When the flag is nonzero, it reads a source
-    pointer from the r5 table at offset 0x4c plus (index times 4) and copies 32 bytes from there instead.
+  detail: When the flag byte at [r4+1] is zero, the function copies 32 bytes from dword_86B7AA0 plus (byte [r4+2]
+    shifted left 5) into chatboxTileRowScratchBuf. When the flag is nonzero, it reads a source pointer from the
+    r5 table at offset 0x4c plus (index times 4) and copies 32 bytes from there instead.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The only callee is CopyByEightWords, so the copy is the whole job. The function then adds 3
-    to r4 and returns 1, which fits a script command that consumes 3 bytes.
+  detail: The only callee is CopyByEightWords, so the copy is the whole job. The function then adds 3 to r4 and
+    returns 1, which fits a script command that consumes 3 bytes.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_clearWorkBuffers_8040DDC refers to this function, which ties it to the chatbox work
-    buffers. That link is weak, since the caller's own description only covers the zero-fill of the work
-    area.
+  detail: chatbox_clearWorkBuffers_8040DDC refers to this function, which ties it to the chatbox work buffers. That
+    link is weak, since the caller's own description only covers the zero-fill of the work area.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_F6_textcolor' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 open_questions:
-- What the 32-byte blocks hold. A 32-byte block is the size of one 4bpp 8x8 tile, so the name textcolor
-  may refer to a tile or palette row used for text color, but the code alone does not show it. The contents
-  of dword_86B7AA0 and the r5 table are unknown.
+- What the 32-byte blocks hold. A 32-byte block is the size of one 4bpp 8x8 tile, so the name textcolor may refer
+  to a tile or palette row used for text color, but the code alone does not show it. The contents of dword_86B7AA0
+  and the r5 table are unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

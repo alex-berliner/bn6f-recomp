@@ -2,26 +2,29 @@ name: dollThunderAttack_exit_80EE162
 address: '0x080EE162'
 kind: function
 status: probable
-summary: Exit step of the Doll Thunder attack. It runs a short countdown, then clears the attack links
-  and ends the attack state.
+summary: Exit step of the Doll Thunder attack. It runs a short countdown, then clears the attack links and ends
+  the attack state.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is dollThunderAttack_80EE0BC, the main Doll Thunder attack routine, so
-    this is the exit part of that attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_exit_80EE162' bn6f | grep
-    -v '// symdb:'
+  detail: Its only listed caller is dollThunderAttack_80EE0BC, the main Doll Thunder attack routine, so this is
+    the exit part of that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_exit_80EE162' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first pass (attack element byte is zero) it lowers a counter at the temp attack object's
-    +0x10, sets the step timer to 6, and sets the element to 4. Later passes count the timer down into
-    loc_80EE17C.
+  detail: On the first pass (attack element byte is zero) it lowers a counter at the temp attack object's +0x10,
+    sets the step timer to 6, and sets the element to 4. Later passes count the timer down into loc_80EE17C.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the timer goes negative, it clears RelatedObject1Ptr and TempAttackObjectPtr, then calls
-    object_exitAttackState to leave the attack state.
+  detail: When the timer goes negative, it clears RelatedObject1Ptr and TempAttackObjectPtr, then calls object_exitAttackState
+    to leave the attack state.
 open_questions:
 - What the counter at the temp attack object's +0x10 tracks, and what element value 4 stands for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

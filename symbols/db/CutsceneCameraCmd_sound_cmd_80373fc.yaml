@@ -2,27 +2,31 @@ name: CutsceneCameraCmd_sound_cmd_80373fc
 address: '0x080373FC'
 kind: function
 status: probable
-summary: Plays a sound cue from a cutscene camera script. It reads two bytes after the opcode and passes
-  them as the cue values to the sound cue handler, then moves the script past the 3-byte command.
+summary: Plays a sound cue from a cutscene camera script. It reads two bytes after the opcode and passes them as
+  the cue values to the sound cue handler, then moves the script past the 3-byte command.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RunCutsceneCameraCommand reads the opcode from the camera script and tail-calls this handler,
-    so this is one of the camera script's commands.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_sound_cmd_80373fc' bn6f |
-    grep -v '// symdb:'
+  detail: RunCutsceneCameraCommand reads the opcode from the camera script and tail-calls this handler, so this
+    is one of the camera script's commands.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_sound_cmd_80373fc' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: It calls ReadCutsceneCameraScriptByte at offsets 2 and 1, then calls sound_dispatchCueHandler_800068A
-    with those two bytes as its arguments. The sound dispatcher looks up a cue in the cue table, so this
-    command triggers a sound cue.
+    with those two bytes as its arguments. The sound dispatcher looks up a cue in the cue table, so this command
+    triggers a sound cue.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'It returns r0 = 1 and advances the script position by 3, so the command is 3 bytes long: the
-    opcode plus two data bytes.'
+  detail: 'It returns r0 = 1 and advances the script position by 3, so the command is 3 bytes long: the opcode plus
+    two data bytes.'
 open_questions:
-- The exact meaning of the two cue bytes (which sound or effect each value selects) is not shown in this
-  context.
+- The exact meaning of the two cue bytes (which sound or effect each value selects) is not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

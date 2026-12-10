@@ -1,0 +1,46 @@
+name: submenu_drawCounterPanel_802C5E6
+address: '0x0802C5E6'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_drawCounterPanel_802C5E6. Draws a counter panel showing a value with
+  its digit count, storing the raw value in the toolkit buffer when it is nonzero.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 07c94114; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: git log -1 --format=%h -S'Next sub_802C5E6(' -- cport/src/game
+  result: 07c94114
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller submenu_dispatchPendingSelection handles a pending selection in a submenu, which
+    matches a panel that shows a counter value.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C5E6|submenu_drawCounterPanel_802C5E6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It converts the value to BCD, counts its digits, writes the raw value into the toolkit buffer,
+    draws a label, then draws the number right-aligned by digit count.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/asm03_0_80299B6.c
+open_questions:
+- What the counter measures (for example zenny or chip count) is not stated in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_802C5E6 -> submenu_drawCounterPanel_802C5E6
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_802C5E6

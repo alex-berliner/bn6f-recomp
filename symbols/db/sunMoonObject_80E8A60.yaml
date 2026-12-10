@@ -2,23 +2,27 @@ name: sunMoonObject_80E8A60
 address: '0x080E8A60'
 kind: function
 status: probable
-summary: Per-state controller for the sun/moon battle object. It runs the time-freeze begin step, a middle
-  step, or the time-freeze end step, depending on the object's current state.
+summary: Per-state controller for the sun/moon battle object. It runs the time-freeze begin step, a middle step,
+  or the time-freeze end step, depending on the object's current state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry table with oBattleObject_CurState and calls the selected
-    handler. The entries are object_timefreezeBegin, sub_80E8A80 and object_timefreezeEnd, which is a
-    begin/middle/end state machine.
+  detail: The function indexes a three-entry table with oBattleObject_CurState and calls the selected handler. The
+    entries are object_timefreezeBegin, sub_80E8A80 and object_timefreezeEnd, which is a begin/middle/end state
+    machine.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is sub_80042A6, which is not described. The callees all deal with time freeze,
-    so the object's purpose is time freeze. The sun/moon label comes from the function name, not from
-    the code shown here.
+  detail: The only caller is sub_80042A6, which is not described. The callees all deal with time freeze, so the
+    object's purpose is time freeze. The sun/moon label comes from the function name, not from the code shown here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sunMoonObject_80E8A60' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80E8A80 does in the middle state, and what sub_80042A6 does with this object, are not in the
-  context. The sun/moon link is only supported by the name.
+- What sub_80E8A80 does in the middle state, and what sub_80042A6 does with this object, are not in the context.
+  The sun/moon link is only supported by the name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

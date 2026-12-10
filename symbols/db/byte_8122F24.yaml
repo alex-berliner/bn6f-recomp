@@ -2,29 +2,34 @@ name: byte_8122F24
 address: '0x08122F24'
 kind: data
 status: probable
-summary: 'Proposed name: eventParamRecord_8122F24. Small event parameter record, one entry in the pointer
-  table of event parameter records.'
+summary: 'Proposed name: eventParamRecord_8122F24. Small event parameter record, one entry in the pointer table
+  of event parameter records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8122EC0 lists this record as the third of five pointers, and the caller note describes that
-    table as pointers to small event parameter records, one per entry.
+  detail: off_8122EC0 lists this record as the third of five pointers, and the caller note describes that table
+    as pointers to small event parameter records, one per entry.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122F24|eventParamRecord_8122F24' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122F24|eventParamRecord_8122F24' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122EC0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is a short run of 32-bit words with a 0xFFFFFFFF terminator, matching the other records
-    in the same table.
+  detail: The record is a short run of 32-bit words with a 0xFFFFFFFF terminator, matching the other records in
+    the same table.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8122F24|eventParamRecord_8122F24)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122F24:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8, 0x0, 0x0, 0x0,
-    0x10, 0x0, 0x / .byte 0x0, 0x28, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0x / byte_8122F40:: / .byte
-    0x0, 0x0, 0x0, 0x0, 0xFA, 0x0, 0x0, 0x0, 0x10, 0x0, 0x'
+  result: 'definition and first lines: byte_8122F24:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8, 0x0, 0x0, 0x0, 0x10, 0x0,
+    0x / .byte 0x0, 0x28, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0x / byte_8122F40:: / .byte 0x0, 0x0, 0x0, 0x0,
+    0xFA, 0x0, 0x0, 0x0, 0x10, 0x0, 0x'
 open_questions:
 - The meaning of the individual fields (the 0xC8 and 0x28 values, for example) is not known from the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

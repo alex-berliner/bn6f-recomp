@@ -1,0 +1,41 @@
+name: owCutsceneBattleScriptA31_808EB31
+address: '0x0808EB30'
+kind: data
+status: probable
+summary: 'Proposed name: owCutsceneBattleScriptA31_808EB31. Overworld cutscene script that sets event
+  flag A31, pauses, starts a fixed battle, then restores player control and ends the map reload.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_808EB48 sets chatbox flags and cs_jumps to this label, so it is the script run
+    by that cutscene.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808EB31|owCutsceneBattleScriptA31_808EB31'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808EB48; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The cs_start_fixed_battle command with hword1=0x0070 starts a scripted battle, followed by the
+    player unlock and map reload commands.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^(byte_808EB31|owCutsceneBattleScriptA31_808EB31)::' bn6f/data/dat24.s
+  result: 'definition and first lines: byte_808EB31:: / cs_disable_cutscene_skip_script / cs_set_event_flag
+    byte1=0xFF event16_2=EVENT_A31 / cs_pause byte1=0xFF byte2=0x14 / cs_start_fixed_battle hword1=0x0070'
+open_questions:
+- Which battle 0x0070 refers to is not in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_808EB31 -> owCutsceneBattleScriptA31_808EB31
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_808EB31

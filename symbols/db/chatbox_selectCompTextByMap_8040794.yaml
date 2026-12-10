@@ -2,29 +2,33 @@ name: chatbox_selectCompTextByMap_8040794
 address: '0x08040794'
 kind: function
 status: probable
-summary: Finds the compressed text archive for the current map. It reads the map group and map number
-  from the game state, picks the internet or real-world table, and returns the archive pointer, the game
-  progress byte and the table slot address.
+summary: Finds the compressed text archive for the current map. It reads the map group and map number from the game
+  state, picks the internet or real-world table, and returns the archive pointer, the game progress byte and the
+  table slot address.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It loads map group, map number and game progress from the game state. Groups at or above INTERNET_MAP_GROUP_START
-    use the second table and a group offset of 4 is added. It then walks the world, group and map tables
-    and returns the entry at the end.
+    use the second table and a group offset of 4 is added. It then walks the world, group and map tables and returns
+    the entry at the end.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both chatbox_uncompMapTextArchives callers decompress the text archive chosen for the current
-    map. That matches a function that returns the map's compressed text archive pointer.
+  detail: Both chatbox_uncompMapTextArchives callers decompress the text archive chosen for the current map. That
+    matches a function that returns the map's compressed text archive pointer.
   refs:
   - cport/src/game/chatbox.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_selectCompTextByMap_8040794' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_selectCompTextByMap_8040794' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 1 files: bn6f/asm/chatbox.s'
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- What the game progress value is used for after the lookup, and whether the slot address is written back
-  anywhere.
+- What the game progress value is used for after the lookup, and whether the slot address is written back anywhere.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

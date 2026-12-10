@@ -2,28 +2,32 @@ name: rfu_STC_CHILD_analyzeRecvPacket
 address: '0x0814B858'
 kind: function
 status: probable
-summary: Walks one received link packet in the child role and hands each sub-frame to rfu_STC_analyzeLLSF
-  until the packet length is used up.
+summary: Walks one received link packet in the child role and hands each sub-frame to rfu_STC_analyzeLLSF until
+  the packet length is used up.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is rfu_CB_recvData, which hands it received data, so the function processes
-    incoming packets during the receive callback.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_CHILD_analyzeRecvPacket' bn6f | grep
-    -v '// symdb:'
+  detail: The only caller is rfu_CB_recvData, which hands it received data, so the function processes incoming packets
+    during the receive callback.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_CHILD_analyzeRecvPacket' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a length from the receive buffer header (halfword at +4, masked to 7 bits), starts
-    at the payload (+8), and calls rfu_STC_analyzeLLSF repeatedly, advancing the pointer by the returned
-    consumed size and reducing the remaining length each time.
+  detail: It reads a length from the receive buffer header (halfword at +4, masked to 7 bits), starts at the payload
+    (+8), and calls rfu_STC_analyzeLLSF repeatedly, advancing the pointer by the returned consumed size and reducing
+    the remaining length each time.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the length is zero, it writes 0x0F into a status byte, which suggests an empty or invalid
-    packet is flagged.
+  detail: If the length is zero, it writes 0x0F into a status byte, which suggests an empty or invalid packet is
+    flagged.
 open_questions:
-- The loop exit test checks bit 15 of the remaining length, which looks odd for a simple walk-until-empty
-  loop. It is unclear whether that is intended. The meaning of the 0x7F mask and the exact role of the
-  child/parent split are not confirmed from this code alone.
+- The loop exit test checks bit 15 of the remaining length, which looks odd for a simple walk-until-empty loop.
+  It is unclear whether that is intended. The meaning of the 0x7F mask and the exact role of the child/parent split
+  are not confirmed from this code alone.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

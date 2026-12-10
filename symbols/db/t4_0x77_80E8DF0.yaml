@@ -2,23 +2,26 @@ name: t4_0x77_80E8DF0
 address: '0x080E8DF0'
 kind: function
 status: hypothesis
-summary: State dispatcher for battle object type 4, variant 0x77. It calls one of three state handlers
-  picked by the object's current state byte.
+summary: State dispatcher for battle object type 4, variant 0x77. It calls one of three state handlers picked by
+  the object's current state byte.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_80042A6, which refers to this routine. That suggests it is one
-    of several type-4 object routines dispatched from a common place, but the context does not say what
-    sub_80042A6 does.
+  detail: The only listed caller is sub_80042A6, which refers to this routine. That suggests it is one of several
+    type-4 object routines dispatched from a common place, but the context does not say what sub_80042A6 does.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x77_80E8DF0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from the object in r5, looks up a Thumb handler in
-    a three-entry word table, and calls it with a saved return address. The three handlers are sub_80E8E10,
-    sub_80E8E18 and sub_80E8E92.
+  detail: The routine loads oBattleObject_CurState from the object in r5, looks up a Thumb handler in a three-entry
+    word table, and calls it with a saved return address. The three handlers are sub_80E8E10, sub_80E8E18 and sub_80E8E92.
 open_questions:
-- The three callees have no descriptions, so what each state does is unknown. The name t4_0x77 only records
-  the object type and address, not a purpose.
+- The three callees have no descriptions, so what each state does is unknown. The name t4_0x77 only records the
+  object type and address, not a purpose.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

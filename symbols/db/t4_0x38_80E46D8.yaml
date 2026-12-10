@@ -2,20 +2,25 @@ name: t4_0x38_80E46D8
 address: '0x080E46D8'
 kind: function
 status: hypothesis
-summary: 'Runs one step of a removal sequence for the battle object: a custom handler in state 0, a fall
-  to the ground that frees the object in state 1, and an effect spawn that frees the object in state 2.'
+summary: 'Runs one step of a removal sequence for the battle object: a custom handler in state 0, a fall to the
+  ground that frees the object in state 1, and an effect spawn that frees the object in state 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry table with oBattleObject_CurState. Entry 0 is sub_80E46F8,
-    entry 1 is object_fallToGroundAndFreeSelf, and entry 2 is object_spawnEffect0AndFreeSelf.
+  detail: The routine indexes a three-entry table with oBattleObject_CurState. Entry 0 is sub_80E46F8, entry 1 is
+    object_fallToGroundAndFreeSelf, and entry 2 is object_spawnEffect0AndFreeSelf.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, the same caller as the time freeze variants. The two callees
-    that have descriptions both free the object, which suggests an exit sequence.
+  detail: sub_80042A6 refers to this routine, the same caller as the time freeze variants. The two callees that
+    have descriptions both free the object, which suggests an exit sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x38_80E46D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - What sub_80E46F8 does in state 0, and what triggers the move from the fall state to the effect state.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

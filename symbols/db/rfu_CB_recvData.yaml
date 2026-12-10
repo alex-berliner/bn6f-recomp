@@ -2,24 +2,29 @@ name: rfu_CB_recvData
 address: '0x0814B6D4'
 kind: function
 status: probable
-summary: 'Wireless receive callback: parses the incoming packet (parent or child side), releases the matching
-  connection slots, and passes the result on to rfu_STC_REQ_callback.'
+summary: 'Wireless receive callback: parses the incoming packet (parent or child side), releases the matching connection
+  slots, and passes the result on to rfu_STC_REQ_callback.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the second argument is zero and a flag in the state struct is set, it stores the low byte
-    of the argument in the state struct. It then calls the parent analyzer when the role byte equals 1,
-    and the child analyzer otherwise. It loops over four slots in rfuConnectionSlots, calls rfu_STC_releaseFrame
-    on matching slots, and finally calls rfu_STC_REQ_callback with the processed value.
+  detail: When the second argument is zero and a flag in the state struct is set, it stores the low byte of the
+    argument in the state struct. It then calls the parent analyzer when the role byte equals 1, and the child analyzer
+    otherwise. It loops over four slots in rfuConnectionSlots, calls rfu_STC_releaseFrame on matching slots, and
+    finally calls rfu_STC_REQ_callback with the processed value.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_REQ_recvData registers this function (plus 1, the Thumb bit) as the STWI callback, so it
-    runs when the wireless library completes a receive. The callee rfu_STC_REQ_callback is described as
-    dispatching the request to the armed handler, which fits the last step here.
+  detail: rfu_REQ_recvData registers this function (plus 1, the Thumb bit) as the STWI callback, so it runs when
+    the wireless library completes a receive. The callee rfu_STC_REQ_callback is described as dispatching the request
+    to the armed handler, which fits the last step here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_recvData' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The magic values 0x8043, 0x46 and 0x700 are not explained by the context. The meaning of the first argument
-  and of the role byte values beyond 1 is also unknown.
+- The magic values 0x8043, 0x46 and 0x700 are not explained by the context. The meaning of the first argument and
+  of the role byte values beyond 1 is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

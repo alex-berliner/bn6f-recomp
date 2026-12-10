@@ -2,22 +2,25 @@ name: snakearmRelated_destroy_80DEAA0
 address: '0x080DEAA0'
 kind: function
 status: probable
-summary: 'Destroy state for the snake arm object: a thin wrapper that calls the generic battle object
-  destructor.'
+summary: 'Destroy state for the snake arm object: a thin wrapper that calls the generic battle object destructor.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The whole body is a call to object_genericDestroy with no other work, so it only forwards the
-    destroy request.
+  detail: The whole body is a call to object_genericDestroy with no other work, so it only forwards the destroy
+    request.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as the third state entry in the table used by sandwormObject_80DEA7C, which is where
-    the destroy state is selected.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_destroy_80DEAA0' bn6f | grep
-    -v '// symdb:'
+  detail: Listed as the third state entry in the table used by sandwormObject_80DEA7C, which is where the destroy
+    state is selected.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_destroy_80DEAA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Whether anything else is done for this object before the generic destructor runs, which would show up
-  only if the caller set up extra state first.
+- Whether anything else is done for this object before the generic destructor runs, which would show up only if
+  the caller set up extra state first.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

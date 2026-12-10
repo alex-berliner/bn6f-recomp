@@ -2,8 +2,8 @@ name: reqBBS_813EE58
 address: '0x0813EE58'
 kind: function
 status: hypothesis
-summary: Converts two counts into a bit mask of indicator flags and writes that mask into a sprite struct
-  field, probably to show the number of new requests.
+summary: Converts two counts into a bit mask of indicator flags and writes that mask into a sprite struct field,
+  probably to show the number of new requests.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -12,19 +12,23 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Clamps totalNewRequests at [r5+0x1e] to tiers of 40, 30, 20, 10 and 0. Each tier selects one
-    bit from 10 to 14. The remainder then selects a second bit from 0 to 9, so the count is encoded as
-    a bit pattern.
+  detail: Clamps totalNewRequests at [r5+0x1e] to tiers of 40, 30, 20, 10 and 0. Each tier selects one bit from
+    10 to 14. The remainder then selects a second bit from 0 to 9, so the count is encoded as a bit pattern.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Does the same for the byte at [r5+5], with tiers that select bits 25 to 29 and a remainder that
-    selects bits 15 to 24. The two counts are encoded in separate parts of one 30-bit mask.
+  detail: Does the same for the byte at [r5+5], with tiers that select bits 25 to 29 and a remainder that selects
+    bits 15 to 24. The two counts are encoded in separate parts of one 30-bit mask.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Starts from 0x3FFFFFFF and XORs the flags in. It then loads eStructArr2008450 into r5 and calls
-    sprite_setUnk0x2c, which stores the mask in field 0x2c of that sprite struct.
+  detail: Starts from 0x3FFFFFFF and XORs the flags in. It then loads eStructArr2008450 into r5 and calls sprite_setUnk0x2c,
+    which stores the mask in field 0x2c of that sprite struct.
 open_questions:
-- What the second count at [r5+5] represents is unknown. Whether a set bit means shown or hidden is also
-  unknown. The sprite struct is not identified.
+- What the second count at [r5+5] represents is unknown. Whether a set bit means shown or hidden is also unknown.
+  The sprite struct is not identified.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

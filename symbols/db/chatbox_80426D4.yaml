@@ -2,20 +2,24 @@ name: chatbox_80426D4
 address: '0x080426D4'
 kind: function
 status: probable
-summary: A chatbox script step that grants NaviCust programs to the player, then skips the next script
-  word and reports success.
+summary: A chatbox script step that grants NaviCust programs to the player, then skips the next script word and
+  reports success.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FC_interface calls this function as one of its script-step handlers, so it is a command
-    used inside chatbox scripts.
+  detail: chatbox_FC_interface calls this function as one of its script-step handlers, so it is a command used inside
+    chatbox scripts.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80426D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls navicust_grantProgramsFromTable with no arguments, then advances r4 by 2 and returns
-    1.
+  detail: It calls navicust_grantProgramsFromTable with no arguments, then advances r4 by 2 and returns 1.
 open_questions:
 - Which table is read and which programs it grants depend on the callee, which is not shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

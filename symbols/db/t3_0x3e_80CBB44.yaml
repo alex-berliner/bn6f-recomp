@@ -2,27 +2,31 @@ name: t3_0x3e_80CBB44
 address: '0x080CBB44'
 kind: function
 status: probable
-summary: State dispatcher for a linked barrier panel object. It runs an init, an active handler or a destroy
-  handler depending on the object's state. Unlike the other two, it does not call the sprite updater.
+summary: State dispatcher for a linked barrier panel object. It runs an init, an active handler or a destroy handler
+  depending on the object's state. Unlike the other two, it does not call the sprite updater.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads CurState from r5, calls one of three handlers from a table, and returns. It
-    has no object_updateSprite call, unlike t3_0x3b_80CB49C and t3_0x3c_80CB6F8.
+  detail: The routine reads CurState from r5, calls one of three handlers from a table, and returns. It has no object_updateSprite
+    call, unlike t3_0x3b_80CB49C and t3_0x3c_80CB6F8.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first handler is battle_initLinkedBarrier, which its description says creates a translucent
-    panel barrier linked to a parent object. The last handler, object_destroyClearRelatedAlways, nulls
-    the related objects header before destroying the object. Together these describe a barrier with a
-    clean setup and teardown.
+  detail: The first handler is battle_initLinkedBarrier, which its description says creates a translucent panel
+    barrier linked to a parent object. The last handler, object_destroyClearRelatedAlways, nulls the related objects
+    header before destroying the object. Together these describe a barrier with a clean setup and teardown.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its described purpose does not
-    mention barriers, so the caller alone does not establish the role.
+  detail: The caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its described purpose does not mention barriers,
+    so the caller alone does not establish the role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x3e_80CBB44' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80CBC38 does during the barrier's active state. Also why this dispatcher skips the sprite update,
-  which may mean the barrier has no animation of its own or that the update happens elsewhere.
+- What sub_80CBC38 does during the barrier's active state. Also why this dispatcher skips the sprite update, which
+  may mean the barrier has no animation of its own or that the update happens elsewhere.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

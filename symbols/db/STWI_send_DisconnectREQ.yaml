@@ -6,18 +6,22 @@ summary: Sends a disconnect request (command 0x30) that carries one value, when 
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called by rfu_REQ_disconnect, whose name matches a disconnect request. It is also called
-    by rfu_REQBN_watchLink, so the disconnect request is also used while a link is being watched.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_DisconnectREQ' bn6f | grep -v '//
-    symdb:'
+  detail: It is called by rfu_REQ_disconnect, whose name matches a disconnect request. It is also called by rfu_REQBN_watchLink,
+    so the disconnect request is also used while a link is being watched.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_DisconnectREQ' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls STWI_init with 0x30. If the result is zero, it sets pSTWIWork+4 to 1, stores
-    the argument as a full word at the request buffer offset 4, and calls STWI_start_Command. This matches
-    a request that carries a single value.
+  detail: The function calls STWI_init with 0x30. If the result is zero, it sets pSTWIWork+4 to 1, stores the argument
+    as a full word at the request buffer offset 4, and calls STWI_start_Command. This matches a request that carries
+    a single value.
 open_questions:
-- The argument is passed in by the callers, and the callers' code is not in the context, so the value
-  sent is not known. The reason rfu_REQBN_watchLink sends a disconnect is also not known.
+- The argument is passed in by the callers, and the callers' code is not in the context, so the value sent is not
+  known. The reason rfu_REQBN_watchLink sends a disconnect is also not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

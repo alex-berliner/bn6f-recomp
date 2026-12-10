@@ -2,24 +2,29 @@ name: t4_0x7e_80E91E4
 address: '0x080E91E4'
 kind: function
 status: probable
-summary: Same time-freeze state dispatcher, but the middle state runs the snake-arm action stepper instead
-  of an unknown handler.
+summary: Same time-freeze state dispatcher, but the middle state runs the snake-arm action stepper instead of an
+  unknown handler.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Uses the same dispatch as t4_0x7c_80E9120 (CurState byte, word table, indirect call). The only
-    difference is that the state 1 entry is snakearm_stepCurAction instead of sub_80E9140.
+  detail: Uses the same dispatch as t4_0x7c_80E9120 (CurState byte, word table, indirect call). The only difference
+    is that the state 1 entry is snakearm_stepCurAction instead of sub_80E9140.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: snakearm_stepCurAction is described as the snake-arm attack state dispatcher, which runs the
-    current action such as dimming the screen, stepping the snake, or undimming the screen.
+  detail: snakearm_stepCurAction is described as the snake-arm attack state dispatcher, which runs the current action
+    such as dimming the screen, stepping the snake, or undimming the screen.
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80042A6 refers to this routine, which fits a per-object update called during battle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x7e_80E91E4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- Whether the time-freeze begin and end steps here are meant to wrap the snake-arm attack as a whole,
-  and how the state values map to the snake-arm actions.
+- Whether the time-freeze begin and end steps here are meant to wrap the snake-arm attack as a whole, and how the
+  state values map to the snake-arm actions.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

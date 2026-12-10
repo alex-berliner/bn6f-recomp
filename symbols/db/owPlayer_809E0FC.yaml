@@ -2,8 +2,8 @@ name: owPlayer_809E0FC
 address: '0x0809E0FC'
 kind: function
 status: probable
-summary: 'Turns on a special overworld player mode: locks the player animation, clears the script timer,
-  and points the overworld routine pointer at the routine at byte_809CF5C.'
+summary: 'Turns on a special overworld player mode: locks the player animation, clears the script timer, and points
+  the overworld routine pointer at the routine at byte_809CF5C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,11 +11,16 @@ evidence:
     in the eStruct200ace0 block.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is CutsceneCmd_ow_player_sprite_special, and its sibling owPlayer_809E114 undoes
-    the same fields, so this looks like the start half of a cutscene sprite special mode.
+  detail: Its only caller is CutsceneCmd_ow_player_sprite_special, and its sibling owPlayer_809E114 undoes the same
+    fields, so this looks like the start half of a cutscene sprite special mode.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_809E0FC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
 open_questions:
 - What the routine at byte_809CF5C does, and which cutscene or sprite effect uses this mode.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,27 +2,32 @@ name: reqBBS_draw_813E2AC
 address: '0x0813E2AC'
 kind: function
 status: hypothesis
-summary: Opens the selected BBS request entry. It steps a window fade-in, checks a flag, and either clears
-  an entry's new-message flag and moves to the entry view, or refreshes the list and returns to idle.
+summary: Opens the selected BBS request entry. It steps a window fade-in, checks a flag, and either clears an entry's
+  new-message flag and moves to the entry view, or refreshes the list and returns to idle.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Only reqBBS_cb_draw_813E0A4 calls it, and that caller is part of the same BBS draw callback
-    set. This fits a per-frame draw step for the request screen.
+  detail: Only reqBBS_cb_draw_813E0A4 calls it, and that caller is part of the same BBS draw callback set. This
+    fits a per-frame draw step for the request screen.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E2AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code adds 8 to a window offset until it reaches 0x40, then sets the state byte to 0x14.
-    The flag test on bit 8 chooses between a list-refresh path and an entry-open path, and the entry-open
-    path sets the state byte to 0x14.
+  detail: The code adds 8 to a window offset until it reaches 0x40, then sets the state byte to 0x14. The flag test
+    on bit 8 chooses between a list-refresh path and an entry-open path, and the entry-open path sets the state
+    byte to 0x14.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The entry index is built from the page position plus the cursor position and used to index a
-    table of event flag IDs. If that event flag is set, the code clears it and decrements a byte at r5+5,
-    which looks like a count of unread or new entries.
+  detail: The entry index is built from the page position plus the cursor position and used to index a table of
+    event flag IDs. If that event flag is set, the code clears it and decrements a byte at r5+5, which looks like
+    a count of unread or new entries.
 open_questions:
-- The exact meaning of flag bit 8, the table of event flag IDs, and the counter at r5+5 is not shown in
-  the context. The unread interpretation is a guess.
+- The exact meaning of flag bit 8, the table of event flag IDs, and the counter at r5+5 is not shown in the context.
+  The unread interpretation is a guess.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

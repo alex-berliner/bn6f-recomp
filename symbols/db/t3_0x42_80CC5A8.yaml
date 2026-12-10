@@ -2,13 +2,13 @@ name: t3_0x42_80CC5A8
 address: '0x080CC5A8'
 kind: function
 status: probable
-summary: 'State dispatcher for a drifting battle object: initializes its drift spawn, runs an unnamed
-  middle state, then destroys it.'
+summary: 'State dispatcher for a drifting battle object: initializes its drift spawn, runs an unnamed middle state,
+  then destroys it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry jump table with oBattleObject_CurState and calls the selected
-    handler. It has no extra work of its own after the call.
+  detail: The routine indexes a three-entry jump table with oBattleObject_CurState and calls the selected handler.
+    It has no extra work of its own after the call.
 - method: caller-analysis
   date: '2026-12-09'
   detail: battleObject_initDriftSpawn is described as initializing a drift hazard or projectile, and object_genericDestroy
@@ -16,7 +16,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x42_80CC5A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The middle state, sub_80CC668, has no description, so the per-frame behavior of the drifting object
-  is not known. The caller does not explain which attack uses this object.
+- The middle state, sub_80CC668, has no description, so the per-frame behavior of the drifting object is not known.
+  The caller does not explain which attack uses this object.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

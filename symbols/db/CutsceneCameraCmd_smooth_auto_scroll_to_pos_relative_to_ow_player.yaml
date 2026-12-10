@@ -2,13 +2,13 @@ name: CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player
 address: '0x08037260'
 kind: function
 status: probable
-summary: Cutscene camera command that glides the camera to a point offset from the overworld player's
-  position over a set number of frames.
+summary: Cutscene camera command that glides the camera to a point offset from the overworld player's position over
+  a set number of frames.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RunCutsceneCameraCommand dispatches to this handler from the camera script. The header comment
-    says the target is a location relative to the player.
+  detail: RunCutsceneCameraCommand dispatches to this handler from the camera script. The header comment says the
+    target is a location relative to the player.
   refs:
   - cport/src/game/map_script_cutscene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player'
@@ -16,21 +16,25 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first frame it loads the overworld player object through the toolkit's game state pointer.
-    It reads signed X, Y and Z offsets from the script and adds the player's X, Y and Z to each one to
-    form the target position.
+  detail: On the first frame it loads the overworld player object through the toolkit's game state pointer. It reads
+    signed X, Y and Z offsets from the script and adds the player's X, Y and Z to each one to form the target position.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After setting the target, it branches into the same shared initialize and update routines used
-    by the absolute position command. The scroll itself is the same sine based glide, so this command
-    only changes how the target is computed.
+  detail: After setting the target, it branches into the same shared initialize and update routines used by the
+    absolute position command. The scroll itself is the same sine based glide, so this command only changes how
+    the target is computed.
   refs:
   - cport/src/game/map_script_cutscene.c
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The readable C is cut off, so the exact tail of the handler is not visible. The shared routines it branches
-  to are not listed in the callees, so their behavior is inferred from the sibling command.
+- The readable C is cut off, so the exact tail of the handler is not visible. The shared routines it branches to
+  are not listed in the callees, so their behavior is inferred from the sibling command.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,34 +2,38 @@ name: NPCCommand_jump_if_flag_set
 address: '0x0809EDB2'
 kind: function
 status: probable
-summary: Script opcode 0x04 that jumps to a target address when a story event flag is set, and otherwise
-  moves on to the next command.
+summary: Script opcode 0x04 that jumps to a target address when a story event flag is set, and otherwise moves on
+  to the next command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a 16-bit event flag from the script at offset 1 and tests it with TestEventFlag.
-    If the flag is not set, it adds 7 to the script pointer to skip the command. If the flag is set, it
-    reads a 32-bit target from offset 3 and makes it the new script pointer.
+  detail: The function reads a 16-bit event flag from the script at offset 1 and tests it with TestEventFlag. If
+    the flag is not set, it adds 7 to the script pointer to skip the command. If the flag is set, it reads a 32-bit
+    target from offset 3 and makes it the new script pointer.
   refs:
   - cport/src/game/npc.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The comment in the assembly describes the operands as event16_1 for the flag and destination3
-    for the jump target, which matches the layout used in the code.
+  detail: The comment in the assembly describes the operands as event16_1 for the flag and destination3 for the
+    jump target, which matches the layout used in the code.
   refs:
   - cport/src/game/npc.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_decrementSecondaryTimer_809ec1c is the only listed caller, so this is a conditional branch
-    opcode in the NPC script interpreter.
+  detail: npc_decrementSecondaryTimer_809ec1c is the only listed caller, so this is a conditional branch opcode
+    in the NPC script interpreter.
   refs:
   - cport/src/game/npc.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_jump_if_flag_set' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_jump_if_flag_set' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 readable_c: cport/src/game/npc.c
 open_questions:
-- Which specific story events the flags represent is not shown in the context. The exact role of the 7
-  byte layout in the wider script format is also unconfirmed.
+- Which specific story events the flags represent is not shown in the context. The exact role of the 7 byte layout
+  in the wider script format is also unconfirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

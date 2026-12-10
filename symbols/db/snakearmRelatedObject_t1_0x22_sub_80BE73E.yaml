@@ -2,28 +2,32 @@ name: snakearmRelatedObject_t1_0x22_sub_80BE73E
 address: '0x080BE73E'
 kind: function
 status: probable
-summary: Checks whether the linked snakearm part is alive and the battle is running normally. If so, it
-  updates that part's sprite and returns 1. Otherwise it returns 0 and does nothing.
+summary: Checks whether the linked snakearm part is alive and the battle is running normally. If so, it updates
+  that part's sprite and returns 1. Otherwise it returns 0 and does nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It returns 0 early if the battle is paused, if the linked object's HP is zero, if its collision
-    flags match the mask 0x80110c00, or if time stop is active. Only when all checks pass does it call
-    UpdateBattleObjectSprite and return 1.
+  detail: It returns 0 early if the battle is paused, if the linked object's HP is zero, if its collision flags
+    match the mask 0x80110c00, or if time stop is active. Only when all checks pass does it call UpdateBattleObjectSprite
+    and return 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Three update routines (update_0x0, update_0x4 and update_0x8) all call it first. That suggests
-    it is a shared gate that runs before each state step of the part.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_sub_80BE73E'
-    bn6f | grep -v '// symdb:'
+  detail: Three update routines (update_0x0, update_0x4 and update_0x8) all call it first. That suggests it is a
+    shared gate that runs before each state step of the part.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_sub_80BE73E' bn6f | grep
+    -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callees battle_isPaused and battle_isTimeStop are both pause or freeze checks, which supports
-    the reading that the function skips updates during pause and time stop.
+  detail: The callees battle_isPaused and battle_isTimeStop are both pause or freeze checks, which supports the
+    reading that the function skips updates during pause and time stop.
 open_questions:
-- The bits in mask 0x80110c00 are not documented here, so the exact collision conditions are unknown.
-  It is also unclear why the check reads the linked object's HP and flags, rather than the calling object's
-  own state.
+- The bits in mask 0x80110c00 are not documented here, so the exact collision conditions are unknown. It is also
+  unclear why the check reads the linked object's HP and flags, rather than the calling object's own state.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

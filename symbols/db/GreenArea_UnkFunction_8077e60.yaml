@@ -2,33 +2,36 @@ name: GreenArea_UnkFunction_8077e60
 address: '0x08077E60'
 kind: function
 status: probable
-summary: Runs the handler for the current Green Area map, chosen from a table by map number, and restores
-  registers r4 to r7 afterwards.
+summary: Runs the handler for the current Green Area map, chosen from a table by map number, and restores registers
+  r4 to r7 afterwards.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map number is read from the game state, multiplied by four, and used to index the table
-    at off_8077E78. The code then branches to the loaded address with bx r7 and lr set for the return.
+  detail: The map number is read from the game state, multiplied by four, and used to index the table at off_8077E78.
+    The code then branches to the loaded address with bx r7 and lr set for the return.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Both table entries are empty placeholders (nullsub_77 and nullsub_78), so for these map numbers
-    the handler does nothing.
+  detail: Both table entries are empty placeholders (nullsub_77 and nullsub_78), so for these map numbers the handler
+    does nothing.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80343B0 is listed as referring to this function, but the context does not show how it uses
-    the result.
+  detail: sub_80343B0 is listed as referring to this function, but the context does not show how it uses the result.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenArea_UnkFunction_8077e60' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenArea_UnkFunction_8077e60' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/GreenArea/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The name is generic and could describe a per-map handler dispatcher. The real handlers for other maps
-  are not in the context, so their effect is unknown.
+- The name is generic and could describe a per-map handler dispatcher. The real handlers for other maps are not
+  in the context, so their effect is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

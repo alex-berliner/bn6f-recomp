@@ -2,29 +2,33 @@ name: snakearmAI_attack0xa_0x0_81144E8
 address: '0x081144E8'
 kind: function
 status: probable
-summary: Opening step of Snakearm attack 0xa. It sets up the attack on first use, highlights panels while
-  a timer counts down, then spawns the Snakearm related object, plays a sound, and sets the hit element
-  for the next step.
+summary: Opening step of Snakearm attack 0xa. It sets up the attack on first use, highlights panels while a timer
+  counts down, then spawns the Snakearm related object, plays a sound, and sets the hit element for the next step.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On first use it sets AttackElement to 1 and collision region 1. It then counts StepTimer down,
-    and every fourth frame while the timer runs it calls snakearmAI_highlightPanelIfSomeCondition_8114694,
-    which fits a panel warning phase.
+  detail: On first use it sets AttackElement to 1 and collision region 1. It then counts StepTimer down, and every
+    fourth frame while the timer runs it calls snakearmAI_highlightPanelIfSomeCondition_8114694, which fits a panel
+    warning phase.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the timer reaches zero it spawns an object through spawnSnakearmRelatedObject_t1_0x1c_80BC998
-    and stores it in ExtraVars+0x1c for later cleanup. It also plays sound 0xE1, saves the panel position
-    into bytes 0x78 and 0x79, and sets HitElement to 4.
+  detail: When the timer reaches zero it spawns an object through spawnSnakearmRelatedObject_t1_0x1c_80BC998 and
+    stores it in ExtraVars+0x1c for later cleanup. It also plays sound 0xE1, saves the panel position into bytes
+    0x78 and 0x79, and sets HitElement to 4.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is only listed as called from snakearmAI_attack0xa_81144B4. The step suffix in the name suggests
-    that caller picks the step, but that caller's code is not in the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0x0_81144E8' bn6f | grep
-    -v '// symdb:'
+  detail: It is only listed as called from snakearmAI_attack0xa_81144B4. The step suffix in the name suggests that
+    caller picks the step, but that caller's code is not in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0x0_81144E8' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- What the spawned object does in game terms, and what snakearmAI_8114FB8 does with the 0x160000 value,
-  are not in the context.
+- What the spawned object does in game terms, and what snakearmAI_8114FB8 does with the 0x160000 value, are not
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

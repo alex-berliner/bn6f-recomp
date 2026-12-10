@@ -2,20 +2,25 @@ name: t4_0x35_80E4344
 address: '0x080E4344'
 kind: function
 status: probable
-summary: 'State dispatcher for a battle object''s lifecycle: initializes it on state 0, runs a middle
-  handler on state 1, and frees its memory on state 2.'
+summary: 'State dispatcher for a battle object''s lifecycle: initializes it on state 0, runs a middle handler on
+  state 1, and frees its memory on state 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads CurState from R5 and calls the handler at that index from a three-entry table.
-    The entries are object_initWithParamTable, sub_80E43A8, and object_freeMemory.
+  detail: The routine reads CurState from R5 and calls the handler at that index from a three-entry table. The entries
+    are object_initWithParamTable, sub_80E43A8, and object_freeMemory.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine. The callee names show the first handler sets up the object
-    and the last one releases its slot, so the table covers spawn, update, and removal.
+  detail: sub_80042A6 refers to this routine. The callee names show the first handler sets up the object and the
+    last one releases its slot, so the table covers spawn, update, and removal.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x35_80E4344' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - The middle handler sub_80E43A8 is not described, so the per-frame behaviour of this object type is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

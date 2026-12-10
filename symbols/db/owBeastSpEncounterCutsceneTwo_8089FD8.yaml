@@ -1,0 +1,41 @@
+name: owBeastSpEncounterCutsceneTwo_8089FD8
+address: '0x08089FD8'
+kind: data
+status: probable
+summary: 'Proposed name: owBeastSpEncounterCutsceneTwo_8089FD8. Second overworld cutscene script for the
+  same Beast SP trigger box, with the same event flag setup but a different spawned child script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE selects this script as the alternate
+    choice in the same trigger check, using a different comparison branch.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8089FD8|owBeastSpEncounterCutsceneTwo_8089FD8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm29.s, bn6f/data/dat23.s; referenced from owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script follows the same lock, flag set, spawn, wait and unlock pattern as byte_8089E44 but
+    spawns cutscenescript_808A00D instead.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(byte_8089FD8|owBeastSpEncounterCutsceneTwo_8089FD8)::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_8089FD8:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_clear_ow_player_interaction_locked_809e23c / cs_disable_ow_player_wall_collision_809e254'
+open_questions:
+- Which encounter condition selects this variant is not fully shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8089FD8 -> owBeastSpEncounterCutsceneTwo_8089FD8
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8089FD8

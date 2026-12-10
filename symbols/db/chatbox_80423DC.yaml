@@ -2,22 +2,27 @@ name: chatbox_80423DC
 address: '0x080423DC'
 kind: function
 status: probable
-summary: Script command that plays a sound effect, reads a 4-byte amount from the script data, and gives
-  that much Zenny to the player.
+summary: Script command that plays a sound effect, reads a 4-byte amount from the script data, and gives that much
+  Zenny to the player.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function plays SOUND_UNK_73, then assembles a 32-bit little-endian value from four bytes
-    at offset 3 + 4*n, where n is the byte at offset 2. It stores that value in oChatbox_TextParam1 and
-    calls GiveZenny with it, so the amount is the value passed to GiveZenny.
+  detail: The function plays SOUND_UNK_73, then assembles a 32-bit little-endian value from four bytes at offset
+    3 + 4*n, where n is the byte at offset 2. It stores that value in oChatbox_TextParam1 and calls GiveZenny with
+    it, so the amount is the value passed to GiveZenny.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller is chatbox_FB_special, which dispatches on the action byte of the 0xFB opcode. The
-    callee GiveZenny adds Zenny to the wallet, which matches the amount being granted.
+  detail: Its caller is chatbox_FB_special, which dispatches on the action byte of the 0xFB opcode. The callee GiveZenny
+    adds Zenny to the wallet, which matches the amount being granted.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80423DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 open_questions:
-- Why the amount is indexed by the byte at offset 2 (count or index), and which chatbox text the stored
-  TextParam1 value is later used for.
+- Why the amount is indexed by the byte at offset 2 (count or index), and which chatbox text the stored TextParam1
+  value is later used for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -1,0 +1,41 @@
+name: battleTerminateStateDataB_80B2BA4
+address: '0x080B2BA4'
+kind: data
+status: probable
+summary: 'Proposed name: battleTerminateStateDataB_80B2BA4. Second data block of the same record layout,
+  selected by the battle terminate pointer table as an alternate state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is the third word of off_80B29CC, the battle terminate pointer table, which lists it beside
+    byte_80B2AE0 and a shared default block.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2BA4|battleTerminateStateDataB_80B2BA4'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B29CC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its records use the same 11-byte layout with word pointers to sub-blocks as byte_80B2AE0, so
+    it is the same kind of table with different contents.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B2BA4|battleTerminateStateDataB_80B2BA4)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B2BA4:: / .byte 0x0, 0x72, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B2E0A / .byte 0x0, 0x72, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+open_questions:
+- Which terminate state this block belongs to, and the meaning of its fields, is not shown in this context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_80B2BA4 -> battleTerminateStateDataB_80B2BA4
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80B2BA4

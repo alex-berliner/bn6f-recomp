@@ -2,8 +2,8 @@ name: t1_0x32_80C1570
 address: '0x080C1570'
 kind: function
 status: probable
-summary: 'Per-frame state handler for a battle object: state 0 resets its sprite state, state 1 runs its
-  action sprite handler and advances animation, and state 2 despawns it and frees the slot.'
+summary: 'Per-frame state handler for a battle object: state 0 resets its sprite state, state 1 runs its action
+  sprite handler and advances animation, and state 2 despawns it and frees the slot.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,15 +11,20 @@ evidence:
     and object_despawnFree. The order reads as reset, then active update, then despawn.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The despawn callee clears the first byte of the extra-vars block before freeing the slot, so
-    the final state also cleans up object data.
+  detail: The despawn callee clears the first byte of the extra-vars block before freeing the slot, so the final
+    state also cleans up object data.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A refers to this routine along with the other two type handlers, so it is one of several
-    object types dispatched from the same place.
+  detail: sub_8003C7A refers to this routine along with the other two type handlers, so it is one of several object
+    types dispatched from the same place.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x32_80C1570' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - Which battle object type uses this handler, and what the action handler it runs does for that type.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

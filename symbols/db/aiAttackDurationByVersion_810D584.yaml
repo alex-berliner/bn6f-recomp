@@ -1,0 +1,31 @@
+name: aiAttackDurationByVersion_810D584
+address: '0x0810D584'
+kind: data
+status: probable
+summary: 'Proposed name: aiAttackDurationByVersion_810D584. Six byte attack duration values, one per AI
+  data version, loaded into the attack duration variable.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Code in off_810D6F4 loads this table, indexes it with oAIData_Version_16, and stores the result
+    to oAIAttackVars_AttackDuration. The values are used as durations indexed by AI version.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D584|aiAttackDurationByVersion_810D584'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s; referenced from off_810D6F4; line 1 is the definition'
+open_questions:
+- The unit of the durations (frames or ticks) and the exact meaning of each version index are not shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_810D584 -> aiAttackDurationByVersion_810D584
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_810D584

@@ -2,27 +2,31 @@ name: reqBBS_813E834
 address: '0x0813E834'
 kind: function
 status: probable
-summary: Rebuilds the BBS request ID list from the request table, stores the total request count, and
-  counts how many requests have their event flag set.
+summary: Rebuilds the BBS request ID list from the request table, stores the total request count, and counts how
+  many requests have their event flag set.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It fills the 0x30-byte reqBBS_eRequestEntriesIDs buffer with 0x2f, then copies bytes from a
-    table at the GUI text pointer offset 0x18 into that buffer, one entry per loop pass, and calls reqBBS_813ED60
-    when a flag byte at [r5] is zero.
+  detail: It fills the 0x30-byte reqBBS_eRequestEntriesIDs buffer with 0x2f, then copies bytes from a table at the
+    GUI text pointer offset 0x18 into that buffer, one entry per loop pass, and calls reqBBS_813ED60 when a flag
+    byte at [r5] is zero.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It stores the total request count at reqBBS_GUI.totalNewRequests (r5+0x1e), then loops over
-    0x30 entries calling TestEventFlag on each, adding one to a counter for each set flag and writing
-    that counter to r5+5.
+  detail: It stores the total request count at reqBBS_GUI.totalNewRequests (r5+0x1e), then loops over 0x30 entries
+    calling TestEventFlag on each, adding one to a counter for each set flag and writing that counter to r5+5.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers are BBS draw routines (reqBBS_static_draw_813E0F8 and reqBBS_draw_813E2AC), so
-    this is setup for what the BBS screen shows.
+  detail: Both callers are BBS draw routines (reqBBS_static_draw_813E0F8 and reqBBS_draw_813E2AC), so this is setup
+    for what the BBS screen shows.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813E834' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
 open_questions:
-- The exact meaning of the flagged count at r5+5 (for example, completed or unlocked requests) and what
-  reqBBS_813ED60 does are not in the context.
+- The exact meaning of the flagged count at r5+5 (for example, completed or unlocked requests) and what reqBBS_813ED60
+  does are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

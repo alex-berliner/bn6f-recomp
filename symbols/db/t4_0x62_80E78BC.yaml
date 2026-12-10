@@ -2,13 +2,13 @@ name: t4_0x62_80E78BC
 address: '0x080E78BC'
 kind: function
 status: probable
-summary: 'Per-frame state handler for a timed battle object: runs its current state, advances its sprite
-  under time stop rules, and despawns when its timer ends or frees it in the final state.'
+summary: 'Per-frame state handler for a timed battle object: runs its current state, advances its sprite under time
+  stop rules, and despawns when its timer ends or frees it in the final state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on oBattleObject_CurState to sub_80E78E0, battle_updateTimedDespawn,
-    or object_freeMemory, then always calls object_updateSpriteTimestop.
+  detail: The routine dispatches on oBattleObject_CurState to sub_80E78E0, battle_updateTimedDespawn, or object_freeMemory,
+    then always calls object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is sub_80042A6, which has no description. The callee battle_updateTimedDespawn
@@ -19,3 +19,8 @@ open_questions:
 - What sub_80E78E0 does in state 0, and what kind of object uses this state table.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

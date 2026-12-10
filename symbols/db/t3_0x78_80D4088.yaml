@@ -2,23 +2,27 @@ name: t3_0x78_80D4088
 address: '0x080D4088'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object. It runs the handler for the object's current
-  state (parameter-variant init, per-frame tick, or destroy).
+summary: Per-frame state dispatcher for a battle object. It runs the handler for the object's current state (parameter-variant
+  init, per-frame tick, or destroy).
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads oBattleObject_CurState from the object in r5, indexes a three-word table with
-    it, and calls the chosen handler through bx. The table holds object_initParamVariant, battle_objectPerFrameTick
-    and object_genericDestroy, which gives an init, tick and destroy pattern. Unlike its neighbours, it
-    does not update the sprite afterward.
+  detail: The code loads oBattleObject_CurState from the object in r5, indexes a three-word table with it, and calls
+    the chosen handler through bx. The table holds object_initParamVariant, battle_objectPerFrameTick and object_genericDestroy,
+    which gives an init, tick and destroy pattern. Unlike its neighbours, it does not update the sprite afterward.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per
-    frame. The palette-focused description of that caller does not clearly explain the object dispatch.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame. The
+    palette-focused description of that caller does not clearly explain the object dispatch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x78_80D4088' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The live state values for the three handlers are not shown. The caller's stated purpose does not explain
-  why a palette routine dispatches object states.
+- The live state values for the three handlers are not shown. The caller's stated purpose does not explain why a
+  palette routine dispatches object states.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

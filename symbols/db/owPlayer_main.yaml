@@ -2,36 +2,40 @@ name: owPlayer_main
 address: '0x0809D19C'
 kind: function
 status: probable
-summary: 'Per-frame main routine for the overworld player object: it handles the slip run event flag,
-  runs the state handler, updates the animation and sprite scaling and palette, and updates the sprite
-  while the slip run state is active.'
+summary: 'Per-frame main routine for the overworld player object: it handles the slip run event flag, runs the state
+  handler, updates the animation and sprite scaling and palette, and updates the sprite while the slip run state
+  is active.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each frame the function clears EVENT_1716. It sets it again only when EVENT_BE4 is clear, the
-    current PET navi has a nonzero SlipRun stat, and the map group is at or above INTERNET_MAP_GROUP_START.
+  detail: Each frame the function clears EVENT_1716. It sets it again only when EVENT_BE4 is clear, the current
+    PET navi has a nonzero SlipRun stat, and the map group is at or above INTERNET_MAP_GROUP_START.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls a state handler from a three-entry table, indexed by the object's Unk_08 byte, with
-    entries for spawn init, update, and despawn. This is the usual shape of an object's main routine.
+  detail: It calls a state handler from a three-entry table, indexed by the object's Unk_08 byte, with entries for
+    spawn init, update, and despawn. This is the usual shape of an object's main routine.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It updates the animation only when AnimationSelect differs from AnimationSelectUpdate, using
-    sprite_setAnimation and sprite_loadAnimationData. It also applies scaling through sprite_makeScalable
-    and the scale helpers, and it sets the palette and color shader.
+  detail: It updates the animation only when AnimationSelect differs from AnimationSelectUpdate, using sprite_setAnimation
+    and sprite_loadAnimationData. It also applies scaling through sprite_makeScalable and the scale helpers, and
+    it sets the palette and color shader.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: At the end, sprite_update runs when EVENT_IN_SLIPRUN_STATE is clear, or when it is set and the
-    busy or cutscene byte is nonzero.
+  detail: At the end, sprite_update runs when EVENT_IN_SLIPRUN_STATE is clear, or when it is set and the busy or
+    cutscene byte is nonzero.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is e_isIdMatch, which checks an ID in a different struct. The link is
-    weak, so the caller evidence adds little here.
+  detail: The only listed caller is e_isIdMatch, which checks an ID in a different struct. The link is weak, so
+    the caller evidence adds little here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_main' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/ow_player.s'
 open_questions:
-- The handlers in the state table (spawn init, update, and despawn) are not in the callee list, so their
-  exact roles come only from the table layout. The caller is thin, so it is not clear what drives this
-  routine from outside.
+- The handlers in the state table (spawn init, update, and despawn) are not in the callee list, so their exact roles
+  come only from the table layout. The caller is thin, so it is not clear what drives this routine from outside.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

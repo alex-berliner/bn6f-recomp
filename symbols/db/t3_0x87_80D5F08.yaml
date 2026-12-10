@@ -2,22 +2,26 @@ name: t3_0x87_80D5F08
 address: '0x080D5F08'
 kind: function
 status: probable
-summary: 'Per-frame state dispatcher for a battle object: runs spawn setup, dying, or destroy handling
-  for its current state, then ticks its sprite in paused mode.'
+summary: 'Per-frame state dispatcher for a battle object: runs spawn setup, dying, or destroy handling for its current
+  state, then ticks its sprite in paused mode.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Uses the CurState byte as an offset into a three-entry word table of handlers. The table holds
-    object_initSpawnState, object_stepDying and object_genericDestroy, then calls object_updateSpritePaused
-    to advance the sprite.
+  detail: Uses the CurState byte as an offset into a three-entry word table of handlers. The table holds object_initSpawnState,
+    object_stepDying and object_genericDestroy, then calls object_updateSpritePaused to advance the sprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called per frame from scene_perFrame_paletteGroupRecordInit_8003E98. The handler names describe
-    spawn, dying and destroy phases of a battle object's life.
+  detail: Called per frame from scene_perFrame_paletteGroupRecordInit_8003E98. The handler names describe spawn,
+    dying and destroy phases of a battle object's life.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x87_80D5F08' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The state values (0, 4, 8) are inferred from the table index and are not confirmed. The exact object
-  type is not stated in the context.
+- The state values (0, 4, 8) are inferred from the table index and are not confirmed. The exact object type is not
+  stated in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

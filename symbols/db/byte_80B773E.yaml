@@ -2,30 +2,34 @@ name: byte_80B773E
 address: '0x080B773E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateScript_80B773E. Short battle end script, a byte list ending in
-  0xF0, run for one entry of a battle end state record list.'
+summary: 'Proposed name: battleTerminateScript_80B773E. Short battle end script, a byte list ending in 0xF0, run
+  for one entry of a battle end state record list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B72F8 stores this label as a word pointer inside a battle end record, between the fixed
-    0xD2/0xD4 record headers, so it is the payload each battle end entry points to.
+  detail: byte_80B72F8 stores this label as a word pointer inside a battle end record, between the fixed 0xD2/0xD4
+    record headers, so it is the payload each battle end entry points to.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B773E|battleTerminateScript_80B773E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B773E|battleTerminateScript_80B773E' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B72F8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The blob is a short byte stream with 0x11 separators and a closing 0xF0, which suggests a small
-    command or event script rather than plain data.
+  detail: The blob is a short byte stream with 0x11 separators and a closing 0xF0, which suggests a small command
+    or event script rather than plain data.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B773E|battleTerminateScript_80B773E)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B773E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x14, 0x0,
-    0x11, 0x35 / .byte 0x0, 0xF0 / byte_80B774B:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x20, 0x0,
-    0x11, 0x25'
+  result: 'definition and first lines: byte_80B773E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x14, 0x0, 0x11,
+    0x35 / .byte 0x0, 0xF0 / byte_80B774B:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x20, 0x0, 0x11, 0x25'
 open_questions:
-- The meaning of the individual opcodes (0x11, 0x22, 0xF0 and the operand bytes) and what the battle end
-  game effect each entry triggers are not shown in the context.
+- The meaning of the individual opcodes (0x11, 0x22, 0xF0 and the operand bytes) and what the battle end game effect
+  each entry triggers are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

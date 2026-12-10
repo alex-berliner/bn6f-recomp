@@ -2,22 +2,27 @@ name: t1_0x13_80BAF50
 address: '0x080BAF50'
 kind: function
 status: probable
-summary: Per-frame state driver for a battle object. It runs the handler for the objects current state
-  (set up, phase update, or free), then ticks the objects sprite.
+summary: Per-frame state driver for a battle object. It runs the handler for the objects current state (set up,
+  phase update, or free), then ticks the objects sprite.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads a three-entry jump table indexed by the objects CurState byte at r5 plus
-    the CurState offset. Entry 0 is battle_initObjectFromRelatedObject, entry 1 is battle_objectPhaseUpdate,
-    and entry 2 is object_freeMemory. After the handler returns, it always calls object_updateSprite.
+  detail: The function loads a three-entry jump table indexed by the objects CurState byte at r5 plus the CurState
+    offset. Entry 0 is battle_initObjectFromRelatedObject, entry 1 is battle_objectPhaseUpdate, and entry 2 is object_freeMemory.
+    After the handler returns, it always calls object_updateSprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A is the only listed caller, and it is the same caller as t1_0x14_80BB2A0. The callees
-    show the dispatch is a set up, update, and release cycle for a battle object.
+  detail: sub_8003C7A is the only listed caller, and it is the same caller as t1_0x14_80BB2A0. The callees show
+    the dispatch is a set up, update, and release cycle for a battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x13_80BAF50' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The exact object type this table serves is not shown. The lifted label does not name it, and the caller
-  does not say what it iterates over.
+- The exact object type this table serves is not shown. The lifted label does not name it, and the caller does not
+  say what it iterates over.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

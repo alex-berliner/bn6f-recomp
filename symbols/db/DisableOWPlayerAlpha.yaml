@@ -2,32 +2,37 @@ name: DisableOWPlayerAlpha
 address: '0x0809E4AE'
 kind: function
 status: probable
-summary: Turns off the transparency effect on the overworld player sprite by reading the player object
-  from the toolkit's game state and clearing its alpha.
+summary: Turns off the transparency effect on the overworld player sprite by reading the player object from the
+  toolkit's game state and clearing its alpha.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the toolkit game-state pointer, then the overworld player object pointer
-    from it, and passes that object to sprite_disableAlpha. It does nothing else except preserve r5.
+  detail: The function loads the toolkit game-state pointer, then the overworld player object pointer from it, and
+    passes that object to sprite_disableAlpha. It does nothing else except preserve r5.
   refs:
   - cport/src/game/ow_player.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is CutsceneCmd_ow_player_sprite_special, a cutscene command. This suggests the
-    alpha reset is used when a cutscene changes how the player sprite is drawn.
+  detail: The only caller is CutsceneCmd_ow_player_sprite_special, a cutscene command. This suggests the alpha reset
+    is used when a cutscene changes how the player sprite is drawn.
   refs:
   - cport/src/game/ow_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'DisableOWPlayerAlpha' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee sprite_disableAlpha takes the object as its argument and returns new sprite flags,
-    so the name matches the operation on the sprite.
+  detail: The callee sprite_disableAlpha takes the object as its argument and returns new sprite flags, so the name
+    matches the operation on the sprite.
   refs:
   - cport/src/game/ow_player.c
 readable_c: cport/src/game/ow_player.c
 open_questions:
-- Which cutscene effect sets the player alpha in the first place, and whether this is the only place that
-  clears it.
+- Which cutscene effect sets the player alpha in the first place, and whether this is the only place that clears
+  it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,26 +2,29 @@ name: CutsceneCmd_start_random_battle
 address: '0x080381E0'
 kind: function
 status: probable
-summary: Cutscene command 0x56. Picks a random encounter, starts a battle from the overworld, and then
-  runs a screen fade with fixed values.
+summary: Cutscene command 0x56. Picks a random encounter, starts a battle from the overworld, and then runs a screen
+  fade with fixed values.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls chooseRandomEncounterMaybe_80aa5e4, then StartBattle with the second argument
-    set to 1, then SetScreenFade with arguments 0x2C and 0x10, and finally advances the script cursor.
+  detail: The function calls chooseRandomEncounterMaybe_80aa5e4, then StartBattle with the second argument set to
+    1, then SetScreenFade with arguments 0x2C and 0x10, and finally advances the script cursor.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chooseRandomEncounterMaybe_80aa5e4 sets the battle data pointer for a random encounter. StartBattle
-    stores that pointer and switches the game to the battle subsystem. Together these match starting a
-    random battle.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_start_random_battle' bn6f | grep
-    -v '// symdb:'
+  detail: chooseRandomEncounterMaybe_80aa5e4 sets the battle data pointer for a random encounter. StartBattle stores
+    that pointer and switches the game to the battle subsystem. Together these match starting a random battle.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_start_random_battle' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: The header comment says start a random battle, which matches the callees.
 open_questions:
-- The meaning of the second argument to StartBattle and of the two arguments to SetScreenFade is not known
-  from this context. The fade may be a transition into the battle screen, but this is not confirmed.
+- The meaning of the second argument to StartBattle and of the two arguments to SetScreenFade is not known from
+  this context. The fade may be a transition into the battle screen, but this is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

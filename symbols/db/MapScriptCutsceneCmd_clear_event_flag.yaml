@@ -2,30 +2,33 @@ name: MapScriptCutsceneCmd_clear_event_flag
 address: '0x08035DD6'
 kind: function
 status: probable
-summary: 'Cutscene script command: clears one event flag. The flag comes from a one-byte table index,
-  or from an immediate halfword when that byte is 0xFF. The script pointer then moves past the operand.'
+summary: 'Cutscene script command: clears one event flag. The flag comes from a one-byte table index, or from an
+  immediate halfword when that byte is 0xFF. The script pointer then moves past the operand.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: ReadMapScriptByte reads the operand. If it equals 0xFF, ReadMapScriptHalfword reads an immediate
-    halfword. Otherwise the code loads a halfword from the table at r5 plus the operand. The result is
-    passed to ClearEventFlag, and the pointer advances by 4.
+  detail: ReadMapScriptByte reads the operand. If it equals 0xFF, ReadMapScriptHalfword reads an immediate halfword.
+    Otherwise the code loads a halfword from the table at r5 plus the operand. The result is passed to ClearEventFlag,
+    and the pointer advances by 4.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ClearEventFlag is described as clearing one story progress flag, which matches the command name.
-    The only listed referrer is ReadCutsceneCameraScriptWord, a camera script reader, so the cutscene
-    link is weak.
+  detail: ClearEventFlag is described as clearing one story progress flag, which matches the command name. The only
+    listed referrer is ReadCutsceneCameraScriptWord, a camera script reader, so the cutscene link is weak.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_clear_event_flag' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_clear_event_flag' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The contents of the table at r5 are unknown, and so is the reason for the fixed advance of 4 bytes in
-  both forms. The listed referrer is a camera word reader, so it is unclear whether it really calls this
-  command.
+- The contents of the table at r5 are unknown, and so is the reason for the fixed advance of 4 bytes in both forms.
+  The listed referrer is a camera word reader, so it is unclear whether it really calls this command.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

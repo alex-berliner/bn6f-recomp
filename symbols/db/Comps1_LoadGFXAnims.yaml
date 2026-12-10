@@ -7,29 +7,31 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The map variant in r1 is scaled by 4 and used as an index into a 16-entry pointer table at off_806DA10.
-    The loaded pointer is passed straight to LoadGFXAnims in r0, so the function only selects and forwards
-    one list.
+    The loaded pointer is passed straight to LoadGFXAnims in r0, so the function only selects and forwards one list.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: All 16 table entries point to the same list, off_806DA50. That list holds byte_806D820 followed
-    by a 0xFFFFFFFF terminator, which matches the negative-terminated GFXAnimScript array that LoadGFXAnims
-    expects.
+  detail: All 16 table entries point to the same list, off_806DA50. That list holds byte_806D820 followed by a 0xFFFFFFFF
+    terminator, which matches the negative-terminated GFXAnimScript array that LoadGFXAnims expects.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee LoadGFXAnims loads every GFX animation script from such an array, so the wrapper's
-    job is to hand it the right array for the map.
+  detail: The callee LoadGFXAnims loads every GFX animation script from such an array, so the wrapper's job is to
+    hand it the right array for the map.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps1_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Comps1/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The only listed caller, copyTilemapLayerRowsToWindow_8030892, is a tilemap copy routine, so its link
-  to this function is unclear. The table is identical for every variant, so it is not known why the lookup
-  exists.
+- The only listed caller, copyTilemapLayerRowsToWindow_8030892, is a tilemap copy routine, so its link to this function
+  is unclear. The table is identical for every variant, so it is not known why the lookup exists.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,32 +2,37 @@ name: SkyTown_LoadGFXAnims
 address: '0x08060406'
 kind: function
 status: probable
-summary: Starts the background tile animations for one Sky Town sub-area by picking that area's animation
-  script list and loading it.
+summary: Starts the background tile animations for one Sky Town sub-area by picking that area's animation script
+  list and loading it.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function takes the sub-area index in r1, scales it by 4, and reads one pointer from a table
-    of script list pointers. It passes that pointer to LoadGFXAnims and returns.
+  detail: The function takes the sub-area index in r1, scales it by 4, and reads one pointer from a table of script
+    list pointers. It passes that pointer to LoadGFXAnims and returns.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table holds four script lists, each ending in 0xFFFFFFFF. This matches the description of
-    a per-area list of animated-tile scripts.
+  detail: The table holds four script lists, each ending in 0xFFFFFFFF. This matches the description of a per-area
+    list of animated-tile scripts.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee LoadGFXAnims loads every GFX animation script from a terminated array of script pointers,
-    which fits starting the tile animations.
+  detail: The callee LoadGFXAnims loads every GFX animation script from a terminated array of script pointers, which
+    fits starting the tile animations.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyTown_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/SkyTown/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The listed referrer, copyTilemapLayerRowsToWindow_8030892, does not clearly explain when this runs.
-  The exact sub-area numbering is not known from this context.
+- The listed referrer, copyTilemapLayerRowsToWindow_8030892, does not clearly explain when this runs. The exact
+  sub-area numbering is not known from this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

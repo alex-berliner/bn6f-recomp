@@ -2,25 +2,29 @@ name: rfu_STC_readChildList
 address: '0x08149AA8'
 kind: function
 status: probable
-summary: Asks the link for its status and builds the table of child units that have joined, tracking up
-  to four slots.
+summary: Asks the link for its status and builds the table of child units that have joined, tracking up to four
+  slots.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_CB_pollAndEndSearchChild calls this function when its parameter is zero, which fits a step
-    that reads the child list after a search.
+  detail: rfu_CB_pollAndEndSearchChild calls this function when its parameter is zero, which fits a step that reads
+    the child list after a search.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_readChildList' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sends a LinkStatusREQ and waits for completion. It then copies four bytes of the reply into
-    a stack buffer, one per child slot.
+  detail: It sends a LinkStatusREQ and waits for completion. It then copies four bytes of the reply into a stack
+    buffer, one per child slot.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: For each slot (0 to 3) it checks two bitmask bytes, marks the slot as used in a table, increments
-    a count, and stores the child's halfword ID and slot index. It also writes 0xff to a slot byte.
+  detail: For each slot (0 to 3) it checks two bitmask bytes, marks the slot as used in a table, increments a count,
+    and stores the child's halfword ID and slot index. It also writes 0xff to a slot byte.
 open_questions:
-- The exact layout of the link status reply and the meaning of the two bitmask bytes are not clear from
-  this code.
+- The exact layout of the link status reply and the meaning of the two bitmask bytes are not clear from this code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

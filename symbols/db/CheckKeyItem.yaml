@@ -2,21 +2,21 @@ name: CheckKeyItem
 address: '0x0803CE28'
 kind: function
 status: probable
-summary: Returns the owned flag byte for a key item index from the toolkit key item table, or 0 if the
-  integrity check on that entry fails.
+summary: Returns the owned flag byte for a key item index from the toolkit key item table, or 0 if the integrity
+  check on that entry fails.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function first calls encryption_navicustMaybe_8006e50 with the key index. If that check
-    reports a mismatch (Z clear), it returns 0. Otherwise it reads the key items pointer from the toolkit
-    and loads the byte at that index.
+  detail: The function first calls encryption_navicustMaybe_8006e50 with the key index. If that check reports a
+    mismatch (Z clear), it returns 0. Otherwise it reads the key items pointer from the toolkit and loads the byte
+    at that index.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Callers include an overworld interaction check, a key item gate in the NPC trampoline, the coord
-    interaction update that drives a cutscene gated by a key item, the key item list builder and the key
-    item menu description. Together they show that it answers whether the player holds a given key item.
+  detail: Callers include an overworld interaction check, a key item gate in the NPC trampoline, the coord interaction
+    update that drives a cutscene gated by a key item, the key item list builder and the key item menu description.
+    Together they show that it answers whether the player holds a given key item.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CheckKeyItem' bn6f | grep -v '// symdb:'
@@ -24,13 +24,18 @@ evidence:
     and 8 more'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: buildKeyItemFlagsTable_8124384 snapshots ownership of key items 0x80 to 0x85 by calling this
-    function, which matches its role as the ownership lookup.
+  detail: buildKeyItemFlagsTable_8124384 snapshots ownership of key items 0x80 to 0x85 by calling this function,
+    which matches its role as the ownership lookup.
   refs:
   - cport/src/game/asm03_1_1.c
 readable_c: cport/src/game/asm03_1_1.c
 open_questions:
-- What the checksum failure path does to the game beyond returning 0 is not shown here. The meaning of
-  each key item index is also not in the context.
+- What the checksum failure path does to the game beyond returning 0 is not shown here. The meaning of each key
+  item index is also not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

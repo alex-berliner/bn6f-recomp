@@ -2,31 +2,35 @@ name: submenu_subchip_8124308
 address: '0x08124308'
 kind: function
 status: probable
-summary: Uses up one sub-chip key item from the toolkit, updates the item count and ownership table, starts
-  a screen fade, and moves the submenu to its exit phase.
+summary: Uses up one sub-chip key item from the toolkit, updates the item count and ownership table, starts a screen
+  fade, and moves the submenu to its exit phase.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads an item id from the state struct at offset 0x10 and calls TakeItem with count 1, so
-    one item is removed from the key-item array. It then rebuilds the ownership table through buildKeyItemFlagsTable_8124384.
+  detail: It loads an item id from the state struct at offset 0x10 and calls TakeItem with count 1, so one item
+    is removed from the key-item array. It then rebuilds the ownership table through buildKeyItemFlagsTable_8124384.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It decrements a byte at offset 0xc, clamps it against the byte at offset 0x14, and starts a
-    fade with SetScreenFade. It sets bit 2 in the byte at offset 0x11 and writes phase 0x18 to offset
-    2, which is the phase the dispatcher reads.
+  detail: It decrements a byte at offset 0xc, clamps it against the byte at offset 0x14, and starts a fade with
+    SetScreenFade. It sets bit 2 in the byte at offset 0x11 and writes phase 0x18 to offset 2, which is the phase
+    the dispatcher reads.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: submenu_subchip_dispatch_812407C runs this function as one phase step of the sub-chip submenu,
-    so it is the action taken when the player picks a sub-chip.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_8124308' bn6f | grep -v '//
-    symdb:'
+  detail: submenu_subchip_dispatch_812407C runs this function as one phase step of the sub-chip submenu, so it is
+    the action taken when the player picks a sub-chip.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_8124308' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: An early exit happens when chatbox_mask_eFlags2009F38 reports the 0x80 event flag set, so the
-    action is skipped during certain events.
+  detail: An early exit happens when chatbox_mask_eFlags2009F38 reports the 0x80 event flag set, so the action is
+    skipped during certain events.
 open_questions:
-- What the 0x80 event flag gates is unknown. The meaning of the counter at offset 0xc and its clamp at
-  offset 0x14 is also unclear, probably a displayed count or cursor position.
+- What the 0x80 event flag gates is unknown. The meaning of the counter at offset 0xc and its clamp at offset 0x14
+  is also unclear, probably a displayed count or cursor position.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

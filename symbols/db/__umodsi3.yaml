@@ -2,22 +2,27 @@ name: __umodsi3
 address: '0x0814DB34'
 kind: function
 status: probable
-summary: Unsigned 32-bit remainder routine. It divides r0 by r1 and returns the remainder in r0, with
-  a zero divisor handled by a separate path.
+summary: Unsigned 32-bit remainder routine. It divides r0 by r1 and returns the remainder in r0, with a zero divisor
+  handled by a separate path.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code shifts the divisor left until it is just above the dividend, then subtracts shifted
-    copies back down, which is the usual shift-and-subtract unsigned modulo pattern. A zero divisor branches
-    to a null stub and returns 0.
+  detail: The code shifts the divisor left until it is just above the dividend, then subtracts shifted copies back
+    down, which is the usual shift-and-subtract unsigned modulo pattern. A zero divisor branches to a null stub
+    and returns 0.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: e_advanceScrollWrap is its only caller and is described as computing wrapped halfword counters
-    with mod 140. That matches a remainder routine being used for wrap-around.
+  detail: e_advanceScrollWrap is its only caller and is described as computing wrapped halfword counters with mod
+    140. That matches a remainder routine being used for wrap-around.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' '__umodsi3' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The game-side meaning depends on what e_advanceScrollWrap does with the counters, which is only known
-  from its short description here.
+- The game-side meaning depends on what e_advanceScrollWrap does with the counters, which is only known from its
+  short description here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

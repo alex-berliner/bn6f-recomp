@@ -2,23 +2,27 @@ name: snakearmRelatedObject_80BC87C
 address: '0x080BC87C'
 kind: function
 status: probable
-summary: 'Per-frame controller for a snake arm battle object. Ends the object when the battle is over,
-  then runs the handler for its current state: init, update, or free.'
+summary: 'Per-frame controller for a snake arm battle object. Ends the object when the battle is over, then runs
+  the handler for its current state: init, update, or free.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls battle_isBattleOver first. If the battle is over, it writes CUR_STATE_DESTROY
-    into the object's state field. It then indexes a three-entry table by CurState, which holds init,
-    update, and object_freeMemory in that order.
+  detail: The function calls battle_isBattleOver first. If the battle is over, it writes CUR_STATE_DESTROY into
+    the object's state field. It then indexes a three-entry table by CurState, which holds init, update, and object_freeMemory
+    in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_8003C7A, which refers to it. The callee list confirms the three
-    state handlers, so the dispatch role is consistent with the callees.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_80BC87C' bn6f | grep
-    -v '// symdb:'
+  detail: Its only listed caller is sub_8003C7A, which refers to it. The callee list confirms the three state handlers,
+    so the dispatch role is consistent with the callees.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_80BC87C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The caller sub_8003C7A has no description, so the way this object is scheduled is unknown. The snake
-  arm identity comes only from the name. The code does not show what the object looks like in the battle.
+- The caller sub_8003C7A has no description, so the way this object is scheduled is unknown. The snake arm identity
+  comes only from the name. The code does not show what the object looks like in the battle.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

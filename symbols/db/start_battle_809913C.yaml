@@ -2,35 +2,40 @@ name: start_battle_809913C
 address: '0x0809913C'
 kind: function
 status: probable
-summary: 'Starts a battle from a battle info block: it looks up the battle settings, starts the battle,
-  runs the drive-out story flag check, and fades out when the info block asks for it.'
+summary: 'Starts a battle from a battle info block: it looks up the battle settings, starts the battle, runs the
+  drive-out story flag check, and fades out when the info block asks for it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a halfword at info+4 and passes it to getBattleSettingsFromList0, then calls
-    StartBattle with mode 1 and the start argument. It then reads the halfword at +4 again and calls handleDriveOutEvents_803522E,
+  detail: The function reads a halfword at info+4 and passes it to getBattleSettingsFromList0, then calls StartBattle
+    with mode 1 and the start argument. It then reads the halfword at +4 again and calls handleDriveOutEvents_803522E,
     and it checks the byte at +7 to decide whether to call SetScreenFade with 0x2C and 0x10.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The StartBattle callee is described as starting a battle from the overworld, which matches the
-    call order here. The handleDriveOutEvents_803522E callee sets story flags, which fits the drive-out
-    step that runs before the fade.
+  detail: The StartBattle callee is described as starting a battle from the overworld, which matches the call order
+    here. The handleDriveOutEvents_803522E callee sets story flags, which fits the drive-out step that runs before
+    the fade.
   refs:
   - cport/src/game/asm28_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'start_battle_809913C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8098E6C refers to this function, but the context does not say how its entry settings relate
-    to the battle start.
+  detail: sub_8098E6C refers to this function, but the context does not say how its entry settings relate to the
+    battle start.
   refs:
   - cport/src/game/asm28_0.c
 readable_c: cport/src/game/asm28_0.c
 open_questions:
-- The effect IDs 0x2C and 0x10 for the fade are not named. It is also unclear whether the second read
-  of the info pointer depends on StartBattle returning r5 as the C wrapper claims, or whether r5 is simply
-  left unchanged by the call.
+- The effect IDs 0x2C and 0x10 for the fade are not named. It is also unclear whether the second read of the info
+  pointer depends on StartBattle returning r5 as the C wrapper claims, or whether r5 is simply left unchanged by
+  the call.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

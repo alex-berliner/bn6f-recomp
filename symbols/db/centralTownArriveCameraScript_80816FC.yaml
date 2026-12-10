@@ -1,0 +1,42 @@
+name: centralTownArriveCameraScript_80816FC
+address: '0x080816FC'
+kind: data
+status: probable
+summary: 'Proposed name: centralTownArriveCameraScript_80816FC. Camera script for the arrival at Central
+  Town in the story 2 intro. It writes a camera field from the overworld NPC coordinates and then ends.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneScriptStory2NewGameArriveCentralTown runs this label with cs_run_cutscene_camera_script
+    after a pause, then spawns NPCs and makes the player invisible. It is the camera move for the town
+    arrival.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80816FC|centralTownArriveCameraScript_80816FC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory2NewGameArriveCentralTown;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label is one ccs_write_camera_field_03_14 that reads eOverworldNPCObject0_Coords, followed
+    by ccs_end, so the camera follows an overworld object position.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_80816FC|centralTownArriveCameraScript_80816FC)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_80816FC:: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord
+    / ccs_end /  / end_ccs_8081702:'
+open_questions:
+- The exact framing target beyond the NPC coordinate source is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_80816FC -> centralTownArriveCameraScript_80816FC
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80816FC

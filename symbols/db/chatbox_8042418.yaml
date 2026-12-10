@@ -2,22 +2,27 @@ name: chatbox_8042418
 address: '0x08042418'
 kind: function
 status: probable
-summary: Script command that plays a sound effect, reads a chip id and code from the script data, and
-  gives the player that chip.
+summary: Script command that plays a sound effect, reads a chip id and code from the script data, and gives the
+  player that chip.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function plays SOUND_UNK_73, then reads two bytes at offset 3 + 2*n, where n is the byte
-    at offset 2. It stores the first byte in oChatbox_TextParam1 and the second in oChatbox_TextParam2,
-    sets oChatbox_ParamC to 1, and calls GiveChips. The script pointer then advances by 2n + 5.
+  detail: The function plays SOUND_UNK_73, then reads two bytes at offset 3 + 2*n, where n is the byte at offset
+    2. It stores the first byte in oChatbox_TextParam1 and the second in oChatbox_TextParam2, sets oChatbox_ParamC
+    to 1, and calls GiveChips. The script pointer then advances by 2n + 5.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller is chatbox_FB_special, the 0xFB action dispatcher. The callee GiveChips takes an
-    id and a code and adds a chip to the chip pack, which matches the two bytes read here.
+  detail: Its caller is chatbox_FB_special, the 0xFB action dispatcher. The callee GiveChips takes an id and a code
+    and adds a chip to the chip pack, which matches the two bytes read here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042418' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 open_questions:
-- Whether the two bytes are always a chip id and code, or whether the count byte at offset 2 changes how
-  many chips are granted, since the code reads only one pair.
+- Whether the two bytes are always a chip id and code, or whether the count byte at offset 2 changes how many chips
+  are granted, since the code reads only one pair.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

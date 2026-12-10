@@ -2,40 +2,44 @@ name: CentralArea_LoadBGAnim
 address: '0x08071C30'
 kind: function
 status: probable
-summary: 'Sets up the background scrolling for the current Central Area map: installs its scroll callbacks,
-  turns on extra LCD bits, and loads its background animation data.'
+summary: 'Sets up the background scrolling for the current Central Area map: installs its scroll callbacks, turns
+  on extra LCD bits, and loads its background animation data.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map number is read from the game state, and a 16-byte entry is picked from a table using
-    it. Two callback pointers and a parameter from that entry go to SetBGScrollCallbacks.
+  detail: The map number is read from the game state, and a 16-byte entry is picked from a table using it. Two callback
+    pointers and a parameter from that entry go to SetBGScrollCallbacks.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The LCD control value is read, the bits from the entry are ORed in, and the result is written
-    back. Then the background animation data pointer is picked by map number and passed to LoadBGAnimData.
+  detail: The LCD control value is read, the bits from the entry are ORed in, and the result is written back. Then
+    the background animation data pointer is picked by map number and passed to LoadBGAnimData.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The scroll entries use nullsub_39 and BGScrollCB_BG3Diagonal3to2Scroll as callbacks, which matches
-    a diagonal BG3 scroll on these maps.
+  detail: The scroll entries use nullsub_39 and BGScrollCB_BG3Diagonal3to2Scroll as callbacks, which matches a diagonal
+    BG3 scroll on these maps.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: CentralArea_EnterMapGroup calls this function early in its map load sequence, which fits a map-entry
-    setup step. sub_80343B0 also refers to it, but its listed description is about a world-map animation
-    table, so that link is unclear.
+  detail: CentralArea_EnterMapGroup calls this function early in its map load sequence, which fits a map-entry setup
+    step. sub_80343B0 also refers to it, but its listed description is about a world-map animation table, so that
+    link is unclear.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralArea_LoadBGAnim' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralArea_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CentralArea/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- What the three background animation data blocks shared by all Central Area maps contain, and why sub_80343B0
-  refers to this function.
+- What the three background animation data blocks shared by all Central Area maps contain, and why sub_80343B0 refers
+  to this function.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,23 +2,27 @@ name: MapScriptCmd_jump_if_eStruct200a6a0_initialized
 address: '0x08035D34'
 kind: function
 status: probable
-summary: 'Map script command: jumps to the target address if the eStruct200a6a0 structure is initialized,
-  otherwise skips this command''s 5 bytes.'
+summary: 'Map script command: jumps to the target address if the eStruct200a6a0 structure is initialized, otherwise
+  skips this command''s 5 bytes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: ReadMapScriptWord reads the 32-bit jump target into r4. Is_eStruct200a6a0_Initialized sets the
-    flags, and bne selects between r7 = r4 (jump) and r7 += 5 (skip the 5-byte command).
+  detail: ReadMapScriptWord reads the 32-bit jump target into r4. Is_eStruct200a6a0_Initialized sets the flags,
+    and bne selects between r7 = r4 (jump) and r7 += 5 (skip the 5-byte command).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers are listed, so the purpose rests on the callee name and the branch structure. The
-    name of the callee agrees with the command name.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_eStruct200a6a0_initialized'
-    bn6f | grep -v '// symdb:'
+  detail: No callers are listed, so the purpose rests on the callee name and the branch structure. The name of the
+    callee agrees with the command name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_eStruct200a6a0_initialized' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- The callee has no description, so what the eStruct200a6a0 structure holds and what 'initialized' means
-  for it are unknown. The cursor handling around ReadMapScriptWord is also not fully clear from the assembly
-  alone.
+- The callee has no description, so what the eStruct200a6a0 structure holds and what 'initialized' means for it
+  are unknown. The cursor handling around ReadMapScriptWord is also not fully clear from the assembly alone.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

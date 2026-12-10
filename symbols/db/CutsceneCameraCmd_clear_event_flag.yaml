@@ -2,22 +2,26 @@ name: CutsceneCameraCmd_clear_event_flag
 address: '0x080373E4'
 kind: function
 status: probable
-summary: Cutscene camera script command (opcode 0x44) that reads a 16-bit story flag ID from the script
-  and clears that event flag.
+summary: Cutscene camera script command (opcode 0x44) that reads a 16-bit story flag ID from the script and clears
+  that event flag.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads a halfword at script offset 1 with ReadCutsceneCameraScriptHalfword, passes
-    it to ClearEventFlag, then advances r1 by 3. This mirrors CutsceneCameraCmd_set_event_flag, with ClearEventFlag
-    in place of SetEventFlag.
+  detail: The routine reads a halfword at script offset 1 with ReadCutsceneCameraScriptHalfword, passes it to ClearEventFlag,
+    then advances r1 by 3. This mirrors CutsceneCameraCmd_set_event_flag, with ClearEventFlag in place of SetEventFlag.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The handler is one of the opcodes dispatched by RunCutsceneCameraCommand. The callee ClearEventFlag
-    is described as clearing one event (story progress) flag, which fits the name.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_clear_event_flag' bn6f |
-    grep -v '// symdb:'
+  detail: The handler is one of the opcodes dispatched by RunCutsceneCameraCommand. The callee ClearEventFlag is
+    described as clearing one event (story progress) flag, which fits the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_clear_event_flag' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
 - Whether any cutscene relies on clearing a flag that was set earlier, and which flags those are.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

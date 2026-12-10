@@ -16,3 +16,8 @@ open_questions:
 - Whether offset 6 is a barrier-related flag, and what the name FstBarr stands for in game terms.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

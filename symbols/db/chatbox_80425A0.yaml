@@ -2,22 +2,26 @@ name: chatbox_80425A0
 address: '0x080425A0'
 kind: function
 status: probable
-summary: 'Runs once from a chatbox text script: sets a chatbox flag, then starts a map transition to the
-  destination stored in the current line byte, and marks itself as done.'
+summary: 'Runs once from a chatbox text script: sets a chatbox flag, then starts a map transition to the destination
+  stored in the current line byte, and marks itself as done.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine has the same guard as its neighbours: it sets the flag, checks TextScriptState_04,
-    and calls startMapTransition with the byte at oChatbox_CurrLine. It then sets TextScriptState_04 to
-    1 and returns 0.'
+  detail: 'The routine has the same guard as its neighbours: it sets the flag, checks TextScriptState_04, and calls
+    startMapTransition with the byte at oChatbox_CurrLine. It then sets TextScriptState_04 to 1 and returns 0.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee startMapTransition starts a map warp, and the caller is the 0xFB script dispatcher
-    chatbox_FB_special. Together these suggest a script command that warps the player to another map.
+  detail: The callee startMapTransition starts a map warp, and the caller is the 0xFB script dispatcher chatbox_FB_special.
+    Together these suggest a script command that warps the player to another map.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80425A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 open_questions:
-- The context does not show what the current line byte encodes (map id or destination index), so the exact
-  target is unknown.
+- The context does not show what the current line byte encodes (map id or destination index), so the exact target
+  is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

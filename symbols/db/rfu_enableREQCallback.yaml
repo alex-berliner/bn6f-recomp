@@ -6,17 +6,22 @@ summary: Sets or clears bit 3 of the REQ control flag byte to enable or disable 
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The argument is shifted left 24 bits to test whether it is zero. A nonzero value ORs 0x08 into
-    the flag byte at the pointer stored in dword_2010CC4. A zero value ANDs with 0xF7 to clear the same
-    bit. The result is stored back with strb.
+  detail: The argument is shifted left 24 bits to test whether it is zero. A nonzero value ORs 0x08 into the flag
+    byte at the pointer stored in dword_2010CC4. A zero value ANDs with 0xF7 to clear the same bit. The result is
+    stored back with strb.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_setREQCallback calls it with a 0 or 1 flag derived from whether the callback pointer is
-    nonzero. That matches a simple enable or disable switch.
+  detail: rfu_setREQCallback calls it with a 0 or 1 flag derived from whether the callback pointer is nonzero. That
+    matches a simple enable or disable switch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_enableREQCallback' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- What bit 3 controls in the REQ state byte is not shown in this context. The label is consistent with
-  enabling the REQ callback, but the hardware or driver meaning of that bit is unknown.
+- What bit 3 controls in the REQ state byte is not shown in this context. The label is consistent with enabling
+  the REQ callback, but the hardware or driver meaning of that bit is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

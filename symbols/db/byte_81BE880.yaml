@@ -2,30 +2,34 @@ name: byte_81BE880
 address: '0x081BE880'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSceneGfxSetC_81BE880. Small compressed graphics block referenced by the
-  scene asset tables, probably a companion to the other scene graphics.'
+summary: 'Proposed name: battleSceneGfxSetC_81BE880. Small compressed graphics block referenced by the scene asset
+  tables, probably a companion to the other scene graphics.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81566E5 and byte_8156711 each point to this block as a .word after an 8-byte record, the
-    same way they point to the other graphics blocks.
+  detail: byte_81566E5 and byte_8156711 each point to this block as a .word after an 8-byte record, the same way
+    they point to the other graphics blocks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BE880|battleSceneGfxSetC_81BE880' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81566E5, byte_8156711; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BE880|battleSceneGfxSetC_81BE880' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81566E5, byte_8156711; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are compressed-looking data of about 552 bytes, with a short header of zeros and small
-    values at the start.
+  detail: The bytes are compressed-looking data of about 552 bytes, with a short header of zeros and small values
+    at the start.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BE880|battleSceneGfxSetC_81BE880)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BE880:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
-    0x3, 0x0, 0 / .byte 0x2, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x1B, 0x1D, 0xCB, 0 / .byte 0xC2, 0x5D, 0xF3,
-    0xE9, 0x5D, 0xE1, 0xC9, 0xD8, 0xCC,  / .byte 0x18, 0x7D, 0x85, 0x82, 0x81, 0x83, 0x83, 0x83, 0x83, '
+  result: 'definition and first lines: byte_81BE880:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0x3, 0x0,
+    0 / .byte 0x2, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x1B, 0x1D, 0xCB, 0 / .byte 0xC2, 0x5D, 0xF3, 0xE9, 0x5D, 0xE1,
+    0xC9, 0xD8, 0xCC,  / .byte 0x18, 0x7D, 0x85, 0x82, 0x81, 0x83, 0x83, 0x83, 0x83, '
 open_questions:
 - Whether it is tile data, palette data, or an effect, and which scene loads it.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

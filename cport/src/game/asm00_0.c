@@ -1833,7 +1833,7 @@ Next updatePlayerGameState_800107A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8001092 ── */
+/* ── saveRealWorldPos_8001092 ── */
 /* Store the real-world position, facing and map id into the game state.
  * The game state pointer is reached through the toolkit at r10. */
 static void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 toolkit) {
@@ -1845,8 +1845,8 @@ static void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id
     ST32(game_state + oGameState_SavedRealWorldMapId, map_id);
 }
 
-/* sub_8001092(r0 = x, r1 = y, r2 = z, r3 = facing, r4 = map id, r10 = toolkit) */
-Next sub_8001092(void) {
+/* saveRealWorldPos_8001092(r0 = x, r1 = y, r2 = z, r3 = facing, r4 = map id, r10 = toolkit) */
+Next saveRealWorldPos_8001092(void) {
     save_real_world_position(R0, R1, R2, R3, R4, R10);
     RETURN_TO_CALLER();
 }
@@ -3066,7 +3066,7 @@ Next bgmap_WriteTileIdAtBlock_800187C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8001890 ── */
+/* ── bgTileIdBlit_8001890 ── */
 /* Copies a block of 16-bit tile IDs from a source buffer into the BG tile-ID map.
  *
  * tileX, tileY and layer select the top-left destination: the map base for the
@@ -3114,9 +3114,9 @@ static BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src,
     return res;
 }
 
-/* sub_8001890(r0 = tileX, r1 = tileY, r2 = layer, r3 = src, r4 = width,
+/* bgTileIdBlit_8001890(r0 = tileX, r1 = tileY, r2 = layer, r3 = src, r4 = width,
  *             r5 = rows, r10 = toolkit) -> r0..r3, flags from (rows_left - 0) */
-Next sub_8001890(void) {
+Next bgTileIdBlit_8001890(void) {
     BgCopyResult res = copy_tile_block(R0, R1, R2, R3, R4, R5, R10);
     R0 = res.tile_x2;
     R1 = res.row_dst;

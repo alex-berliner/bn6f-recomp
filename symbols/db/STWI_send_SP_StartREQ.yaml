@@ -2,20 +2,24 @@ name: STWI_send_SP_StartREQ
 address: '0x0814C588'
 kind: function
 status: probable
-summary: Sends the start-search-parent request (code 0x1c) to the link layer and starts it, after clearing
-  a byte in the work block.
+summary: Sends the start-search-parent request (code 0x1c) to the link layer and starts it, after clearing a byte
+  in the work block.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls STWI_init with 0x1c, then on success stores zero at pSTWIWork+4 and calls
-    STWI_start_Command. It has the same shape as STWI_send_SC_EndREQ, with a different request code.
+  detail: The function calls STWI_init with 0x1c, then on success stores zero at pSTWIWork+4 and calls STWI_start_Command.
+    It has the same shape as STWI_send_SC_EndREQ, with a different request code.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is rfu_REQ_startSearchParent, which matches a request that starts searching
-    as a parent.
+  detail: Its only caller is rfu_REQ_startSearchParent, which matches a request that starts searching as a parent.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_SP_StartREQ' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
 - The 0x1c request code is not documented in the context, and neither is the return value of STWI_init.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

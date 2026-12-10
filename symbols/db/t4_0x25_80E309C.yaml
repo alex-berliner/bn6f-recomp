@@ -2,8 +2,8 @@ name: t4_0x25_80E309C
 address: '0x080E309C'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object that begins a time freeze, runs the chip name
-  action, or ends the time freeze, depending on its current state.
+summary: Per-frame state dispatcher for a battle object that begins a time freeze, runs the chip name action, or
+  ends the time freeze, depending on its current state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,11 +11,16 @@ evidence:
     state 1 goes to object_dispatchChipNameAction, and state 2 goes to object_timefreezeEnd.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, and the callees describe the same time freeze and chip name
-    display lifecycle.
+  detail: sub_80042A6 refers to this routine, and the callees describe the same time freeze and chip name display
+    lifecycle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x25_80E309C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - Which chip or battle action creates this object, and what sub_80042A6 does with it, is not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

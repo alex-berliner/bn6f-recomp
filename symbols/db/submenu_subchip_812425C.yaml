@@ -2,23 +2,25 @@ name: submenu_subchip_812425C
 address: '0x0812425C'
 kind: function
 status: probable
-summary: 'Sub-chip folder menu step: sets an event flag, moves the menu to state 0x10, passes a stored
-  index to the chatbox and plays chatbox script 10.'
+summary: 'Sub-chip folder menu step: sets an event flag, moves the menu to state 0x10, passes a stored index to
+  the chatbox and plays chatbox script 10.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The dispatcher submenu_subchip_dispatch_8124144 calls this as a per-frame mode step for the
-    sub-chip folder submenu, so it is one of that menu's actions.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_812425C' bn6f | grep -v '//
-    symdb:'
+  detail: The dispatcher submenu_subchip_dispatch_8124144 calls this as a per-frame mode step for the sub-chip folder
+    submenu, so it is one of that menu's actions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_812425C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sets EVENT_1709 through SetEventFlagFromImmediate, writes 0x10 to the menu state byte at
-    offset 2, copies the halfword at offset 0x10 into the chatbox field at +0x4c, and runs chatbox script
-    0x0A.
+  detail: It sets EVENT_1709 through SetEventFlagFromImmediate, writes 0x10 to the menu state byte at offset 2,
+    copies the halfword at offset 0x10 into the chatbox field at +0x4c, and runs chatbox script 0x0A.
 open_questions:
-- Which menu choice this is, and what the value at state offset 0x10 represents, is not known from this
-  context.
+- Which menu choice this is, and what the value at state offset 0x10 represents, is not known from this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

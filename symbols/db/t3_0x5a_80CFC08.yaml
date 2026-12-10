@@ -2,30 +2,35 @@ name: t3_0x5a_80CFC08
 address: '0x080CFC08'
 kind: function
 status: probable
-summary: 'Per-frame state dispatcher for a timed battle object: runs its spawn setup, its timed-destroy
-  handler, or its release step based on state.'
+summary: 'Per-frame state dispatcher for a timed battle object: runs its spawn setup, its timed-destroy handler,
+  or its release step based on state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Same three-entry dispatch on oBattleObject_CurState. The entries are battle_objectInitSpawnState,
-    battle_objectTimedDestroyHandler and object_release.
+  detail: Same three-entry dispatch on oBattleObject_CurState. The entries are battle_objectInitSpawnState, battle_objectTimedDestroyHandler
+    and object_release.
 - method: assembly-reading
   date: '2026-12-09'
   detail: battle_objectInitSpawnState sets 100 and 8 frame timers and plays a sound. battle_objectTimedDestroyHandler
-    removes collision after a timer runs out. Together they describe an object that exists for a fixed
-    time and then disappears.
+    removes collision after a timer runs out. Together they describe an object that exists for a fixed time and
+    then disappears.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Its final entry is object_release rather than object_genericDestroy, which fits a teardown that
-    frees collision and the object slot directly.
+  detail: Its final entry is object_release rather than object_genericDestroy, which fits a teardown that frees
+    collision and the object slot directly.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is a palette recording
-    routine. That link is unexplained.
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is a palette recording routine.
+    That link is unexplained.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x5a_80CFC08' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- Which object types use this timed lifetime is unknown. The state values must be multiples of 4 for the
-  table to index correctly. The caller relationship needs checking.
+- Which object types use this timed lifetime is unknown. The state values must be multiples of 4 for the table to
+  index correctly. The caller relationship needs checking.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

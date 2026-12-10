@@ -2,36 +2,38 @@ name: SkyTown_EnterMapGroup
 address: '0x0806036C'
 kind: function
 status: probable
-summary: 'Loads the Sky Town map that the game state points to: it sets the warp data, rebuilds the map
-  tiles, event data, camera, sprites and text archives, then spawns the map objects.'
+summary: 'Loads the Sky Town map that the game state points to: it sets the warp data, rebuilds the map tiles, event
+  data, camera, sprites and text archives, then spawns the map objects.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function looks up a warp data pointer from a table indexed by the map number and stores
-    it in the toolkit warp block. It then calls, in order, the tile init, coordinate event decompression,
-    camera init, tile decompression, sprite init and sprite load, chatbox text archive decompression,
-    and the Sky Town object spawner.
+  detail: The function looks up a warp data pointer from a table indexed by the map number and stores it in the
+    toolkit warp block. It then calls, in order, the tile init, coordinate event decompression, camera init, tile
+    decompression, sprite init and sprite load, chatbox text archive decompression, and the Sky Town object spawner.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Camera init gets the player X, Y and Z and the map group and number from the game state, so
-    it places the camera on the player for the newly entered map.
+  detail: Camera init gets the player X, Y and Z and the map group and number from the game state, so it places
+    the camera on the player for the newly entered map.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SkyTown_SpawnMapObjectsForMap is listed as a callee and is also called from here, which matches
-    the map-entry sequence. The last step stores a per-map pointer from another table into the game state
-    field Unk_64.
+  detail: SkyTown_SpawnMapObjectsForMap is listed as a callee and is also called from here, which matches the map-entry
+    sequence. The last step stores a per-map pointer from another table into the game state field Unk_64.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyTown_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/SkyTown/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The listed referrer, copyTilemapLayerRowsToWindow_8030892, is a tilemap row copy routine, which does
-  not obviously match a map-entry function. It is unclear what triggers this function and what the Unk_64
-  pointer is used for.
+- The listed referrer, copyTilemapLayerRowsToWindow_8030892, is a tilemap row copy routine, which does not obviously
+  match a map-entry function. It is unclear what triggers this function and what the Unk_64 pointer is used for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

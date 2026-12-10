@@ -2,23 +2,26 @@ name: copyBattleSettingsTo_200AF60
 address: '0x0802D280'
 kind: function
 status: probable
-summary: Copies a 16-byte battle settings block from the caller's buffer into the global battle settings
-  block at BattleSettings_200AF60.
+summary: Copies a 16-byte battle settings block from the caller's buffer into the global battle settings block at
+  BattleSettings_200AF60.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the global BattleSettings_200AF60 into r1 (the destination slot) and sets
-    a size of 0x10, then calls CopyWords. The caller's argument in r0 stays in place as the source, so
-    the copy goes into the global block. The name fits this direction.
+  detail: The function loads the global BattleSettings_200AF60 into r1 (the destination slot) and sets a size of
+    0x10, then calls CopyWords. The caller's argument in r0 stays in place as the source, so the copy goes into
+    the global block. The name fits this direction.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_startBattle is described as loading battle settings through getBattleSettingsFromList1
-    and copyBattleSettingsTo_200AF60 before starting the battle, which matches filling the global block
-    with a settings record before the fight.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copyBattleSettingsTo_200AF60' bn6f | grep -v
-    '// symdb:'
+  detail: battle_startBattle is described as loading battle settings through getBattleSettingsFromList1 and copyBattleSettingsTo_200AF60
+    before starting the battle, which matches filling the global block with a settings record before the fight.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copyBattleSettingsTo_200AF60' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s'
 open_questions:
 - The exact layout of the 16-byte record is not in the context. The source buffer is not identified.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

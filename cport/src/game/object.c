@@ -529,8 +529,8 @@ Next object_timefreezeEnd(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800BDB2 ── */
-/* sub_800BDB2 — battle object phase dispatcher.
+/* ── battleObject_dispatchPhaseHandler_800BDB2 ── */
+/* battleObject_dispatchPhaseHandler_800BDB2 — battle object phase dispatcher.
  *
  * Reads the object's current phase byte and jumps through the table at
  * off_800BDC4 to that phase's handler:
@@ -538,7 +538,7 @@ Next object_timefreezeEnd(void) {
  *
  * The jump is effectively a tail call: the original sets lr to the following
  * `pop {pc}`, which restores this function's caller, so the handler returns
- * straight to whoever called sub_800BDB2. The handler's results are exactly
+ * straight to whoever called battleObject_dispatchPhaseHandler_800BDB2. The handler's results are exactly
  * the outputs of this function (r5, r8-r12); it receives the object in r5 and
  * whatever r10 held, both of which pass through untouched.
  */
@@ -560,7 +560,7 @@ static void dispatch_object_phase(u32 object) {
     call_phase_handler_sub_800BDB2(target, phase);
 }
 
-Next sub_800BDB2(void) {
+Next battleObject_dispatchPhaseHandler_800BDB2(void) {
     dispatch_object_phase(R5);
     RETURN_TO_CALLER();
 }
@@ -1173,7 +1173,7 @@ Next battle_getPanelDataPtr_800C6E0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800C6F0 ── */
+/* ── object_countAllyPanels_800C6F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getPanelDataOffset_result;
 /* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
@@ -1231,8 +1231,8 @@ static PanelScanResult scan_panel_slots(u32 object, u32 keptR4, u32 keptR7) {
     };
 }
 
-/* sub_800C6F0(r0 = object) -> r0 r1 r2 r3; r4 and r7 are restored unchanged */
-Next sub_800C6F0(void) {
+/* object_countAllyPanels_800C6F0(r0 = object) -> r0 r1 r2 r3; r4 and r7 are restored unchanged */
+Next object_countAllyPanels_800C6F0(void) {
     PanelScanResult scan = scan_panel_slots(R0, R4, R7);
     R0 = scan.mismatchCount;
     R1 = scan.unflaggedCount;
@@ -1249,10 +1249,10 @@ Next sub_800C6F0(void) {
 #define PANEL_ROWS      3
 #define PAIR_BUF_SLOTS  8   /* 16-byte stack scratch → up to 4 (panel, flag) pairs */
 
-/* register form: calls sub_800C6F0 outside this file, which has no typed C interface yet */
+/* register form: calls object_countAllyPanels_800C6F0 outside this file, which has no typed C interface yet */
 static void call_update_team_counter(u32 team, u8 *out0, u8 *out1, u8 *out2, u8 *out3) {
     R0 = team;
-    GUEST_CALL(sub_800C6F0);
+    GUEST_CALL(object_countAllyPanels_800C6F0);
     *out0 = (u8)R0; *out1 = (u8)R1; *out2 = (u8)R2; *out3 = (u8)R3;
 }
 
@@ -1443,15 +1443,15 @@ Next battle_getPanelEntry_800C8C2(void) {
 /* ── sub_800C8F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7; } call_sub_800C918_result;
-/* register form: generated wrapper: sub_800C918 has no typed C interface yet */
+/* register form: generated wrapper: battle_updateAllPanelParams_800C918 has no typed C interface yet */
 static inline call_sub_800C918_result call_sub_800C918(u32 r6, u32 r7) {
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_800C918);
+    GUEST_CALL(battle_updateAllPanelParams_800C918);
     return (call_sub_800C918_result){ R5, R6, R7 };
 }
 
-/* sub_800C8F0: forwards to sub_800C918. Its results (r5-r7) are left in the
+/* sub_800C8F0: forwards to battle_updateAllPanelParams_800C918. Its results (r5-r7) are left in the
  * registers by the callee's wrapper, so nothing else needs to be written here. */
 static void forward_to_sub_800C918(u32 state_ptr, u32 arg) {
     call_sub_800C918(state_ptr, arg);
@@ -1514,8 +1514,8 @@ Next object_getPanelDataOffset(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800C918 ── */
-/* sub_800C918: 0800C918-0800C928 THUMB, bn6f object.s:2318
+/* ── battle_updateAllPanelParams_800C918 ── */
+/* battle_updateAllPanelParams_800C918: 0800C918-0800C928 THUMB, bn6f object.s:2318
  * Calls object_updateAllPanelParameters through a code-address literal
  * (Thumb entry, so +1), then returns to the caller.
  * Only lr and r0 are touched, and both are clobbers, so no state is passed in or out. */
@@ -1525,8 +1525,8 @@ static void update_all_panel_parameters_via_address(void) { /* register form: ca
     GUEST_CALL_ADDR(A_object_updateAllPanelParameters + 1);
 }
 
-/* sub_800C918() -> nothing. Clobbers: nz c v r0 r1 r2 r3 lr. */
-Next sub_800C918(void) {
+/* battle_updateAllPanelParams_800C918() -> nothing. Clobbers: nz c v r0 r1 r2 r3 lr. */
+Next battle_updateAllPanelParams_800C918(void) {
     update_all_panel_parameters_via_address();
     RETURN_TO_CALLER();
 }
@@ -4046,7 +4046,7 @@ Next object_tickStatusEffectTimers_800E730(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800E994 ── */
+/* ── object_classifyPanelDeltaDirection_800E994 ── */
 /* Classify the signed position deltas (ax-bx, ay-by) to produce a direction code.
  * Codes: 0=origin, 1=dy<0, 2=dy>0, 3/4 depend on sign of dx and r4, 5=out-of-range.
  * C and V are always left from the CMP against #2 (r0 if first bge hit, else r1). */
@@ -4081,8 +4081,8 @@ static E994Result classify_direction(u32 ax, u32 ay, u32 bx, u32 by, u32 r4) {
     return (E994Result){0, dy_u, dy_u};
 }
 
-/* sub_800E994(r0=ax, r1=ay, r2=bx, r3=by, r4=flag) -> r0=code, r1=dy, nz,c,v */
-Next sub_800E994(void) {
+/* object_classifyPanelDeltaDirection_800E994(r0=ax, r1=ay, r2=bx, r3=by, r4=flag) -> r0=code, r1=dy, nz,c,v */
+Next object_classifyPanelDeltaDirection_800E994(void) {
     E994Result res = classify_direction(R0, R1, R2, R3, R4);
     R0 = res.code;
     R1 = res.dy;

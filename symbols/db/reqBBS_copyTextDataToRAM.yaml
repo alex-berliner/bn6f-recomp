@@ -6,24 +6,28 @@ summary: Unpacks the compressed text for the selected BBS text slot into three R
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: OpenReqBBSMenu813F474 is the screen open routine, and this function runs as part of that setup
-    to load the text needed by the Request BBS screen.
+  detail: OpenReqBBSMenu813F474 is the screen open routine, and this function runs as part of that setup to load
+    the text needed by the Request BBS screen.
   refs:
   - cport/src/game/reqBBS.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_copyTextDataToRAM' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_copyTextDataToRAM' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'It reads a slot index from byte 4 of the object in r5, multiplies it by 8 and uses the result
-    to index a pointer table at off_813F378. It then calls the LZ77 BIOS decompression routine three times:
-    twice with the two pointers from that slot, and once with a fixed compressed text blob. The three
-    destinations are RAM buffers at unk_2025A00, unk_2029A00 and unk_2033A00.'
+  detail: 'It reads a slot index from byte 4 of the object in r5, multiplies it by 8 and uses the result to index
+    a pointer table at off_813F378. It then calls the LZ77 BIOS decompression routine three times: twice with the
+    two pointers from that slot, and once with a fixed compressed text blob. The three destinations are RAM buffers
+    at unk_2025A00, unk_2029A00 and unk_2033A00.'
   refs:
   - cport/src/game/reqBBS.c
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- The contents of the three decompressed text buffers and which text each slot selects are not identified
-  from this code.
+- The contents of the three decompressed text buffers and which text each slot selects are not identified from this
+  code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

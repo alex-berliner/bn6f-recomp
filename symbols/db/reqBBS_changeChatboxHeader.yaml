@@ -6,22 +6,25 @@ summary: Redraws the request BBS chatbox header with a message picked by the pla
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls reqBBS_getRequestBBSRank, adds 8 to the result, and uses that as the entry
-    index into reqBBS_eTextScript. It then calls sub_8045FC6 to render the chosen text into the same buffer
-    and tile address used by the header routine.
+  detail: The function calls reqBBS_getRequestBBSRank, adds 8 to the result, and uses that as the entry index into
+    reqBBS_eTextScript. It then calls sub_8045FC6 to render the chosen text into the same buffer and tile address
+    used by the header routine.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Two callers, reqBBS_813FAB0 and reqBBS_8140414, invoke it, which suggests it runs when the header
-    needs to refresh, though their purposes are not described.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_changeChatboxHeader' bn6f | grep -v
-    '// symdb:'
+  detail: Two callers, reqBBS_813FAB0 and reqBBS_8140414, invoke it, which suggests it runs when the header needs
+    to refresh, though their purposes are not described.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_changeChatboxHeader' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The rank getter is described as reading the rank byte from the request BBS GUI work areas, which
-    supports the rank-based text choice.
+  detail: The rank getter is described as reading the rank byte from the request BBS GUI work areas, which supports
+    the rank-based text choice.
 open_questions:
-- What the text at script entries 8 and up says, and what sub_8045FC6 does beyond the shared routine it
-  jumps to.
+- What the text at script entries 8 and up says, and what sub_8045FC6 does beyond the shared routine it jumps to.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

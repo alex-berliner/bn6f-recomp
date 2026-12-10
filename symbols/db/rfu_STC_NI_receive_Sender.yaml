@@ -2,25 +2,29 @@ name: rfu_STC_NI_receive_Sender
 address: '0x0814BBA8'
 kind: function
 status: hypothesis
-summary: Handles an incoming wireless packet on the sending side of a link. It checks the packet type
-  against the slot's state, sets acknowledgement bits, counts down remaining bytes, and moves the slot
-  to its next state when the count reaches zero.
+summary: Handles an incoming wireless packet on the sending side of a link. It checks the packet type against the
+  slot's state, sets acknowledgement bits, counts down remaining bytes, and moves the slot to its next state when
+  the count reaches zero.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is rfu_STC_analyzeLLSF, which points to this function being part of the link-layer
-    packet analysis path. The callees are only local branch labels, so they add no further detail.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_receive_Sender' bn6f | grep -v '//
-    symdb:'
+  detail: The only caller is rfu_STC_analyzeLLSF, which points to this function being part of the link-layer packet
+    analysis path. The callees are only local branch labels, so they add no further detail.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_receive_Sender' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the 16-bit state at the start of the slot and compares it against 0x8020
-    to 0x8023 and 0x8041 to 0x8043. It accepts packet type 1, 2 or 3 only when the state matches. It then
-    sets a bit in a per-slot byte at offset 0x1b, adds a count to a per-slot counter, and writes 0x8022
-    to the state when the remaining count hits zero.
+  detail: The function reads the 16-bit state at the start of the slot and compares it against 0x8020 to 0x8023
+    and 0x8041 to 0x8043. It accepts packet type 1, 2 or 3 only when the state matches. It then sets a bit in a
+    per-slot byte at offset 0x1b, adds a count to a per-slot counter, and writes 0x8022 to the state when the remaining
+    count hits zero.
 open_questions:
-- The meaning of the state codes and the exact role of packet types 1, 2 and 3 are not stated in the context.
-  The sender-side reading is inferred from the function name.
+- The meaning of the state codes and the exact role of packet types 1, 2 and 3 are not stated in the context. The
+  sender-side reading is inferred from the function name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

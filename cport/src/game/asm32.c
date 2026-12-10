@@ -5029,14 +5029,14 @@ static inline call_ai_pickTargetObjectFromRow_result call_ai_pickTargetObjectFro
 }
 
 typedef struct { u32 r0; } call_sub_800E994_result;
-/* register form: generated wrapper: sub_800E994 has no typed C interface yet */
+/* register form: generated wrapper: object_classifyPanelDeltaDirection_800E994 has no typed C interface yet */
 static inline call_sub_800E994_result call_sub_800E994(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
-    GUEST_CALL(sub_800E994);
+    GUEST_CALL(object_classifyPanelDeltaDirection_800E994);
     return (call_sub_800E994_result){ R0 };
 }
 

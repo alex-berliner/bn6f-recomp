@@ -2,8 +2,8 @@ name: byte_8150331
 address: '0x08150330'
 kind: data
 status: hypothesis
-summary: 'Proposed name: libInfoTextBulkStream_8150331. Large encoded text block of library info text,
-  pointed to from the LibInfoText_aSramV113_0 table.'
+summary: 'Proposed name: libInfoTextBulkStream_8150331. Large encoded text block of library info text, pointed to
+  from the LibInfoText_aSramV113_0 table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,21 +11,25 @@ evidence:
     so it is one of the text entries of that table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8150331|libInfoTextBulkStream_8150331'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_0; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8150331|libInfoTextBulkStream_8150331' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 1504 bytes of mixed values with repeated control-like byte pairs such as 0x14, 0x8 nearby,
-    which suggests a long encoded text block rather than numeric data.
+  detail: About 1504 bytes of mixed values with repeated control-like byte pairs such as 0x14, 0x8 nearby, which
+    suggests a long encoded text block rather than numeric data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8150331|libInfoTextBulkStream_8150331)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8150331:: / .byte 0xFB, 0x11, 0xAA, 0xAA, 0x9, 0x1D, 0x13,
-    0x1, 0xF3, 0x / .byte 0x12, 0x1A, 0x2C, 0x6, 0x46, 0x40, 0x49, 0x3, 0xC9, 0x / .byte 0xE1, 0xDA, 0xE5,
-    0xFB, 0x4, 0x6, 0x4, 0x0, 0x16, 0xA2 / .byte 0xA4, 0x5, 0x22, 0x1C, 0x4, 0xF7, 0x3, 0x16, 0xD, 0x24'
+  result: 'definition and first lines: byte_8150331:: / .byte 0xFB, 0x11, 0xAA, 0xAA, 0x9, 0x1D, 0x13, 0x1, 0xF3,
+    0x / .byte 0x12, 0x1A, 0x2C, 0x6, 0x46, 0x40, 0x49, 0x3, 0xC9, 0x / .byte 0xE1, 0xDA, 0xE5, 0xFB, 0x4, 0x6,
+    0x4, 0x0, 0x16, 0xA2 / .byte 0xA4, 0x5, 0x22, 0x1C, 0x4, 0xF7, 0x3, 0x16, 0xD, 0x24'
 open_questions:
 - The text encoding, any compression, and how the block is split into messages are unknown from this context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

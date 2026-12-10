@@ -2,31 +2,35 @@ name: byte_81A081B
 address: '0x081A081A'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackData_81A081B. Music track sequence data stored between the other song
-  tracks in the sound data, referenced by a table entry at dword_87F4194.'
+summary: 'Proposed name: musicTrackData_81A081B. Music track sequence data stored between the other song tracks
+  in the sound data, referenced by a table entry at dword_87F4194.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81A081B is one of the pointers in the table at dword_87F4194, next to a small header-like
-    byte group, which suggests a table of sound or music entries.
+  detail: byte_81A081B is one of the pointers in the table at dword_87F4194, next to a small header-like byte group,
+    which suggests a table of sound or music entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A081B|musicTrackData_81A081B' bn6f |
-    grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/data/dat37.s, bn6f/data/dat38_98.s; referenced from dword_87F4194;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A081B|musicTrackData_81A081B' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat37.s, bn6f/data/dat38_98.s; referenced from dword_87F4194; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are a long run of 0xB0 and 0xA0 values mixed with 0x8C, 0xD5 and 0xDB, a pattern that
-    looks like a music track's command stream rather than graphics or text.
+  detail: The bytes are a long run of 0xB0 and 0xA0 values mixed with 0x8C, 0xD5 and 0xDB, a pattern that looks
+    like a music track's command stream rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A081B|musicTrackData_81A081B)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A081B:: / .byte 0x47, 0x8C, 0x44, 0x8C, 0xD5, 0x44, 0x34,
-    0x8C, 0xDB / .byte 0x44, 0x64, 0x98, 0x36, 0x8C, 0x32, 0x8C, 0x38, 0x8C / .byte 0xBD, 0x8, 0xDB, 0x49,
-    0x5C, 0x8C, 0xD5, 0x49, 0x28 / .byte 0x86, 0xDB, 0x4F, 0x5C, 0x8C, 0xD5, 0x4F, 0x28, 0x86'
+  result: 'definition and first lines: byte_81A081B:: / .byte 0x47, 0x8C, 0x44, 0x8C, 0xD5, 0x44, 0x34, 0x8C, 0xDB
+    / .byte 0x44, 0x64, 0x98, 0x36, 0x8C, 0x32, 0x8C, 0x38, 0x8C / .byte 0xBD, 0x8, 0xDB, 0x49, 0x5C, 0x8C, 0xD5,
+    0x49, 0x28 / .byte 0x86, 0xDB, 0x4F, 0x5C, 0x8C, 0xD5, 0x4F, 0x28, 0x86'
 open_questions:
-- Which song or sound entry this track belongs to, and whether the table at dword_87F4194 is the music
-  table.
+- Which song or sound entry this track belongs to, and whether the table at dword_87F4194 is the music table.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

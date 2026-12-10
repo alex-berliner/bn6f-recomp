@@ -2,29 +2,33 @@ name: PavilionComp_LoadBGAnim
 address: '0x0806AB94'
 kind: function
 status: probable
-summary: 'Sets up the background animation for the current pavilion map: it installs the BG3 scroll callbacks,
-  turns on the BG3 layer, and loads that map''s animation tiles, tilemap and palette into VRAM.'
+summary: 'Sets up the background animation for the current pavilion map: it installs the BG3 scroll callbacks, turns
+  on the BG3 layer, and loads that map''s animation tiles, tilemap and palette into VRAM.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map number indexes a table of 0x10-byte entries holding a scroll callback pair, two null
-    stubs and a 0x800 value. The routine passes the scroll pair to SetBGScrollCallbacks and ORs the 0x800
-    value into the LCD control register. The 0x800 bit is the BG3 enable bit on the GBA, and every scroll
-    callback in the table is a BG3 callback.
+  detail: The map number indexes a table of 0x10-byte entries holding a scroll callback pair, two null stubs and
+    a 0x800 value. The routine passes the scroll pair to SetBGScrollCallbacks and ORs the 0x800 value into the LCD
+    control register. The 0x800 bit is the BG3 enable bit on the GBA, and every scroll callback in the table is
+    a BG3 callback.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A second table, indexed by the same map number, gives a pointer to a 0x1c-byte BG animation
-    record. The routine passes that record to LoadBGAnimData. The record holds tile graphics, a VRAM destination
-    of 0x6008020, a tilemap, a size of 0x1800, a palette and a 0x20 palette length.
+  detail: A second table, indexed by the same map number, gives a pointer to a 0x1c-byte BG animation record. The
+    routine passes that record to LoadBGAnimData. The record holds tile graphics, a VRAM destination of 0x6008020,
+    a tilemap, a size of 0x1800, a palette and a 0x20 palette length.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: PavilionComp_EnterMapGroup calls this routine when a pavilion map group is entered, which fits
-    a one-time setup step for the map.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'PavilionComp_LoadBGAnim' bn6f | grep -v '//
-    symdb:'
+  detail: PavilionComp_EnterMapGroup calls this routine when a pavilion map group is entered, which fits a one-time
+    setup step for the map.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'PavilionComp_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/PavilionComp/loader.s'
 open_questions:
-- The meaning of the 0x6008020 destination and the 0x1800 size is not fully checked. The exact contents
-  of the loaded animation data are unknown.
+- The meaning of the 0x6008020 destination and the 0x1800 size is not fully checked. The exact contents of the loaded
+  animation data are unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

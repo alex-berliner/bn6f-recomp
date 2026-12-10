@@ -2,23 +2,27 @@ name: t3_0x76_80D385C
 address: '0x080D385C'
 kind: function
 status: probable
-summary: 'Lifecycle state dispatcher for object type 0x76: spawns on the current panel, runs the normal
-  battle tick, then destroys the object.'
+summary: 'Lifecycle state dispatcher for object type 0x76: spawns on the current panel, runs the normal battle tick,
+  then destroys the object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It indexes a three-entry table by CurState and calls the matching handler. The handlers are
-    object_initSpawnOnCurrentPanel (state 0), object_updateBattleTick (state 1), and object_genericDestroy
-    (state 2).
+  detail: It indexes a three-entry table by CurState and calls the matching handler. The handlers are object_initSpawnOnCurrentPanel
+    (state 0), object_updateBattleTick (state 1), and object_genericDestroy (state 2).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description does not
-    match a per-object dispatcher, so the caller does not confirm the purpose. The purpose rests on the
-    callee names and their order.
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description does not match a
+    per-object dispatcher, so the caller does not confirm the purpose. The purpose rests on the callee names and
+    their order.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x76_80D385C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- It is not known which battle object uses type 0x76 or what it does in game. The name only records the
-  type ID, and the caller link is unexplained.
+- It is not known which battle object uses type 0x76 or what it does in game. The name only records the type ID,
+  and the caller link is unexplained.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

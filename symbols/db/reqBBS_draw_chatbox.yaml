@@ -2,20 +2,25 @@ name: reqBBS_draw_chatbox
 address: '0x0813ECC0'
 kind: function
 status: probable
-summary: Draws a 26 by 10 tile block at row 2, column 5 of the background, using the eTileIds2018A04 tile
-  list. It looks like the drawing of a text box area.
+summary: Draws a 26 by 10 tile block at row 2, column 5 of the background, using the eTileIds2018A04 tile list.
+  It looks like the drawing of a text box area.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls CopyBackgroundTiles with j=2, i=5, block type 1, the eTileIds2018A04 table,
-    and sizes 0x1a by 0xa. This is one fixed rectangle copied from a tile table.
+  detail: The function calls CopyBackgroundTiles with j=2, i=5, block type 1, the eTileIds2018A04 table, and sizes
+    0x1a by 0xa. This is one fixed rectangle copied from a tile table.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is reqBBS_draw_813E224, which is a drawing routine. The function does
-    nothing except copy this one block, which fits the name chatbox.
+  detail: Its only listed caller is reqBBS_draw_813E224, which is a drawing routine. The function does nothing except
+    copy this one block, which fits the name chatbox.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_chatbox' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 open_questions:
 - What eTileIds2018A04 contains, so the box can be confirmed as a chat or message window.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

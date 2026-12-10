@@ -2,33 +2,37 @@ name: rfu_REQBN_watchLink
 address: '0x0814A060'
 kind: function
 status: probable
-summary: Sends a link status request to the STWI layer, waits for the reply, and copies the per-slot status
-  into the link table, handling players that drop out.
+summary: Sends a link status request to the STWI layer, waits for the reply, and copies the per-slot status into
+  the link table, handling players that drop out.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_pollLinkWatchdog calls it as a periodic link watchdog, which matches a function that checks
-    link status on a schedule.
+  detail: rfu_pollLinkWatchdog calls it as a periodic link watchdog, which matches a function that checks link status
+    on a schedule.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQBN_watchLink' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It returns early if the control byte is 0xFF or the STWI work flag at +0x14 is zero. It reloads
-    a link timer with 0x168 when a flag is set, and reloads the countdown from the STWI work struct when
-    that countdown is zero.
+  detail: It returns early if the control byte is 0xFF or the STWI work flag at +0x14 is zero. It reloads a link
+    timer with 0x168 when a flag is set, and reloads the countdown from the STWI work struct when that countdown
+    is zero.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: For one command code it reads status bytes from the struct at dword_2010CC8+0xDC. For command
-    0x136 it works out which slots dropped, clears their table entries at ctrl+0xA+slot, and calls rfu_STC_removeLinkData
+  detail: For one command code it reads status bytes from the struct at dword_2010CC8+0xDC. For command 0x136 it
+    works out which slots dropped, clears their table entries at ctrl+0xA+slot, and calls rfu_STC_removeLinkData
     for each one.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Otherwise it sends a link status request, polls for command end, and on success copies 4 bytes
-    of the reply into the table at ctrl+0xA. On error it calls rfu_STC_REQ_callback with 0x11. The assembly
-    calls STWI_send_LinkStatusREQ and STWI_poll_CommandEnd, but they are not in the context list, so they
-    are not cited.
+  detail: Otherwise it sends a link status request, polls for command end, and on success copies 4 bytes of the
+    reply into the table at ctrl+0xA. On error it calls rfu_STC_REQ_callback with 0x11. The assembly calls STWI_send_LinkStatusREQ
+    and STWI_poll_CommandEnd, but they are not in the context list, so they are not cited.
 open_questions:
-- The code is cut off after the first slot loop, so the rest of the disconnect handling and the meaning
-  of the command codes 0x29 and 0x136 are not fully covered.
+- The code is cut off after the first slot loop, so the rest of the disconnect handling and the meaning of the command
+  codes 0x29 and 0x136 are not fully covered.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

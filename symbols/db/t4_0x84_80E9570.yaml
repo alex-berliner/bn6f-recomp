@@ -2,27 +2,31 @@ name: t4_0x84_80E9570
 address: '0x080E9570'
 kind: function
 status: probable
-summary: Per-state dispatcher for a time-freeze battle object. It starts the freeze, runs the custom screen
-  transform update, or ends the freeze, depending on the object's current state.
+summary: Per-state dispatcher for a time-freeze battle object. It starts the freeze, runs the custom screen transform
+  update, or ends the freeze, depending on the object's current state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads CurState from the object in r5, indexes a three-entry handler table, and calls
-    the matching handler. State 0 maps to object_timefreezeBegin, state 1 to object_customScreenTransformRunAction,
-    and state 2 to object_timefreezeEnd.
+  detail: The routine loads CurState from the object in r5, indexes a three-entry handler table, and calls the matching
+    handler. State 0 maps to object_timefreezeBegin, state 1 to object_customScreenTransformRunAction, and state
+    2 to object_timefreezeEnd.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee descriptions form a start, update, end sequence. object_timefreezeBegin starts a
-    time freeze, and object_timefreezeEnd releases memory and resets animations and counters on both sides.
+  detail: The callee descriptions form a start, update, end sequence. object_timefreezeBegin starts a time freeze,
+    and object_timefreezeEnd releases memory and resets animations and counters on both sides.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine alongside the other state dispatchers with the same structure,
-    so it is part of the same per-object dispatch step.
+  detail: sub_80042A6 refers to this routine alongside the other state dispatchers with the same structure, so it
+    is part of the same per-object dispatch step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x84_80E9570' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The exact meaning of state 1 is only partly known. object_customScreenTransformRunAction dispatches
-  to dim, chip-name draw, and undim handlers, so the state may cover more than one phase. The full state
-  enum is not in the context.
+- The exact meaning of state 1 is only partly known. object_customScreenTransformRunAction dispatches to dim, chip-name
+  draw, and undim handlers, so the state may cover more than one phase. The full state enum is not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

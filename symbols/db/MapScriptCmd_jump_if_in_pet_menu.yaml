@@ -2,27 +2,32 @@ name: MapScriptCmd_jump_if_in_pet_menu
 address: '0x08035D4E'
 kind: function
 status: probable
-summary: 'Map script command: jumps to the target address if the PET menu or one of its submenus is open,
-  otherwise skips this command''s 5 bytes.'
+summary: 'Map script command: jumps to the target address if the PET menu or one of its submenus is open, otherwise
+  skips this command''s 5 bytes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: ReadMapScriptWord reads the jump target. TestPETMenuDataFlag is called with r0 = 1, and bne
-    then selects r7 = r4 (jump) or r7 += 5 (skip).
+  detail: ReadMapScriptWord reads the jump target. TestPETMenuDataFlag is called with r0 = 1, and bne then selects
+    r7 = r4 (jump) or r7 += 5 (skip).
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee description says it tests a bit in the PET menu flags byte at ePETMenuData+5. The
-    command's own comment says the jump happens when the PET menu or a submenu is open, which matches.
+  detail: The callee description says it tests a bit in the PET menu flags byte at ePETMenuData+5. The command's
+    own comment says the jump happens when the PET menu or a submenu is open, which matches.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_in_pet_menu' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_in_pet_menu' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- No callers are listed, so it is not known which map scripts use this command. The meaning of bit 1 in
-  ePETMenuData+5 is not given beyond the callee description.
+- No callers are listed, so it is not known which map scripts use this command. The meaning of bit 1 in ePETMenuData+5
+  is not given beyond the callee description.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

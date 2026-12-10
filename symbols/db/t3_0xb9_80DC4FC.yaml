@@ -2,19 +2,17 @@ name: t3_0xb9_80DC4FC
 address: '0x080DC4FC'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object with a spawn, a main phase, and a destroy phase,
-  advancing its sprite with time stop respected.
+summary: Per-frame state dispatcher for a battle object with a spawn, a main phase, and a destroy phase, advancing
+  its sprite with time stop respected.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches through a three-entry table indexed by oBattleObject_CurState, then calls
-    object_updateSpriteTimestop. The table holds object_battleSpawnState first, loc_80DC562 second, and
-    object_genericDestroy last.
+  detail: The routine dispatches through a three-entry table indexed by oBattleObject_CurState, then calls object_updateSpriteTimestop.
+    The table holds object_battleSpawnState first, loc_80DC562 second, and object_genericDestroy last.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_battleSpawnState is described as the spawn phase that sets up sprite, animation, palette,
-    and flip, then moves to an update phase that checks for battle end. This matches the first table entry
-    as a spawn step.
+  detail: object_battleSpawnState is described as the spawn phase that sets up sprite, animation, palette, and flip,
+    then moves to an update phase that checks for battle end. This matches the first table entry as a spawn step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb9_80DC4FC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -22,7 +20,11 @@ evidence:
   detail: The routine is referenced by the per-frame scene function scene_perFrame_paletteGroupRecordInit_8003E98.
     This places it in the per-frame loop, though that caller's own description is unrelated to this dispatch.
 open_questions:
-- loc_80DC562 has no description, so the main-phase behavior is unknown. The specific object type is not
-  identified.
+- loc_80DC562 has no description, so the main-phase behavior is unknown. The specific object type is not identified.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

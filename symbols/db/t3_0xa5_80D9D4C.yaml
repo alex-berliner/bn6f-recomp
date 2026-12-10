@@ -2,18 +2,18 @@ name: t3_0xa5_80D9D4C
 address: '0x080D9D4C'
 kind: function
 status: hypothesis
-summary: 'State dispatcher for a scripted-flight battle object: it runs the flight setup for state 0,
-  an unnamed routine for state 1, and the generic destructor for state 2.'
+summary: 'State dispatcher for a scripted-flight battle object: it runs the flight setup for state 0, an unnamed
+  routine for state 1, and the generic destructor for state 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'The routine indexes a three-entry pointer table by oBattleObject_CurState: state 0 is object_initScriptedFlight,
-    state 1 is sub_80D9E24, and state 2 is object_genericDestroy. Unlike t3_0xa4_80D9A50, it does not
-    call a sprite update afterward.'
+    state 1 is sub_80D9E24, and state 2 is object_genericDestroy. Unlike t3_0xa4_80D9A50, it does not call a sprite
+    update afterward.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The same per-frame caller, scene_perFrame_paletteGroupRecordInit_8003E98, drives this dispatcher,
-    so it runs every frame. The caller description does not add anything about the objects purpose.
+  detail: The same per-frame caller, scene_perFrame_paletteGroupRecordInit_8003E98, drives this dispatcher, so it
+    runs every frame. The caller description does not add anything about the objects purpose.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa5_80D9D4C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
@@ -21,3 +21,8 @@ open_questions:
   and the reason there is no sprite update here is not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

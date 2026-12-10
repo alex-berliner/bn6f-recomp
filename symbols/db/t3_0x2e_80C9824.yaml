@@ -2,22 +2,22 @@ name: t3_0x2e_80C9824
 address: '0x080C9824'
 kind: function
 status: probable
-summary: 'Per-frame dispatcher for this battle object: it runs one of three state handlers based on the
-  current state, then updates the sprite.'
+summary: 'Per-frame dispatcher for this battle object: it runs one of three state handlers based on the current
+  state, then updates the sprite.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads oBattleObject_CurState and uses it as a byte offset into a table of three
-    handler pointers. The handlers are sub_80C9848, object_updateCollisionPanelState and object_genericDestroy.
-    After the handler returns, it calls object_updateSprite.
+  detail: The function reads oBattleObject_CurState and uses it as a byte offset into a table of three handler pointers.
+    The handlers are sub_80C9848, object_updateCollisionPanelState and object_genericDestroy. After the handler
+    returns, it calls object_updateSprite.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state byte is used directly as an offset into a table of 32-bit words. This suggests the
-    valid state values are 0, 4 and 8, although this is inferred from the code and not confirmed.
+  detail: The state byte is used directly as an offset into a table of 32-bit words. This suggests the valid state
+    values are 0, 4 and 8, although this is inferred from the code and not confirmed.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The handlers do three different jobs: an unnamed update (sub_80C9848), a per-frame panel and
-    collision tick, and a generic destructor that releases resources.'
+  detail: 'The handlers do three different jobs: an unnamed update (sub_80C9848), a per-frame panel and collision
+    tick, and a generic destructor that releases resources.'
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of t3_0x2e_80C9824 in bn6f.
@@ -28,3 +28,8 @@ open_questions:
   records palette counts and looks unrelated to this object, so the real caller should be checked.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

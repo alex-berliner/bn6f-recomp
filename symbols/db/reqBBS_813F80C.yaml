@@ -2,36 +2,40 @@ name: reqBBS_813F80C
 address: '0x0813F80C'
 kind: function
 status: probable
-summary: Per-frame tick for a BBS menu entry. It advances the toolkit animation counters and scrolls a
-  second block. It then counts the entry timer down, and when the timer runs out it runs a text script,
-  refreshes the header, and sets the entry state to 0x20.
+summary: Per-frame tick for a BBS menu entry. It advances the toolkit animation counters and scrolls a second block.
+  It then counts the entry timer down, and when the timer runs out it runs a text script, refreshes the header,
+  and sets the entry state to 0x20.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes 0x5F40 to the render info word, advances the toolkit animation byte at +6 by 8, and
-    copies the sum shifted by 4 to byte +4. It also moves byte +7 down by 8 and byte +6 up by 8 in the
-    second toolkit block.
+  detail: It writes 0x5F40 to the render info word, advances the toolkit animation byte at +6 by 8, and copies the
+    sum shifted by 4 to byte +4. It also moves byte +7 down by 8 and byte +6 up by 8 in the second toolkit block.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It decrements the entry timer at +8. When the result is not positive, it picks script index
-    1 if the word at +0x1E is zero (otherwise 0), calls chatbox_runScript on reqBBS_eTextScript, calls
-    reqBBS_renderSelectedEntry_HeaderText, and writes 0x20 to the entry state byte.
+  detail: It decrements the entry timer at +8. When the result is not positive, it picks script index 1 if the word
+    at +0x1E is zero (otherwise 0), calls chatbox_runScript on reqBBS_eTextScript, calls reqBBS_renderSelectedEntry_HeaderText,
+    and writes 0x20 to the entry state byte.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee reqBBS_renderSelectedEntry_HeaderText is named after the header of the selected entry,
-    which fits the header refresh step. reqBBS_subsystemCotnrol refers to this function, as it does to
-    the other two BBS handlers.
+  detail: The callee reqBBS_renderSelectedEntry_HeaderText is named after the header of the selected entry, which
+    fits the header refresh step. reqBBS_subsystemCotnrol refers to this function, as it does to the other two BBS
+    handlers.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813F80C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- What the render info word 0x5F40 controls, what the word at +0x1E means, and which script index 0 and
-  1 correspond to in the game text.
+- What the render info word 0x5F40 controls, what the word at +0x1E means, and which script index 0 and 1 correspond
+  to in the game text.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

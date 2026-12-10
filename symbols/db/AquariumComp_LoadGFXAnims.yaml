@@ -2,29 +2,33 @@ name: AquariumComp_LoadGFXAnims
 address: '0x08067BE4'
 kind: function
 status: probable
-summary: Starts the graphics animation scripts for one of the three Aquarium Comp areas by passing that
-  area's script list to LoadGFXAnims.
+summary: Starts the graphics animation scripts for one of the three Aquarium Comp areas by passing that area's script
+  list to LoadGFXAnims.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function shifts r1 left by 2 to make a table offset, loads the matching pointer from off_8067BF8,
-    and passes it as the only argument to LoadGFXAnims. The table holds three lists, one per area, and
-    each list ends in 0xFFFFFFFF.
+    and passes it as the only argument to LoadGFXAnims. The table holds three lists, one per area, and each list
+    ends in 0xFFFFFFFF.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: LoadGFXAnims is described as loading every GFX animation script from a terminated array of script
-    pointers. That matches the terminated lists in the table. The only listed referrer, copyTilemapLayerRowsToWindow_8030892,
+  detail: LoadGFXAnims is described as loading every GFX animation script from a terminated array of script pointers.
+    That matches the terminated lists in the table. The only listed referrer, copyTilemapLayerRowsToWindow_8030892,
     is a tilemap copy routine, so it is a weak link and does not confirm the purpose by itself.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_LoadGFXAnims' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/AquariumComp/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- All three area lists are identical, and the scripts they point to are not named here. It is unclear
-  what the animated graphics actually are. The caller relationship is loose and should be checked.
+- All three area lists are identical, and the scripts they point to are not named here. It is unclear what the animated
+  graphics actually are. The caller relationship is loose and should be checked.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

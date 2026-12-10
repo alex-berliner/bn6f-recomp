@@ -2,9 +2,9 @@ name: t3_0xb0_80DB6A4
 address: '0x080DB6A4'
 kind: function
 status: hypothesis
-summary: Per-frame state handler for a battle object. It runs the handler for the objects current state
-  (set up, update, or destroy), then animates the sprite, using the paused path when Param1 is zero and
-  the time-stop path otherwise.
+summary: Per-frame state handler for a battle object. It runs the handler for the objects current state (set up,
+  update, or destroy), then animates the sprite, using the paused path when Param1 is zero and the time-stop path
+  otherwise.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -12,17 +12,21 @@ evidence:
     sub_80DB726 and object_genericDestroy, which look like init, update and destroy states.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the state handler returns, Param1 chooses between object_updateSpritePaused (time-stop
-    immune) and object_updateSpriteTimestop. This suggests Param1 marks whether the object ignores time
-    stop.
+  detail: After the state handler returns, Param1 chooses between object_updateSpritePaused (time-stop immune) and
+    object_updateSpriteTimestop. This suggests Param1 marks whether the object ignores time stop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description (palette
-    count bookkeeping) does not obviously match an object tick. The caller link is therefore weak support.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description (palette count
+    bookkeeping) does not obviously match an object tick. The caller link is therefore weak support.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb0_80DB6A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What object type 0xb0 is in game terms, and what sub_80DB726 does during the update state. The meaning
-  of Param1 is also unconfirmed.
+- What object type 0xb0 is in game terms, and what sub_80DB726 does during the update state. The meaning of Param1
+  is also unconfirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

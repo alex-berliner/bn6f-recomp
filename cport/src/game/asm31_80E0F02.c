@@ -6337,11 +6337,11 @@ static inline u32 call_GetBattlePanelColumnPattern_battleObject_slashBeastWaveUp
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_800F2FC_result_battleObject_slashBeastWaveUpdate_80EAE28;
-/* register form: generated wrapper: sub_800F2FC has no typed C interface yet */
+/* register form: generated wrapper: battleObject_faceTargetObject_800F2FC has no typed C interface yet */
 static inline call_sub_800F2FC_result_battleObject_slashBeastWaveUpdate_80EAE28 call_sub_800F2FC_battleObject_slashBeastWaveUpdate_80EAE28(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800F2FC);
+    GUEST_CALL(battleObject_faceTargetObject_800F2FC);
     return (call_sub_800F2FC_result_battleObject_slashBeastWaveUpdate_80EAE28){ R4, R5, R6, R7 };
 }
 
@@ -7170,11 +7170,11 @@ static inline u32 call_GetBattlePanelColumnPattern(void) {
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_800F2FC_result;
-/* register form: generated wrapper: sub_800F2FC has no typed C interface yet */
+/* register form: generated wrapper: battleObject_faceTargetObject_800F2FC has no typed C interface yet */
 static inline call_sub_800F2FC_result call_sub_800F2FC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800F2FC);
+    GUEST_CALL(battleObject_faceTargetObject_800F2FC);
     return (call_sub_800F2FC_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 

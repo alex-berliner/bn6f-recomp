@@ -2,34 +2,37 @@ name: npc_initHopMovement_809e8fc
 address: '0x0809E8FC'
 kind: function
 status: probable
-summary: Starts a hop for an overworld NPC. It sets the hop speed values from the NPC's movement speed
-  and hop delta byte, locks the NPC's interaction, and sets the movement state to hop.
+summary: Starts a hop for an overworld NPC. It sets the hop speed values from the NPC's movement speed and hop delta
+  byte, locks the NPC's interaction, and sets the movement state to hop.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function writes the movement speed shifted left by 12 into the compounded hop field, and
-    the signed byte at offset 5 shifted left by 12 into the hop delta field. It then sets the interaction
-    lock to 1 and the movement flag at offset 0x0a to 4.
+  detail: The function writes the movement speed shifted left by 12 into the compounded hop field, and the signed
+    byte at offset 5 shifted left by 12 into the hop delta field. It then sets the interaction lock to 1 and the
+    movement flag at offset 0x0a to 4.
   refs:
   - cport/src/game/npc.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_doHopMovement_809e8cc dispatches hop and leap handlers by the movement flag. Flag 4 is the
-    hop init path, which matches the value this function writes.
+  detail: npc_doHopMovement_809e8cc dispatches hop and leap handlers by the movement flag. Flag 4 is the hop init
+    path, which matches the value this function writes.
   refs:
   - cport/src/game/npc.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_initHopMovement_809e8fc' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_initHopMovement_809e8fc' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The sibling npc_initLeapMovement_809e944 has the same structure with a different flag value,
-    so this function is the hop counterpart in the same dispatch set.
+  detail: The sibling npc_initLeapMovement_809e944 has the same structure with a different flag value, so this function
+    is the hop counterpart in the same dispatch set.
   refs:
   - cport/src/game/npc.c
 readable_c: cport/src/game/npc.c
 open_questions:
-- What the shifted values mean in game units, and why the speed and the byte at offset 5 are split between
-  two fields.
+- What the shifted values mean in game units, and why the speed and the byte at offset 5 are split between two fields.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

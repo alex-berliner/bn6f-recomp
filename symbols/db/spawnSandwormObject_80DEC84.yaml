@@ -2,26 +2,30 @@ name: spawnSandwormObject_80DEC84
 address: '0x080DEC84'
 kind: function
 status: hypothesis
-summary: Spawns a new type 3 battle object (ID 0xcb, likely the sandworm) and copies panel, element and
-  alliance data from the caller into it.
+summary: Spawns a new type 3 battle object (ID 0xcb, likely the sandworm) and copies panel, element and alliance
+  data from the caller into it.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is sandwormAttack_80DEDE0, so this is a helper for the sandworm attack that
-    creates the worm object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSandwormObject_80DEC84' bn6f | grep -v
-    '// symdb:'
+  detail: The only caller is sandwormAttack_80DEDE0, so this is a helper for the sandworm attack that creates the
+    worm object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSandwormObject_80DEC84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls object_spawnType3 with 0xcb, then if the spawn succeeded it stores the caller pointer
-    as the related object, copies the panel X, panel Y and element arguments, copies the alliance and
-    direction flags from the caller, copies Param1 and the panel coordinates into fixed offsets 0x62,
-    0x6e and 0x6f, and clears two extra-variable slots.
+  detail: It calls object_spawnType3 with 0xcb, then if the spawn succeeded it stores the caller pointer as the
+    related object, copies the panel X, panel Y and element arguments, copies the alliance and direction flags from
+    the caller, copies Param1 and the panel coordinates into fixed offsets 0x62, 0x6e and 0x6f, and clears two extra-variable
+    slots.
 open_questions:
-- The code does a mov r0, r5 after the spawn call, which overwrites the returned pointer in r0. As written,
-  the stores then go to the caller object, not the new one. This may be a lifting artifact or a real detail,
-  and it needs checking against the source. The sandworm name is inferred from the caller and the spawn
-  ID, not from a symbol.
+- The code does a mov r0, r5 after the spawn call, which overwrites the returned pointer in r0. As written, the
+  stores then go to the caller object, not the new one. This may be a lifting artifact or a real detail, and it
+  needs checking against the source. The sandworm name is inferred from the caller and the spawn ID, not from a
+  symbol.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

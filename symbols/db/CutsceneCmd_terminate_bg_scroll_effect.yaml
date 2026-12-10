@@ -2,23 +2,23 @@ name: CutsceneCmd_terminate_bg_scroll_effect
 address: '0x0803826E'
 kind: function
 status: probable
-summary: Cutscene script command 0x5f that stops the background scroll effect by installing the dummy
-  scroll callbacks, then moves to the next command.
+summary: Cutscene script command 0x5f that stops the background scroll effect by installing the dummy scroll callbacks,
+  then moves to the next command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls SetDummyBGScrollCallbacks, then advances r7 by one and returns 1. The source
-    comment says it sets all BG scroll callbacks to nullsubs, which ends the BG scrolling effect.
+  detail: The function calls SetDummyBGScrollCallbacks, then advances r7 by one and returns 1. The source comment
+    says it sets all BG scroll callbacks to nullsubs, which ends the BG scrolling effect.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SetDummyBGScrollCallbacks installs no-op handlers into the BG scroll callback table and the
-    HBlank slot. That confirms the stop-scrolling effect described by the command name.
+  detail: SetDummyBGScrollCallbacks installs no-op handlers into the BG scroll callback table and the HBlank slot.
+    That confirms the stop-scrolling effect described by the command name.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_terminate_bg_scroll_effect' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_terminate_bg_scroll_effect' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,3 +30,8 @@ open_questions:
 - Which scripts use command 0x5f and which background scroll effect they stop is not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

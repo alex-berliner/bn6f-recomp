@@ -2,22 +2,27 @@ name: reqBBS_draw_813E224
 address: '0x0813E224'
 kind: function
 status: probable
-summary: Animation step that, after a timer runs out, shows the text of the selected request in the chatbox
-  and moves the screen to its next state.
+summary: Animation step that, after a timer runs out, shows the text of the selected request in the chatbox and
+  moves the screen to its next state.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is reqBBS_cb_draw_813E0A4, so it is one of the draw callback's per-state steps.
-    It is the step that displays a selected request.
+  detail: Its only caller is reqBBS_cb_draw_813E0A4, so it is one of the draw callback's per-state steps. It is
+    the step that displays a selected request.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E224' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sets the LCD mode to 0x5F40 and moves two counters by 8 each frame. It then decrements the
-    animation timer. While the timer stays positive it skips to loc_813E282. When the timer ends, it looks
-    up a request ID from the page position plus the cursor index, calls chatbox_reqBBS_80404C0, then reqBBS_draw_chatbox
-    and reqBBS_drawHeaderText, and sets the state byte to 0x10.
+  detail: It sets the LCD mode to 0x5F40 and moves two counters by 8 each frame. It then decrements the animation
+    timer. While the timer stays positive it skips to loc_813E282. When the timer ends, it looks up a request ID
+    from the page position plus the cursor index, calls chatbox_reqBBS_80404C0, then reqBBS_draw_chatbox and reqBBS_drawHeaderText,
+    and sets the state byte to 0x10.
 open_questions:
 - The meaning of the 0x800 constant and the values in the off_813E294 table are not known from this code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

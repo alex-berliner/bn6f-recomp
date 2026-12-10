@@ -2,26 +2,30 @@ name: t3_0xb1_80DB8CC
 address: '0x080DB8CC'
 kind: function
 status: hypothesis
-summary: 'State dispatcher for a battle object that is placed on a panel and can be destroyed by a hit.
-  It runs the handler for the current state: place on panel, kill on collision, or generic destroy.'
+summary: 'State dispatcher for a battle object that is placed on a panel and can be destroyed by a hit. It runs
+  the handler for the current state: place on panel, kill on collision, or generic destroy.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A three-entry handler table indexed by oBattleObject_CurState points to battle_initObjectAtPanel,
-    battle_killObjectOnCollision and object_genericDestroy, which form an init, hit-and-kill, and destroy
-    sequence.
+  detail: A three-entry handler table indexed by oBattleObject_CurState points to battle_initObjectAtPanel, battle_killObjectOnCollision
+    and object_genericDestroy, which form an init, hit-and-kill, and destroy sequence.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Unlike the sibling dispatcher t3_0xb0_80DB6A4, this function does not update the sprite after
-    the handler returns. It only dispatches.
+  detail: Unlike the sibling dispatcher t3_0xb0_80DB6A4, this function does not update the sprite after the handler
+    returns. It only dispatches.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which does not clearly
-    relate to object state handling, so the caller link is weak.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which does not clearly relate
+    to object state handling, so the caller link is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb1_80DB8CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- Which battle object uses this dispatcher, and whether battle_killObjectOnCollision is triggered by the
-  player or by an enemy hit.
+- Which battle object uses this dispatcher, and whether battle_killObjectOnCollision is triggered by the player
+  or by an enemy hit.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

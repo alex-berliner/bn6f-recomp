@@ -2,28 +2,32 @@ name: t3_0x4c_80CDD44
 address: '0x080CDD44'
 kind: function
 status: hypothesis
-summary: 'Per-frame state dispatcher for a battle object. It picks a handler from a three-entry table
-  using the object''s current state: state 0 runs sub_80CDD64, state 1 runs the normal object tick, and
-  state 2 plays the bomb-hit explosion and frees the object.'
+summary: 'Per-frame state dispatcher for a battle object. It picks a handler from a three-entry table using the
+  object''s current state: state 0 runs sub_80CDD64, state 1 runs the normal object tick, and state 2 plays the
+  bomb-hit explosion and frees the object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from r5, indexes a table of three handler pointers,
-    and calls the selected one with bx. The table holds sub_80CDD64, object_tick and object_explodeAndFree
-    in that order.
+  detail: The routine loads oBattleObject_CurState from r5, indexes a table of three handler pointers, and calls
+    the selected one with bx. The table holds sub_80CDD64, object_tick and object_explodeAndFree in that order.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The final state handler, object_explodeAndFree, plays a bomb-hit sound, spawns an explosion
-    and frees the object. This fits a destruction state at index 2.
+  detail: The final state handler, object_explodeAndFree, plays a bomb-hit sound, spawns an explosion and frees
+    the object. This fits a destruction state at index 2.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description (recording
-    a queued-sprite palette count) does not match a battle object dispatcher. This weakens the link, so
-    the status stays at hypothesis.
+    a queued-sprite palette count) does not match a battle object dispatcher. This weakens the link, so the status
+    stays at hypothesis.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x4c_80CDD44' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What sub_80CDD64 does, and which battle object type this state table belongs to. The caller's description
-  does not explain why this dispatcher would run from that scene function.
+- What sub_80CDD64 does, and which battle object type this state table belongs to. The caller's description does
+  not explain why this dispatcher would run from that scene function.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

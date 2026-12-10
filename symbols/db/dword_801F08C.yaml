@@ -2,32 +2,35 @@ name: dword_801F08C
 address: '0x0801F08C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battlePartPointerListA_801F08C. Record of a leading header word followed by pointers
-  to shared small data blocks, one of four consecutive records in a pointer table. Likely a list of graphics
-  or part sources for one battle entity.'
+summary: 'Proposed name: battlePartPointerListA_801F08C. Record of a leading header word followed by pointers to
+  shared small data blocks, one of four consecutive records in a pointer table. Likely a list of graphics or part
+  sources for one battle entity.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: pt_801EF84 lists dword_801F040, dword_801F08C, dword_801F0D8 and dword_801F12C back to back,
-    so these records are entries of one table selected together. The context does not show what that table
-    is used for.
+  detail: pt_801EF84 lists dword_801F040, dword_801F08C, dword_801F0D8 and dword_801F12C back to back, so these
+    records are entries of one table selected together. The context does not show what that table is used for.
   refs:
   - bn6f/data/dat00.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F08C|battlePartPointerListA_801F08C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F08C|battlePartPointerListA_801F08C' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat00.s; referenced from pt_801EF84; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Each record starts with a header word (0x4034 here) and then holds a run of pointers into the
-    0x86F1xxx region, which mostly reuse the same few targets. This looks like a list of data sources
-    rather than code.
+  detail: Each record starts with a header word (0x4034 here) and then holds a run of pointers into the 0x86F1xxx
+    region, which mostly reuse the same few targets. This looks like a list of data sources rather than code.
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^(dword_801F08C|battlePartPointerListA_801F08C)::' bn6f/data/dat00.s
   result: 'definition and first lines: dword_801F08C:: / .word 0x4034 / .word dword_86F1A40 / .word dword_86F19C0
     / .word dword_86F1440'
 open_questions:
-- What the header word encodes (count, flags or size) and which game object consumes these source lists
-  is not shown in the context.
+- What the header word encodes (count, flags or size) and which game object consumes these source lists is not shown
+  in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,32 +2,37 @@ name: MapScriptCutsceneCmd_rush_food_cmd_80384A8
 address: '0x080384A8'
 kind: function
 status: probable
-summary: Cutscene script command that jumps to a destination script only when the player has the rush
-  food key item and A was pressed this frame. Otherwise it skips the 8-byte command.
+summary: Cutscene script command that jumps to a destination script only when the player has the rush food key item
+  and A was pressed this frame. Otherwise it skips the 8-byte command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls CheckKeyItem with key index 0x2c. If the result is zero, it skips to the
-    8-byte advance. Otherwise it reads the joypad state through the toolkit and tests the A button in
-    the pressed field. If A is not pressed, it also skips the command.
+  detail: The function calls CheckKeyItem with key index 0x2c. If the result is zero, it skips to the 8-byte advance.
+    Otherwise it reads the joypad state through the toolkit and tests the A button in the pressed field. If A is
+    not pressed, it also skips the command.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When both checks pass, it reads a 32-bit word with ReadMapScriptWord and sets r7 to that value,
-    which moves the script cursor to the destination. It then returns 1.
+  detail: When both checks pass, it reads a 32-bit word with ReadMapScriptWord and sets r7 to that value, which
+    moves the script cursor to the destination. It then returns 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ReadCutsceneCameraScriptWord is the listed caller, so this is a script command in the cutscene
-    stream. CheckKeyItem's readable C confirms it returns a flag byte or 0 for a key index.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_rush_food_cmd_80384A8'
-    bn6f | grep -v '// symdb:'
+  detail: ReadCutsceneCameraScriptWord is the listed caller, so this is a script command in the cutscene stream.
+    CheckKeyItem's readable C confirms it returns a flag byte or 0 for a key index.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_rush_food_cmd_80384A8' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The source comment says the command is not triggered when a piece of rush food is used. The
-    code itself only checks possession and a fresh A press. It does not consume the item, so the comment
-    is not contradicted by this code.
+  detail: The source comment says the command is not triggered when a piece of rush food is used. The code itself
+    only checks possession and a fresh A press. It does not consume the item, so the comment is not contradicted
+    by this code.
 open_questions:
-- The link between key index 0x2c and rush food comes only from the source comment. The context does not
-  show the item table. The comment about use not triggering the jump is not explained by this code.
+- The link between key index 0x2c and rush food comes only from the source comment. The context does not show the
+  item table. The comment about use not triggering the jump is not explained by this code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

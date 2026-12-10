@@ -2,29 +2,33 @@ name: byte_80B3F43
 address: '0x080B3F42'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateDefaultBlock_80B3F43. Default layout data block used in the middle
-  slot of the battle terminate state table.'
+summary: 'Proposed name: battleTerminateDefaultBlock_80B3F43. Default layout data block used in the middle slot
+  of the battle terminate state table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced once from byte_80B3B04 through a .word pointer, sitting between two copies of the
-    same 11-byte record, which suggests a shared default layout used by that table slot.
+  detail: Referenced once from byte_80B3B04 through a .word pointer, sitting between two copies of the same 11-byte
+    record, which suggests a shared default layout used by that table slot.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3F43|battleTerminateDefaultBlock_80B3F43'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3F43|battleTerminateDefaultBlock_80B3F43' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B3B04; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 13 bytes start with a zero byte and end with 0xF0, with 0x11 record-header-like bytes inside,
-    which is consistent with a small battle terminate data record but does not confirm its exact role.
+  detail: The 13 bytes start with a zero byte and end with 0xF0, with 0x11 record-header-like bytes inside, which
+    is consistent with a small battle terminate data record but does not confirm its exact role.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B3F43|battleTerminateDefaultBlock_80B3F43)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B3F43:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x85, 0x0,
-    0x11, 0x35 / .byte 0x0, 0xF0 / byte_80B3F50:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x85, 0x0,
-    0x11, 0x25'
+  result: 'definition and first lines: byte_80B3F43:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x85, 0x0, 0x11,
+    0x35 / .byte 0x0, 0xF0 / byte_80B3F50:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x85, 0x0, 0x11, 0x25'
 open_questions:
 - Which terminate state uses this default layout, and what the 0x11 and 0x85 bytes control.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

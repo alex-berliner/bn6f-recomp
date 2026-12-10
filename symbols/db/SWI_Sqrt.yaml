@@ -2,26 +2,31 @@ name: SWI_Sqrt
 address: '0x0814D8C8'
 kind: function
 status: probable
-summary: Integer square root helper. It passes its argument to the GBA BIOS Sqrt call and returns the
-  16-bit root in r0.
+summary: Integer square root helper. It passes its argument to the GBA BIOS Sqrt call and returns the 16-bit root
+  in r0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The whole body is a single svc 8 (BIOS Sqrt) followed by bx lr, with r0 as both input and output.
-    The comment says it takes an unsigned 32-bit value and returns an unsigned 16-bit root.
+  detail: The whole body is a single svc 8 (BIOS Sqrt) followed by bx lr, with r0 as both input and output. The
+    comment says it takes an unsigned 32-bit value and returns an unsigned 16-bit root.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_calcTargetApproach is listed as its only caller. That function computes how many frames
-    an approach takes and the per-frame step toward a target, which fits a distance or square-root calculation.
+  detail: battle_calcTargetApproach is listed as its only caller. That function computes how many frames an approach
+    takes and the per-frame step toward a target, which fits a distance or square-root calculation.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SWI_Sqrt' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
 readable_c: cport/src/game/libs.c
 open_questions:
-- The exact formula battle_calcTargetApproach uses around this call is not in the context, so the game-side
-  use is inferred from the caller's description.
+- The exact formula battle_calcTargetApproach uses around this call is not in the context, so the game-side use
+  is inferred from the caller's description.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

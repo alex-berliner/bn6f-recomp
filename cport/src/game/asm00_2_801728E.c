@@ -78,12 +78,12 @@ Next battle_applyDimmerShaderTo_801728E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80173F4 ── */
+/* ── battleObject_flashWhiteAndDispatchPhase_80173F4 ── */
 /* Phase handler addresses as stored in the original's jump table at off_801740C.
  * The table is indexed by the raw CurPhase byte, so the phases count 0, 4, 8, 0xC;
  * the stored values carry the Thumb bit. */
 #define PHASE_HANDLER_00 0x0801741Du /* battle_destroyBattleObject_801741C + 1 */
-#define PHASE_HANDLER_04 0x0801746Fu /* sub_801746E + 1 */
+#define PHASE_HANDLER_04 0x0801746Fu /* battleObject_beginDestructionSequence_801746E + 1 */
 #define PHASE_HANDLER_08 0x080174ABu /* battle_objectTickTimerAndSetPhaseC_80174AA + 1 */
 #define PHASE_HANDLER_0C 0x080174BFu /* battle_tickIntroState_80174BE + 1 */
 
@@ -108,13 +108,13 @@ static void run_phase_00(u32 phase) {
     GUEST_CALL(battle_destroyBattleObject_801741C);
 }
 
-/* register form: calls sub_801746E outside this file, which has no typed C interface yet.
+/* register form: calls battleObject_beginDestructionSequence_801746E outside this file, which has no typed C interface yet.
  * The original loads the chosen handler's address into r1 before jumping to it, and a
  * handler may leave r1 untouched, so r1 must carry that address into the call. */
 static void run_phase_04(u32 phase) {
     R0 = phase;
     R1 = PHASE_HANDLER_04;
-    GUEST_CALL(sub_801746E);
+    GUEST_CALL(battleObject_beginDestructionSequence_801746E);
 }
 
 /* register form: calls battle_objectTickTimerAndSetPhaseC_80174AA outside this file, which has no typed C interface yet.
@@ -152,8 +152,8 @@ static void flash_white_then_run_phase(u32 battleObject) {
     }
 }
 
-/* sub_80173F4(r5 = battle object) -> r1, r5, r8-r12 as left by the phase handler */
-Next sub_80173F4(void) {
+/* battleObject_flashWhiteAndDispatchPhase_80173F4(r5 = battle object) -> r1, r5, r8-r12 as left by the phase handler */
+Next battleObject_flashWhiteAndDispatchPhase_80173F4(void) {
     flash_white_then_run_phase(R5);
     RETURN_TO_CALLER();
 }
@@ -281,7 +281,7 @@ Next battle_destroyBattleObject_801741C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801746E ── */
+/* ── battleObject_beginDestructionSequence_801746E ── */
 /* register form: calls battle_isTimeStop outside this file, which has no typed C interface yet */
 static bool battle_time_stopped(void) {
     GUEST_CALL(battle_isTimeStop);
@@ -337,8 +337,8 @@ static void begin_destruction_sequence(u32 obj) {
     ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 8);
 }
 
-/* sub_801746E(r5 = battle object) -> r1 (left as the last callee returned it), r5/r10 unchanged */
-Next sub_801746E(void) {
+/* battleObject_beginDestructionSequence_801746E(r5 = battle object) -> r1 (left as the last callee returned it), r5/r10 unchanged */
+Next battleObject_beginDestructionSequence_801746E(void) {
     begin_destruction_sequence(R5);
     RETURN_TO_CALLER();
 }
@@ -738,7 +738,7 @@ Next battle_endTurnMarkActed_8017888(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80178B6 ── */
+/* ── battleObject_dispatchMoveSubState_80178B6 ── */
 /* Table of move-substate handlers, indexed by oBattleObject_MoveSubState.
  * Each entry is a Thumb code address (bit 0 set). */
 
@@ -759,8 +759,8 @@ static void dispatch_move_substate(u32 battle_object) {
     call_move_substate_handler(handler, substate, battle_object);
 }
 
-/* sub_80178B6: r5 = battle object. Returns to the caller after the handler runs. */
-Next sub_80178B6(void) {
+/* battleObject_dispatchMoveSubState_80178B6: r5 = battle object. Returns to the caller after the handler runs. */
+Next battleObject_dispatchMoveSubState_80178B6(void) {
     dispatch_move_substate(R5);
     RETURN_TO_CALLER();
 }
@@ -1034,7 +1034,7 @@ Next battleObject_initMoveStep_80178D4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8017A38 ── */
+/* ── battleObject_tickTimer_8017A38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_getFlag has no typed C interface yet */
 static inline u32 call_object_getFlag_sub_8017A38(u32 r5) {
@@ -1083,7 +1083,7 @@ static inline call_sub_8011450_result_sub_8017A38 call_sub_8011450_sub_8017A38(u
     return (call_sub_8011450_result_sub_8017A38){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* sub_8017A38: count down the object's action timer. When it runs out, pick the
+/* battleObject_tickTimer_8017A38: count down the object's action timer. When it runs out, pick the
  * next action: if flag bit 11 was set, go to action 4 and clear the flag; otherwise
  * clear the AI state, reset the animation, run sub_8011450, and go to action 8. */
 static void battle_object_tick_timer(u32 obj) {
@@ -1113,8 +1113,8 @@ static void battle_object_tick_timer(u32 obj) {
     ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
 }
 
-/* sub_8017A38(r5 = object) */
-Next sub_8017A38(void) {
+/* battleObject_tickTimer_8017A38(r5 = object) */
+Next battleObject_tickTimer_8017A38(void) {
     battle_object_tick_timer(R5);
     RETURN_TO_CALLER();
 }
@@ -2048,7 +2048,7 @@ Next object_presentCollisionData(void) {
 /* ── object_updateCollisionPanels ── */
 /* object_updateCollisionPanels(r4/r6 = scratch (restored), r5 = battle object):
  * Copies the object's current panel coordinates into its collision data record,
- * remembers the previous coordinates, then asks sub_800E994 which way the
+ * remembers the previous coordinates, then asks object_classifyPanelDeltaDirection_800E994 which way the
  * object should face for the move from the old panel to the new one and stores
  * that as the collision data's direction.
  * Returns r0 = direction, r1/r2/r3 = new Y / old X / old Y (as passed to the
@@ -2077,7 +2077,7 @@ Next object_updateCollisionPanels(void) {
     R3 = prevPanelY;
     R4 = LD8(object + oBattleObject_Alliance);
     R6 = collision;
-    GUEST_CALL(sub_800E994);
+    GUEST_CALL(object_classifyPanelDeltaDirection_800E994);
     u32 direction = R0;
 
     /* Restore the caller's r4/r6, as the original's push/pop does. */
@@ -3026,14 +3026,14 @@ static bool battle_is_over(void) {
     return R0 != 0;
 }
 
-/* register form: calls sub_801E270 outside this file, which has no typed C interface
+/* register form: calls window_updatePanelTimerAndText_801E270 outside this file, which has no typed C interface
  * yet; it takes the counter-hit event entirely from the context registers r4-r6
  * (object, collision data, collision flags) instead of r0-r3 */
 static void run_counter_hit_event(u32 obj, u32 collision, u32 flags) {
     R4 = collision;
     R5 = obj;
     R6 = flags;
-    GUEST_CALL(sub_801E270);
+    GUEST_CALL(window_updatePanelTimerAndText_801E270);
 }
 
 /* register form: calls PlaySoundEffect outside this file, which has no typed C
@@ -3072,7 +3072,7 @@ static counter_hit_result_t resolve_counter_hit(u32 obj, u32 saved_r4, u32 saved
     if (battle_is_over())
         return result;
 
-    /* The original keeps sub_801E270's r0 alive across the sound call (push/pop {r0}),
+    /* The original keeps window_updatePanelTimerAndText_801E270's r0 alive across the sound call (push/pop {r0}),
      * but r0 is a clobbered register, so it is not reproduced here. */
     run_counter_hit_event(obj, collision, flags);
     play_sound(SOUND_SELECT_86);

@@ -6,18 +6,22 @@ summary: Calls a per-NPC native callback stored in the NPC object, then runs the
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads a function pointer from oOverworldNPCObject_Undetected_7c, calls it with bx r7
-    and a return address set in lr, then calls npc_runSecondaryScriptMaybe_809ebf8. The name fits the
-    indirect call, but the callback target is not known.
+  detail: The code loads a function pointer from oOverworldNPCObject_Undetected_7c, calls it with bx r7 and a return
+    address set in lr, then calls npc_runSecondaryScriptMaybe_809ebf8. The name fits the indirect call, but the
+    callback target is not known.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_standard_809E5E2 calls this every frame in NPC state 4, next to the script and action steps,
-    so it is part of the normal per-frame NPC update.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_runNativeCallback_809ea74' bn6f | grep
-    -v '// symdb:'
+  detail: npc_standard_809E5E2 calls this every frame in NPC state 4, next to the script and action steps, so it
+    is part of the normal per-frame NPC update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_runNativeCallback_809ea74' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 open_questions:
-- Which handler the callback pointer normally holds, what that handler does, and what the Undetected_7c
-  field really stores. Without the callback target the purpose is only partly known.
+- Which handler the callback pointer normally holds, what that handler does, and what the Undetected_7c field really
+  stores. Without the callback target the purpose is only partly known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

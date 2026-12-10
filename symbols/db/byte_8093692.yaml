@@ -2,31 +2,34 @@ name: byte_8093692
 address: '0x08093692'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneOwSceneResetScript_8093692. Cutscene script block that fades the screen,
-  respawns overworld NPCs, sets event flag E05 and makes the player visible again, reached by a jump from
-  another cutscene script.'
+summary: 'Proposed name: cutsceneOwSceneResetScript_8093692. Cutscene script block that fades the screen, respawns
+  overworld NPCs, sets event flag E05 and makes the player visible again, reached by a jump from another cutscene
+  script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_80936D0 ends with cs_jump to this label, so it is a continuation block of that
-    cutscene rather than a standalone script.
+  detail: cutscenescript_80936D0 ends with cs_jump to this label, so it is a continuation block of that cutscene
+    rather than a standalone script.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8093692|cutsceneOwSceneResetScript_8093692'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_80936D0; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8093692|cutsceneOwSceneResetScript_8093692' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_80936D0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body disables cutscene skip, runs a screen fade, spawns overworld NPC objects from the map,
-    sets EVENT_E05, toggles pet effects and makes the player visible, which reads as the end of an overworld
-    cutscene.
+  detail: The body disables cutscene skip, runs a screen fade, spawns overworld NPC objects from the map, sets EVENT_E05,
+    toggles pet effects and makes the player visible, which reads as the end of an overworld cutscene.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^(byte_8093692|cutsceneOwSceneResetScript_8093692)::' bn6f/data/dat26.s
-  result: 'definition and first lines: byte_8093692:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+  result: 'definition and first lines: byte_8093692:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
 open_questions:
 - Exact game event that triggers this block and whether E05 is a story flag for a specific scene.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

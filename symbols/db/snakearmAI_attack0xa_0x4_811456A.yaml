@@ -2,24 +2,23 @@ name: snakearmAI_attack0xa_0x4_811456A
 address: '0x0811456A'
 kind: function
 status: probable
-summary: Middle step of Snakearm attack 0xa. The arm moves along X each frame, sets its height from a
-  sine table, and animates. After a set number of steps it spawns a second object, plays a sound, and
-  starts the timer for the next step.
+summary: Middle step of Snakearm attack 0xa. The arm moves along X each frame, sets its height from a sine table,
+  and animates. After a set number of steps it spawns a second object, plays a sound, and starts the timer for the
+  next step.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each frame it adds XVelocity to X and sets Z from math_sinTable, indexed by the counter at 0x6E
-    and scaled by 0x16. It also advances an animation frame through snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52.
+  detail: Each frame it adds XVelocity to X and sets Z from math_sinTable, indexed by the counter at 0x6E and scaled
+    by 0x16. It also advances an animation frame through snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the counter at 0x64 reaches the target at 0x66, it spawns an object into slot 0x80, plays
-    a sound, resets CurAnim and Z to 0, loads StepTimer from AttackDuration, and sets HitElement to 8.
-    That ends this step.
+  detail: When the counter at 0x64 reaches the target at 0x66, it spawns an object into slot 0x80, plays a sound,
+    resets CurAnim and Z to 0, loads StepTimer from AttackDuration, and sets HitElement to 8. That ends this step.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: At the start, when its 0x84 timer expires, it clears the object stored in ExtraVars+0x1c from
-    step 0 using snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE. The same callee is used in
-    step 0x8, so it likely resets the animation of a spawned object.
+  detail: At the start, when its 0x84 timer expires, it clears the object stored in ExtraVars+0x1c from step 0 using
+    snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE. The same callee is used in step 0x8, so it likely
+    resets the animation of a spawned object.
 - method: assembly-reading
   date: '2026-12-09'
   detail: It ends by refreshing panel and collision state through object_setPanelsFromCoordinates, object_updateCollisionPanels,
@@ -27,11 +26,16 @@ evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of snakearmAI_attack0xa_0x4_811456A in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0x4_811456A' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0x4_811456A' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- What the sine table and the 0x64 and 0x66 counts stand for in game terms is not in the context. Whether
-  the arm is sweeping or jumping is a guess.
+- What the sine table and the 0x64 and 0x66 counts stand for in game terms is not in the context. Whether the arm
+  is sweeping or jumping is a guess.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

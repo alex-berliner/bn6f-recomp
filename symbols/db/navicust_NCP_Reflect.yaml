@@ -2,21 +2,26 @@ name: navicust_NCP_Reflect
 address: '0x0813C8C8'
 kind: function
 status: hypothesis
-summary: While this NaviCust program is active, it writes byte 0x8B at NaviStats offset 7 for the navi
-  selected in the PET, which is probably the reflect effect.
+summary: While this NaviCust program is active, it writes byte 0x8B at NaviStats offset 7 for the navi selected
+  in the PET, which is probably the reflect effect.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads r0=0, r1=7 and r2=0x8B, then calls SetCurPETNaviStatsByte. It does not clear
-    or test anything, so it only sets a stat byte.
+  detail: The function loads r0=0, r1=7 and r2=0x8B, then calls SetCurPETNaviStatsByte. It does not clear or test
+    anything, so it only sets a stat byte.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 runs this handler through navicust_jt_NCPs for each active NaviCust
-    program, so the write happens whenever the Reflect part is equipped in the active set.
+  detail: applyNavicustPrograms_813C684 runs this handler through navicust_jt_NCPs for each active NaviCust program,
+    so the write happens whenever the Reflect part is equipped in the active set.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Reflect' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 open_questions:
-- Offset 7 is a raw number here, not a named constant. It is not yet clear whether 0x8B is a reflect flag,
-  a bitmask or an id, or what the stat is called in the NaviStats record.
+- Offset 7 is a raw number here, not a named constant. It is not yet clear whether 0x8B is a reflect flag, a bitmask
+  or an id, or what the stat is called in the NaviStats record.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

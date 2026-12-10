@@ -2,34 +2,39 @@ name: dispatch_808A028
 address: '0x0808A028'
 kind: function
 status: hypothesis
-summary: Runs the state handler for an object from the off_808A048 table, passing the object's data pointer
-  and a pointer taken through the toolkit, then returns the handler's result as flags.
+summary: Runs the state handler for an object from the off_808A048 table, passing the object's data pointer and
+  a pointer taken through the toolkit, then returns the handler's result as flags.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function is structurally the same as dispatch_8089E90. It reads the object data pointer
-    from [r5, #4], the toolkit pointer chain at 0x3C and 0x18, and calls the handler chosen by the object''s
-    state byte from off_808A048.'
+  detail: 'The function is structurally the same as dispatch_8089E90. It reads the object data pointer from [r5,
+    #4], the toolkit pointer chain at 0x3C and 0x18, and calls the handler chosen by the object''s state byte from
+    off_808A048.'
   refs:
   - cport/src/game/dat23.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8089FD8 is the only listed caller. Its proposed name describes a second overworld cutscene
-    script for the same trigger box as the first one. This suggests the same cutscene system, but the
-    context does not show it directly.
+  detail: byte_8089FD8 is the only listed caller. Its proposed name describes a second overworld cutscene script
+    for the same trigger box as the first one. This suggests the same cutscene system, but the context does not
+    show it directly.
   refs:
   - cport/src/game/dat23.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_808A028' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table is named off_808A048, not cutscene handlers, so the link to cutscenes rests only on
-    the caller and the shared pattern with dispatch_8089E90.
+  detail: The table is named off_808A048, not cutscene handlers, so the link to cutscenes rests only on the caller
+    and the shared pattern with dispatch_8089E90.
   refs:
   - cport/src/game/dat23.c
 readable_c: cport/src/game/dat23.c
 open_questions:
-- Whether off_808A048 holds cutscene controller states or another kind of object state. The handler contents
-  are not shown.
+- Whether off_808A048 holds cutscene controller states or another kind of object state. The handler contents are
+  not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: t4_0x24_80E2F56
 address: '0x080E2F56'
 kind: function
 status: hypothesis
-summary: Runs the handler for the current state of a battle object that shuffles a parameter array, then
-  runs a repeating panel effect, then a third step.
+summary: Runs the handler for the current state of a battle object that shuffles a parameter array, then runs a
+  repeating panel effect, then a third step.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,13 +11,18 @@ evidence:
     battle_runRepeatingPanelEffect and sub_80E2FE0, so it is a state machine for a panel-related object.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, as it does to the two time-freeze dispatchers. This suggests
-    sub_80042A6 selects among several object-type dispatchers, but the callee set here is mixed, so the
-    purpose is only partly clear.
+  detail: sub_80042A6 refers to this routine, as it does to the two time-freeze dispatchers. This suggests sub_80042A6
+    selects among several object-type dispatchers, but the callee set here is mixed, so the purpose is only partly
+    clear.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x24_80E2F56' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What the object is for in game terms, and what sub_80E2FE0 does. The shuffle step and the panel effect
-  step do not clearly point to one effect.
+- What the object is for in game terms, and what sub_80E2FE0 does. The shuffle step and the panel effect step do
+  not clearly point to one effect.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

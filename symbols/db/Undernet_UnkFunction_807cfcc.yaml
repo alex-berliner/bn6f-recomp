@@ -2,33 +2,37 @@ name: Undernet_UnkFunction_807cfcc
 address: '0x0807CFCC'
 kind: function
 status: probable
-summary: Calls a per-map handler chosen from a four entry table by the current map number, then restores
-  registers r4 to r7. In this build every handler is an empty stub, so the call does nothing.
+summary: Calls a per-map handler chosen from a four entry table by the current map number, then restores registers
+  r4 to r7. In this build every handler is an empty stub, so the call does nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the map number from the game state, scales it by four, loads a handler address from
-    a table, and calls it with a bx through lr. It pushes and pops r4 to r7 around the call.
+  detail: It reads the map number from the game state, scales it by four, loads a handler address from a table,
+    and calls it with a bx through lr. It pushes and pops r4 to r7 around the call.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: All four table entries point to nullsub_84 through nullsub_87, which are empty placeholders,
-    so the dispatch has no effect here.
+  detail: All four table entries point to nullsub_84 through nullsub_87, which are empty placeholders, so the dispatch
+    has no effect here.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_80343B0, a world-map animation routine, so the wider context of
-    the dispatch is not clear from the listing.
+  detail: Its only listed caller is sub_80343B0, a world-map animation routine, so the wider context of the dispatch
+    is not clear from the listing.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Undernet_UnkFunction_807cfcc' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Undernet_UnkFunction_807cfcc' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Undernet/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The name is generic but not wrong. It is unknown what kind of per-map hook these handlers were meant
-  for, and whether another version of the game fills them in.
+- The name is generic but not wrong. It is unknown what kind of per-map hook these handlers were meant for, and
+  whether another version of the game fills them in.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

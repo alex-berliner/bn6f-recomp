@@ -2,29 +2,33 @@ name: MapScriptCmd_spawn_or_free_objects
 address: '0x08035FDE'
 kind: function
 status: probable
-summary: Runs a map script command that either spawns a list of objects or frees all objects of chosen
-  types. Opcode 0 spawns from a list, and opcode 1 frees by a type bitfield.
+summary: Runs a map script command that either spawns a list of objects or frees all objects of chosen types. Opcode
+  0 spawns from a list, and opcode 1 frees by a type bitfield.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first byte is read with ReadMapScriptByte. If it equals 1, a type bitfield byte is read
-    and passed to FreeAllObjectsOfSpecifiedTypes, and the read position advances by 3. Otherwise a word
-    pointer is read with ReadMapScriptWord and passed to SpawnObjectsFromList, and the read position advances
-    by 6.
+  detail: The first byte is read with ReadMapScriptByte. If it equals 1, a type bitfield byte is read and passed
+    to FreeAllObjectsOfSpecifiedTypes, and the read position advances by 3. Otherwise a word pointer is read with
+    ReadMapScriptWord and passed to SpawnObjectsFromList, and the read position advances by 6.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The header comments describe the spawn list layout: a terminator of 0xff, and per-entry fields
-    for object type, index, x, y, z and a parameter. SpawnObjectsFromList is documented as spawning from
-    a list of this kind, which matches the code.'
+  detail: 'The header comments describe the spawn list layout: a terminator of 0xff, and per-entry fields for object
+    type, index, x, y, z and a parameter. SpawnObjectsFromList is documented as spawning from a list of this kind,
+    which matches the code.'
 - method: caller-analysis
   date: '2026-12-09'
   detail: No callers are listed. The meaning comes from the code and the callee descriptions, and FreeAllObjectsOfSpecifiedTypes
     has no description in the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_spawn_or_free_objects' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_spawn_or_free_objects' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- The description of FreeAllObjectsOfSpecifiedTypes is missing, so the exact effect of the free branch
-  is only inferred from its name and the header comment.
+- The description of FreeAllObjectsOfSpecifiedTypes is missing, so the exact effect of the free branch is only inferred
+  from its name and the header comment.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

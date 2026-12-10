@@ -1,0 +1,40 @@
+name: cutsceneInMapWarpParams_8098A68
+address: '0x08098A68'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneInMapWarpParams_8098A68. Warp parameter block passed to the warp command
+  in the after-jack-out map enter cutscene.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneScriptOnMapEnterAfterJackOut_8098a2e passes off_8098A68 as ptr3 of cs_warp_cmd_8038040_2
+    after a screen fade and pause, so the block holds warp arguments.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8098A68|cutsceneInMapWarpParams_8098A68'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from CutsceneScriptOnMapEnterAfterJackOut_8098a2e;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is one word 0x4000000 followed by 12 zero bytes, a small fixed-size argument record.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(off_8098A68|cutsceneInMapWarpParams_8098A68)::' bn6f/data/dat27.s
+  result: 'definition and first lines: off_8098A68:: / .word 0x4000000 / .byte 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, /  / // Triggers in Central Area1 in-map warps'
+open_questions:
+- Exact field layout of the warp record is not visible in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename off_8098A68 -> cutsceneInMapWarpParams_8098A68
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- off_8098A68

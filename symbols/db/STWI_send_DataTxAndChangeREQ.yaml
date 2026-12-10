@@ -2,23 +2,27 @@ name: STWI_send_DataTxAndChangeREQ
 address: '0x0814C6B4'
 kind: function
 status: probable
-summary: Does the same data send as the plain data transmit request, but with command code 0x25. The name
-  suggests it also changes some state, though the code does not show what changes.
+summary: Does the same data send as the plain data transmit request, but with command code 0x25. The name suggests
+  it also changes some state, though the code does not show what changes.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The body is nearly identical to STWI_send_DataTxREQ: the same word count rounding, the same
-    write to pSTWIWork+4, the same CpuSet copy, and the same command start. The only difference is the
-    command code 0x25 passed to STWI_init instead of 0x24.'
+  detail: 'The body is nearly identical to STWI_send_DataTxREQ: the same word count rounding, the same write to
+    pSTWIWork+4, the same CpuSet copy, and the same command start. The only difference is the command code 0x25
+    passed to STWI_init instead of 0x24.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_REQ_sendData is also the caller of this function, so it is one of the two data send paths
-    that caller chooses between.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_DataTxAndChangeREQ' bn6f | grep -v
-    '// symdb:'
+  detail: rfu_REQ_sendData is also the caller of this function, so it is one of the two data send paths that caller
+    chooses between.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_DataTxAndChangeREQ' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- What the 'Change' part means, such as a mode or role switch, cannot be read from this function, and
-  the caller context does not show it.
+- What the 'Change' part means, such as a mode or role switch, cannot be read from this function, and the caller
+  context does not show it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

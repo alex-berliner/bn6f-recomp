@@ -2,41 +2,44 @@ name: HomePages_EnterMapGroup
 address: '0x0806C23C'
 kind: function
 status: probable
-summary: 'Sets up a home page map when the player enters it: warp data, background, tiles, event data,
-  camera, sprites, chatbox text and map objects, then checks for an after-jack-in cutscene.'
+summary: 'Sets up a home page map when the player enters it: warp data, background, tiles, event data, camera, sprites,
+  chatbox text and map objects, then checks for an after-jack-in cutscene.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the current map number from the game state and uses it to index a pointer
-    table. It stores the result as the warp data pointer in the toolkit warp block before any other call.
+  detail: The function reads the current map number from the game state and uses it to index a pointer table. It
+    stores the result as the warp data pointer in the toolkit warp block before any other call.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'It then calls a fixed sequence of loaders: BG animation, map tiles state, coordinate event
-    data, camera init from the player position, map tile decompression, and uncompressed sprite setup.
-    Each call takes the map group or map number from the game state.'
+  detail: 'It then calls a fixed sequence of loaders: BG animation, map tiles state, coordinate event data, camera
+    init from the player position, map tile decompression, and uncompressed sprite setup. Each call takes the map
+    group or map number from the game state.'
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The sprite load call uses a per-map pointer from a second table indexed by map number. The function
-    ends with the chatbox text loader, the map object spawner, and the map-enter cutscene trigger.
+  detail: The sprite load call uses a per-map pointer from a second table indexed by map number. The function ends
+    with the chatbox text loader, the map object spawner, and the map-enter cutscene trigger.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee list shows the cutscene trigger fires only when the map changed or an event is pending,
-    so this routine is the map-entry path. The callee names (camera init, tile decompression, text archives)
-    match the setup steps.
+  detail: The callee list shows the cutscene trigger fires only when the map changed or an event is pending, so
+    this routine is the map-entry path. The callee names (camera init, tile decompression, text archives) match
+    the setup steps.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HomePages_EnterMapGroup' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HomePages_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/HomePages/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
-- The exact role of the warp data table at off_806BFF8 is not known. The per-map sprite table entries
-  are not decoded.
+- The exact role of the warp data table at off_806BFF8 is not known. The per-map sprite table entries are not decoded.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

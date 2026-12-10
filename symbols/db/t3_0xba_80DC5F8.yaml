@@ -2,33 +2,37 @@ name: t3_0xba_80DC5F8
 address: '0x080DC5F8'
 kind: function
 status: probable
-summary: Per-frame state dispatcher for a battle object that initializes facing and sprite, waits on a
-  related object's action, then destroys itself, updating its sprite each frame.
+summary: Per-frame state dispatcher for a battle object that initializes facing and sprite, waits on a related object's
+  action, then destroys itself, updating its sprite each frame.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches through a three-entry table indexed by oBattleObject_CurState, then calls
-    object_updateSprite. The table holds battle_initFacingSpriteEntryState, battle_waitForRelatedObjectAction,
-    and object_genericDestroy in that order.
+  detail: The routine dispatches through a three-entry table indexed by oBattleObject_CurState, then calls object_updateSprite.
+    The table holds battle_initFacingSpriteEntryState, battle_waitForRelatedObjectAction, and object_genericDestroy
+    in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initFacingSpriteEntryState loads the sprite, applies facing flip and offset, and sets
-    collision and a sound. battle_waitForRelatedObjectAction removes the object from collision and waits
-    until a related object reaches a matching action or a timer runs out. Together these describe an entry
-    state followed by a wait state.
+  detail: battle_initFacingSpriteEntryState loads the sprite, applies facing flip and offset, and sets collision
+    and a sound. battle_waitForRelatedObjectAction removes the object from collision and waits until a related object
+    reaches a matching action or a timer runs out. Together these describe an entry state followed by a wait state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xba_80DC5F8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: This routine calls object_updateSprite, not the timestop variant used by the 0xb8 and 0xb9 dispatchers.
-    The sprite keeps advancing during time stop only if the object has no time-stop check, so this object
-    behaves differently from the others under time stop.
+    The sprite keeps advancing during time stop only if the object has no time-stop check, so this object behaves
+    differently from the others under time stop.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The routine is referenced by the per-frame scene function scene_perFrame_paletteGroupRecordInit_8003E98,
     which places it in the per-frame loop.
 open_questions:
-- The specific object type and the action it waits for are not identified. The reason it uses the non-timestop
-  sprite update is not given in the context.
+- The specific object type and the action it waits for are not identified. The reason it uses the non-timestop sprite
+  update is not given in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

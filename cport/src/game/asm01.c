@@ -35,7 +35,7 @@ Next chatbox_resetPrinterState_801FE00(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801FE24 ── */
+/* ── battle_startOrRestartEffectsOverlay_801FE24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
 static inline u32 call_GetBattleEffects(void) {
@@ -97,8 +97,8 @@ static SessionRegs start_link_session(u32 r5, u32 r6, u32 r7) {
     return out;
 }
 
-/* sub_801FE24: r5-r7 in, r5-r7 out. */
-Next sub_801FE24(void) {
+/* battle_startOrRestartEffectsOverlay_801FE24: r5-r7 in, r5-r7 out. */
+Next battle_startOrRestartEffectsOverlay_801FE24(void) {
     SessionRegs regs = start_link_session(R5, R6, R7);
     R5 = regs.r5;
     R6 = regs.r6;

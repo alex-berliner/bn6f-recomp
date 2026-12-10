@@ -1,0 +1,64 @@
+name: battle_fillBattleResultRecord_802C8FA
+address: '0x0802C8FA'
+kind: function
+previous_names:
+- sub_802C8FA
+status: probable
+summary: 'Proposed name: battle_fillBattleResultRecord_802C8FA. Fills the 12-byte battle-result record
+  (target passed in r0, e.g. 0x0203CBE4): +0 mode (0, or 1/2 from GetBattleEffects bit 8 + state nibbles),
+  +1 busting level (BattleState+0x1E), +3 the count of nonzero rewards, +4 battle time, +8 reward 1, +0xA
+  reward 2 (BattleState+0x36).'
+details: 'Body (asm03_0.s:13615-13681): mode byte from GetBattleEffects bit 8 (0 otherwise) refined by
+  battle_getStateByteNibbles_800A832 (1 -> 1, else 2); +4 = battle_getStateUnk40_800A704; +1 = BattleState.oBattleState_Unk_1e.
+  Reward 1/r2 come from sub_80AA8E0 (the effects-bit-8 path, with HP/MaxHP and the enemy''s alliance XORed)
+  or sub_80AAC8C otherwise; +0xA = that call''s r1 (BattleState+0x36, the reward-2 halfword); +3 counts
+  the nonzero rewards. First frame of the result link-sync state (called from sub_800B428 with 0x0203CBE4).'
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body re-read end to end; the field writes match the vidsync layout.
+  reproduce: awk 'index($0,"sub_802C8FA:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm03_0.s
+  result: 'the body above (asm03_0.s:13615-13681): strb [r7], strb [r7+1] (Unk_1e), str [r7+4] (Unk40),
+    the sub_80AA8E0 / sub_80AAC8C calls, strh [r7+8] / strh [r7+0xA] and the count at strb [r7+3]'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed caller sub_800B428 is a result-record reset routine that runs for link sync, so this
+    function is the step that fills the record for that flow.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C8FA|battle_fillBattleResultRecord_802C8FA'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code writes a mode byte from the battle effects bit 8, the busting level from the battle
+    state, a time value from battle_getStateUnk40_800A704, and a count of nonzero rewards.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reward 1 and reward 2 come either from sub_80AA8E0 on the effects path or from battle_rollRandomChipDrop
+    otherwise, and both are stored into the record at fixed offsets.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 6)
+related:
+- sub_80AA8E0
+- sub_800B428
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 37e480fa
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_802C8FA -> battle_fillBattleResultRecord_802C8FA
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py

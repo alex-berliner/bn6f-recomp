@@ -2,30 +2,31 @@ name: chipTraderRedrawChance_804BEEC
 address: '0x0804BEEC'
 kind: function
 status: probable
-summary: Rolls whether the chip trader may redraw its reward. The roll is a weighted random pick, and
-  its weight comes from the number of owned chips, capped at 4, but only when the input value is at least
-  3.
+summary: Rolls whether the chip trader may redraw its reward. The roll is a weighted random pick, and its weight
+  comes from the number of owned chips, capped at 4, but only when the input value is at least 3.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If r2 is below 3, the function returns 1 straight away. Otherwise it calls GetTotalChipCount,
-    caps the result at 4, and uses it to index the table off_804B048 with a shift of 2 to get a weight
-    value.
+  detail: If r2 is below 3, the function returns 1 straight away. Otherwise it calls GetTotalChipCount, caps the
+    result at 4, and uses it to index the table off_804B048 with a shift of 2 to get a weight value.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It passes that value and r1=2 to chipTraderWeightedRandomMaybe_804BD7C. If that result is nonzero
-    it returns 1, and if it is zero it returns 0. So the function returns a yes or no flag from a weighted
-    roll.
+  detail: It passes that value and r1=2 to chipTraderWeightedRandomMaybe_804BD7C. If that result is nonzero it returns
+    1, and if it is zero it returns 0. So the function returns a yes or no flag from a weighted roll.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Its only caller is chipTraderRollReward, which picks the final chip and resolves or redraws
-    it. That matches the name: the function decides whether a redraw chance applies.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chipTraderRedrawChance_804BEEC' bn6f | grep
-    -v '// symdb:'
+  detail: 'Its only caller is chipTraderRollReward, which picks the final chip and resolves or redraws it. That
+    matches the name: the function decides whether a redraw chance applies.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chipTraderRedrawChance_804BEEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 open_questions:
-- The returned 1 and 0 are not fully clear. It is not certain whether 1 means redraw allowed or redraw
-  denied. GetTotalChipCount is described as taking a chip, but this call passes no chip ID, so that description
-  may be wrong or may refer to a total for the whole folder.
+- The returned 1 and 0 are not fully clear. It is not certain whether 1 means redraw allowed or redraw denied. GetTotalChipCount
+  is described as taking a chip, but this call passes no chip ID, so that description may be wrong or may refer
+  to a total for the whole folder.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

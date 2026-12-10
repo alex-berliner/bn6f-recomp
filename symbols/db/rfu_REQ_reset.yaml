@@ -2,20 +2,25 @@ name: rfu_REQ_reset
 address: '0x08149754'
 kind: function
 status: probable
-summary: Sends a reset request over the wireless link. It first registers rfu_CB_reset as the callback
-  for incoming messages, then sends the reset request.
+summary: Sends a reset request over the wireless link. It first registers rfu_CB_reset as the callback for incoming
+  messages, then sends the reset request.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads rfu_CB_reset+1 (Thumb address) and passes it to STWI_set_Callback_M. It then
-    calls STWI_send_ResetREQ and returns.
+  detail: The function loads rfu_CB_reset+1 (Thumb address) and passes it to STWI_set_Callback_M. It then calls
+    STWI_send_ResetREQ and returns.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_81453F0 calls this function, but the context gives no description of sub_81453F0, so the
-    calling situation is not confirmed.
+  detail: sub_81453F0 calls this function, but the context gives no description of sub_81453F0, so the calling situation
+    is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_reset' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
 - What sub_81453F0 does and when the reset request is sent in the game flow are not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

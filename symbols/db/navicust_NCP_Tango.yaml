@@ -2,24 +2,29 @@ name: navicust_NCP_Tango
 address: '0x0813CAC0'
 kind: function
 status: probable
-summary: Sets bit 2 (value 4) in byte 0x0D of the current navi's NaviStats record, flagging the Tango
-  support effect as active.
+summary: Sets bit 2 (value 4) in byte 0x0D of the current navi's NaviStats record, flagging the Tango support effect
+  as active.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads byte 0x0D of the current navi's stats, ORs 4 into it, and writes it back,
-    so it sets only bit 2.
+  detail: The function reads byte 0x0D of the current navi's stats, ORs 4 into it, and writes it back, so it sets
+    only bit 2.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 calls this handler for each active NaviCust program, so the bit
-    is set while the Tango program is active.
+  detail: applyNavicustPrograms_813C684 calls this handler for each active NaviCust program, so the bit is set while
+    the Tango program is active.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Tango' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: It matches navicust_NCP_Rush and navicust_NCP_Beat in structure, with mask 4 as the only difference.
 open_questions:
-- The game effect of bit 2 at offset 0x0D is not shown in this context. The Tango name is inferred from
-  the handler name.
+- The game effect of bit 2 at offset 0x0D is not shown in this context. The Tango name is inferred from the handler
+  name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

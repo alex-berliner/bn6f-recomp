@@ -2,28 +2,31 @@ name: t4_0x8f_80EA258
 address: '0x080EA258'
 kind: function
 status: probable
-summary: 'Per-state dispatcher for a battle object: on CurState 0 it clears the extra vars and moves to
-  the update state, on 1 it runs the per-frame update or destroys the object, and on 2 it frees the object''s
-  memory.'
+summary: 'Per-state dispatcher for a battle object: on CurState 0 it clears the extra vars and moves to the update
+  state, on 1 it runs the per-frame update or destroys the object, and on 2 it frees the object''s memory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads CurState from the battle object in r5 and uses it as an index into a three-entry
-    pointer table, then calls the selected handler. The table holds the clear-and-set-update handler,
-    the update-or-destroy handler, and the free wrapper.
+  detail: The routine loads CurState from the battle object in r5 and uses it as an index into a three-entry pointer
+    table, then calls the selected handler. The table holds the clear-and-set-update handler, the update-or-destroy
+    handler, and the free wrapper.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees show a setup, update, and free lifecycle. The first handler zeroes the 16-byte ExtraVars
-    area and advances the state, the second runs the update or destroys the object, and the third releases
-    its memory.
+  detail: The callees show a setup, update, and free lifecycle. The first handler zeroes the 16-byte ExtraVars area
+    and advances the state, the second runs the update or destroys the object, and the third releases its memory.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x8f_80EA258' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is sub_80042A6, which refers to this routine but has no description,
-    so the place of this dispatcher in the wider object loop is not shown.
+  detail: The only caller listed is sub_80042A6, which refers to this routine but has no description, so the place
+    of this dispatcher in the wider object loop is not shown.
 open_questions:
-- What sub_80042A6 does and which object types use this dispatcher. The state numbers 0, 1 and 2 are read
-  from the table order and not from a named enum.
+- What sub_80042A6 does and which object types use this dispatcher. The state numbers 0, 1 and 2 are read from the
+  table order and not from a named enum.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

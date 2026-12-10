@@ -1,0 +1,40 @@
+name: cutsceneCameraPanScript_8095EA6
+address: '0x08095EA6'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneCameraPanScript_8095EA6. Camera script with two scroll steps that pans
+  the view during a cutscene.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8095EE8 runs it between chatbox waits and camera waits, so it is a pan played
+    alongside dialogue.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8095EA6|cutsceneCameraPanScript_8095EA6'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8095EE8; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It holds two ccs_simple_scroll steps followed by ccs_end, a short pan.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_8095EA6|cutsceneCameraPanScript_8095EA6)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_8095EA6:: / ccs_simple_scroll hword1=0x0020 hword3=0x0000
+    hword5=0xFF00  / ccs_simple_scroll hword1=0x0078 hword3=0x0000 hword5=0xFF00  / ccs_end / '
+open_questions:
+- Exact scroll targets and which dialogue line it accompanies.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8095EA6 -> cutsceneCameraPanScript_8095EA6
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8095EA6

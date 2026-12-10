@@ -829,7 +829,7 @@ static void start_screen_set_num_choices(StartScreen *self) {
     self->NumChoices = num;
 }
 
-/* sub_802FDB0 / loc_802FDB4 */
+/* start_screen_resetSpritePoolFromTable0_802FDB0 / start_screen_resetSpritePoolFromTable1_802FDB4 */
 static u32 start_screen_init_sprite_pool(u32 table_index) {
     u32 src = LD32(A_off_802FDF4 + table_index);
 
@@ -864,7 +864,7 @@ Next startscreen_render_802F544(void) {
     RETURN_TO_CALLER();
 }
 
-Next sub_802FDB0(void) {
+Next start_screen_resetSpritePoolFromTable0_802FDB0(void) {
     u32 r4 = R4;
     u32 r3 = start_screen_init_sprite_pool(0);
     R3 = r3;
@@ -872,7 +872,7 @@ Next sub_802FDB0(void) {
     RETURN_TO_CALLER();
 }
 
-Next loc_802FDB4(void) {
+Next start_screen_resetSpritePoolFromTable1_802FDB4(void) {
     u32 r4 = R4;
     u32 r3 = start_screen_init_sprite_pool(4);
     R3 = r3;

@@ -2,34 +2,37 @@ name: STWI_init_all
 address: '0x0814C10C'
 kind: function
 status: probable
-summary: Sets up the wireless (STWI) serial work area for an owner object, clears its state, programs
-  the SIO mode registers and enables the serial interrupt bit in IE. Mode 1 also sets up DMA3 registers
-  for a link buffer.
+summary: Sets up the wireless (STWI) serial work area for an owner object, clears its state, programs the SIO mode
+  registers and enables the serial interrupt bit in IE. Mode 1 also sets up DMA3 registers for a link buffer.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_initializeAPI calls this function during wireless setup, and the callees are the callback
-    resets, which fits a one-time init routine.
+  detail: rfu_initializeAPI calls this function during wireless setup, and the callees are the callback resets,
+    which fits a one-time init routine.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_init_all' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function stores the work pointer to pSTWIWork, sets back-pointers to the owner, zeroes the
-    state bytes and fields, and writes the SIO mode select registers with 0x100 and 0x5003. It then saves
-    IME, sets IE bit 0x80 with IME off, and restores IME.
+  detail: The function stores the work pointer to pSTWIWork, sets back-pointers to the owner, zeroes the state bytes
+    and fields, and writes the SIO mode select registers with 0x100 and 0x5003. It then saves IME, sets IE bit 0x80
+    with IME off, and restores IME.
   refs:
   - cport/src/game/libs.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the mode argument is 1, the code writes DMA3 source, destination and word count registers
-    and uses owner+0xE8 as the link buffer. Otherwise it only sets the IRQ address and work pointer.
+  detail: When the mode argument is 1, the code writes DMA3 source, destination and word count registers and uses
+    owner+0xE8 as the link buffer. Otherwise it only sets the IRQ address and work pointer.
   refs:
   - cport/src/game/libs.c
 readable_c: cport/src/game/libs.c
 open_questions:
-- The exact meaning of the mode values and of the owner+0xE8 and owner+0xA48 buffers is not shown in this
-  context.
+- The exact meaning of the mode values and of the owner+0xE8 and owner+0xA48 buffers is not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

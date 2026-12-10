@@ -1,0 +1,61 @@
+name: battle_applyRewardByType_802CAA6
+address: '0x0802CAA6'
+kind: function
+previous_names:
+- sub_802CAA6
+status: probable
+summary: 'Proposed name: battle_applyRewardByType_802CAA6. Applies a battle reward: type 0 = GiveChips
+  (or TakeChips when the state nibble is 2), type 1 = GiveZenny, type 2 = nothing (HP), type 3 = bug frags
+  , called from eStruct200A008_redrawOnDirtyFlags_802CA82 when the reward is given on leaving the result
+  screen.'
+details: 'Body (asm03_0.s:13877-13920): r0 = reward type, r1/r2 = id/count arguments. Type 0 with effects
+  bit 8 and state nibble 1 -> return (nothing); nibble 2 -> TakeChips; else GiveChips(idx, searchItem,
+  1). Type 1 -> GiveZenny. Type 2 -> return. Type 3 -> bug-frag give.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body read.
+  reproduce: awk 'index($0,"sub_802CAA6:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm03_0.s
+  result: 'the body above (asm03_0.s:13877-13920): the GiveChips / TakeChips / GiveZenny branches'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller eStruct200A008_redrawOnDirtyFlags_802CA82 runs this when the reward is given on leaving
+    the result screen, which matches a reward-applying step.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CAA6|battle_applyRewardByType_802CAA6'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The first argument selects the reward type: 0 for chips, 1 for Zenny, 2 for no action, 3 for
+    bug frags. Type 0 checks the battle effects bit and state nibble to choose between GiveChips and TakeChips.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The bodies of the type 1 and type 3 branches call GiveZenny and GiveBugfrags directly with the
+    second argument, and each callee has a clear grant meaning.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 6)
+related:
+- eStruct200A008_redrawOnDirtyFlags_802CA82
+- GiveChips
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 37e480fa
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_802CAA6 -> battle_applyRewardByType_802CAA6
+  where: bn6f 123d697a
+  tool: tools/rename_symbol.py

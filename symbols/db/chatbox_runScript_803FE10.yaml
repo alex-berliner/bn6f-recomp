@@ -2,28 +2,31 @@ name: chatbox_runScript_803FE10
 address: '0x0803FE10'
 kind: function
 status: probable
-summary: Runs a chatbox script by index, then loads the chatbox tile graphics and a small set of tile
-  values into the chatbox buffer.
+summary: Runs a chatbox script by index, then loads the chatbox tile graphics and a small set of tile values into
+  the chatbox buffer.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8128318 is described as choosing a chatbox runner from one flag bit to play an actor's text
-    script. This function is one of the two possible runners.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_runScript_803FE10' bn6f | grep -v '//
-    symdb:'
+  detail: sub_8128318 is described as choosing a chatbox runner from one flag bit to play an actor's text script.
+    This function is one of the two possible runners.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_runScript_803FE10' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls chatbox_runScript with the archive and script index, queues a 0x320 byte graphics transfer
-    to VRAM 0x600dc80, copies 0x20 bytes of tile data into the buffer at unk_3001B40, and copies eight
-    halfwords into the chatbox structure at offset 0x68.
+  detail: It calls chatbox_runScript with the archive and script index, queues a 0x320 byte graphics transfer to
+    VRAM 0x600dc80, copies 0x20 bytes of tile data into the buffer at unk_3001B40, and copies eight halfwords into
+    the chatbox structure at offset 0x68.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The variable r4 is set to TRUE and never changed, so only the copy from byte_86C0920 runs. The
-    branch that would copy from byte_86C0900 is dead code in this build.
+  detail: The variable r4 is set to TRUE and never changed, so only the copy from byte_86C0920 runs. The branch
+    that would copy from byte_86C0900 is dead code in this build.
 open_questions:
-- The eight halfword values (0x7E, 0x83, 0x7F, 0x81) are not identified. The sibling function may use
-  a different source, and it is unclear what the flag bit in sub_8128318 selects between this function
-  and the other runner.
+- The eight halfword values (0x7E, 0x83, 0x7F, 0x81) are not identified. The sibling function may use a different
+  source, and it is unclear what the flag bit in sub_8128318 selects between this function and the other runner.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

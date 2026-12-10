@@ -2,26 +2,31 @@ name: chatbox_8040D5C
 address: '0x08040D5C'
 kind: function
 status: probable
-summary: Extracts one decimal digit from the value in r1 using a power-of-ten table, returning digit plus
-  1, or 0 for a suppressed leading zero.
+summary: Extracts one decimal digit from the value in r1 using a power-of-ten table, returning digit plus 1, or
+  0 for a suppressed leading zero.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_applyRowOffsets runs this routine up to N times over one chatbox entry, which fits one
-    call per digit of a number being drawn into the box.
+  detail: chatbox_applyRowOffsets runs this routine up to N times over one chatbox entry, which fits one call per
+    digit of a number being drawn into the box.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040D5C' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table at byte_8040D98 holds the place values 1, 10, 100, 1000, 10000, 100000, 1000000, 10000000
-    and 100000000, indexed by r0-1. The loop counts repeated subtractions to get the quotient, and the
-    negate sequence afterward restores the remainder in r1 for the next call.
+  detail: The table at byte_8040D98 holds the place values 1, 10, 100, 1000, 10000, 100000, 1000000, 10000000 and
+    100000000, indexed by r0-1. The loop counts repeated subtractions to get the quotient, and the negate sequence
+    afterward restores the remainder in r1 for the next call.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The low nibble of r7 tracks whether a non-zero digit has already been printed. Leading zeros
-    return 0, and once a digit is printed the routine sets a bit in r7 and returns the digit plus 1.
+  detail: The low nibble of r7 tracks whether a non-zero digit has already been printed. Leading zeros return 0,
+    and once a digit is printed the routine sets a bit in r7 and returns the digit plus 1.
 open_questions:
-- What the plus 1 offset maps to in the font or tile table, and how the caller sets up r7 and r1 between
-  calls, are not shown in the context.
+- What the plus 1 offset maps to in the font or tile table, and how the caller sets up r7 and r1 between calls,
+  are not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

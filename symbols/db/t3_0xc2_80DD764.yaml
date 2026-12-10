@@ -2,18 +2,18 @@ name: t3_0xc2_80DD764
 address: '0x080DD764'
 kind: function
 status: hypothesis
-summary: Per-frame state handler for one battle object. It runs the routine picked by the object's current
-  state byte. The table includes a destroy state, and no sprite update follows.
+summary: Per-frame state handler for one battle object. It runs the routine picked by the object's current state
+  byte. The table includes a destroy state, and no sprite update follows.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function indexes a 3-entry table by oBattleObject_CurState: sub_80DD784, objectPerFrameUpdate,
-    object_genericDestroy. It returns right after the call with no extra work, unlike the sibling t3_0xc1_80DD34C.'
+  detail: 'The function indexes a 3-entry table by oBattleObject_CurState: sub_80DD784, objectPerFrameUpdate, object_genericDestroy.
+    It returns right after the call with no extra work, unlike the sibling t3_0xc1_80DD34C.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: objectPerFrameUpdate is described as a per-frame driver that handles collision teardown, destruction
-    when the battle is over, and dispatch to the CurAction handler. object_genericDestroy is a destructor.
-    Together they suggest a per-object lifecycle dispatcher. The only caller is the same scene_perFrame_paletteGroupRecordInit_8003E98,
+  detail: objectPerFrameUpdate is described as a per-frame driver that handles collision teardown, destruction when
+    the battle is over, and dispatch to the CurAction handler. object_genericDestroy is a destructor. Together they
+    suggest a per-object lifecycle dispatcher. The only caller is the same scene_perFrame_paletteGroupRecordInit_8003E98,
     whose description does not match.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc2_80DD764' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - What sub_80DD784 does, and why this variant has no sprite update step while t3_0xc1_80DD34C does.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,28 +2,31 @@ name: NPCCommand_jump_if_cutscene_var_not_equal
 address: '0x0809F2C0'
 kind: function
 status: probable
-summary: Script command 0x3e compares one cutscene variable with a given byte and jumps to a destination
-  script address if they differ, otherwise skips the command.
+summary: Script command 0x3e compares one cutscene variable with a given byte and jumps to a destination script
+  address if they differ, otherwise skips the command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the cutscene state pointer from the toolkit at oToolkit_CutsceneStatePtr,
-    then loads the byte at the index given by script byte 1 and compares it with script byte 2.
+  detail: The routine reads the cutscene state pointer from the toolkit at oToolkit_CutsceneStatePtr, then loads
+    the byte at the index given by script byte 1 and compares it with script byte 2.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the values differ, it reads a 32-bit destination from script offset 3 with ReadNPCScriptWord
-    and sets r6 to it. If they match, it advances r6 by 7, which is the command length, and continues
-    with the next command.
+  detail: If the values differ, it reads a 32-bit destination from script offset 3 with ReadNPCScriptWord and sets
+    r6 to it. If they match, it advances r6 by 7, which is the command length, and continues with the next command.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The routine is listed as called from npc_decrementSecondaryTimer_809ec1c, with a generic 'refers
-    to' note, and calls ReadNPCScriptWord as its only callee. The listed callers do not show more than
-    this.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_jump_if_cutscene_var_not_equal'
-    bn6f | grep -v '// symdb:'
+  detail: The routine is listed as called from npc_decrementSecondaryTimer_809ec1c, with a generic 'refers to' note,
+    and calls ReadNPCScriptWord as its only callee. The listed callers do not show more than this.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_jump_if_cutscene_var_not_equal' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 open_questions:
-- The names of the cutscene variables and which story events they track are not known from this context.
-  The caller link is only a generic note.
+- The names of the cutscene variables and which story events they track are not known from this context. The caller
+  link is only a generic note.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

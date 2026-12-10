@@ -535,18 +535,18 @@ Next battleObject_refreshSpriteAndArm_800F2C6(void) {
 /* ── ai_followTargetObject_800F2F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_800F2FC_result;
-/* register form: generated wrapper: sub_800F2FC has no typed C interface yet */
+/* register form: generated wrapper: battleObject_faceTargetObject_800F2FC has no typed C interface yet */
 static inline call_sub_800F2FC_result call_sub_800F2FC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800F2FC);
+    GUEST_CALL(battleObject_faceTargetObject_800F2FC);
     return (call_sub_800F2FC_result){ R2, R3, R4, R5, R6, R7 };
 }
 
 /* ai_followTargetObject_800F2F0 is a thin trampoline: from the battle object whose AI is running
- * (r5), fetch battleObject->aiData->battleObject and tail-call sub_800F2FC
+ * (r5), fetch battleObject->aiData->battleObject and tail-call battleObject_faceTargetObject_800F2FC
  * with that object in r0, r5 passed through untouched. Callers only read what
- * sub_800F2FC leaves behind in r3/r4/r5, so nothing needs to be copied here. */
+ * battleObject_faceTargetObject_800F2FC leaves behind in r3/r4/r5, so nothing needs to be copied here. */
 static void follow_ai_battle_object(u32 selfObject)
 {
     u32 aiData      = LD32(selfObject + oBattleObject_AIDataPtr);
@@ -560,7 +560,7 @@ Next ai_followTargetObject_800F2F0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800F2FC ── */
+/* ── battleObject_faceTargetObject_800F2FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleObject_refreshSpriteAndArm_800F2C6_result;
 /* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
@@ -600,8 +600,8 @@ static void face_target(u32 targetObj, u32 obj) {
     call_battleObject_refreshSpriteAndArm_800F2C6(obj);
 }
 
-/* sub_800F2FC(r0 = target object, r5 = object) -> r1 r2 r3 r4 r5 r6 r7 */
-Next sub_800F2FC(void) {
+/* battleObject_faceTargetObject_800F2FC(r0 = target object, r5 = object) -> r1 r2 r3 r4 r5 r6 r7 */
+Next battleObject_faceTargetObject_800F2FC(void) {
     face_target(R0, R5);
     RETURN_TO_CALLER();
 }
@@ -2174,7 +2174,7 @@ Next battleObject_initAIData_800FEEC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800FF5E ── */
+/* ── ai_refreshNaviAiDataFromStats_800FF5E ── */
 /* register form: calls GetBattleNaviStatsByte_AllianceFromBattleObject outside this file, which has no typed C interface yet */
 static u32 navi_stat_byte(u32 stat_offset) {
     R1 = stat_offset;   /* the battle object rides in the live r5, as in the original */
@@ -2222,8 +2222,8 @@ static void refresh_ai_data(u32 battle_object) {
     ST8(ai + oAIData_BeastOutAPwrAtk, 0xFF);   /* BeastOut attack power starts as "none" */
 }
 
-/* sub_800FF5E(r5 = battle object): refresh the owner navi's AI data; no outputs. */
-Next sub_800FF5E(void) {
+/* ai_refreshNaviAiDataFromStats_800FF5E(r5 = battle object): refresh the owner navi's AI data; no outputs. */
+Next ai_refreshNaviAiDataFromStats_800FF5E(void) {
     refresh_ai_data(R5);
     RETURN_TO_CALLER();
 }
@@ -4262,7 +4262,7 @@ Next nullsub_42(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8010F7A ── */
+/* ── battleObject_spawnLinkedRelatedObject2_8010F7A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r5, r6, r7; } call_object_spawnType55Linked_result;
 /* register form: generated wrapper: object_spawnType55Linked has no typed C interface yet */
@@ -4276,7 +4276,7 @@ static inline call_object_spawnType55Linked_result call_object_spawnType55Linked
     return (call_object_spawnType55Linked_result){ R0, R3, R5, R6, R7 };
 }
 
-/* sub_8010F7A: spawn a type-55 linked object with r4 = 0, then store the
+/* battleObject_spawnLinkedRelatedObject2_8010F7A: spawn a type-55 linked object with r4 = 0, then store the
  * new object's pointer into the RelatedObject2 slot of the object in r5.
  * The store goes through r5 as the callee left it, as the original does.
  * The original's push/pop restores r4, so the caller's r4 is returned unchanged. */
@@ -4301,8 +4301,8 @@ static sub_8010F7A_result spawn_linked_and_store(u32 arg_r1, u32 arg_r2, u32 arg
     return result;
 }
 
-/* sub_8010F7A(r1 r2 r3 r4 r5) -> r0 r3 r4 r5 r6 r7 */
-Next sub_8010F7A(void) {
+/* battleObject_spawnLinkedRelatedObject2_8010F7A(r1 r2 r3 r4 r5) -> r0 r3 r4 r5 r6 r7 */
+Next battleObject_spawnLinkedRelatedObject2_8010F7A(void) {
     sub_8010F7A_result res = spawn_linked_and_store(R1, R2, R3, R4, R5);
     R0 = res.r0;
     R3 = res.r3;
@@ -4649,11 +4649,11 @@ Next object_freeRelatedObjectAndExtraVars(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8011268 ── */
+/* ── dispatchMode_8011268 ── */
 /* Mode dispatcher (0x08011268): the caller passes a mode index in r0. The
  * handler for that mode is read from the jump table at off_801127C and called.
- * The original tail-calls the handler (its "return" pops sub_8011268's saved
- * lr and goes straight back to sub_8011268's caller), so the handler's results
+ * The original tail-calls the handler (its "return" pops dispatchMode_8011268's saved
+ * lr and goes straight back to dispatchMode_8011268's caller), so the handler's results
  * in r4-r12 are this function's outputs and are already in the guest register
  * file when the call comes back — nothing needs to be copied through. */
 
@@ -4670,7 +4670,7 @@ static void dispatch_mode(u32 mode) {
     GUEST_CALL_ADDR(handler);
 }
 
-Next sub_8011268(void) {
+Next dispatchMode_8011268(void) {
     dispatch_mode(R0);
     RETURN_TO_CALLER();
 }
@@ -4845,12 +4845,12 @@ Next battle_releaseRelatedObject2_801140E(void) {
 /* ── sub_8011420 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011268_result;
-/* register form: generated wrapper: sub_8011268 has no typed C interface yet */
+/* register form: generated wrapper: dispatchMode_8011268 has no typed C interface yet */
 static inline call_sub_8011268_result call_sub_8011268(u32 r0, u32 r3, u32 r5) {
     R0 = r0;
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(sub_8011268);
+    GUEST_CALL(dispatchMode_8011268);
     return (call_sub_8011268_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -4865,7 +4865,7 @@ static inline call_sub_8010DF6_result call_sub_8010DF6(u32 r0, u32 r1, u32 r2, u
     return (call_sub_8010DF6_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_8011420: a zero selector (r0) passes arg1 (r1) to sub_8011268 as its
+/* sub_8011420: a zero selector (r0) passes arg1 (r1) to dispatchMode_8011268 as its
  * first argument. Otherwise, mode 2 goes in r0, the selector goes in r1, and
  * sub_8010DF6 runs. Both callees leave their results in r5-r12 through their
  * wrappers, so this function writes no outputs itself. */
@@ -5391,10 +5391,10 @@ Next battle_dispatchBPwrAtkHandler(void) {
 /* ── megamanChargeShotBPwrAtk_init_8011A26 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_sub_8013D5E_result;
-/* register form: generated wrapper: sub_8013D5E has no typed C interface yet */
+/* register form: generated wrapper: battle_rollChargeShotOutcome_8013D5E has no typed C interface yet */
 static inline call_sub_8013D5E_result call_sub_8013D5E(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8013D5E);
+    GUEST_CALL(battle_rollChargeShotOutcome_8013D5E);
     return (call_sub_8013D5E_result){ R0, R2, R3, R4, R5, R6, R7 };
 }
 
@@ -5448,7 +5448,7 @@ static inline call_GetPositiveSignedRNG_result_megamanChargeShotBPwrAtk_init_801
 /* Stack space for the saved r4 and return address. */
 #define SAVED_FRAME_SIZE 8
 
-/* Outcomes of sub_8013D5E that replace the normal charge shot. */
+/* Outcomes of battle_rollChargeShotOutcome_8013D5E that replace the normal charge shot. */
 enum {
     SHOT_CHECK_CANCEL = 1,
     SHOT_CHECK_BUSTER_BUG = 2
@@ -6115,12 +6115,12 @@ static inline call_callPossiblyGetBattleEmotion_8015B54_result_battle_aiClassify
 }
 
 typedef struct { u32 r0, r2, r6; } call_sub_8012AFA_result;
-/* register form: generated wrapper: sub_8012AFA has no typed C interface yet */
+/* register form: generated wrapper: battle_isPowerAttackChipArmed_8012AFA has no typed C interface yet */
 static inline call_sub_8012AFA_result call_sub_8012AFA(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_8012AFA);
+    GUEST_CALL(battle_isPowerAttackChipArmed_8012AFA);
     return (call_sub_8012AFA_result){ R0, R2, R6 };
 }
 
@@ -6332,7 +6332,7 @@ Next battle_isChipSpecialDarkInvisQualifying_8012ABC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8012AFA ── */
+/* ── battle_isPowerAttackChipArmed_8012AFA ── */
 /* BattleNaviStats bytes read below.  Note the original feeds the byte read with
  * NAVI_STAT_NAVI back in as the handle of the NAVI_STAT_FORM lookup (r0 is never
  * reloaded between the two calls), so the port does the same. */
@@ -6397,9 +6397,9 @@ static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, u32 owner_obj
     return LD8(ai_data + oAIData_PwrAtkButton) == 1;
 }
 
-/* sub_8012AFA(r0 = battle object, r1 = force-armed flag, r5 = object owning the AI data) -> r0
+/* battle_isPowerAttackChipArmed_8012AFA(r0 = battle object, r1 = force-armed flag, r5 = object owning the AI data) -> r0
  * (r2's trait-test mask is written inside via tst_mask_in_r2; r6/r7 are left alone) */
-Next sub_8012AFA(void) {
+Next battle_isPowerAttackChipArmed_8012AFA(void) {
     R0 = pwr_atk_chip_ready(R0, R1, R5);
     RETURN_TO_CALLER();
 }

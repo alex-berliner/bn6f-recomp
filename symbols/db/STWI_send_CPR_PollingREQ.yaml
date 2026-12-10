@@ -2,23 +2,27 @@ name: STWI_send_CPR_PollingREQ
 address: '0x0814C89C'
 kind: function
 status: probable
-summary: Sends the polling request (command 0x33) for connect recovery to the wireless link chip, and
-  starts the command if the init step succeeds.
+summary: Sends the polling request (command 0x33) for connect recovery to the wireless link chip, and starts the
+  command if the init step succeeds.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function takes no arguments. It calls STWI_init with 0x31 replaced by 0x33 and calls STWI_start_Command
-    only when the status is zero. It writes zero to offset 4 of the work block, which is the value the
-    sibling functions use for a request type.
+    only when the status is zero. It writes zero to offset 4 of the work block, which is the value the sibling functions
+    use for a request type.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller is rfu_REQ_CHILD_pollConnectRecovery. Together with STWI_send_CPR_StartREQ, this
-    points to a start and poll pair for connect recovery.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_CPR_PollingREQ' bn6f | grep -v '//
-    symdb:'
+  detail: The caller is rfu_REQ_CHILD_pollConnectRecovery. Together with STWI_send_CPR_StartREQ, this points to
+    a start and poll pair for connect recovery.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_CPR_PollingREQ' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- What the chip returns for a poll, and how the caller uses the result, is not visible in this function.
-  The meaning of the zero written to offset 4 is not confirmed.
+- What the chip returns for a poll, and how the caller uses the result, is not visible in this function. The meaning
+  of the zero written to offset 4 is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

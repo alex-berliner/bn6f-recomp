@@ -2,27 +2,31 @@ name: snakearmRelated_action0x0_80DEB70
 address: '0x080DEB70'
 kind: function
 status: hypothesis
-summary: 'First action of a snake arm: spawns a related child object at the arm''s panel position, stores
-  a pointer to it, plays a sound, and moves the arm to the next action.'
+summary: 'First action of a snake arm: spawns a related child object at the arm''s panel position, stores a pointer
+  to it, plays a sound, and moves the arm to the next action.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached only through the action dispatch table in snakearmRelated_80DEB1C, as the action
-    0 handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_action0x0_80DEB70' bn6f | grep
-    -v '// symdb:'
+  detail: It is reached only through the action dispatch table in snakearmRelated_80DEB1C, as the action 0 handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_action0x0_80DEB70' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the panel X and Y, calls spawnSnakearmRelatedObject_t1_0x1c_80BC998 with the related
-    object pointer, and stores the returned pointer in the object's extra variables. It then plays sound
-    0xE1, sets the action to 4, and resets the phase to 0.
+  detail: It reads the panel X and Y, calls spawnSnakearmRelatedObject_t1_0x1c_80BC998 with the related object pointer,
+    and stores the returned pointer in the object's extra variables. It then plays sound 0xE1, sets the action to
+    4, and resets the phase to 0.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Action 4 is the next entry in the dispatch table, so this reads as a spawn step that starts
-    the next phase of the arm's sequence.
+  detail: Action 4 is the next entry in the dispatch table, so this reads as a spawn step that starts the next phase
+    of the arm's sequence.
 open_questions:
-- The kind of object spawned by spawnSnakearmRelatedObject_t1_0x1c_80BC998 and the meaning of sound 0xE1
-  are not described in the context. The action value 4 is only linked to this handler through the table.
+- The kind of object spawned by spawnSnakearmRelatedObject_t1_0x1c_80BC998 and the meaning of sound 0xE1 are not
+  described in the context. The action value 4 is only linked to this handler through the table.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

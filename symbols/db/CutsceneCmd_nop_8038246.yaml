@@ -2,23 +2,27 @@ name: CutsceneCmd_nop_8038246
 address: '0x08038246'
 kind: function
 status: probable
-summary: Cutscene script opcode 0x5B that does nothing. It reads one byte of its argument, discards it,
-  and advances the script cursor by 2.
+summary: Cutscene script opcode 0x5B that does nothing. It reads one byte of its argument, discards it, and advances
+  the script cursor by 2.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls ReadMapScriptByte at offset 1, but the result in r4 is overwritten by r0
-    and never used. The cursor in r7 moves forward by 2, so the command is one opcode byte plus one unused
-    byte. The return value is set to 1.
+  detail: The function calls ReadMapScriptByte at offset 1, but the result in r4 is overwritten by r0 and never
+    used. The cursor in r7 moves forward by 2, so the command is one opcode byte plus one unused byte. The return
+    value is set to 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is ReadCutsceneCameraScriptWord, the cutscene camera script reader. The
-    file comment says the command functions as a nop and that byte1 is unused, which agrees with the code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_nop_8038246' bn6f | grep -v '//
-    symdb:'
+  detail: The only listed caller is ReadCutsceneCameraScriptWord, the cutscene camera script reader. The file comment
+    says the command functions as a nop and that byte1 is unused, which agrees with the code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_nop_8038246' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 open_questions:
-- The exact opcode dispatch table is not shown, so the 0x5B value comes only from the comment. Whether
-  the discarded byte is meant as a parameter for a removed feature is unknown.
+- The exact opcode dispatch table is not shown, so the 0x5B value comes only from the comment. Whether the discarded
+  byte is meant as a parameter for a removed feature is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

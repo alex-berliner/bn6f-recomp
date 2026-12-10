@@ -2,37 +2,41 @@ name: rfu_clearSlot
 address: '0x0814A934'
 kind: function
 status: probable
-summary: Clears the state of one wireless link slot (0 to 3), for the parts selected by a flag mask. It
-  turns off the interrupt enable while it works and returns an error code if the slot number or mask is
-  invalid.
+summary: Clears the state of one wireless link slot (0 to 3), for the parts selected by a flag mask. It turns off
+  the interrupt enable while it works and returns an error code if the slot number or mask is invalid.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The slot index in r1 must be 3 or lower, or the function returns 0x800. A mask with no bits
-    in 0xF returns 0xC00. Otherwise it saves the interrupt enable register, clears it, and works on the
-    slot selected by the mask bits.
+  detail: The slot index in r1 must be 3 or lower, or the function returns 0x800. A mask with no bits in 0xF returns
+    0xC00. Otherwise it saves the interrupt enable register, clears it, and works on the slot selected by the mask
+    bits.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When bits 0x4 or 0x8 are set, it clears bits in the per-slot status bytes of dword_2010CC0 (offsets
-    4 and 5). When bit 0x1 is set, it clears the slot's pointer table entry and zeroes a buffer with SWI
-    CpuSet. When bit 0x2 is set, it zeroes a block at the slot's table entry plus 0xC.
+  detail: When bits 0x4 or 0x8 are set, it clears bits in the per-slot status bytes of dword_2010CC0 (offsets 4
+    and 5). When bit 0x1 is set, it clears the slot's pointer table entry and zeroes a buffer with SWI CpuSet. When
+    bit 0x2 is set, it zeroes a block at the slot's table entry plus 0xC.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When a slot's state word has bit 0x80 set, it calls rfu_STC_releaseFrame on that slot before
-    cleaning up, and it updates the counters at offsets 0xF and 0x10 in dword_2010CC0.
+  detail: When a slot's state word has bit 0x80 set, it calls rfu_STC_releaseFrame on that slot before cleaning
+    up, and it updates the counters at offsets 0xF and 0x10 in dword_2010CC0.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Eight callers cover connection events, timeouts, disconnect handling, the periodic connection
-    check, and the cleanup of finished slots. This fits a routine that tears down one peer's slot when
-    a link ends or times out.
+  detail: Eight callers cover connection events, timeouts, disconnect handling, the periodic connection check, and
+    the cleanup of finished slots. This fits a routine that tears down one peer's slot when a link ends or times
+    out.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_clearSlot' bn6f | grep -v '// symdb:'
   result: '27 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The listing is cut off partway through, so the end of the function is not visible. The callees
-    listed as loc_ labels are local branch targets inside this function, not separate calls.
+  detail: The listing is cut off partway through, so the end of the function is not visible. The callees listed
+    as loc_ labels are local branch targets inside this function, not separate calls.
 open_questions:
-- The end of the function is missing, so it is not clear what the last cleanup steps do. The exact meaning
-  of each flag bit (0x1, 0x2, 0x4, 0x8) is only partly clear from the visible code.
+- The end of the function is missing, so it is not clear what the last cleanup steps do. The exact meaning of each
+  flag bit (0x1, 0x2, 0x4, 0x8) is only partly clear from the visible code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

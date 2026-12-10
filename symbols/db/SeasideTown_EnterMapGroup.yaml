@@ -2,32 +2,31 @@ name: SeasideTown_EnterMapGroup
 address: '0x080595B8'
 kind: function
 status: probable
-summary: 'Sets up the Seaside Town map the player has just entered. It stores the map''s warp data pointer,
-  then runs the map setup steps in order: tile state, coordinate events, camera, tile decompression, sprites,
-  text archives, and map objects. Finally it saves a per-map pointer into the game state.'
+summary: 'Sets up the Seaside Town map the player has just entered. It stores the map''s warp data pointer, then
+  runs the map setup steps in order: tile state, coordinate events, camera, tile decompression, sprites, text archives,
+  and map objects. Finally it saves a per-map pointer into the game state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the map number from the game state and uses it to index a table of pointers.
-    It writes the selected pointer into the warp data field of the toolkit. This is the map entry setup.
+  detail: The function reads the map number from the game state and uses it to index a table of pointers. It writes
+    the selected pointer into the warp data field of the toolkit. This is the map entry setup.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls the tile state init, coordinate event decompression, camera init (with the player position
-    and map group and number), tile decompression, sprite init and sprite load, and text archive decompression
-    in sequence. Each step depends on the map data loaded before it.
+  detail: It calls the tile state init, coordinate event decompression, camera init (with the player position and
+    map group and number), tile decompression, sprite init and sprite load, and text archive decompression in sequence.
+    Each step depends on the map data loaded before it.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It calls SeasideTown_SpawnMapObjectsForMap at the end of the setup, which matches its role as
-    the full map entry step. The only listed caller is copyTilemapLayerRowsToWindow_8030892, whose description
-    is about tilemap row copying. That link is weak and may not show the real caller.
+  detail: It calls SeasideTown_SpawnMapObjectsForMap at the end of the setup, which matches its role as the full
+    map entry step. The only listed caller is copyTilemapLayerRowsToWindow_8030892, whose description is about tilemap
+    row copying. That link is weak and may not show the real caller.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideTown_EnterMapGroup' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideTown_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/SeasideTown/loader.s'
 readable_c: cport/src/game/loader.c
 open_questions:
@@ -35,3 +34,8 @@ open_questions:
   really calls this function or only refers to it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

@@ -2,20 +2,25 @@ name: reqBBS_81405A4
 address: '0x081405A4'
 kind: function
 status: probable
-summary: Queues a graphics transfer of an 0x80-byte tile block from a fixed ROM source into the BBS tile-block
-  buffer, offset by 0x600 in that buffer.
+summary: Queues a graphics transfer of an 0x80-byte tile block from a fixed ROM source into the BBS tile-block buffer,
+  offset by 0x600 in that buffer.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads the ROM source byte_813F2AC, computes destination as oToolkit_iBGTileIdBlocks_Ptr plus
-    6 shifted left by 6 (0x180 words, so 0x600 bytes), sets size 0x80, then tail-calls QueueEightWordAlignedGFXTransfer.
+  detail: Loads the ROM source byte_813F2AC, computes destination as oToolkit_iBGTileIdBlocks_Ptr plus 6 shifted
+    left by 6 (0x180 words, so 0x600 bytes), sets size 0x80, then tail-calls QueueEightWordAlignedGFXTransfer.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called by reqBBS_813FB24, which is a BBS screen routine, so this is a one-time or per-screen
-    graphics load for the Request BBS.
+  detail: Called by reqBBS_813FB24, which is a BBS screen routine, so this is a one-time or per-screen graphics
+    load for the Request BBS.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_81405A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 open_questions:
 - The exact contents of byte_813F2AC (which tile art it is) are not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py

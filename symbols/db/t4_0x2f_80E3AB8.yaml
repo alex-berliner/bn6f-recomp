@@ -2,26 +2,31 @@ name: t4_0x2f_80E3AB8
 address: '0x080E3AB8'
 kind: function
 status: probable
-summary: 'Per-state dispatcher for a time-freeze battle object: it starts the freeze, runs the chip name
-  sequence step, or ends the freeze, depending on the object''s current state.'
+summary: 'Per-state dispatcher for a time-freeze battle object: it starts the freeze, runs the chip name sequence
+  step, or ends the freeze, depending on the object''s current state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from the object in r5 and indexes a three-entry pointer
-    table. The entries are object_timefreezeBegin, object_tickChipNameSequence and object_timefreezeEnd,
-    and it calls the selected one.
+  detail: The routine loads oBattleObject_CurState from the object in r5 and indexes a three-entry pointer table.
+    The entries are object_timefreezeBegin, object_tickChipNameSequence and object_timefreezeEnd, and it calls the
+    selected one.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 calls this routine together with t4_0x31_80E3D68 and t4_0x32_80E3FD0, which look
-    like sibling per-object dispatchers. The time-freeze callees fit a freeze-related phase of that loop.
+  detail: sub_80042A6 calls this routine together with t4_0x31_80E3D68 and t4_0x32_80E3FD0, which look like sibling
+    per-object dispatchers. The time-freeze callees fit a freeze-related phase of that loop.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x2f_80E3AB8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The middle state calls object_tickChipNameSequence, which is described only as a generic per-state
-    handler. Its link to chip names is taken from its name, not from its code here.
+  detail: The middle state calls object_tickChipNameSequence, which is described only as a generic per-state handler.
+    Its link to chip names is taken from its name, not from its code here.
 open_questions:
-- Why a chip name sequence runs between the freeze begin and end states is not shown. The callee's full
-  behavior would confirm this.
+- Why a chip name sequence runs between the freeze begin and end states is not shown. The callee's full behavior
+  would confirm this.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
