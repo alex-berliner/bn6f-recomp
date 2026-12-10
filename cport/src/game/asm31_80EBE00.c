@@ -4549,6 +4549,37 @@ Next ai_attackDispatchOnHitElement(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearTempAttackObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_battle_clearTempAttackObject;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_battle_clearTempAttackObject call_object_exitAttackState_battle_clearTempAttackObject(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_battle_clearTempAttackObject){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Forget the temporary attack object a battle object was using, then leave the
+ * attack state. r6 and r7 are only passed through to object_exitAttackState. */
+static void clear_temp_attack_object(u32 object, u32 r6, u32 r7) {
+    ST32(object + oBattleObject_RelatedObject1Ptr, 0);
+
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    ST32(ai_data + oAIData_TempAttackObjectPtr, 0);
+
+    /* The registers and flags it returns are this function's results as they stand. */
+    call_object_exitAttackState_battle_clearTempAttackObject(object, r6, r7);
+}
+
+/* battle_clearTempAttackObject(r5 = battle object, r6, r7)
+ * -> r0-r3, r6, r7, flags as left by object_exitAttackState */
+Next battle_clearTempAttackObject(void) {
+    clear_temp_attack_object(R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_initAttackAnim14 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_setAnimation has no typed C interface yet */
@@ -7571,6 +7602,36 @@ Next ai_attackRecoveryTick(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_callHitElementHandler ── */
+/* Call a hit-element handler through its code address.
+ * register form: the handler may overwrite r7 (the attack vars pointer), which the
+ * original saves on the stack across the call and hands back to its caller unchanged.
+ * r0 and r1 hold the element offset and handler address at the call, as in the original;
+ * whatever the handler leaves in the other registers passes through to the caller. */
+static void call_hit_element_handler_battle_callHitElementHandler(u32 element, u32 handler) {
+    u32 attack_vars = R7;
+    R0 = element;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    R7 = attack_vars;
+}
+
+/* Run the handler for the current attack's hit element.
+ * HitElement is a byte offset into the handler table
+ * (0: sub_80F2290, 4: ai_defaultAttackElement). */
+static void run_hit_element_handler(u32 attack_vars) {
+    u32 element = LD8(attack_vars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_80F2288 + element);
+
+    call_hit_element_handler_battle_callHitElementHandler(element, handler);
+}
+
+/* battle_callHitElementHandler(r7 = AI attack vars; r5, r6 are passed on to the handler) */
+Next battle_callHitElementHandler(void) {
+    run_hit_element_handler(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_defaultAttackElement ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_ai_defaultAttackElement;
@@ -8431,6 +8492,47 @@ static u32 teleport_to_target_panel(u32 obj, u32 attack_vars) {
 Next ai_attackTeleportToTargetPanel(void) {
     R0 = teleport_to_target_panel(R5, R7);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_deactivateObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_sprite_noShadow_result;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result call_sprite_noShadow(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_statusListReleaseSlot_801DD34_result_battle_deactivateObject;
+/* register form: generated wrapper: battle_statusListReleaseSlot_801DD34 has no typed C interface yet */
+static inline call_battle_statusListReleaseSlot_801DD34_result_battle_deactivateObject call_battle_statusListReleaseSlot_801DD34_battle_deactivateObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_statusListReleaseSlot_801DD34);
+    return (call_battle_statusListReleaseSlot_801DD34_result_battle_deactivateObject){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Deactivate a battle object: write 0xFF to its Z halfword, then drop its
+ * sprite shadow and collision region and run the final cleanup (battle_statusListReleaseSlot_801DD34).
+ * The r1-r3 and C/V results callers see are the ones battle_statusListReleaseSlot_801DD34 leaves. */
+static void deactivate_battle_object(u32 object) {
+    ST16(object + oBattleObject_Z16, 0xFF);
+
+    call_sprite_noShadow(object);
+    call_object_clearCollisionRegion(object);
+    call_battle_statusListReleaseSlot_801DD34_battle_deactivateObject(object);
+}
+
+/* battle_deactivateObject(r5 = battle object) */
+Next battle_deactivateObject(void) {
+    deactivate_battle_object(R5);
     RETURN_TO_CALLER();
 }
 
@@ -23857,6 +23959,28 @@ static void dispatch_script_state(u32 ai_state) {
 /* ai_dispatchScriptStateHandlers(r6 = AI state); other registers pass through to the handler */
 Next ai_dispatchScriptStateHandlers(void) {
     dispatch_script_state(R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_clearObjectActionWrapper ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result;
+/* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
+static inline call_battle_ResetObjectActionState_80165B8_result call_battle_ResetObjectActionState_80165B8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_ResetObjectActionState_80165B8);
+    return (call_battle_ResetObjectActionState_80165B8_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Clear a battle object's current action by resetting its action state.
+ * object is the battle object the game keeps in r5. */
+static void clear_object_action(u32 object) {
+    call_battle_ResetObjectActionState_80165B8(object);
+}
+
+/* battle_clearObjectActionWrapper(r5 = battle object) */
+Next battle_clearObjectActionWrapper(void) {
+    clear_object_action(R5);
     RETURN_TO_CALLER();
 }
 

@@ -121,6 +121,134 @@ Next battle_getNaviTypeFamilyConstant_8012C7C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_beastPwrAtkHitEnemies ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; } call_object_getEnemyByNameRange_result;
+/* register form: generated wrapper: object_getEnemyByNameRange has no typed C interface yet */
+static inline call_object_getEnemyByNameRange_result call_object_getEnemyByNameRange(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_getEnemyByNameRange);
+    return (call_object_getEnemyByNameRange_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r5, r6; } call_battle_sortPanelCoords_result;
+/* register form: generated wrapper: battle_sortPanelCoords has no typed C interface yet */
+static inline call_battle_sortPanelCoords_result call_battle_sortPanelCoords(u32 r0, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_sortPanelCoords);
+    return (call_battle_sortPanelCoords_result){ R3, R5, R6 };
+}
+
+typedef struct { u32 r0, r4, r5; } call_battle_beastPwrAtk_addScaledBase_8012642_result;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBase_8012642_result call_battle_beastPwrAtk_addScaledBase_8012642(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
+    return (call_battle_beastPwrAtk_addScaledBase_8012642_result){ R0, R4, R5 };
+}
+
+typedef struct { u32 r3, r4, r5; } call_sub_80C7F20_result;
+/* register form: generated wrapper: sub_80C7F20 has no typed C interface yet */
+static inline call_sub_80C7F20_result call_sub_80C7F20(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_80C7F20);
+    return (call_sub_80C7F20_result){ R3, R4, R5 };
+}
+
+typedef struct { u32 r2; } call_camera_initShakeEffect_80302a8_result;
+/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
+static inline call_camera_initShakeEffect_80302a8_result call_camera_initShakeEffect_80302a8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_initShakeEffect_80302a8);
+    return (call_camera_initShakeEffect_80302a8_result){ R2 };
+}
+
+enum {
+    PANEL_LIST_OFFSET   = 0x10,      /* in the stack buffer: sorted panel coordinates, one byte each,
+                                        after the list of up to 4 enemy pointers */
+    HIT_BUFFER_SIZE     = 0x14,
+    SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies     = 0x10,      /* the original's push {r4,r6,r7,lr} sits above the buffer */
+    PANELS_TO_HIT       = 3,
+    BEAST_ATTACK_PARAMS = 0x8A << 16 /* upper half of the attack's damage word */
+};
+
+/* Beast-mode power attack: collect the opposing enemies, sort the panels they
+ * stand on, spawn a hit on three of those panels and shake the camera.
+ * `buffer` is the guest address of a HIT_BUFFER_SIZE byte stack buffer.
+ * r0 and r5 are left as the last callee leaves them. */
+static void beast_power_attack_hit_enemies(u32 buffer, u32 object, u32 entry_r4, u32 entry_r7) {
+    /* Gather enemies from two name ranges into one list. */
+    call_object_getEnemyByNameRange_result first = call_object_getEnemyByNameRange(
+        buffer, 0, 0xBA, LD8(object + oBattleObject_Alliance) ^ 1,
+        entry_r4, object, buffer, entry_r7);
+    call_object_getEnemyByNameRange_result second = call_object_getEnemyByNameRange(
+        first.r6 + first.r0 * 4, 0x100, 0x1C3, LD8(first.r5 + oBattleObject_Alliance) ^ 1,
+        first.r0, first.r5, first.r6, first.r7);
+
+    u32 enemy_count = second.r4 + second.r0;
+    if (enemy_count == 0)
+        return;
+
+    call_battle_sortPanelCoords_result sorted = call_battle_sortPanelCoords(
+        second.r6 + PANEL_LIST_OFFSET, enemy_count, second.r5, second.r6);
+
+    u32 user = sorted.r5;
+    u32 spawn_r3 = sorted.r3; /* carried from one spawn into the next */
+    u32 cursor = sorted.r6 + PANEL_LIST_OFFSET;
+    u32 remaining = PANELS_TO_HIT;
+    do {
+        u32 coords = LD8(cursor);
+        u32 panel_x = coords & 7;
+        u32 panel_y = coords >> 4;
+
+        call_battle_beastPwrAtk_addScaledBase_8012642_result damage =
+            call_battle_beastPwrAtk_addScaledBase_8012642(0x1E, 0x14, user);
+        call_sub_80C7F20_result spawned = call_sub_80C7F20(
+            panel_x, panel_y, 0x10, spawn_r3,
+            remaining, damage.r5, BEAST_ATTACK_PARAMS | damage.r0, 0);
+
+        spawn_r3 = spawned.r3;
+        user = spawned.r5;
+        cursor++;
+        remaining = spawned.r4 - 1;
+    } while (remaining != 0);
+
+    call_camera_initShakeEffect_80302a8(2, 0x14);
+}
+
+/* battle_beastPwrAtkHitEnemies(r5 = attacking battle object) */
+/* register form: the enemy and panel lists live in a guest stack buffer passed to callees */
+Next battle_beastPwrAtkHitEnemies(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    SP -= SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies + HIT_BUFFER_SIZE;
+    beast_power_attack_hit_enemies(SP, R5, saved_r4, saved_r7);
+    SP += SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies + HIT_BUFFER_SIZE;
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateNaviAIJoypad_8012DFC ── */
 /* Register offsets in the per-navi joypad table (stride 8, based at dword_2036820). */
 #define NAVI_JOYPAD_STRIDE  8

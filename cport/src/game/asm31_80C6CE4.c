@@ -722,6 +722,29 @@ Next battle_highlightCrossPanels(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_countActiveSlots ── */
+#define BATTLE_SLOT_COUNT 3
+#define BATTLE_SLOTS_OFFSET 0x64 /* word array of slots in the caller's r5 struct */
+
+/* Count how many of the three slot words are in use (non-zero). */
+static u32 count_active_slots(u32 base) {
+    u32 count = 0;
+    for (s32 slot = 0; slot < BATTLE_SLOT_COUNT; slot++) {
+        if (LD32(base + BATTLE_SLOTS_OFFSET + slot * 4) != 0)
+            count++;
+    }
+    return count;
+}
+
+/* battle_countActiveSlots(r5 = struct holding the slots) -> r0 = active count,
+ * r3 = slot count (final loop index), C/V from the last loop comparison */
+Next battle_countActiveSlots(void) {
+    R0 = count_active_slots(R5);
+    R3 = BATTLE_SLOT_COUNT;
+    SET_FLAGS_CMP(BATTLE_SLOT_COUNT, BATTLE_SLOT_COUNT);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiHookForcedActionOnHitElement ── */
 enum {
     AI_DATA_ATTACK_VARS = 0xA0,   /* offset of the attack variables in the AI data */
@@ -19302,6 +19325,67 @@ Next battle_spawnObject7BAndInit_80D4B44(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearExtraSelfRef ── */
+/* Clear the reference to this object held in the word its ExtraVars field points to.
+ * The word is left alone if it refers to something else. */
+static void clear_extra_self_ref(u32 object) {
+    u32 ref_addr = LD32(object + oBattleObject_ExtraVars);
+
+    if (LD32(ref_addr) == object)
+        ST32(ref_addr, 0);
+}
+
+/* battle_clearExtraSelfRef(r5 = battle object) */
+Next battle_clearExtraSelfRef(void) {
+    clear_extra_self_ref(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_calcDistanceToTargetColumn ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_object_getCoordinatesForPanels_result_battle_calcDistanceToTargetColumn;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result_battle_calcDistanceToTargetColumn call_object_getCoordinatesForPanels_battle_calcDistanceToTargetColumn(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result_battle_calcDistanceToTargetColumn){ R0, R2 };
+}
+
+#define SWI_DIV 6
+
+/* BIOS Div: signed numerator / denominator, returns the quotient. */
+static u32 bios_divide(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(SWI_DIV);
+    return R0;
+}
+
+/* Horizontal distance from the object to the target column on its own row,
+ * divided by the value in the object's ExtraVars (e.g. a speed or frame count).
+ * The target is column 7 for alliance 0, and column 0 for the other side. */
+static u32 distance_to_target_column(u32 object) {
+    u32 target_column = 7;
+    if (LD8(object + oBattleObject_Alliance) != 0)
+        target_column = 0;
+
+    u32 panel_y = LD8(object + oBattleObject_PanelY);
+    u32 target_x = call_object_getCoordinatesForPanels_battle_calcDistanceToTargetColumn(target_column, panel_y).r0;
+
+    s32 distance = (s32)(target_x - LD32(object + oBattleObject_X));
+    if (distance < 0)
+        distance = (s32)(0u - (u32)distance);
+
+    return bios_divide((u32)distance, LD32(object + oBattleObject_ExtraVars));
+}
+
+/* battle_calcDistanceToTargetColumn(r5 = battle object) -> r0 */
+Next battle_calcDistanceToTargetColumn(void) {
+    R0 = distance_to_target_column(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x8c_80D6A20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0x8c_80D6A20;
@@ -21385,6 +21469,37 @@ Next battle_releaseObject_80D9532(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_copyPanelPosFromRelated ── */
+/* Snap this object onto the same panel as its related (parent) object. */
+static void copy_panel_pos_from_related(u32 obj) {
+    u32 related = LD32(obj + oBattleObject_RelatedObject1Ptr);
+
+    ST8(obj + oBattleObject_PanelX, LD8(related + oBattleObject_PanelX));
+    ST8(obj + oBattleObject_PanelY, LD8(related + oBattleObject_PanelY));
+}
+
+/* battle_copyPanelPosFromRelated(r5 = battle object) */
+Next battle_copyPanelPosFromRelated(void) {
+    copy_panel_pos_from_related(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_checkRelayFlags ── */
+/* Returns 1 if any relay flag selected by the object's mask is set, else 0.
+ * ExtraVars[0] points to the flag word and ExtraVars[1] is the mask to test. */
+static u32 check_relay_flags(u32 object) {
+    u32 flags = LD32(LD32(object + oBattleObject_ExtraVars));
+    u32 mask = LD32(object + (oBattleObject_ExtraVars + 4));
+
+    return (flags & mask) != 0;
+}
+
+/* battle_checkRelayFlags(r5 = battle object) -> r0 */
+Next battle_checkRelayFlags(void) {
+    R0 = check_relay_flags(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_handleHitInterrupt ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r5; bool c, v; } call_ai_attackHitClearState8_result;
@@ -21939,6 +22054,97 @@ Next rng_pickRandomHalfwordFromTableEntry_80DA9FE(void) {
     GUEST_CALL(GetPositiveSignedRNG);
 
     R0 = LD16(entry + (R0 & 0xE));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_breakPanelSpawnRegion ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_object_spawnDimmingCollisionRegion_result_battle_breakPanelSpawnRegion;
+/* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
+static inline call_object_spawnDimmingCollisionRegion_result_battle_breakPanelSpawnRegion call_object_spawnDimmingCollisionRegion_battle_breakPanelSpawnRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_spawnDimmingCollisionRegion);
+    return (call_object_spawnDimmingCollisionRegion_result_battle_breakPanelSpawnRegion){ R5 };
+}
+
+/* Fixed settings for the panel-breaking collision region (passed in r4 and r7). */
+#define BREAK_PANEL_REGION_PARAMS 0x0A050301
+#define BREAK_PANEL_REGION_R7     3
+
+/* Spawn a dimming collision region on the object's panel that breaks it,
+ * carrying the object's element and damage. */
+static void spawn_break_panel_region(u32 object) {
+    u32 panel_x = LD8(object + oBattleObject_PanelX);
+    u32 panel_y = LD8(object + oBattleObject_PanelY);
+    u32 element = LD8(object + oBattleObject_Element);
+    u32 damage = LD32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+
+    call_object_spawnDimmingCollisionRegion_battle_breakPanelSpawnRegion(panel_x, panel_y, element, 0,
+                                            BREAK_PANEL_REGION_PARAMS, object,
+                                            damage, BREAK_PANEL_REGION_R7);
+}
+
+/* battle_breakPanelSpawnRegion(r5 = battle object); r4, r6, r7 are preserved,
+ * r5 is left as object_spawnDimmingCollisionRegion returns it. */
+Next battle_breakPanelSpawnRegion(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    spawn_break_panel_region(R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_countdownObjectTimer ── */
+#define COUNTDOWN_TIMER_OFFSET   0x64  /* u16 frame countdown in the object */
+#define COUNTDOWN_FLAG_ON_EXPIRE 2     /* header flag bit set when the timer runs out */
+#define COUNTDOWN_NEXT_ACTION    4     /* action the object switches to on expiry */
+
+typedef struct {
+    u32 r0;          /* value the original leaves in r0 */
+    u32 r1;          /* value the original leaves in r1 */
+    u32 timer_left;  /* decremented timer (full width), which decides the flags */
+} CountdownResult_battle_countdownObjectTimer;
+
+/* Tick the object's countdown. When it reaches zero, set the header flag and
+ * move the object to its next action, starting at phase 0. */
+static CountdownResult_battle_countdownObjectTimer countdown_object_timer(u32 object) {
+    CountdownResult_battle_countdownObjectTimer result;
+    u32 timer_left = (u32)LD16(object + COUNTDOWN_TIMER_OFFSET) - 1;
+
+    ST16(object + COUNTDOWN_TIMER_OFFSET, timer_left);
+    result.timer_left = timer_left;
+
+    if (timer_left != 0) {
+        result.r0 = COUNTDOWN_TIMER_OFFSET;
+        result.r1 = timer_left;
+        return result;
+    }
+
+    u32 flags = LD8(object + oObjectHeader_Flags);
+    ST8(object + oObjectHeader_Flags, flags | COUNTDOWN_FLAG_ON_EXPIRE);
+    ST8(object + oBattleObject_CurAction, COUNTDOWN_NEXT_ACTION);
+    ST8(object + oBattleObject_CurPhase, 0);
+
+    result.r0 = 0;
+    result.r1 = COUNTDOWN_FLAG_ON_EXPIRE;
+    return result;
+}
+
+/* battle_countdownObjectTimer(r5 = object) -> r0, r1, nzcv */
+Next battle_countdownObjectTimer(void) {
+    CountdownResult_battle_countdownObjectTimer result = countdown_object_timer(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    /* On expiry the final `mov r0, #0` gives the same N/Z as this compare. */
+    SET_FLAGS_CMP(result.timer_left, 0);
     RETURN_TO_CALLER();
 }
 

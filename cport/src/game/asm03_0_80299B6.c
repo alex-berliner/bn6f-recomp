@@ -1848,6 +1848,52 @@ Next battle_checkActiveSlot8NaviStatReady_802A5DA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearActiveChipState2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4; } call_battle_countFolderChips_8027D58_result;
+/* register form: generated wrapper: battle_countFolderChips_8027D58 has no typed C interface yet */
+static inline call_battle_countFolderChips_8027D58_result call_battle_countFolderChips_8027D58(void) {
+    GUEST_CALL(battle_countFolderChips_8027D58);
+    return (call_battle_countFolderChips_8027D58_result){ R0, R2, R3, R4 };
+}
+
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result call_getLocOfActiveChips_8027E1C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result){ R0 };
+}
+
+/* Walk the active chip slots and reset any slot whose state byte (+7) is 2.
+ * The number of slots visited is the folder chip count, capped by the byte at owner+6.
+ * The first slot is always visited, even if that limit is 0. */
+static void clear_active_chip_state2(u32 owner) {
+    call_battle_countFolderChips_8027D58_result folder = call_battle_countFolderChips_8027D58();
+    s32 chipCount = (s32)folder.r0;
+    s32 slotLimit = LD8(owner + 6);
+    s32 numSlots = chipCount < slotLimit ? chipCount : slotLimit;
+    s32 slot = (s32)folder.r4;   /* r4 as the count routine leaves it (entered as 0) */
+
+    do {
+        u32 chip = call_getLocOfActiveChips_8027E1C((u32)slot).r0;
+        if (LD8(chip + 7) == 2)
+            ST8(chip + 7, 0);
+        slot++;
+    } while (slot < numSlots);
+}
+
+/* battle_clearActiveChipState2(r5 = owner of the chip limit); r2/r3 are left as the callees set them */
+Next battle_clearActiveChipState2(void) {
+    /* register form: the chip-count callee is entered with r4 = 0 and its r4 result is the
+     * first slot index, so r4 is set up here and the caller's value restored afterwards */
+    u32 savedR4 = R4;
+    R4 = 0;
+    clear_active_chip_state2(R5);
+    R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
 /* ── expireBattleFlag_802A646 ── */
 /* If the battle-state flag at offset 0x44 is set and the counter at offset 0x45
  * is strictly less than the byte at r5+6, clear the flag. */
@@ -1864,6 +1910,300 @@ static void expire_battle_flag(u32 battle_state_ptr, u32 source) {
  * C interface, so the typed helper takes raw guest addresses. */
 Next expireBattleFlag_802A646(void) {
     expire_battle_flag(LD32(R10 + oToolkit_BattleStatePtr), R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battlePickTwoGridItems ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5; } call_battleObject_queueFourOamFromFixedTable_result;
+/* register form: generated wrapper: battleObject_queueFourOamFromFixedTable has no typed C interface yet */
+static inline call_battleObject_queueFourOamFromFixedTable_result call_battleObject_queueFourOamFromFixedTable(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_queueFourOamFromFixedTable);
+    return (call_battleObject_queueFourOamFromFixedTable_result){ R2, R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battlePickTwoGridItems;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battlePickTwoGridItems call_PlaySoundEffect_battlePickTwoGridItems(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battlePickTwoGridItems){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* register form: generated wrapper: battle_subtractLookupValue has no typed C interface yet */
+static inline void call_battle_subtractLookupValue(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_subtractLookupValue);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderChipSelectNames_result;
+/* register form: generated wrapper: battle_renderChipSelectNames has no typed C interface yet */
+static inline call_battle_renderChipSelectNames_result call_battle_renderChipSelectNames(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_renderChipSelectNames);
+    return (call_battle_renderChipSelectNames_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_queueBcdDigitTiles_result;
+/* register form: generated wrapper: queueBcdDigitTiles has no typed C interface yet */
+static inline call_queueBcdDigitTiles_result call_queueBcdDigitTiles(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(queueBcdDigitTiles);
+    return (call_queueBcdDigitTiles_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptBattleRunDialog_result;
+/* register form: generated wrapper: RunTextScriptBattleRunDialog has no typed C interface yet */
+static inline call_RunTextScriptBattleRunDialog_result call_RunTextScriptBattleRunDialog(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RunTextScriptBattleRunDialog);
+    return (call_RunTextScriptBattleRunDialog_result){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r5; } call_sub_802B5DC_result;
+/* register form: generated wrapper: sub_802B5DC has no typed C interface yet */
+static inline call_sub_802B5DC_result call_sub_802B5DC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_802B5DC);
+    return (call_sub_802B5DC_result){ R2, R5 };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_menu_adjustCursorOrValue_811F7F8_result;
+/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
+static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
+    return (call_menu_adjustCursorOrValue_811F7F8_result){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_submenu_cancelEntryOnB_result;
+/* register form: generated wrapper: submenu_cancelEntryOnB has no typed C interface yet */
+static inline call_submenu_cancelEntryOnB_result call_submenu_cancelEntryOnB(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_cancelEntryOnB);
+    return (call_submenu_cancelEntryOnB_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_802B15C_result;
+/* register form: generated wrapper: sub_802B15C has no typed C interface yet */
+static inline call_sub_802B15C_result call_sub_802B15C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_802B15C);
+    return (call_sub_802B15C_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_sub_802B1E4_result;
+/* register form: generated wrapper: sub_802B1E4 has no typed C interface yet */
+static inline call_sub_802B1E4_result call_sub_802B1E4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_802B1E4);
+    return (call_sub_802B1E4_result){ R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_queueOamEntryFromBase_result;
+/* register form: generated wrapper: object_queueOamEntryFromBase has no typed C interface yet */
+static inline call_object_queueOamEntryFromBase_result call_object_queueOamEntryFromBase(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_queueOamEntryFromBase);
+    return (call_object_queueOamEntryFromBase_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chip select screen: the cursor grid from which up to two items are picked. */
+
+enum {
+    /* menu work struct (r5) */
+    MENU_STATE          = 0x01,
+    MENU_SUBSTATE       = 0x02,   /* non-zero: the "pick finished?" prompt is up */
+    MENU_FIRST_PICK     = 0x10,   /* list index of each picked item, NO_PICK if empty */
+    MENU_SECOND_PICK    = 0x11,
+    MENU_PICKED_COST    = 0x12,
+    MENU_SCROLL         = 0x20,
+    MENU_PREV_SCROLL    = 0x22,
+    MENU_CURSOR         = 0x24,
+    MENU_PREV_CURSOR    = 0x26,
+
+    NO_PICK             = 0xFF,
+    EMPTY_ENTRY         = 0xFFFF,
+    MAX_PICKED_COST     = 0x32,
+
+    ITEM_INFO_SIZE      = 8,
+    ITEM_INFO_COST      = 4,
+
+    /* joypad bits */
+    PAD_A               = 0x001,
+    PAD_B               = 0x002,
+    PAD_RIGHT           = 0x010,
+    PAD_LEFT            = 0x020,
+    PAD_R               = 0x100,
+    PAD_L               = 0x200
+};
+
+static u32 held_keys(u32 toolkit) {
+    return LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+}
+
+/* List index under the cursor. */
+static u32 selected_index(u32 menu) {
+    u32 cursor = LD16(menu + MENU_CURSOR);
+    u32 scroll = LD16(menu + MENU_SCROLL);
+    return cursor + scroll;
+}
+
+/* Redraw the chip names and the numbers next to them; returns the r2 left by the number drawing. */
+static u32 redraw_list(u32 menu) {
+    call_battle_renderChipSelectNames(A_unk_2031000, A_decomp_2032000, menu);
+    return call_queueBcdDigitTiles(A_unk_2030E60, A_unk_2031000, menu).r2;
+}
+
+/* The prompt shown over the grid: A confirms, B takes back the last pick, Left returns.
+ * sound_r2 is the r2 value that PlaySoundEffect receives. */
+static void handle_prompt(u32 toolkit, u32 menu) {
+    u32 sound_r2 = call_battleObject_queueFourOamFromFixedTable(menu).r2;
+
+    if (held_keys(toolkit) & PAD_A) {
+        if (LD8(menu + MENU_FIRST_PICK) == NO_PICK) {
+            call_PlaySoundEffect_battlePickTwoGridItems(SOUND_CANT_JACK_IN, sound_r2);
+            return;
+        }
+        sound_r2 = call_PlaySoundEffect_battlePickTwoGridItems(SOUND_SELECT_82, sound_r2).r2;
+        ST8(menu + MENU_STATE, 8);
+        ST8(menu + MENU_SUBSTATE, 0);
+    } else if (held_keys(toolkit) & PAD_B) {
+        /* remove the most recent pick */
+        u32 pick = LD8(menu + MENU_SECOND_PICK);
+        if (pick != NO_PICK) {
+            call_battle_subtractLookupValue(pick, menu);
+            ST8(menu + MENU_SECOND_PICK, NO_PICK);
+        } else {
+            pick = LD8(menu + MENU_FIRST_PICK);
+            if (pick != NO_PICK) {
+                call_battle_subtractLookupValue(pick, menu);
+                ST8(menu + MENU_FIRST_PICK, NO_PICK);
+            }
+        }
+        ST8(menu + MENU_SUBSTATE, 0);
+        sound_r2 = redraw_list(menu);
+        call_PlaySoundEffect_battlePickTwoGridItems(SOUND_EXIT_SUBMENU, sound_r2);
+        return;
+    }
+
+    /* Left goes back to the grid, but only while a pick slot is still free */
+    if (LD8(menu + MENU_FIRST_PICK) != NO_PICK && LD8(menu + MENU_SECOND_PICK) != NO_PICK)
+        return;
+    if (held_keys(toolkit) & PAD_LEFT) {
+        ST8(menu + MENU_SUBSTATE, 0);
+        call_PlaySoundEffect_battlePickTwoGridItems(SOUND_MENU_CUR_MOVE, sound_r2);
+    }
+}
+
+/* A on the grid: put the item under the cursor into the next free pick slot. */
+static void pick_selected_item(u32 menu) {
+    u32 slot = MENU_FIRST_PICK;
+    if (LD8(menu + MENU_FIRST_PICK) != NO_PICK)
+        slot = MENU_SECOND_PICK;
+
+    u32 index = selected_index(menu);
+    u32 item = LD16(A_unk_2031000 + (index << 1));
+    u32 cost = 0;
+    bool allowed = false;
+
+    if (item != EMPTY_ENTRY) {
+        cost = LD16(A_byte_802B5FC + item * ITEM_INFO_SIZE + ITEM_INFO_COST);
+        u32 total = LD16(menu + MENU_PICKED_COST) + cost;
+        allowed = (s32)total <= MAX_PICKED_COST
+                  && index != LD8(menu + MENU_FIRST_PICK)
+                  && index != LD8(menu + MENU_SECOND_PICK);
+    }
+
+    if (!allowed) {
+        call_PlaySoundEffect_battlePickTwoGridItems(SOUND_CANT_JACK_IN, EMPTY_ENTRY);
+        return;
+    }
+
+    ST8(menu + slot, index);
+    ST8(menu + MENU_PICKED_COST, LD8(menu + MENU_PICKED_COST) + cost);
+    if (slot == MENU_SECOND_PICK)
+        ST8(menu + MENU_SUBSTATE, 4);   /* both slots full: open the prompt */
+
+    call_PlaySoundEffect_battlePickTwoGridItems(SOUND_MENU_SELECT, redraw_list(menu));
+}
+
+/* Input handling while the cursor is on the grid. */
+static void handle_grid(u32 toolkit, u32 menu, u32 entry_r2) {
+    if (held_keys(toolkit) & PAD_L) {
+        /* run from battle dialog */
+        ST8(menu + MENU_STATE, 0x1C);
+        u32 sound_r2 = call_RunTextScriptBattleRunDialog(0).r2;
+        call_PlaySoundEffect_battlePickTwoGridItems(SOUND_UNSELECT_7B, sound_r2);
+        return;
+    }
+
+    if (held_keys(toolkit) & PAD_R) {
+        /* show the description of the item under the cursor */
+        u32 item = LD16(A_unk_2031000 + (selected_index(menu) << 1));
+        if (item != EMPTY_ENTRY) {
+            u32 sound_r2 = call_sub_802B5DC(item).r2;
+            ST8(menu + MENU_STATE, 0x18);
+            call_PlaySoundEffect_battlePickTwoGridItems(0x9C, sound_r2);
+        }
+        return;
+    }
+
+    if (held_keys(toolkit) & PAD_RIGHT) {
+        ST8(menu + MENU_SUBSTATE, 4);
+        call_PlaySoundEffect_battlePickTwoGridItems(SOUND_MENU_CUR_MOVE, entry_r2);
+        return;
+    }
+
+    /* move the cursor / scroll the list */
+    if (call_menu_adjustCursorOrValue_811F7F8(held_keys(toolkit), 5, 0, 0, menu).r0 != 0) {
+        if (LD16(menu + MENU_CURSOR) != LD16(menu + MENU_PREV_CURSOR)) {
+            redraw_list(menu);
+        } else if (LD16(menu + MENU_SCROLL) != LD16(menu + MENU_PREV_SCROLL)) {
+            call_queueBcdDigitTiles(A_unk_2030E60, A_unk_2031000, menu);
+        }
+        return;
+    }
+
+    if (held_keys(toolkit) & PAD_A)
+        pick_selected_item(menu);
+    else
+        call_submenu_cancelEntryOnB(menu);
+}
+
+/* Per-frame update of the "pick two items from the grid" menu. */
+static void pick_two_grid_items(u32 toolkit, u32 menu, u32 entry_r2) {
+    ST16(menu + MENU_PREV_CURSOR, LD16(menu + MENU_CURSOR));
+    ST16(menu + MENU_PREV_SCROLL, LD16(menu + MENU_SCROLL));
+
+    if (LD8(menu + MENU_SUBSTATE) != 0)
+        handle_prompt(toolkit, menu);
+    else
+        handle_grid(toolkit, menu, entry_r2);
+
+    /* draw both pick slots, the cursor (grid only) and the menu sprite */
+    call_sub_802B15C(MENU_FIRST_PICK, menu);
+    call_sub_802B15C(MENU_SECOND_PICK, menu);
+    if (LD8(menu + MENU_SUBSTATE) == 0)
+        call_sub_802B1E4(menu);
+    call_object_queueOamEntryFromBase(menu);   /* its r0-r3 and flags are what callers see */
+}
+
+/* battlePickTwoGridItems(r5 = menu work struct, r10 = toolkit, r2 = passed on to the sound call) */
+Next battlePickTwoGridItems(void) {
+    pick_two_grid_items(R10, R5, R2);
     RETURN_TO_CALLER();
 }
 
@@ -1919,6 +2259,80 @@ Next battle_advancePhase14Wipe(void) {
     WipePhaseResult result = advance_phase14_wipe(R5);
     R0 = result.r0;
     SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_queueFourOamFromFixedTable ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result){ R0, R2, R3, R5, R6, R7 };
+}
+
+enum {
+    FOUR_OAM_COUNT = 4,
+    FOUR_OAM_ROW_SIZE = 0x10,  /* table row: x, y, table-row argument, (unused word) */
+    FOUR_OAM_OBJ_STATE = 0xF   /* object byte handed to the OAM routine and updated by it */
+};
+
+/* Queue the object's four sprites at the fixed screen positions listed in dword_802B11C. */
+static void queue_four_fixed_oam(u32 object) {
+    u32 row = A_dword_802B11C;
+    u32 state = 0;
+
+    for (int i = 0; i < FOUR_OAM_COUNT; i++) {
+        u32 x = LD32(row);
+        u32 y = LD32(row + 4);
+        u32 position = (x << 16) | y;
+
+        state = call_battleObject_queueOamFromTableRow_811FAF4(
+                    position,
+                    0x10002,
+                    LD8(object + FOUR_OAM_OBJ_STATE),
+                    A_byte_802A848,
+                    LD32(row + 8)).r0;
+
+        row += FOUR_OAM_ROW_SIZE;
+    }
+
+    /* only the value returned for the last sprite is written back */
+    ST8(object + FOUR_OAM_OBJ_STATE, state);
+}
+
+/* battleObject_queueFourOamFromFixedTable(r5 = battle object); r2 is left as the last call set it */
+Next battleObject_queueFourOamFromFixedTable(void) {
+    u32 saved_r4 = R4;  /* the calls pass their table-row argument in r4 */
+    queue_four_fixed_oam(R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── RunTextScriptBattleRunDialog ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Run one script from the battle "Run" dialog text archive in the chatbox. */
+static void run_battle_run_dialog_script(u32 script_idx) {
+    call_chatbox_runScript(A_TextScriptBattleRunDialog, script_idx);
+}
+
+/* RunTextScriptBattleRunDialog(r0 = script index) */
+Next RunTextScriptBattleRunDialog(void) {
+    run_battle_run_dialog_script(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4322,6 +4736,38 @@ Next getTable2036720EntryFields_802CE78(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearImpactSlot ── */
+#define IMPACT_SLOT_SIZE 0x10
+
+/* Free an impact slot: zero its fields and, if an object is linked to it,
+ * set that object's byte +5 and unlink it.
+ * Returns r2 as the original leaves it: 1 if an object was unlinked, else unchanged. */
+static u32 clear_impact_slot(u32 slotIndex, u32 r2) {
+    u32 slot = A_unk_2036720 + slotIndex * IMPACT_SLOT_SIZE;
+    u32 linkedObject;
+
+    ST16(slot + 0x0, 0);
+    ST16(slot + 0x4, 0);
+    ST16(slot + 0x2, 0);
+    ST32(slot + 0x8, 0);
+
+    linkedObject = LD32(slot + 0xC);
+    if (linkedObject != 0) {
+        ST8(linkedObject + 5, 1);
+        ST32(slot + 0xC, 0);
+        r2 = 1;
+    }
+    return r2;
+}
+
+/* battle_clearImpactSlot(r0 = slot index) -> r1 = 0, r2; C/V from the slot address addition */
+Next battle_clearImpactSlot(void) {
+    R2 = clear_impact_slot(R0, R2);
+    R1 = 0;
+    SET_FLAGS_ADD(A_unk_2036720, R0 * IMPACT_SLOT_SIZE);
+    RETURN_TO_CALLER();
+}
+
 /* ── runPendingHandlerForEntryPair_802CEC8 ── */
 /* runPendingHandlerForEntryPair_802CEC8: for each of the two entries in the table at unk_2036720
  * (stride 0x10, entry pointer at +0x8), if the entry exists and its
@@ -4681,6 +5127,81 @@ Next GetBattlePanelColumnPatternFromBattleSettings(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearAIDataStateBlock ── */
+#define AI_STATE_BLOCK_OFFSET 0xF0 /* within the object's AI data */
+#define AI_STATE_BLOCK_LAST_ADD 0xFF /* final add of the original's address math; sets C and V */
+
+/* Zero the 16-byte state block in a battle object's AI data.
+ * Returns the block's address. */
+static u32 clear_ai_state_block(u32 object) {
+    u32 block = LD32(object + oBattleObject_AIDataPtr) + AI_STATE_BLOCK_OFFSET;
+
+    ST32(block, 0);
+    ST32(block + 0x4, 0);
+    ST32(block + 0x8, 0);
+    ST32(block + 0xC, 0);
+    return block;
+}
+
+/* battle_clearAIDataStateBlock(r5 = battle object) -> r0 = state block, r1 = 0, flags */
+Next battle_clearAIDataStateBlock(void) {
+    R0 = clear_ai_state_block(R5);
+    R1 = 0;
+    SET_FLAGS_ADD(R0 - AI_STATE_BLOCK_LAST_ADD, AI_STATE_BLOCK_LAST_ADD); /* C, V */
+    SET_FLAGS_NZ(R1);                                                     /* N, Z */
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_tickPlayerCustomState ── */
+/* State block of this AI routine, inside the object's AI data */
+#define AI_CUSTOM_STATE_OFFSET   0xF0
+#define AI_CUSTOM_WORK_OFFSET    0xA0
+#define oCustomState_Step        0x0   /* byte offset into the step handler table */
+#define oCustomState_Initialized 0x8
+
+/* Step 8: ai_pickTargetPanelAndStartAttack */
+#define CUSTOM_STEP_PICK_TARGET_PANEL 8
+
+/* register form: the step handlers take the state block in r6 and the work area in r7,
+ * and r4, r6 and r7 must be restored after the call (the handlers may change them). */
+static void call_custom_step(u32 handler, u32 step, u32 state, u32 work) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    R0 = step;
+    R1 = handler;
+    R6 = state;
+    R7 = work;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* Run one tick of the player AI's custom state: set it up on first use,
+ * then run the handler for the current step. */
+static void tick_player_custom_state(u32 object) {
+    u32 state = LD32(object + oBattleObject_AIDataPtr) + AI_CUSTOM_STATE_OFFSET;
+    u32 work = LD32(object + oBattleObject_AIDataPtr) + AI_CUSTOM_WORK_OFFSET;
+
+    if (LD8(state + oCustomState_Initialized) == 0) {
+        ST8(state + oCustomState_Initialized, 1);
+        ST16(state + oCustomState_Step, CUSTOM_STEP_PICK_TARGET_PANEL);
+    }
+
+    u32 step = LD8(state + oCustomState_Step);
+    u32 handler = LD32(A_off_802D34C + step);
+    call_custom_step(handler, step, state, work);
+}
+
+/* ai_tickPlayerCustomState(r5 = battle object); r0, r1, r3 etc. are left by the step handler */
+Next ai_tickPlayerCustomState(void) {
+    tick_player_custom_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiPickRandomRowObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_pickRandomRowObjectFields_810971A_result;
@@ -4718,6 +5239,90 @@ static u32 ai_pick_random_row_object(u32 obj, u32 ai_state) {
 Next battle_aiPickRandomRowObject(void) {
     R0 = ai_pick_random_row_object(R5, R6);
     SET_FLAGS_CMP(R0, 0);  /* N/Z from the result; C set and V clear on every path */
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_pickTargetPanelAndStartAttack ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_battle_pickRandomTargetPanel_result;
+/* register form: generated wrapper: battle_pickRandomTargetPanel has no typed C interface yet */
+static inline call_battle_pickRandomTargetPanel_result call_battle_pickRandomTargetPanel(u32 r2, u32 r3, u32 r5) {
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_pickRandomTargetPanel);
+    return (call_battle_pickRandomTargetPanel_result){ R0, R1, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_aiAttack_initVarsAndStart_80116AE_result;
+/* register form: generated wrapper: aiAttack_initVarsAndStart_80116AE has no typed C interface yet */
+static inline call_aiAttack_initVarsAndStart_80116AE_result call_aiAttack_initVarsAndStart_80116AE(u32 r0, u32 r1, u32 r2, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(aiAttack_initVarsAndStart_80116AE);
+    return (call_aiAttack_initVarsAndStart_80116AE_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Object flag (from object_getFlag) that selects the second targeting table. */
+#define TARGETING_ALT_FLAG 0x10
+
+/* Pick a random target panel and start attack 5 against it.
+ * Returns the AI step counter as it was before being advanced (for the flags). */
+static u16 pick_target_panel_and_start_attack(u32 user) {
+    u32 object_flags = call_object_getFlag(user);
+
+    /* Panel requirements for the random pick; they depend on the object's flags and alliance. */
+    u32 panel_params = A_byte_802D410;
+    if (object_flags & TARGETING_ALT_FLAG)
+        panel_params = A_byte_802D420;
+
+    call_GetAllianceDependentPanelParamArgs_result args =
+        call_GetAllianceDependentPanelParamArgs(panel_params, user);
+    call_battle_pickRandomTargetPanel_result target =
+        call_battle_pickRandomTargetPanel(args.r2, args.r3, user);
+
+    u32 attack_vars = target.r7;
+    ST8(attack_vars + oAIAttackVars_TargetPanelX, target.r0);
+    ST8(attack_vars + oAIAttackVars_TargetPanelY, target.r1);
+    ST32(attack_vars + oAIAttackVars_TargetObjectPtr, 0);
+    ST32(attack_vars + oAIAttackVars_ScratchVar, 0);
+
+    call_aiAttack_initVarsAndStart_80116AE_result attack =
+        call_aiAttack_initVarsAndStart_80116AE(5, 8, 2, target.r5, target.r6);
+
+    /* Advance the AI to its next step and reset the halfword at the start of its state. */
+    u32 ai_state = attack.r6;
+    u16 step = LD16(ai_state + 4);
+    ST16(ai_state + 4, step + 1);
+    ST16(ai_state, 0);
+    return step;
+}
+
+/* ai_pickTargetPanelAndStartAttack(r5 = object, r6 = AI state, r7 = attack vars) -> r0 = 3 */
+Next ai_pickTargetPanelAndStartAttack(void) {
+    u16 previous_step = pick_target_panel_and_start_attack(R5);
+    R0 = 3;
+    SET_FLAGS_ADD(previous_step, 1);   /* C and V come from the step increment */
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

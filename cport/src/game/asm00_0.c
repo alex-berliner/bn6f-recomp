@@ -2179,6 +2179,109 @@ Next overworldObject_withinBoxCheck_signed_80011D6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_calcTargetApproach ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_SWI_Div_result;
+/* register form: generated wrapper: SWI_Div has no typed C interface yet */
+static inline call_SWI_Div_result call_SWI_Div(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_Div);
+    return (call_SWI_Div_result){ R0, R1, R2, R3 };
+}
+
+/* register form: generated wrapper: SWI_Sqrt has no typed C interface yet */
+static inline u32 call_SWI_Sqrt(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SWI_Sqrt);
+    return R0;
+}
+
+typedef struct {
+    u32 zVelocity;   /* r0 */
+    u32 frames;      /* r1 */
+    u32 speed;       /* r4: halved when a horizontal speed was given */
+    u32 currentY;    /* r7: only loaded when a horizontal speed was given */
+} TargetApproach;
+
+/* No horizontal travel: if the target height is below the current one, return
+ * the time taken to cover the height difference with zero initial Z velocity.
+ * Otherwise return zero frames, with `speed` as the velocity. */
+static void calc_vertical_approach(u32 position, u32 targetZ, u32 speed, u32 accel,
+                                   TargetApproach *result) {
+    u32 height = targetZ - LD32(position + 8);
+
+    if ((s32)height >= 0) {
+        result->zVelocity = speed;
+        result->frames = 0;
+        return;
+    }
+
+    u32 timeSquared = call_SWI_Div(height, accel >> 8).r0;
+    u32 time = call_SWI_Sqrt(timeSquared);
+    u32 roundUp = (time & 0xFF) != 0 ? 1 : 0;
+
+    result->frames = (time >> 8) + roundUp;
+    result->zVelocity = 0;
+}
+
+/* Work out how to get from the X/Y/Z position at `position` to the target,
+ * moving at horizontal speed `speed` under Z acceleration `accel`. */
+static TargetApproach calc_target_approach(u32 position, u32 targetX, u32 targetY, u32 targetZ,
+                                           u32 speed, u32 accel, u32 currentY) {
+    TargetApproach result;
+    result.speed = speed;
+    result.currentY = currentY;
+
+    if (speed == 0) {
+        calc_vertical_approach(position, targetZ, speed, accel, &result);
+        return result;
+    }
+
+    u32 x = LD32(position);
+    u32 y = LD32(position + 4);
+    result.currentY = y;
+
+    /* horizontal distance to the target */
+    u32 dx = (u32)((s32)(targetX - x) >> 8);
+    u32 dy = (u32)((s32)(targetY - y) >> 8);
+    u32 distance = call_SWI_Sqrt(dx * dx + dy * dy) << 8;
+
+    /* travel time = distance / speed, rounded to the nearest frame */
+    call_SWI_Div_result travel = call_SWI_Div(distance, speed);
+    u32 halfSpeed = speed >> 1;
+    u32 frames = travel.r0;
+    if ((s32)(travel.r1 - halfSpeed) >= 0)
+        frames++;
+    result.speed = halfSpeed;
+
+    if (frames == 0) {
+        /* the original passes the pointer already advanced past X and Y */
+        calc_vertical_approach(position + 8, targetZ, halfSpeed, accel, &result);
+        return result;
+    }
+
+    /* initial Z velocity that lands on the target height after `frames` */
+    u32 height = targetZ - LD32(position + 8);
+    u32 climbVelocity = call_SWI_Div(height, frames).r0;
+    u32 accelCompensation = ((0 - accel) * frames) >> 1;
+
+    result.zVelocity = climbVelocity + accelCompensation;
+    result.frames = frames;
+    return result;
+}
+
+/* battle_calcTargetApproach(r0 = position, r1/r2/r3 = target X/Y/Z, r4 = speed,
+ * r6 = Z acceleration) -> r0 = Z velocity, r1 = frames, r4, r7 */
+Next battle_calcTargetApproach(void) {
+    TargetApproach result = calc_target_approach(R0, R1, R2, R3, R4, R6, R7);
+    R0 = result.zVelocity;
+    R1 = result.frames;
+    R4 = result.speed;
+    R7 = result.currentY;
+    RETURN_TO_CALLER();
+}
+
 /* ── math_getThrowSpeeds ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_calcAngle_800117C_result_math_getThrowSpeeds;

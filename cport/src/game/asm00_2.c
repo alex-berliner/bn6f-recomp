@@ -5838,6 +5838,39 @@ Next ai_setupBeastOutAttackDamage(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_beastPwrAtkInitAttackVars ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_battle_beastPwrAtkInitAttackVars;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_battle_beastPwrAtkInitAttackVars call_battle_beastPwrAtk_addScaledBase_8012642_battle_beastPwrAtkInitAttackVars(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
+    return (call_battle_beastPwrAtk_addScaledBase_8012642_result_battle_beastPwrAtkInitAttackVars){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set up the attack variables for this Beast Mode power attack: base damage
+ * (scaled by the callee from 30 and 20), 0x8A extra damage, the init flag and
+ * the second attack boost word. Returns 0x3D. */
+static u32 init_beast_power_attack_vars(u32 object, u32 attack_vars) {
+    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_battle_beastPwrAtkInitAttackVars(0x1E, 0x14, object).r0;
+
+    ST16(attack_vars + oAIAttackVars_Damage, damage);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0x8A);
+    ST8(attack_vars + oAIAttackVars_InitFlag, 0x20);
+    ST32(attack_vars + oAIAttackVars_AttackBoost2, 0x2D3D00);
+    return 0x3D;
+}
+
+/* battle_beastPwrAtkInitAttackVars(r5 = battle object, r7 = attack vars) -> r0
+ * r1-r6, C and V are left as the damage routine returns them. */
+Next battle_beastPwrAtkInitAttackVars(void) {
+    R0 = init_beast_power_attack_vars(R5, R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── spoutcrossBPwrAtk_init_8011C5E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result;

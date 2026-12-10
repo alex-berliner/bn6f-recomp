@@ -5800,6 +5800,21 @@ Next battle_initSceneStart_801E5F8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearHudFlag ── */
+/* Offset of the HUD flag byte within eStruct2035280 (byte_203529E). */
+#define HUD_FLAG_OFFSET 0x1E
+
+/* Clear the battle HUD flag. */
+static void clear_battle_hud_flag(void) {
+    ST8(A_eStruct2035280 + HUD_FLAG_OFFSET, 0);
+}
+
+/* battle_clearHudFlag() */
+Next battle_clearHudFlag(void) {
+    clear_battle_hud_flag();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getEmotionAdjustedBaseValue_801E660 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;

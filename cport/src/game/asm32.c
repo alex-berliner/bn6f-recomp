@@ -668,6 +668,68 @@ Next battleObject_spawnOwnedObjectOnce_810DCCE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearObjByte67 ── */
+/* Byte 0x67 of the battle object (no field name known here). */
+#define BATTLE_OBJECT_BYTE_67 0x67
+
+/* Reset byte 0x67 of a battle object to zero. */
+static void clear_battle_object_byte67(u32 obj) {
+    ST8(obj + BATTLE_OBJECT_BYTE_67, 0);
+}
+
+/* battle_clearObjByte67(r5 = battle object) */
+Next battle_clearObjByte67(void) {
+    clear_battle_object_byte67(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_cleanupAndUpdateObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_ai_freeBattleObjectExtraSlots_result;
+/* register form: generated wrapper: ai_freeBattleObjectExtraSlots has no typed C interface yet */
+static inline call_ai_freeBattleObjectExtraSlots_result call_ai_freeBattleObjectExtraSlots(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ai_freeBattleObjectExtraSlots);
+    return (call_ai_freeBattleObjectExtraSlots_result){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_cleanupAndUpdateObject;
+/* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
+static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_cleanupAndUpdateObject call_battle_objectUpdateDispatchPhase_80165C2_battle_cleanupAndUpdateObject(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_cleanupAndUpdateObject){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clean up a battle object's extra slots, then run its update for this frame's dispatch phase.
+ * The dispatch continues with the r4-r7 that the slot cleanup leaves behind. */
+static void cleanup_and_update_object(u32 r2, u32 r3, u32 object, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_ai_freeBattleObjectExtraSlots_result freed = call_ai_freeBattleObjectExtraSlots(object);
+
+    call_battle_objectUpdateDispatchPhase_80165C2_battle_cleanupAndUpdateObject(r2, r3, freed.r4, freed.r5, freed.r6, freed.r7,
+                                                  r8, r9, r11, r12);
+}
+
+/* battle_cleanupAndUpdateObject(r5 = battle object); r4-r7 are preserved for the caller */
+Next battle_cleanupAndUpdateObject(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    cleanup_and_update_object(R2, R3, R5, R8, R9, R11, R12);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_resetAttackElementAndTimer ── */
 /* Value written to the hit element when an attack's element is reset. */
 #define RESET_HIT_ELEMENT 0x14
@@ -685,6 +747,31 @@ static void reset_attack_element_and_timer(u32 attack_vars) {
 /* ai_resetAttackElementAndTimer(r7 = AI attack vars) */
 Next ai_resetAttackElementAndTimer(void) {
     reset_attack_element_and_timer(R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_clearRecordAndResetPhase ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_statusListReleaseSlot_801DD34_result;
+/* register form: generated wrapper: battle_statusListReleaseSlot_801DD34 has no typed C interface yet */
+static inline call_battle_statusListReleaseSlot_801DD34_result call_battle_statusListReleaseSlot_801DD34(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_statusListReleaseSlot_801DD34);
+    return (call_battle_statusListReleaseSlot_801DD34_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set the object's third extra-var word, run battle_statusListReleaseSlot_801DD34 on it, then restart its
+ * phase state machine (current phase and "initialized" byte both back to 0).
+ * The r1/r3 results callers see are the ones battle_statusListReleaseSlot_801DD34 leaves behind. */
+static void clear_record_and_reset_phase(u32 battle_object) {
+    ST32(battle_object + (oBattleObject_ExtraVars + 8), 1);
+    call_battle_statusListReleaseSlot_801DD34(battle_object);
+    ST16(battle_object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+}
+
+/* battle_clearRecordAndResetPhase(r5 = battle object) -> r1, r3 (from battle_statusListReleaseSlot_801DD34) */
+Next battle_clearRecordAndResetPhase(void) {
+    clear_record_and_reset_phase(R5);
     RETURN_TO_CALLER();
 }
 

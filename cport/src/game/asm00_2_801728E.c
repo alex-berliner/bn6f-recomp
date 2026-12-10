@@ -3127,6 +3127,38 @@ Next battle_spawnArmHitEffect_801A4A6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_collisionSetPackedParam ── */
+/* Offset of the packed parameter halfword within an object's collision data. */
+#define COLLISION_PACKED_PARAM 0x12
+
+typedef struct {
+    u32 collisionData;  /* the object's collision data */
+    u32 highBits;       /* high parameter, shifted into place */
+    u32 packed;         /* highBits + low parameter */
+} PackedParamResult;
+
+/* Store (high << 8) + low as the packed parameter in the object's collision data. */
+static PackedParamResult set_collision_packed_param(u32 object, u32 low, u32 high) {
+    PackedParamResult result;
+
+    result.collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+    result.highBits = high << 8;
+    result.packed = result.highBits + low;
+    ST16(result.collisionData + COLLISION_PACKED_PARAM, result.packed);
+    return result;
+}
+
+/* battle_collisionSetPackedParam(r0 = low byte, r1 = high byte, r5 = battle object) */
+Next battle_collisionSetPackedParam(void) {
+    PackedParamResult result = set_collision_packed_param(R5, R0, R1);
+    SET_FLAGS_ADD(result.highBits, R0);     /* C and V come from the packing add */
+    R0 = COLLISION_PACKED_PARAM;
+    SET_FLAGS_NZ(R0);                       /* N and Z come from loading the offset */
+    R1 = result.packed;
+    R3 = result.collisionData;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_ai_markWindBoxReady_801A506 ── */
 /* register form: calls SetAIData_Unk_44_Flag outside this file, which has no typed C interface yet */
 static void set_ai_data_unk44_flag(u32 flag) {
@@ -3193,6 +3225,53 @@ Next battleObject_applyStatusEffect_801A554(void) {
             GUEST_CALL(object_clearFlag2);
         }
     }
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_applyStatusEffectFamily1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_object_setFlag2_result_battle_applyStatusEffectFamily1;
+/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
+static inline call_object_setFlag2_result_battle_applyStatusEffectFamily1 call_object_setFlag2_battle_applyStatusEffectFamily1(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag2);
+    return (call_object_setFlag2_result_battle_applyStatusEffectFamily1){ R2 };
+}
+
+/* Each status effect table entry is 8 bytes: flags word, timer value, timer's offset. */
+enum {
+    STATUS_ENTRY_SIZE = 8,
+    STATUS_ENTRY_FLAGS = 0,        /* u32: object flags to set */
+    STATUS_ENTRY_TIMER_VALUE = 4,  /* u16: value to write into the collision data */
+    STATUS_ENTRY_TIMER_OFFSET = 6  /* u8: collision data offset that receives it */
+};
+
+/* If the object's final status effect belongs to family 1 (high nibble), start that
+ * effect: load its timer into the collision data and set its flags on the object. */
+static void apply_status_effect_family1(u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 status = LD8(collision + oCollisionData_StatusEffectFinal);
+    u32 family = status >> 4;
+    u32 family_table, entry, timer_value, timer_offset;
+
+    if (status == 0 || family != 1)
+        return;
+
+    /* The first pointer of the table is the list of family 1 effects. */
+    family_table = LD32(A_battleStatusEffectTable_80209EC);
+    entry = family_table + (status & 0xF) * STATUS_ENTRY_SIZE;
+
+    timer_value = LD16(entry + STATUS_ENTRY_TIMER_VALUE);
+    timer_offset = LD8(entry + STATUS_ENTRY_TIMER_OFFSET);
+    ST16(collision + timer_offset, timer_value);
+
+    call_object_setFlag2_battle_applyStatusEffectFamily1(LD32(entry + STATUS_ENTRY_FLAGS), object);
+}
+
+/* battle_applyStatusEffectFamily1(r5 = battle object) */
+Next battle_applyStatusEffectFamily1(void) {
+    apply_status_effect_family1(R5);
     RETURN_TO_CALLER();
 }
 

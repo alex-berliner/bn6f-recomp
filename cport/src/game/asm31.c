@@ -1548,6 +1548,106 @@ Next battle_applyCollectedPanelEntry(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_buildKind51Desc ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r7; } call_object_spawnLinkedCopy_result;
+/* register form: generated wrapper: object_spawnLinkedCopy has no typed C interface yet */
+static inline call_object_spawnLinkedCopy_result call_object_spawnLinkedCopy(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(object_spawnLinkedCopy);
+    return (call_object_spawnLinkedCopy_result){ R3, R5, R7 };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_battle_buildKind51Desc;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_battle_buildKind51Desc call_object_getFlip_battle_buildKind51Desc(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_battle_buildKind51Desc){ R0 };
+}
+
+typedef struct {
+    u32 y;
+    u32 z;
+} Kind51Position;
+
+/* Spawn a linked copy of the object on its own panel, carrying over its element
+ * and damage word, and return the object's Y and Z coordinates.
+ * spawnArg3 is passed through untouched to the spawn routine. */
+static Kind51Position build_kind51_desc(u32 obj, u32 spawnArg3) {
+    Kind51Position position;
+    u32 panelX = LD8(obj + oBattleObject_PanelX);
+    u32 panelY = LD8(obj + oBattleObject_PanelY);
+    u32 element = LD8(obj + oBattleObject_Element);
+    u32 damage = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+
+    call_object_spawnLinkedCopy(panelX, panelY, element, spawnArg3, 1, obj, damage);
+
+    /* The original packs the flip with 0x51 into r4, then discards it when it
+     * restores r4, so only the call itself remains. */
+    call_object_getFlip_battle_buildKind51Desc(obj);
+
+    position.y = LD32(obj + oBattleObject_Y);
+    position.z = LD32(obj + oBattleObject_Z);
+    return position;
+}
+
+/* battle_buildKind51Desc(r3 = spawn argument, r5 = object) -> r2 = Y, r3 = Z */
+Next battle_buildKind51Desc(void) {
+    u32 savedR4 = R4, savedR6 = R6;
+    Kind51Position position = build_kind51_desc(R5, R3);
+    R2 = position.y;
+    R3 = position.z;
+    R4 = savedR4;
+    R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_copyRelatedObjectField34 ── */
+/* Offset of the three-word field copied between battle objects
+ * (likely the X, Y, Z position). */
+enum { BATTLE_OBJECT_FIELD34 = 0x34 };
+
+typedef struct {
+    u32 word0;
+    u32 word1;
+    u32 word2;
+} Field34;
+
+/* Copy the 12-byte field at 0x34 from the object's first related object into
+ * the object itself, and return the copied words. */
+static Field34 copy_related_object_field34(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject1Ptr);
+    u32 source = related + BATTLE_OBJECT_FIELD34;
+    u32 dest = object + BATTLE_OBJECT_FIELD34;
+    Field34 field;
+
+    field.word0 = LD32(source);
+    field.word1 = LD32(source + 4);
+    field.word2 = LD32(source + 8);
+
+    ST32(dest, field.word0);
+    ST32(dest + 4, field.word1);
+    ST32(dest + 8, field.word2);
+
+    return field;
+}
+
+/* battle_copyRelatedObjectField34(r5 = battle object) -> r1, r2, r3 = copied words */
+Next battle_copyRelatedObjectField34(void) {
+    Field34 field = copy_related_object_field34(R5);
+    R1 = field.word0;
+    R2 = field.word1;
+    R3 = field.word2;
+    RETURN_TO_CALLER();
+}
+
 /* ── t1_0x1b_80BC650 ── */
 /* Battle object template t1_0x1b state dispatcher (0x080BC650).
  *
@@ -2070,6 +2170,30 @@ Next battleObject_advancePhaseAfterTimer30(void) {
     R0 = result.r0;
     SET_FLAGS_CMP(result.timer, 1); /* C and V come from the timer decrement */
     SET_FLAGS_NZ(result.r0);        /* N and Z follow the final r0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_checkRelatedObjectAlive ── */
+/* State word written when the related object has died: CurState = 8, with
+ * CurAction, CurPhase and PhaseInitialized all cleared. */
+#define STATE_AFTER_RELATED_OBJECT_DIED 8
+
+/* If this object's first related object has run out of HP, move this object
+ * to state 8. Returns the related object's remaining HP (0 = dead). */
+static u32 check_related_object_alive(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject1Ptr);
+    u32 related_hp = LD16(related + oBattleObject_HP);
+
+    if (related_hp == 0)
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+             STATE_AFTER_RELATED_OBJECT_DIED);
+
+    return related_hp;
+}
+
+/* battle_checkRelatedObjectAlive(r5 = battle object) -> r0 = related object's HP */
+Next battle_checkRelatedObjectAlive(void) {
+    R0 = check_related_object_alive(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3829,6 +3953,106 @@ Next battle_spawnLinkedObjType2d(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_countdownNotifySourceThenDestroy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5; } call_battle_updateRelatedObjectSprite_result;
+/* register form: generated wrapper: battle_updateRelatedObjectSprite has no typed C interface yet */
+static inline call_battle_updateRelatedObjectSprite_result call_battle_updateRelatedObjectSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_updateRelatedObjectSprite);
+    return (call_battle_updateRelatedObjectSprite_result){ R1, R2, R3, R4, R5 };
+}
+
+typedef struct { u32 r1; } call_sub_80E1A86_result_battle_countdownNotifySourceThenDestroy;
+/* register form: generated wrapper: sub_80E1A86 has no typed C interface yet */
+static inline call_sub_80E1A86_result_battle_countdownNotifySourceThenDestroy call_sub_80E1A86_battle_countdownNotifySourceThenDestroy(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80E1A86);
+    return (call_sub_80E1A86_result_battle_countdownNotifySourceThenDestroy){ R1 };
+}
+
+/* Final values the callers can observe from the countdown. */
+typedef struct {
+    u32 timer_before; /* timer value before this tick (sets C and V) */
+    u32 last_value;   /* decremented timer, or the destroy state (r0, N and Z) */
+} CountdownResult;
+
+/* Keep the object's sprite updated while its timer runs down. When the timer
+ * reaches zero, notify the object that spawned it and switch to the destroy state. */
+static CountdownResult countdown_notify_source_then_destroy(u32 object) {
+    CountdownResult result;
+    u32 timer;
+
+    call_battle_updateRelatedObjectSprite(object);
+
+    result.timer_before = LD16(object + oBattleObject_Timer);
+    timer = result.timer_before - 1;
+    ST16(object + oBattleObject_Timer, timer);
+    result.last_value = timer;
+
+    if (timer == 0) {
+        u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+
+        call_sub_80E1A86_battle_countdownNotifySourceThenDestroy(LD32(ai_data + oAIData_SpawnedSourceObjectPtr));
+
+        /* Writes the state and clears the action, phase and init bytes. */
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        result.last_value = CUR_STATE_DESTROY;
+    }
+    return result;
+}
+
+/* battle_countdownNotifySourceThenDestroy(r5 = battle object) -> r0, flags */
+Next battle_countdownNotifySourceThenDestroy(void) {
+    CountdownResult result = countdown_notify_source_then_destroy(R5);
+    R0 = result.last_value;
+    SET_FLAGS_CMP(result.timer_before, 1);
+    SET_FLAGS_NZ(result.last_value);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_countdownNotifySourceAndDestroy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sub_80C1466_result;
+/* register form: generated wrapper: sub_80C1466 has no typed C interface yet */
+static inline call_sub_80C1466_result call_sub_80C1466(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80C1466);
+    return (call_sub_80C1466_result){ R5 };
+}
+
+typedef struct { u32 r1; } call_sub_80E1A86_result;
+/* register form: generated wrapper: sub_80E1A86 has no typed C interface yet */
+static inline call_sub_80E1A86_result call_sub_80E1A86(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80E1A86);
+    return (call_sub_80E1A86_result){ R1 };
+}
+
+/* Tick the battle object's countdown. When it reaches zero, notify the object
+ * that spawned it and move this object to its destroy state. */
+static void countdown_notify_source_and_destroy(u32 object) {
+    /* sub_80C1466 hands back the object pointer used from here on */
+    u32 self = call_sub_80C1466(object).r5;
+
+    u32 timer = LD16(self + oBattleObject_Timer) - 1;
+    ST16(self + oBattleObject_Timer, timer);
+
+    if (timer == 0) {
+        u32 ai_data = LD32(self + oBattleObject_AIDataPtr);
+        u32 source = LD32(ai_data + oAIData_SpawnedSourceObjectPtr);
+
+        call_sub_80E1A86(source);
+        ST32(self + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    }
+}
+
+/* battle_countdownNotifySourceAndDestroy(r5 = battle object) -> r5 (as left by sub_80C1466) */
+Next battle_countdownNotifySourceAndDestroy(void) {
+    countdown_notify_source_and_destroy(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_runPhaseHandlerByCurPhase ── */
 /* Call a phase handler through its code address.
  * The handler gets r0 = phase and r1 = its own address, as the original leaves them.
@@ -3851,6 +4075,70 @@ static void run_cur_phase_handler(u32 object) {
 /* battleObject_runPhaseHandlerByCurPhase(r5 = battle object) -> whatever the handler leaves */
 Next battleObject_runPhaseHandlerByCurPhase(void) {
     run_cur_phase_handler(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_applyObjectColorShader ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setColorShader_result_battle_applyObjectColorShader;
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline call_sprite_setColorShader_result_battle_applyObjectColorShader call_sprite_setColorShader_battle_applyObjectColorShader(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setColorShader);
+    return (call_sprite_setColorShader_result_battle_applyObjectColorShader){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* One step in each of the red, green and blue channels of a BGR555 colour. */
+#define COLOR_SHADER_GRAY_STEP 0x421
+
+/* Tint the object's sprite with a gray shade whose intensity is its effect timer.
+ * Returns the timer value, which the original leaves in r1. */
+static u32 apply_object_color_shader(u32 object) {
+    u32 intensity = LD8(object + oBattleObject_WobbleOrEffectTimer);
+
+    /* sprite_setColorShader finds the sprite through r5, the object itself */
+    call_sprite_setColorShader_battle_applyObjectColorShader(intensity * COLOR_SHADER_GRAY_STEP, object);
+    return intensity;
+}
+
+/* battle_applyObjectColorShader(r5 = battle object) */
+Next battle_applyObjectColorShader(void) {
+    R1 = apply_object_color_shader(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_bassChipObjectPhaseDispatch ── */
+/* register form: calls a phase handler through its table address, and the original
+ * hands r4, r6 and r7 back to its caller unchanged whatever the handler does to them.
+ * All other registers and flags are left as the handler returns them. */
+static void call_bass_chip_phase_handler(u32 phaseOffset, u32 handler) {
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    u32 savedR7 = R7;
+
+    R0 = phaseOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+}
+
+/* Run the Bass chip object's current phase:
+ *   battle_bassChipEvAnimEndCheck, bassChipObject_80C3ACA, then object_updateWaitThenDestroy.
+ * CurPhase is a byte offset into the handler table. */
+static void dispatch_bass_chip_phase(u32 object) {
+    u32 phaseOffset = LD8(object + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80C3A8C + phaseOffset);
+
+    call_bass_chip_phase_handler(phaseOffset, handler);
+}
+
+/* battle_bassChipObjectPhaseDispatch(r5 = battle object); results are the phase handler's */
+Next battle_bassChipObjectPhaseDispatch(void) {
+    dispatch_bass_chip_phase(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3890,6 +4178,67 @@ Next bassChipObject_decrementUnkPanelCounts_80C3CD0(void) {
     R1 = result.last_decrement;
     R2 = result.counts;
     R3 = result.end_index;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_callPhaseHandler ── */
+/* register form: the handler is reached through a code address, and it may overwrite
+ * r4/r6/r7, which this function's callers expect to keep. */
+static void call_phase_handler_battle_callPhaseHandler(u32 phase, u32 handler) {
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    u32 savedR7 = R7;
+
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+}
+
+/* Run the handler for the battle object's current phase:
+ * wait for animation, two intermediate steps, then timer countdown and destroy.
+ * CurPhase is stored as a byte offset into the table (0, 4, 8, 12). */
+static void battle_run_phase_handler(u32 object) {
+    u32 phase = LD8(object + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80C3DF0 + phase);
+
+    call_phase_handler_battle_callPhaseHandler(phase, handler);
+}
+
+/* battle_callPhaseHandler(r5 = battle object); results and flags are the handler's. */
+Next battle_callPhaseHandler(void) {
+    battle_run_phase_handler(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_decrementTimerAndDestroyOnExpire ── */
+/* Count down the object's timer; once it runs past zero, put the object in the destroy state
+ * (which also resets its action, phase and phase-initialized bytes).
+ * Returns the new timer value, or CUR_STATE_DESTROY if it expired.
+ * *old_timer receives the timer value before the decrement, which decides the carry flag. */
+static u32 decrement_timer_and_destroy_on_expire(u32 object, u32 *old_timer) {
+    u32 timer = LD16(object + oBattleObject_Timer);
+    u32 remaining = timer - 1;
+
+    *old_timer = timer;
+    ST16(object + oBattleObject_Timer, remaining);
+
+    if ((s32)remaining >= 0)
+        return remaining;
+
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    return CUR_STATE_DESTROY;
+}
+
+/* battle_decrementTimerAndDestroyOnExpire(r5 = battle object) -> r0, flags */
+Next battle_decrementTimerAndDestroyOnExpire(void) {
+    u32 old_timer;
+    R0 = decrement_timer_and_destroy_on_expire(R5, &old_timer);
+    SET_FLAGS_CMP(old_timer, 1);   /* C and V come from the timer decrement */
+    SET_FLAGS_NZ(R0);              /* N and Z match the value left in r0 */
     RETURN_TO_CALLER();
 }
 
@@ -10318,6 +10667,33 @@ Next battle_spawnTypeFObjectInitState_80C6548(void) {
         ST32(newObject + oBattleObject_DamageAndStaminaDamageCounterDisabler, damageSet);
     }
 
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_bombBreakPanelExecPhase ── */
+/* Call a bomb phase handler through its code address. The original leaves the
+ * phase offset in r0 and the handler address in r1 on entry to the handler.
+ * The handler works on the battle object still held in r5. */
+static u32 call_bomb_phase_handler(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Run the current phase of a panel-breaking bomb:
+ * battle_bombBreakPanelPhase, then object_bombBlastTick.
+ * CurPhase is a byte offset into the handler table. */
+static void bomb_break_panel_exec_phase(u32 obj) {
+    u32 phase = LD8(obj + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80C6690 + phase);
+
+    call_bomb_phase_handler(phase, handler);
+}
+
+/* battle_bombBreakPanelExecPhase(r5 = battle object); results are the phase handler's */
+Next battle_bombBreakPanelExecPhase(void) {
+    bomb_break_panel_exec_phase(R5);
     RETURN_TO_CALLER();
 }
 

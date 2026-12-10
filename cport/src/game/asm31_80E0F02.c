@@ -2864,6 +2864,52 @@ Next battleTrapObjectMaybe_80E34C0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_copyObjectIdentityFields ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_spawnBattleObjectTypeFour_result;
+/* register form: generated wrapper: spawnBattleObjectTypeFour has no typed C interface yet */
+static inline call_spawnBattleObjectTypeFour_result call_spawnBattleObjectTypeFour(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawnBattleObjectTypeFour);
+    return (call_spawnBattleObjectTypeFour_result){ R4, R5, R6, R7 };
+}
+
+/* Object-type-four id spawned by this routine. */
+#define COPY_IDENTITY_OBJECT_ID 0x2B
+
+/* Spawn type-four object 0x2B and give it the identity of its parent: the element,
+ * a link back to the parent, the parent's alliance, and the damage and chip ID
+ * values left in r6/r7. Returns the new object, or 0 if none could be spawned. */
+static u32 spawn_with_parent_identity(u32 spawn_r1, u32 element, u32 spawn_r3,
+                                      u32 spawn_r4, u32 parent) {
+    call_spawnBattleObjectTypeFour_result spawned =
+        call_spawnBattleObjectTypeFour(COPY_IDENTITY_OBJECT_ID, spawn_r1, element, spawn_r3, spawn_r4);
+    u32 object = spawned.r5;
+
+    if (object != 0) {
+        ST8(object + oBattleObject_Element, element);
+        ST32(object + oBattleObject_RelatedObject1Ptr, parent);
+        ST8(object + oBattleObject_Alliance, LD8(parent + oBattleObject_Alliance));
+        ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawned.r6);
+        ST32(object + oBattleObject_ChipID, spawned.r7);
+    }
+    return object;
+}
+
+/* battle_copyObjectIdentityFields(r1, r2, r3 = spawn arguments (r2 is also the element),
+ * r4 = spawn argument, r5 = parent object) -> r0 = new object or 0.
+ * r4, r6, r7 are left as the spawn leaves them; r5 is restored to the parent. */
+Next battle_copyObjectIdentityFields(void) {
+    u32 parent = R5;
+    R0 = spawn_with_parent_identity(R1, R2, R3, R4, parent);
+    R5 = parent;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objWaitThenSetAnim3Action4 ── */
 /* battle_objWaitThenSetAnim3Action4 (0x080E38C8): one step of a wait-then-animate state.
  * On the first step (CurPhase == 0) it enters phase 4 with a timer of 9. Each step

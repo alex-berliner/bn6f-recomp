@@ -534,6 +534,35 @@ Next battle_checkFacingOffsetsDefaultTable_80266DE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_checkAnyAdjacentTile ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result;
+/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
+static inline call_battle_checkFacingOffsets_result call_battle_checkFacingOffsets(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_checkFacingOffsets);
+    return (call_battle_checkFacingOffsets_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the facing-relative offset check over the eight tiles that surround the
+ * origin tile. byte_80267D5 is a 0x7F-terminated list of signed offset pairs:
+ * every neighbour, including the diagonals.
+ * r4-r7 are the check's own parameters and are handed through unchanged. The
+ * result registers and flags are the ones the check leaves behind. */
+static void check_any_adjacent_tile(u32 r4, u32 r5, u32 r6, u32 r7) {
+    call_battle_checkFacingOffsets(A_byte_80267D5, r4, r5, r6, r7);
+}
+
+/* battle_checkAnyAdjacentTile(r4, r5, r6, r7) -> r0-r7, flags (from the check) */
+Next battle_checkAnyAdjacentTile(void) {
+    check_any_adjacent_tile(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── camera_isObjectInFrontOfCamera_80269D0 ── */
 /* camera_isObjectInFrontOfCamera_80269D0: ask battle_GetObjectByteAt14_800A9E2 for a status value and reduce it to a boolean:
  * r0 = 1 if any of bits 0/2 (mask 5) is set, otherwise r0 = 0.
