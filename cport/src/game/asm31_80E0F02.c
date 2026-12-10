@@ -5664,9 +5664,75 @@ Next ai_setAttackParamCooldown(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_freeAttackObjects ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_syncSpriteFlip_result;
+/* register form: generated wrapper: object_syncSpriteFlip has no typed C interface yet */
+static inline call_object_syncSpriteFlip_result call_object_syncSpriteFlip(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_syncSpriteFlip);
+    return (call_object_syncSpriteFlip_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offsets of the three attack object pointers in the structure passed in r0. */
+#define ATTACK_OBJECT_0 0x60
+#define ATTACK_OBJECT_1 0x64
+#define ATTACK_OBJECT_2 0x68
+
+/* Sync the sprite flip of each of the three attack objects held by `ai`.
+ * (Despite the label's name, nothing is freed here.) */
+static void sync_attack_object_flips(u32 ai) {
+    call_object_syncSpriteFlip(LD32(ai + ATTACK_OBJECT_0));
+    call_object_syncSpriteFlip(LD32(ai + ATTACK_OBJECT_1));
+    call_object_syncSpriteFlip(LD32(ai + ATTACK_OBJECT_2));
+}
+
+/* ai_freeAttackObjects(r0 = AI data); r0-r3 and flags are left by the last sync call */
+Next ai_freeAttackObjects(void) {
+    SET_FLAGS_ADD(R0, 0);   /* the original's `mov r5, r0` clears C and V before the calls */
+    sync_attack_object_flips(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_12 ── */
 /* nullsub_12: empty placeholder function; does nothing. */
 Next nullsub_12(void) {
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_clearRelatedFlagAndEndAction ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; } call_SetAIData_Unk_44_Flag_result;
+/* register form: generated wrapper: SetAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_SetAIData_Unk_44_Flag_result call_SetAIData_Unk_44_Flag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SetAIData_Unk_44_Flag);
+    return (call_SetAIData_Unk_44_Flag_result){ R1, R3 };
+}
+
+/* AI data flag (field Unk_44) passed to SetAIData_Unk_44_Flag for the related object.
+ * This is the word the original loads from byte_80E97E4. */
+#define RELATED_OBJECT_AI_FLAG 0x20000000
+
+/* Call SetAIData_Unk_44_Flag on the related object, then switch this battle object
+ * to action 0xC, starting at its first phase. Returns 0, the value left in r0. */
+static u32 clear_related_flag_and_end_action(u32 obj) {
+    u32 related = LD32(obj + oBattleObject_RelatedObject1Ptr);
+    call_SetAIData_Unk_44_Flag(RELATED_OBJECT_AI_FLAG, related);
+
+    ST8(obj + oBattleObject_CurAction, 0xC);
+    /* clears both CurPhase and PhaseInitialized */
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    return 0;
+}
+
+/* ai_clearRelatedFlagAndEndAction(r5 = battle object) -> r0 = 0, flags NZ; r5 preserved */
+Next ai_clearRelatedFlagAndEndAction(void) {
+    u32 obj = R5;
+    R0 = clear_related_flag_and_end_action(obj);
+    R5 = obj; /* the callee wrapper pointed r5 at the related object */
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

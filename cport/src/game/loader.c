@@ -4618,6 +4618,33 @@ Next GreenArea_SpawnMapObjectsForMap(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── Underground_UnkFunction_8079468 ── */
+/* Call a map handler through its code address (Thumb bit included). */
+static void call_underground_map_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the Underground handler for the current map.
+ * Both table entries are currently empty stubs. */
+static void run_underground_map_handler(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 handler = LD32(A_off_8079480 + map_number * 4);
+
+    call_underground_map_handler(handler);
+}
+
+/* Underground_UnkFunction_8079468(r10 = toolkit); r4-r7 are preserved across the handler. */
+Next Underground_UnkFunction_8079468(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    run_underground_map_handler(R10);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── SkyACDCArea_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_SkyACDCArea_LoadBGAnim_result;

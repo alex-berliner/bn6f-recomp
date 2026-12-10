@@ -9368,6 +9368,42 @@ Next battleObject_tickColorShaderFromExtraVars_81159DC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_attackOnFlagFrame ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_ai_attackOnFlagFrame;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_ai_attackOnFlagFrame call_sprite_getFrameParameters_ai_attackOnFlagFrame(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_ai_attackOnFlagFrame){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bit of the sprite frame parameters that marks the frame on which the attack starts. */
+#define ATTACK_TRIGGER_FRAME_FLAG 0x80
+
+/* Once the object's animation reaches the flagged frame, start the attack step:
+ * load the step timer, switch animation and set the hit element field.
+ * Returns the flag mask, which the original leaves in r1 on both paths. */
+static u32 attack_on_flag_frame(u32 object, u32 attackVars) {
+    u32 frameParams = call_sprite_getFrameParameters_ai_attackOnFlagFrame(object).r0;
+
+    if (frameParams & ATTACK_TRIGGER_FRAME_FLAG) {
+        ST32(object + oBattleObject_ExtraVars + 4, 0);
+        ST16(attackVars + oAIAttackVars_StepTimer,
+             LD16(attackVars + oAIAttackVars_AttackDuration));
+        ST8(object + oBattleObject_CurAnim, 4);
+        ST16(attackVars + oAIAttackVars_HitElement, 8);
+    }
+
+    return ATTACK_TRIGGER_FRAME_FLAG;
+}
+
+/* ai_attackOnFlagFrame(r5 = battle object, r7 = AI attack vars) -> r1; r3 is left by the callee */
+Next ai_attackOnFlagFrame(void) {
+    R1 = attack_on_flag_frame(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_clearFlagAndSetCurAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */

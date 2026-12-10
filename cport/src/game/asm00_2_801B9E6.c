@@ -4626,6 +4626,31 @@ Next SetCustGauge(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── AddCustGauge ── */
+/* The Custom Gauge: a halfword at eStruct2035280+0x20, full at 0x4000 */
+#define CUST_GAUGE_OFFSET 0x20
+#define CUST_GAUGE_FULL   0x4000
+
+/* Add amount to the Custom Gauge, capping it at full. There is no lower clamp:
+ * the limit check is signed, and only the low halfword of the sum is stored.
+ * Returns the base of the gauge's struct, which callers receive in r2. */
+static u32 add_cust_gauge(u32 amount) {
+    u32 gaugeStruct = A_eStruct2035280;
+    s32 gauge = (s32)(amount + LD16(gaugeStruct + CUST_GAUGE_OFFSET));
+
+    if (gauge > CUST_GAUGE_FULL)
+        gauge = CUST_GAUGE_FULL;
+
+    ST16(gaugeStruct + CUST_GAUGE_OFFSET, gauge);
+    return gaugeStruct;
+}
+
+/* AddCustGauge(r0 = amount) -> r2 = eStruct2035280 */
+Next AddCustGauge(void) {
+    R2 = add_cust_gauge(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetCustGauge ── */
 /* The custom gauge (0 to 0x4000), kept as a halfword at +0x20 of the battle
  * HUD struct (2035280). */

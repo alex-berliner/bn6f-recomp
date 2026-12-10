@@ -3410,6 +3410,48 @@ Next mapObject_spawnMapObjectsForMap(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── LoadBGAnimForMapGroup ── */
+/* register form: the loader is reached through a jump table and leaves its own value in r3,
+ * which callers see; it may also use r4-r7, which this function must give back unchanged. */
+static u32 call_internet_bg_anim_loader(u32 table_offset, u32 loader, u32 game_state) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    R0 = table_offset;
+    R2 = loader;
+    R3 = game_state;
+    GUEST_CALL_ADDR(loader);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return R3;
+}
+
+/* Load the background animation for the current map group. Only the Internet map groups
+ * have one here; other map groups do nothing.
+ * Returns the value left in r3: the game state pointer, or whatever the loader left there. */
+static u32 load_bg_anim_for_map_group(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_group = LD8(game_state + oGameState_MapGroup);
+
+    if ((s32)map_group < (s32)INTERNET_MAP_GROUP_START)
+        return game_state;
+
+    u32 table_offset = (map_group - INTERNET_MAP_GROUP_START) * 4;
+    u32 loader = LD32(A_InternetLoadBGAnimJumptable + table_offset);
+    return call_internet_bg_anim_loader(table_offset, loader, game_state);
+}
+
+/* LoadBGAnimForMapGroup(r10 = toolkit) */
+Next LoadBGAnimForMapGroup(void) {
+    R3 = load_bg_anim_for_map_group(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_freeAllObjectsIfDifferentMap_80351b4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_npc_freeAllObjectsThenSpawnObjectsFromList_result;

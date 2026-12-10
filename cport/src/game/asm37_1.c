@@ -2686,3 +2686,37 @@ Next ow_getAreaMapTilesOffset(void) {
     R0 = ow_getAreaMapTilesOffset_impl(R10);
     RETURN_TO_CALLER();
 }
+
+/* ── GetGroundmanMinigameGridOffsetsForMap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetGroundmanMinigameMapIndex_result;
+/* register form: generated wrapper: GetGroundmanMinigameMapIndex has no typed C interface yet */
+static inline call_GetGroundmanMinigameMapIndex_result call_GetGroundmanMinigameMapIndex(void) {
+    GUEST_CALL(GetGroundmanMinigameMapIndex);
+    return (call_GetGroundmanMinigameMapIndex_result){ R0 };
+}
+
+/* Signed grid offsets applied for the current GroundMan minigame map. */
+typedef struct {
+    s32 first;
+    s32 second;
+} GroundmanGridOffsets;
+
+/* Look up the current map's pair of signed bytes in the per-map offset table. */
+static GroundmanGridOffsets get_groundman_grid_offsets(void) {
+    u32 map_index = call_GetGroundmanMinigameMapIndex().r0;
+    u32 entry = A_GroundmanMinigameMapBasedGridOffsets + map_index * 2;
+    GroundmanGridOffsets offsets;
+
+    offsets.first = LDS8(entry);
+    offsets.second = LDS8(entry + 1);
+    return offsets;
+}
+
+/* GetGroundmanMinigameGridOffsetsForMap() -> r0 = first offset, r1 = second offset */
+Next GetGroundmanMinigameGridOffsetsForMap(void) {
+    GroundmanGridOffsets offsets = get_groundman_grid_offsets();
+    R0 = offsets.first;
+    R1 = offsets.second;
+    RETURN_TO_CALLER();
+}

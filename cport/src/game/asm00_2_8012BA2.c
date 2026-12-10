@@ -5660,6 +5660,31 @@ Next object_aiAttackVarsExitState_8014F04(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_dispatchHitElementHandler ── */
+/* Call a hit-element handler through its code address. The handlers get the
+ * element offset in r0 and their own address in r1, as in the original. */
+static void call_hit_element_handler(u32 element, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = element;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the attack AI routine selected by the attack's hit element.
+ * HitElement is used directly as a byte offset into the handler table
+ * (the table's first entry is ai_attackEmergeAtTargetPanel). */
+static void dispatch_hit_element_handler(u32 attack_vars) {
+    u32 element = LD8(attack_vars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_8015628 + element);
+
+    call_hit_element_handler(element, handler);
+}
+
+/* ai_dispatchHitElementHandler(r7 = AI attack vars); r5, r6 and r10 pass through to the handler */
+Next ai_dispatchHitElementHandler(void) {
+    dispatch_hit_element_handler(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_clearStatusAndTimers_80158FA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */

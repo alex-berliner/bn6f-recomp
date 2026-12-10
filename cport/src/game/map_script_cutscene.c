@@ -1570,6 +1570,45 @@ Next MapScriptCutsceneCmd_load_gfx_anims(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnimsForMapGroup_result;
+/* register form: generated wrapper: LoadGFXAnimsForMapGroup has no typed C interface yet */
+static inline call_LoadGFXAnimsForMapGroup_result call_LoadGFXAnimsForMapGroup(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(LoadGFXAnimsForMapGroup);
+    return (call_LoadGFXAnimsForMapGroup_result){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_LoadBGAnimForMapGroup_result;
+/* register form: generated wrapper: LoadBGAnimForMapGroup has no typed C interface yet */
+static inline call_LoadBGAnimForMapGroup_result call_LoadBGAnimForMapGroup(void) {
+    GUEST_CALL(LoadBGAnimForMapGroup);
+    return (call_LoadBGAnimForMapGroup_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Cutscene command: load the current map's GFX animations and background animation.
+ * The command has no arguments, so the script pointer only skips the command byte.
+ * script_ptr_after_load is r7 as the loaders leave it. */
+static u32 load_map_gfx_anims_bg_anim(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+
+    call_LoadGFXAnimsForMapGroup(map_group, map_number);
+    u32 script_ptr_after_load = call_LoadBGAnimForMapGroup().r7;
+
+    return script_ptr_after_load + 1;
+}
+
+/* MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim(r7 = script pointer, r10 = toolkit) -> r7 */
+Next MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim(void) {
+    R7 = load_map_gfx_anims_bg_anim(R10);
+    SET_FLAGS_NZ(1);    /* the command returns 1 in r0: continue the script */
+    RETURN_TO_CALLER();
+}
+
 /* ── MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims ── */
 /* MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims (08035F6A):
  * Map script / cutscene command "stop GFX animation(s)".
@@ -6359,6 +6398,45 @@ Next MapScriptCutsceneCmd_add_request_range(void) {
     R4 = out.r4;
     R7 = out.r7;
     SET_FLAGS_NZ(1);
+    RETURN_TO_CALLER();
+}
+
+/* ── CutsceneCmd_jump_if_req_bbs_master_rank ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_reqBBS_getRequestBBSRank_result;
+/* register form: generated wrapper: reqBBS_getRequestBBSRank has no typed C interface yet */
+static inline call_reqBBS_getRequestBBSRank_result call_reqBBS_getRequestBBSRank(void) {
+    GUEST_CALL(reqBBS_getRequestBBSRank);
+    return (call_reqBBS_getRequestBBSRank_result){ R0, R1, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_CutsceneCmd_jump_if_req_bbs_master_rank;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_jump_if_req_bbs_master_rank call_ReadMapScriptWord_CutsceneCmd_jump_if_req_bbs_master_rank(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_jump_if_req_bbs_master_rank){ R4, R6 };
+}
+
+#define REQUEST_BBS_MASTER_RANK 4
+
+/* Cutscene command: jump if the Request BBS rank is Master.
+ * At Master rank, the script position becomes the word stored 4 bytes into
+ * the command (the jump target). Otherwise the 8-byte command is skipped.
+ * Returns the new script position. */
+static u32 jump_if_request_bbs_master_rank(u32 scriptPos) {
+    if (call_reqBBS_getRequestBBSRank().r0 == REQUEST_BBS_MASTER_RANK)
+        return call_ReadMapScriptWord_CutsceneCmd_jump_if_req_bbs_master_rank(4, scriptPos).r4;
+
+    return scriptPos + 8;
+}
+
+/* CutsceneCmd_jump_if_req_bbs_master_rank(r7 = script position) -> r7 */
+Next CutsceneCmd_jump_if_req_bbs_master_rank(void) {
+    R7 = jump_if_request_bbs_master_rank(R7);
+    R0 = 1;             /* both paths return 1 */
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

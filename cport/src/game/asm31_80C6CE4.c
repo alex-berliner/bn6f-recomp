@@ -19676,6 +19676,32 @@ Next battle_spawnLinkedType3Object(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_freeExtraSlot ── */
+/* Battle object fields used here */
+#define FREE_SLOT_ACTION_OFFSET 0x9   /* current action byte */
+#define FREE_SLOT_PHASE_OFFSET  0xA   /* phase and phase-initialized bytes, cleared together */
+#define FREE_SLOT_ACTION        8     /* action that releases the object's extra slot */
+
+/* Switch the object to its "free extra slot" action, starting from the first phase.
+ * Does nothing if it is already in that action, so its progress is not restarted.
+ * Returns the action the object had on entry. */
+static u32 start_free_extra_slot(u32 object) {
+    u32 previous_action = LD8(object + FREE_SLOT_ACTION_OFFSET);
+
+    if (previous_action != FREE_SLOT_ACTION) {
+        ST8(object + FREE_SLOT_ACTION_OFFSET, FREE_SLOT_ACTION);
+        ST16(object + FREE_SLOT_PHASE_OFFSET, 0);
+    }
+    return previous_action;
+}
+
+/* ai_freeExtraSlot(r0 = battle object); C and V come from the action comparison */
+Next ai_freeExtraSlot(void) {
+    u32 previous_action = start_free_extra_slot(R0);
+    SET_FLAGS_CMP(previous_action, FREE_SLOT_ACTION);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x98_80D8444 ── */
 /* Tail-call dispatch on BattleObject->CurState: look up the handler in the
  * jump table at off_80D8458 using CurState as a direct byte offset, then
@@ -21144,6 +21170,79 @@ static void release_object(u32 object) {
 Next battle_releaseObject_80D9532(void) {
     release_object(R0);
     SET_FLAGS_CMP(R0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_handleHitInterrupt ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r5; bool c, v; } call_ai_attackHitClearState8_result;
+/* register form: generated wrapper: ai_attackHitClearState8 has no typed C interface yet */
+static inline call_ai_attackHitClearState8_result call_ai_attackHitClearState8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ai_attackHitClearState8);
+    return (call_ai_attackHitClearState8_result){ R1, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    AI_VARS_HIT_PENDING = 0x66,   /* byte in the AI's extra vars: a hit is waiting to interrupt */
+    CUR_ACTION_HIT_INTERRUPT = 9
+};
+
+typedef struct {
+    u32 r0, r1;
+    u32 addend_a, addend_b;   /* an addition that yields the required C and V flags */
+} HitInterruptResult;
+
+/* Choose two numbers whose addition produces the given carry and overflow. */
+static void set_carry_overflow_ai_handleHitInterrupt(HitInterruptResult *result, bool carry, bool overflow) {
+    if (carry && overflow) {
+        result->addend_a = 0x80000000u;
+        result->addend_b = 0x80000000u;
+    } else if (carry) {
+        result->addend_a = 0xFFFFFFFFu;
+        result->addend_b = 1;
+    } else if (overflow) {
+        result->addend_a = 0x40000000u;
+        result->addend_b = 0x40000000u;
+    } else {
+        result->addend_a = 0;
+        result->addend_b = 0;
+    }
+}
+
+/* If a hit is pending on this object, abort its current attack and move it
+ * to the hit-interrupt action. r1 is returned unchanged if there are no AI vars. */
+static HitInterruptResult handle_hit_interrupt(u32 object, u32 r1) {
+    HitInterruptResult result;
+    u32 ai_vars = LD32(object + oBattleObject_ExtraVars);
+
+    result.r0 = ai_vars;
+    result.r1 = r1;
+    set_carry_overflow_ai_handleHitInterrupt(&result, true, false);   /* early exits end on a compare equal */
+    if (ai_vars == 0)
+        return result;
+
+    result.r1 = LD8(ai_vars + AI_VARS_HIT_PENDING);
+    if (result.r1 == 0)
+        return result;
+
+    call_ai_attackHitClearState8_result cleared = call_ai_attackHitClearState8(ai_vars);
+    ST8(cleared.r5 + oBattleObject_CurAction, CUR_ACTION_HIT_INTERRUPT);
+    ST16(cleared.r5 + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+
+    result.r0 = 0;
+    result.r1 = cleared.r1;
+    set_carry_overflow_ai_handleHitInterrupt(&result, cleared.c, cleared.v);
+    return result;
+}
+
+/* ai_handleHitInterrupt(r5 = battle object) -> r0, r1, flags */
+Next ai_handleHitInterrupt(void) {
+    HitInterruptResult result = handle_hit_interrupt(R5, R1);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_ADD(result.addend_a, result.addend_b);   /* C and V */
+    SET_FLAGS_NZ(0);                                   /* every path ends with Z set, N clear */
     RETURN_TO_CALLER();
 }
 
