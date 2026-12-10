@@ -1,0 +1,42 @@
+name: dword_86EA42C
+address: '0x086EA42C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Same layout and row patterns as dword_86E9F2C, but the pixel indexes are
+  shifted up by 4 (for example 0x77777777 instead of 0x33333333), so it looks like a recolored variant
+  of the same 4bpp tile set. It is the third entry in the pointer table in sub_801D344.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_86EA42C sits at 0x086EA42C in bn6f/data/dat38_85.s, 1272 bytes up to byte_86EA925; 3
+    x .word. Neighbours: dword_86E9F2C before, byte_86EA925 (Unidentified 8-byte data block (1 x .byte)
+    that no code names) after.'
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^dword_86EA42C::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86EA42C:: / .word 0x7EE00000, 0x6DDE0000, 0x56DDE000, 0x556DDE00,
+    0x655D / .word 0x655DDE00, 0x655DDE00, 0x655DDE00, 0x77777777, 0x6666 / .word 0x55555555, 0x66666666,
+    0x66666666, 0x55555556, 0x5555 / .word 0x55666666, 0x77777777, 0x66666666, 0x55555555, 0x6666'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from sub_801D344.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86EA42C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801D344 uses dword_86EA42C as the third pointer in off_801D3C0, directly before the 0x280
+    size word, so it is selected alongside dword_86E9F2C and dword_86E9A2C.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Values mirror dword_86E9F2C with each nibble raised by 4, for example 0x7EE00000 against 0x3EE00000,
+    which suggests a second palette-offset variant of the same tile graphics.
+  refs:
+  - bn6f/data/dat38_85.s
+open_questions:
+- Which palette row this variant maps to, and what object it draws, are not shown in the context.
+- What sub_801D344 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,32 @@
+name: byte_8724B34
+address: '0x08724B34'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteData_8724B34. Palette colour data for one chip, read through the chip_palette_ptr
+  field of the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this address in the chip_palette_ptr field of a chip_data_struct
+    entry, next to the chip_icon_ptr and chip_image_ptr fields, so it is the palette for that chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724B34|chipPaletteData_8724B34' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 22 bytes, which reads as 11 little-endian 16-bit values. Values such as 0x560A
+    and 0x5AA9 have the top bit clear, which fits GBA BGR555 colours.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8724B34|chipPaletteData_8724B34)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8724B34:: / .byte 0x0, 0x0, 0x5, 0x2D, 0xC7, 0x49, 0xC1, 0x21,
+    0x83, 0x2 / .byte 0xE8, 0x42, 0xB, 0x1E, 0x8C, 0x26, 0xF, 0x33, 0xE0, 0x / .byte 0x77, 0x4F, 0xDE,
+    0x77, 0xF8, 0x21, 0x1F, 0x47, 0xFD,  / .byte 0x94, 0x18'
+open_questions:
+- The block holds 11 colours, not a full 16-colour GBA palette, so it may be partial, shared, or compressed.
+  The exact chip it belongs to is not shown in this context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

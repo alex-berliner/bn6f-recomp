@@ -1,0 +1,39 @@
+name: byte_81BAFD4
+address: '0x081BAFD4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short music track command stream in the same format as byte_81BAF8C, ending
+  in a 0xB1 terminator. It is the track for another song.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81BAFD4 sits at 0x081BAFD4 in bn6f/data/dat37.s, 16 bytes up to dword_81BAFE4; 2 x .byte.
+    Neighbours: dword_81BAFC8 before, dword_81BAFE4 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81BAFD4::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BAFD4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xE3, 0x36, 0x7F, 0x94, 0xB1, 0x0 / dword_81BAFE4:: / .word 0x800001'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_81BAFE4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BAFD4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Only referenced from dword_81BAFE4, which has the same 0x800001 header layout as dword_81BAFC8.
+    The user of that header is not in the context.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes use the same sound command pattern as byte_81BAF8C (0xBC, 0xBB, 0xBD, 0xBF, 0xBE)
+    and end with 0xB1.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which song uses dword_81BAFE4, and so which song this track belongs to, is not shown in the context.
+- What dword_81BAFE4 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

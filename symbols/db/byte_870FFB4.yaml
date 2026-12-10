@@ -1,0 +1,32 @@
+name: byte_870FFB4
+address: '0x0870FFB4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipImageTileData_870FFB4. Pixel graphics for one battle chip icon, loaded through
+  the chip_image_ptr of its ChipDataArr entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced only as chip_image_ptr in the ChipDataArr_8021DA8 table entry, paired with chip_icon_ptr
+    byte_872A994 and chip_palette_ptr byte_8724954.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_870FFB4|chipImageTileData_870FFB4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: About 21 bytes of 4bpp-style pixel nibbles (0x51, 0x55, 0x66, 0x87, 0x88). This is shorter than
+    a full 32-byte 8x8 tile, so it is likely part of a larger chip image.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_870FFB4|chipImageTileData_870FFB4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_870FFB4:: / .byte 0x11, 0x11, 0x11, 0xA1, 0x11, 0x11, 0x11,
+    0x8A, 0x11 / .byte 0x11, 0x1A, 0x91, 0x11, 0xAA, 0xA9, 0x1A, 0xAA, 0x99 / .byte 0x99, 0xA9, 0x99,
+    0x99, 0x99, 0x99, 0x99, 0x99, 0x99 / .byte 0x99, 0x99, 0x99, 0x99, 0x99, 0x9A, 0x99, 0x99, 0x99'
+open_questions:
+- Whether the 21 bytes are a full image or a fragment of one that continues into the neighbouring chipImageTiles
+  label.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

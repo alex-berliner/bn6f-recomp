@@ -1,0 +1,32 @@
+name: byte_8725294
+address: '0x08725294'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteVariantC_8725294. Palette of 11 little-endian 15-bit colors, again
+  sharing its first 14 bytes with the other chip palettes, with a different set of final colors. It is
+  used as a chip palette for a second chip image block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label in chip_palette_ptr, paired with chip_image_ptr chipImageTilesBlockB_871E174
+    instead of block A, so it belongs to a different image set.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725294|chipPaletteVariantC_8725294' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The first 14 bytes match the other palettes. The last colors are 0x09A0, 0x3243, 0x3F47, 0x4FF0,
+    which differ from the others.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8725294|chipPaletteVariantC_8725294)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8725294:: / .byte 0x20, 0x3, 0x10, 0x9, 0x78, 0x5, 0x5E, 0xE,
+    0x3F, 0x17 / .byte 0x19, 0x84, 0x29, 0xE8, 0x35, 0xC6, 0x18, 0x8A, 0x31,  / .byte 0x38, 0x6B, 0xFF,
+    0x7F, 0x8B, 0x54, 0x51, 0x5D, 0x16,  / byte_87252B4::'
+open_questions:
+- Whether this palette is only paired with block B, and which chips use it, is not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

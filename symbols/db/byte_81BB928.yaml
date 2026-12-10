@@ -1,0 +1,27 @@
+name: byte_81BB928
+address: '0x081BB928'
+kind: data
+status: hypothesis
+summary: Unidentified 52-byte data block (6 x .byte) read by dword_81BB95C
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81BB928 sits at 0x081BB928 in bn6f/data/dat37.s, 52 bytes up to dword_81BB95C; 6 x .byte.
+    Neighbours: dword_81BB91C before, dword_81BB95C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81BB928::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BB928:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x60, 0xBF, 0x / .byte 0xC1, 0x4, 0xC0, 0x40, 0xD3, 0x37, 0x7F, 0x81, 0xC0, 0 / .byte 0x81, 0x57,
+    0x81, 0x67, 0x81, 0xBD, 0x1, 0xC1, 0x2D, 0 / .byte 0x1C, 0x81, 0xC0, 0x76, 0x81, 0x6E, 0x81, 0x67,
+    0x81, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_81BB95C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB928' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+open_questions:
+- What dword_81BB95C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

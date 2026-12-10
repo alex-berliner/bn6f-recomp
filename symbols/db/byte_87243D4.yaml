@@ -1,0 +1,32 @@
+name: byte_87243D4
+address: '0x087243D4'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteData_87243D4. Palette colour block for one chip, read through the
+  chip_palette_ptr field of the chip data table. Holds about 11 GBA 15-bit colours.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label as chip_palette_ptr in another chip data struct, sharing
+    chipImageTiles_8707C74 with the neighbouring entries.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87243D4|chipPaletteData_87243D4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 22 bytes are read as little-endian 16-bit values, which fits GBA BGR555 colours. The block
+    is 11 colours long, not the usual 16.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_87243D4|chipPaletteData_87243D4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_87243D4:: / .byte 0x0, 0x0, 0xF3, 0x31, 0x78, 0x42, 0xDB,
+    0x4A, 0x3C, 0x / .byte 0xBE, 0x6B, 0xFF, 0x7F, 0x5F, 0x3F, 0xF1, 0x9, 0x77, 0 / .byte 0xBD, 0x12,
+    0xFF, 0x1A, 0x9F, 0x2B, 0xFB, 0x48, 0xFF,  / .byte 0xFF, 0x76'
+open_questions:
+- Whether the 11 colours are a full palette slot or only part of one, and which palette slot the game
+  loads them into.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

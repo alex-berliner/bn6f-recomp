@@ -1,0 +1,42 @@
+name: byte_86F1900
+address: '0x086F1900'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: 64 bytes of 4bpp tile pixel data, two 8x8 tiles, pointed to from a pointer
+  record block. Its exact role is not clear from the uses.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86F1900 sits at 0x086F1900 in bn6f/data/dat38_85.s, 64 bytes up to dword_86F1940; 5 x
+    .byte. Neighbours: byte_86F18C0 (Proposed name: sharedTileGraphicsBlock_86F18C0. Shared 64-byte block
+    o) before, dword_86F1940 (Proposed name: sharedTileGraphics_86F1940. 128 bytes of 8x8 tile pixel)
+    after.'
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^byte_86F1900::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86F1900:: / .byte 0x0, 0x0, 0x0, 0x0, 0x66, 0x66, 0x66, 0x66,
+    0x86, 0x68 / .byte 0x68, 0x86, 0x68, 0x86, 0x68, 0x76, 0x67, 0x76, 0x67,  / .byte 0x77, 0x67, 0x66,
+    0x11, 0x11, 0x66, 0x64, 0x16, 0x61,  / .byte 0x11, 0x11, 0x66, 0x16, 0x11, 0x11, 0x61, 0x76, 0x67, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_801F4A4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1900' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are packed nibble pairs such as 0x66, 0x68, 0x76, 0x11 and 0x16, consistent with 4bpp
+    8x8 tile graphics.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_801F4A4 references this label in a record block whose other entries also point into the
+    0x86F1xxx data area. The block's purpose is not stated in the context.
+  refs:
+  - bn6f/data/dat38_85.s
+open_questions:
+- Which graphic set this block belongs to and what the record block at dword_801F4A4 is used for.
+- What dword_801F4A4 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

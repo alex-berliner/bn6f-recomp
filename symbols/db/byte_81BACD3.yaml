@@ -1,0 +1,40 @@
+name: byte_81BACD3
+address: '0x081BACD2'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short music track command stream of about 13 bytes (sound driver control
+  bytes such as 0xBC to 0xBF and 0xB1). It is one of the track pointers of the song header dword_81BACE0.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81BACD3 sits at 0x081BACD2 in bn6f/data/dat37.s, 14 bytes up to dword_81BACE0; 2 x .byte.
+    Neighbours: byte_81BACBC before, dword_81BACE0 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81BACD3::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BACD3:: / .byte 0xBC, 0x0, 0xBD, 0x2, 0xBE, 0x70, 0xBF,
+    0x40, 0xDB, 0x / .byte 0x7F, 0x8C, 0xB1 / dword_81BACE0:: / .word 0x800002'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_81BACE0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BACD3' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are paired control codes in the 0xB0 to 0xBF range plus 0x7F and 0xB1, a pattern typical
+    of a sound driver track rather than graphics or text.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is referenced only from the data label dword_81BACE0, which lists it as one of three track
+    pointers, so no function reads it directly in the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which sound driver command set is used and which instrument or channel each byte controls. The track's
+  exact game-level name is also unknown.
+- What dword_81BACE0 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

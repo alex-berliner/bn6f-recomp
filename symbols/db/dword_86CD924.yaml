@@ -1,0 +1,31 @@
+name: dword_86CD924
+address: '0x086CD924'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTileGfxTransferSource_86CD924. Packed 4bpp tile pixel data (rows of nibbles,
+  mostly 9, 5, 6, 7 and 8 values) that is queued for a VRAM transfer of 0x180 bytes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: queueGFXTransfersFromTable_811EC68 builds a GFX transfer list that uses dword_86CD924 as the
+    source, with a size of 0x20 and a destination of 0x6016E80 in VRAM, and a length of 0x180 bytes.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86CD924|battleTileGfxTransferSource_86CD924'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_70.s; referenced from queueGFXTransfersFromTable_811EC68;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 672 bytes of repeating 32-bit words whose nibbles look like 4bpp pixel rows with
+    shading patterns, which fits tile graphics.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -n -A8 -E '^(dword_86CD924|battleTileGfxTransferSource_86CD924)::' bn6f/data/dat38_70.s
+  result: 'definition and first lines: dword_86CD924:: / .word 0x99000000, 0x56990000, 0x55569000, 0x76556900,
+    0x8875 / .word 0x88865690, 0x88875590, 0x88875590, 0x999, 0x99655 / .word 0x965555, 0x9655977, 0x9559988,
+    0x96599988, 0x95578898 / .word 0x95578889, 0x98875590, 0x79995690, 0x79955900, 0x7955'
+open_questions:
+- Which sprite or background this tile set belongs to is not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

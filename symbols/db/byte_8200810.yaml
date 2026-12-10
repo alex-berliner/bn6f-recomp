@@ -1,0 +1,42 @@
+name: byte_8200810
+address: '0x08200810'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Packed 4bpp style pixel data (nibble pairs like 0x55, 0x44, 0x99 repeat in
+  rows), read by sub_80013AA through a small table of mask values (0x8 to 0x40) that sits beside it. Likely
+  tile graphics, but the game-level purpose is not clear from this context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8200810 sits at 0x08200810 in bn6f/data/dat38_0.s, 14584 bytes up to battleSprite_8204108;
+    858 x .byte, 1 x macro /*For. Neighbours: battleSprite_81FA9E8 before, battleSprite_8204108 after.'
+  refs:
+  - bn6f/data/dat38_0.s
+  reproduce: grep -n -A8 -E '^byte_8200810::' bn6f/data/dat38_0.s
+  result: 'definition and first lines: byte_8200810:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x45, 0x33, 0x0,
+    0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from sub_80013AA.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8200810' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/data/dat38_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80013AA references byte_8200810 right after a table of byte values 0x8, 0x10, 0x20, 0x40
+    and two packed words, which suggests bit-level unpacking of the block.
+  refs:
+  - bn6f/data/dat38_0.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The rows are mostly nibble-pair bytes such as 0x55, 0x44, 0x99 and 0x0, which looks like 4bpp
+    pixel rows rather than code or text.
+  refs:
+  - bn6f/data/dat38_0.s
+open_questions:
+- Which subsystem sub_80013AA belongs to, and what the unpacked output is used for.
+- What sub_80013AA do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

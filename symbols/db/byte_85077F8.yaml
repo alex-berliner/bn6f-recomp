@@ -1,0 +1,31 @@
+name: byte_85077F8
+address: '0x085077F8'
+kind: data
+status: probable
+summary: 'Proposed name: centralTownMapPalette_85077F8. Background colour palette for one Central Town
+  map, read through its map background descriptor as the palette pointer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: centralTownMapBgDescriptors stores this label in the palette_ptr field of a map_bg_descriptor_struct,
+    between the tileset and tilemap pointers of the same map.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85077F8|centralTownMapPalette_85077F8'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from centralTownMapBgDescriptors;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data starts with 0x0000 and then 15-bit colour values such as 0x77EB, 0x7FFF and 0x7BFB,
+    which is the GBA BGR555 palette format.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^(byte_85077F8|centralTownMapPalette_85077F8)::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_85077F8:: / .byte 0x0, 0x2, 0x0, 0x0, 0xEB, 0x77, 0xFF, 0x7F,
+    0xFB, 0x7B / .byte 0x73, 0x15, 0x6B, 0xB3, 0x62, 0x50, 0x5A, 0xED, 0x51,  / .byte 0x80, 0x8, 0x6B,
+    0x5A, 0xF8, 0x2F, 0x92, 0x23, 0x6D, 0 / .byte 0x2A, 0xC4, 0x19, 0xFF, 0x6F, 0xFF, 0x73, 0x59, 0x63, '
+open_questions:
+- Which Central Town map this palette belongs to, and how many colours it holds.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

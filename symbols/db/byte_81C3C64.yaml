@@ -1,0 +1,42 @@
+name: byte_81C3C64
+address: '0x081C3C64'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of about 40 bytes in dat37.s: command-style bytes with a 0x80 0x00
+  end marker, then two word pointers (byte_8160008 and byte_81C3C64), in the same format as the neighbouring
+  blocks.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3C64 sits at 0x081C3C64 in bn6f/data/dat37.s, 40 bytes up to byte_81C3C8C; 4 x .byte,
+    2 x .word; names byte_8160008, byte_81C3C64. Neighbours: byte_81C3C47 before, byte_81C3C8C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3C64::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3C64:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x1, 0xBE,
+    0x60, 0xBF, 0x / .byte 0xD5, 0x43, 0x7F, 0x86, 0xBD, 0x0, 0xD5, 0x43, 0x40, 0 / .byte 0xBD, 0x2, 0xD5,
+    0x43, 0x20, 0x86, 0xB1, 0x0, 0x1, 0x0 / .byte 0x80, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3C64.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3C64' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: It has the same opcode pattern as byte_81C3C47 (0xBC, 0xBB, 0xBD, 0xBE, 0xBF) and ends with
+    a 0x80 0x00 pattern followed by word pointers, which matches the layout of the earlier blocks.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only reference is in byte_81C3C64 itself, a data label, so no calling function is shown
+    in the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The meaning of the 0xD5 and 0xBD parameter bytes and the target of byte_8160008 are not established
+  by this context.
+- What byte_81C3C64 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

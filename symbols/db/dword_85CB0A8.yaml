@@ -1,0 +1,31 @@
+name: dword_85CB0A8
+address: '0x085CB0A8'
+kind: data
+status: probable
+summary: 'Proposed name: compMapBgTilesPavilionC_85CB0A8. Tile graphics for a Pavilion comp map background,
+  read through the tileset pointer of its map background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: compMapBgDescriptorsPavilion_8032C6C stores this label as the tileset_ptr of a Pavilion map
+    background descriptor, with palette_ptr off_85CD6B4 and tilemap_ptr dword_85CD858.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_85CB0A8|compMapBgTilesPavilionC_85CB0A8'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from compMapBgDescriptorsPavilion_8032C6C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is dense 32-bit words built from nibble-pair bytes such as 0x11, 0x88, 0x33 and 0x99,
+    which looks like 4bpp tile pixel data rather than a tilemap.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_85CB0A8|compMapBgTilesPavilionC_85CB0A8)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_85CB0A8:: / .word 0xC40, 0x18, 0x0 / .word 0x2E0 / .word
+    0x1EBC, 0x3100, 0x310010, 0xF0000032, 0xF001E001, 0x1F / .word 0x1805, 0x300198F, 0x3C01A, 0x81F00019,
+    0x18F00189, 0x'
+open_questions:
+- The exact comp map and whether this is a full tileset or part of one are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

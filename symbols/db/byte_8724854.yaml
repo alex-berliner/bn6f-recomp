@@ -1,0 +1,31 @@
+name: byte_8724854
+address: '0x08724854'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteData_8724854. Palette data for one chip, pointed to by the chip_palette_ptr
+  field of the chip data table entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label in the chip_palette_ptr field of a chip_data_struct entry,
+    next to its chip icon and chip image pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724854|chipPaletteData_8724854' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The label is about 22 bytes, not the 32 bytes of a plain 16-color GBA palette, so the encoding
+    is unclear.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8724854|chipPaletteData_8724854)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8724854:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xFF, 0xC, 0x28, 0x29,
+    0xDE, 0x7 / .byte 0xD7, 0x63, 0x32, 0x6B, 0x4D, 0x7E, 0xC9, 0x71, 0x13,  / .byte 0x28, 0x29, 0x7F,
+    0x37, 0xB9, 0x22, 0x7F, 0x2, 0xFF, 0 / .byte 0x75, 0xD'
+open_questions:
+- Whether this is a raw, compressed, or partial palette, and how many colors it expands to.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

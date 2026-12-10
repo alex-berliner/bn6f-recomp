@@ -1,0 +1,45 @@
+name: byte_81C49EE
+address: '0x081C49EE'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Record of a command byte stream (pairs of opcode and argument, values like
+  0xBC, 0xBD, 0xBF, 0xBE, 0xEB, 0x7F, 0x83) that ends with a 0xB1 terminator, followed by three words:
+  a pointer to a table at byte_81603BC, a link to the previous record byte_81C49C8, and a self pointer.
+  Likely an animation or effect script entry.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C49EE sits at 0x081C49EE in bn6f/data/dat37.s, 42 bytes up to byte_81C4A18; 3 x .byte,
+    3 x .word; names byte_81603BC, byte_81C49C8, byte_81C49EE. Neighbours: byte_81C49C8 before, byte_81C4A18
+    after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C49EE::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C49EE:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE,
+    0x24, 0xEB, 0x / .byte 0x7F, 0x9C, 0x83, 0xD3, 0x31, 0x40, 0x84, 0x31, 0x20,  / .byte 0x31, 0x10,
+    0x84, 0xB1, 0x0, 0x0, 0x2, 0x0, 0x80, 0x0 / .word byte_81603BC'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C49EE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C49EE' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is a sequence of opcode/argument byte pairs closed by 0xB1 and a fixed 0x00 0x00 0x02
+    0x00 0x80 0x00 trailer. The trailing words point to another table, the previous record and itself,
+    which suggests a linked list of script records.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Neighbouring records share the same header bytes (0xBC, 0xBB, 0xBD, 0xBF, 0xBE) and the same
+    trailer shape, so these are sibling entries of one table in dat37.s.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- No function in the context reads this record, so the game-level subsystem (battle, field, or menu animation)
+  and the meaning of the opcodes are unknown.
+- What byte_81C49EE do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

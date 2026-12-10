@@ -1,0 +1,33 @@
+name: byte_86BFBA0
+address: '0x086BFBA0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chatboxScriptGfxTiles_86BFBA0. Block of 4-bit tile graphics (20 tiles) copied
+  to VRAM by the chatbox script runner, used for chatbox-related screen graphics.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript_803FDA4 loads byte_86BFBA0 as a source, with VRAM destination 0x600DC80 and
+    length 0x280, then runs a chatbox script. The 0x280 length is 640 bytes, which is 20 4bpp tiles.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86BFBA0|chatboxScriptGfxTiles_86BFBA0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_runScript_803FDA4;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 640 bytes are built from nibble-stepped values such as 0x99, 0xAA and 0xBB in repeating
+    rows, which looks like shaded 4bpp tile art rather than text or tables.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86BFBA0|chatboxScriptGfxTiles_86BFBA0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86BFBA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0xBB, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0'
+open_questions:
+- The exact on-screen use (window frame, border or icon set) is not shown by the single caller. The name
+  is based on the chatbox caller only.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: dword_81BA8D8
+address: '0x081BA8D8'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BA8D8. Header of one background music song: a count or flags
+  word, a shared sound data pointer, and pointers to its track sequences.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable has this label as the entry for music table ID 0x134, paired with a volume
+    or priority word 0x00070007 in the table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA8D8|musicSongHeader_81BA8D8' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'Four words: 0x800002, then the pointer byte_81577EC, then the two track sequences byte_81BA854
+    and byte_81BA8AC. The layout matches a song header that points to shared sound data and its tracks.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BA8D8|musicSongHeader_81BA8D8)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BA8D8:: / .word 0x800002 / .word byte_81577EC / .word byte_81BA854
+    / .word byte_81BA8AC'
+open_questions:
+- The meaning of 0x800002 and what byte_81577EC holds (likely shared voice or instrument data) are not
+  confirmed by the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

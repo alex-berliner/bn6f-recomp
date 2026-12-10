@@ -1,0 +1,31 @@
+name: dword_87E66EC
+address: '0x087E66EC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: t3ScenePaletteAnimFrames_87E66EC. Palette animation frame data for the t3 scene,
+  64 bytes of 15-bit colours where the first 32-byte block is the source for a palette copy.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: t3_decrementRenderInfo14 uses this label as a gfx_anim_data_ptr with delay 0x0A inside a GFX
+    animation script, next to a gfx_anim_pal_copy of 0x20 bytes, so the data is read as palette frames.
+  refs:
+  - bn6f/data/dat38_90.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E66EC|t3ScenePaletteAnimFrames_87E66EC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_90.s; referenced from t3_decrementRenderInfo14;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 64 bytes contain 15-bit colour values in groups, consistent with palette entries; the neighbouring
+    symbol note describes the 32-byte block as a palette source for the t3 scene.
+  refs:
+  - bn6f/data/dat38_90.s
+  reproduce: grep -n -A8 -E '^(dword_87E66EC|t3ScenePaletteAnimFrames_87E66EC)::' bn6f/data/dat38_90.s
+  result: 'definition and first lines: dword_87E66EC:: / .word 0x7BDE0000, 0x19E012BE, 0x4A0C6AF4, 0x73085E65,
+    0x2280 / .word 0x3D8425E0, 0x777867F4, 0x6EAC3AE1, 0x6A220000, 0x449F / .word 0x347B2416, 0x3CE16A45,
+    0x7B93748B, 0x70CE737C, 0x61C3 / .word 0x7D3254A5'
+open_questions:
+- Whether the second 32-byte half is a separate animation frame, and the exact frame timing, are not confirmed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

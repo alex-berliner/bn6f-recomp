@@ -1,0 +1,28 @@
+name: byte_85EAAC0
+address: '0x085EAAC0'
+kind: data
+status: hypothesis
+summary: Unidentified 32-byte data block (3 x .byte) read by bn6f/maps/GreenArea/warps_gfx_anims.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85EAAC0 sits at 0x085EAAC0 in bn6f/data/dat38_60.s, 32 bytes up to dword_85EAAE0; 3 x
+    .byte. Neighbours: byte_85EAA9C (Unidentified data: Byte block of about 36 bytes holding small 16-bit
+    s) before, dword_85EAAE0 (Unidentified data: Eight 32-bit words forming one frame of the GreenAr)
+    after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85EAAC0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85EAAC0:: / .byte 0x80, 0x0, 0xFF, 0xF, 0x7E, 0x3, 0xFD, 0x2,
+    0x9B, 0x2, / .byte 0x2, 0xF5, 0x1, 0x0, 0x3, 0x0, 0x3, 0x0, 0x3, 0x0, 0x3 / .byte 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // symdb: Unidentified data: Eight 32-bit words forming one '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85EAAC0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GreenArea/warps_gfx_anims.s'
+open_questions:
+- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

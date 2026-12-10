@@ -1,0 +1,33 @@
+name: byte_86A10D0
+address: '0x086A10D0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleBgTileGfxA_86A10D0. Block of 4bpp tile graphics (mostly zero with repeated
+  0x55 pixel bytes), 0x320 bytes, copied into background VRAM at 0x600CA00.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_804C348 loads the address of byte_86A10D0 with destination 0x600CA00 and length 0x320, which
+    is a VRAM tile block copy.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A10D0|battleBgTileGfxA_86A10D0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s; referenced from sub_804C348;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The ~800 bytes are mostly 0x0 and 0x55 values, which look like 4bpp tile pixel data rather than
+    a map or table.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86A10D0|battleBgTileGfxA_86A10D0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86A10D0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x10, 0x0 / .byte 0x20, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0, 0x0, 0x20, 0x0,
+    0'
+open_questions:
+- Which battle screen or background uses these tiles, and whether this is a tileset or a set of sprite
+  tiles, is not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

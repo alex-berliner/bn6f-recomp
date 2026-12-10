@@ -1,0 +1,25 @@
+name: byte_8619BD0
+address: '0x08619BD0'
+kind: data
+status: hypothesis
+summary: Unidentified 4532-byte data block (325 x .byte) read by off_80335A8
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8619BD0 sits at 0x08619BD0 in bn6f/data/dat38_60.s, 4532 bytes up to byte_861AD84; 325
+    x .byte. Neighbours: byte_8619B90 before, byte_861AD84 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_8619BD0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8619BD0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x94, 0x8, 0x0, 0x0,
+    0x98, 0x8, 0x / .byte 0x90, 0x12, 0x0, 0x0 /  / // compressed data:'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_80335A8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8619BD0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
+open_questions:
+- What off_80335A8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

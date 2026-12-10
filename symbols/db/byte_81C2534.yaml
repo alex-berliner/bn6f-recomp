@@ -1,0 +1,43 @@
+name: byte_81C2534
+address: '0x081C2534'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: About 48 bytes of opcode-style commands ending in a 0x82, 0xB1 marker and
+  two word pointers (byte_815FA98 and itself). It looks like another script or animation record in the
+  same chain as byte_81C24B0 and byte_81C2503.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C2534 sits at 0x081C2534 in bn6f/data/dat37.s, 48 bytes up to byte_81C2564; 4 x .byte,
+    2 x .word; names byte_815FA98, byte_81C2534. Neighbours: byte_81C2503 before, byte_81C2564 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C2534::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C2534:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC1, 0x18, 0xC0, 0x40, 0xDD, 0x4C, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x30,
+    0x81, 0x28, 0x81, 0x20, 0x82, 0x18, 0x82,  / .byte 0x82, 0x9, 0x82, 0x1, 0x82, 0xB1, 0x1, 0x0, 0x80,
+    0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2534.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C2534' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The block has the same byte pattern as its neighbours: opcode bytes, a 0x82, 0xB1 marker, then
+    word pointers. Its last pointer refers to itself, which matches the self-reference in byte_81C2503.'
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C2534 is listed as a .word target inside byte_81C2534 itself, and byte_81C2503 has it
+    in its own pointer list. The chain suggests these three blocks form one structure, but no using function
+    is given.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Is byte_815FA98 a graphics or sprite table, and which function walks this chain?
+- What byte_81C2534 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

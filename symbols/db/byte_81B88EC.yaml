@@ -1,0 +1,31 @@
+name: byte_81B88EC
+address: '0x081B88EC'
+kind: data
+status: probable
+summary: 'Proposed name: musicTrackDataSong90_81B88EC. Track data for music entry 0x90: a short run of
+  track commands (tempo, volume, and pan style setup, then note data) that the song header points to.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSongHeader_81B88FC stores byte_81B88EC as its track data pointer, right after the voicegroup
+    pointer, so this block is the single track of that song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B88EC|musicTrackDataSong90_81B88EC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from musicSongHeader_81B88FC; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a sequence of sound-driver track commands (0xBC, 0xBB, 0xBD, 0xBF, 0xBE opcodes
+    with parameters) followed by note-like data, which fits a music track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B88EC|musicTrackDataSong90_81B88EC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B88EC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xE9, 0x3C, 0x7F, 0x9A, 0xB1, 0x0 / // symdb: Proposed name: musicSongHeader_81B88FC.
+    Song heade / // symdb: probable; evidence and how to reproduce it: recomp'
+open_questions:
+- The exact meaning of each command opcode is not confirmed from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

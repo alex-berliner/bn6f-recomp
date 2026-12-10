@@ -1,0 +1,30 @@
+name: dword_81BA944
+address: '0x081BA944'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BA944. Song header entry of the music table: a flags word,
+  a pointer to a voice or instrument table (byte_8157804), and a pointer to the song''s track data (byte_81BA8E8).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is listed in sound_MusicTable with a paired 0x00060006 word and the index 0x9A8 (0x135),
+    which marks it as one entry of the song table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA944|musicSongHeader_81BA944' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'It is three words: 0x800001, then a pointer to byte_8157804, then a pointer to byte_81BA8E8.
+    The layout matches a song header that points to shared voice data and one track.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BA944|musicSongHeader_81BA944)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BA944:: / .word 0x800001 / .word byte_8157804 / .word byte_81BA8E8
+    / byte_81BA950::'
+open_questions:
+- What the 0x800001 flags word controls, and what the 0x00060006 pair in the table means, are not known
+  from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: dword_86475CC
+address: '0x086475CC'
+kind: data
+status: probable
+summary: 'Proposed name: judgeTreeCompMapData_86475CC. Compressed map data block for one JudgeTree area
+  map. It is the second of the three entries in the JudgeTree map table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: judgeTreeMapCompTable_8033658 lists this label as its second .word entry, between dword_86460FC
+    and dword_8648BA8.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86475CC|judgeTreeCompMapData_86475CC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from judgeTreeMapCompTable_8033658;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: About 5596 bytes, starting with a zero word and followed by packed 32-bit words of the same
+    kind as its neighbours. The layout is consistent with a compressed map stream.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_86475CC|judgeTreeCompMapData_86475CC)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_86475CC:: / .word 0x0 / .word 0x15F0, 0x15F4, 0x1700, 0x190410,
+    0x56600, 0x9C65D500 / .word 0x65D60515, 0xD715A0, 0x300D803, 0x300D955, 0xDB0300DA / .word 0xDD5503,
+    0x300DE03, 0xE00300DF, 0xE1550300, 0xE20300,'
+open_questions:
+- Which map this entry belongs to, and the exact compression format.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

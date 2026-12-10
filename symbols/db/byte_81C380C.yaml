@@ -1,0 +1,43 @@
+name: byte_81C380C
+address: '0x081C380C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Command stream in dat37 (72 bytes). It starts with the same setting preamble
+  as its neighbours, then a long run of 0x86-tagged entries that step values down (0xD5, 0x41 through
+  0x50, 0x0C), then a 0xB1 record with .word pointers to byte_815FF3C and to this label. Looks like a
+  timed sequence of values, but the use is not shown.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C380C sits at 0x081C380C in bn6f/data/dat37.s, 72 bytes up to byte_81C3854; 7 x .byte,
+    2 x .word; names byte_815FF3C, byte_81C380C. Neighbours: byte_81C37DC before, byte_81C3854 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C380C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C380C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x70, 0xBF, 0x / .byte 0xD5, 0x41, 0x10, 0x86, 0x42, 0x20, 0x86, 0x43, 0x40,  / .byte 0x44, 0x60,
+    0x86, 0x45, 0x70, 0x86, 0x46, 0x7F, 0x86,  / .byte 0x70, 0x86, 0x48, 0x60, 0x86, 0x49, 0x50, 0x86,
+    0x4A, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C380C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C380C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Contains a regular run of 0x86-tagged pairs with rising indices, then the same 0xB1 terminator
+    and self-referencing .word pattern as byte_81C37DC.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Only the adjacent source line in dat37.s references it. No reading function is in the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function consumes the 0x86 run and what the stepped values mean. The target byte_815FF3C is not
+  described in the context.
+- What byte_81C380C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

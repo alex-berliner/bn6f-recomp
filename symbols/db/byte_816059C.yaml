@@ -1,0 +1,39 @@
+name: byte_816059C
+address: '0x0816059C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte data block with no decoded structure. It is pointed to by a record
+  in byte_81C5230, the next table in the same run, so it is probably a per-entry data chunk for that table.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_816059C sits at 0x0816059C in bn6f/data/dat37.s, 12 bytes up to byte_81605A8; 2 x .byte.
+    Neighbours: byte_8160590 before, byte_81605A8 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_816059C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_816059C:: / .byte 0x22, 0xFA, 0xC0, 0x18, 0xD9, 0xF, 0x6,
+    0x23, 0xE1, 0x / .byte 0x3, 0x0 / byte_81605A8:: / .byte 0xFD, 0x25, 0x1E, 0x1A, 0x32, 0xDE, 0xF7,
+    0xD5, 0xF7'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C5230.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816059C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C5230 holds a .word pointing to byte_816059C, followed by a .word back to byte_81C5230,
+    after a 0xB1-tagged record. This matches the descriptor pattern seen in byte_81C51C8 and byte_81C51F8.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes show no obvious text, pointer or repeating pattern, so the record type is not clear.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The content of the 12 bytes and the field layout of the 0xB1 records are not known.
+- What byte_81C5230 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

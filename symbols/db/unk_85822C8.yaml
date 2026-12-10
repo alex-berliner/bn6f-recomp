@@ -1,0 +1,41 @@
+name: unk_85822C8
+address: '0x085822C8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32 byte palette frame of 16 BGR555 colours, used by the warp gfx animation
+  as a palette cycle step with a delay of 4 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_85822C8 sits at 0x085822C8 in bn6f/data/dat38_60.s, 32 bytes up to unk_85822E8; 1 x .word.
+    Neighbours: unk_85822A4 before, unk_85822E8 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_85822C8::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_85822C8:: / .word 0x7EB1739C, 0x6A0C6A0C, 0x6A0C7E8A, 0x7EAE7E8A,
+    0x7F16 /  / unk_85822E8:: / .word 0x7EB1739C, 0x6A0C6A0C, 0x6A0C7E8A, 0x7EAE7E8A, 0x7F16'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_85822C8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used at top level in bn6f/maps/ExpoSite/warps_gfx_anims.s with gfx_anim_data_ptr delay 0x00000004,
+    and a gfx_anim_pal_copy to unk_3001A40 of size 0x20 at index 0 right before it. The palette copy size
+    matches this 32 byte block.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Eight words of packed 16-bit colour pairs, similar to the other frames in this group, so each
+    word is two palette entries.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Whether the palette copy destination unk_3001A40 is the palette buffer this frame is written into, and
+  which screen or warp type uses it.
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

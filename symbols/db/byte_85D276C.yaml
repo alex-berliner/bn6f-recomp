@@ -1,0 +1,42 @@
+name: byte_85D276C
+address: '0x085D276C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Looping palette animation script for the warp effect on the home pages. It
+  holds BGR555 colour values and frame delays, and is read through a gfx anim data pointer with delay
+  8, followed by a loop command.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85D276C sits at 0x085D276C in bn6f/data/dat38_60.s, 32 bytes up to byte_85D278C; 4 x .byte.
+    Neighbours: byte_85D274C before, byte_85D278C after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85D276C::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85D276C:: / .byte 0xFF, 0x4B, 0x0, 0x3C, 0x61, 0x60, 0x2B,
+    0x76, 0x31 / .byte 0x7B, 0xF6, 0x7F, 0xFF, 0x7F, 0x84, 0x2C, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F,
+    0x7C, 0x24, 0x7C, 0x87, 0x7C, 0x24 / .byte 0x7C, 0x0, 0x74, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/HomePages/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85D276C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/HomePages/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is referenced at the top level of bn6f/maps/HomePages/warps_gfx_anims.s:44 as one of three
+    gfx_anim_data_ptr entries, ending in gfx_anim_loop. The enclosing label is not in the context, so
+    no owning function can be named.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are 15-bit colour pairs (for example 0x4BFF, 0x7C1F, 0x7C24, 0x7C87) with a 0x0074
+    tail. This looks like a palette sequence, not tile graphics.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The label that owns the block at warps_gfx_anims.s:44 and the exact target palette slot are not shown.
+- What bn6f/maps/HomePages/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

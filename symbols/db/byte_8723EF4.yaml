@@ -1,0 +1,31 @@
+name: byte_8723EF4
+address: '0x08723EF4'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteColors_8723EF4. Palette of 11 little-endian 16-bit colors (BGR555)
+  for a second chip entry, read through the chip_palette_ptr field of the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 references this address as chip_palette_ptr in one chip_data_struct entry,
+    alongside that entry's icon and image pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8723EF4|chipPaletteColors_8723EF4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 22 bytes form 11 halfwords with values below 0x8000, consistent with BGR555 colors, ending
+    in 0x7FFF.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8723EF4|chipPaletteColors_8723EF4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8723EF4:: / .byte 0x0, 0x0, 0xA4, 0x24, 0xC0, 0x4C, 0x80,
+    0x61, 0xC8, 0x / .byte 0x69, 0x73, 0xB6, 0x73, 0x48, 0x31, 0x33, 0x2A, 0x36,  / .byte 0x7D, 0x12,
+    0xFE, 0x1A, 0x9E, 0x2F, 0xDF, 0x63, 0xFE,  / .byte 0x98, 0x10'
+open_questions:
+- The chip this palette belongs to and which palette row it is loaded into are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

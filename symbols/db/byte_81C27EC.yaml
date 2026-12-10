@@ -1,0 +1,37 @@
+name: byte_81C27EC
+address: '0x081C27EC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One record of about 29 bytes. It starts with the same 10-byte opcode header
+  as the other records here, then a longer opcode run with several 0x7F, 0xD0 and 0xD5 bytes, then a self
+  pointer. It is probably a longer entry in the same record list.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C27EC sits at 0x081C27EC in bn6f/data/dat37.s, 28 bytes up to byte_81C2809; 3 x .byte.
+    Neighbours: byte_81C27D0 before, byte_81C2809 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C27EC::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C27EC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD1, 0x6E, 0x7F, 0x82, 0xD0, 0x6E, 0x4, 0x81, 0xD5, 0 / .byte 0x7F, 0x86,
+    0x74, 0x40, 0x86, 0x74, 0x20, 0x86, 0xB1 / byte_81C2809::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2809.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C27EC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: It has the shared 10-byte header, but its opcode run is longer than in byte_81C27B4 and byte_81C27D0
+    and has no .word pointer pair at the end. Its only reference in the context comes from the following
+    record, byte_81C2809, which is a separate table entry rather than a caller.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The record does not end in a visible self pointer, so its exact size and layout are unclear. The reading
+  function and the meaning of the opcodes are unknown.
+- What byte_81C2809 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

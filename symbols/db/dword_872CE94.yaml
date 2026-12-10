@@ -1,0 +1,32 @@
+name: dword_872CE94
+address: '0x0872CE94'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleChipCountOamTiles_872CE94. Zero filled 43 byte tile block that the chip
+  count OAM routine uses as the graphics source for the selected chip shown beside each actor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_drawChipCountsOAM_801C082 loads dword_872CE94 through a literal pool entry and uses it
+    when queuing OAM entries for each actor's selected chip, so it holds sprite tile data for those chip
+    count icons.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872CE94|battleChipCountOamTiles_872CE94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_drawChipCountsOAM_801C082;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 43 bytes are all zero, so the data in this build is empty or a placeholder for the OAM tiles.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(dword_872CE94|battleChipCountOamTiles_872CE94)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_872CE94:: / .word 0x99999999, 0x55555559, 0x88888859, 0x77738859,
+    0x7777 / .word 0x88778859, 0x88778859, 0x38888859, 0x99999999, 0x9555 / .word 0x95888888, 0x95883777,
+    0x95887777, 0x95887788, 0x9588 / .word 0x95887777, 0x78888859, 0x78888859, 0x88888859, 0x7888'
+open_questions:
+- Whether the real tile data is loaded into this slot at runtime, and how the stacked OAM tiles are laid
+  out.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

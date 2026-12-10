@@ -1,0 +1,43 @@
+name: byte_81C5140
+address: '0x081C5140'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 68 byte command stream block with the same header as byte_81C50F0. Its
+  body has a repeated 0x81 xx sequence and ends with 0x81 0xB1 0x01 0x00 0x80 0x00, a pointer to byte_8160560,
+  and a self-pointer. It is probably a shorter variant of the same kind of record.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C5140 sits at 0x081C5140 in bn6f/data/dat37.s, 68 bytes up to byte_81C5184; 6 x .byte,
+    2 x .word; names byte_8160560, byte_81C5140. Neighbours: byte_81C50F0 before, byte_81C5184 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C5140::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C5140:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xC1,
+    0x18, 0xBF, 0x / .byte 0xBE, 0x60, 0xD0, 0x33, 0x60, 0x81, 0x36, 0x70, 0x81,  / .byte 0x7F, 0x81,
+    0x3D, 0x81, 0xD5, 0x36, 0x60, 0x81, 0xC0,  / .byte 0x81, 0x55, 0x81, 0x5F, 0x81, 0x55, 0x81, 0x47,
+    0x81, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C5140.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C5140' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The body reuses the 0x81 xx pattern seen in byte_81C50F0, and the tail ends with the same 0x80
+    0x00 terminator and two word pointers.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The three neighbouring blocks form a chain in the data file, each ending with a self-referencing
+    pointer, which suggests a family of related records.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- No using function is in the context, so the role of the record and the target table byte_8160560 are
+  unknown.
+- What byte_81C5140 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

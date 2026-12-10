@@ -1,0 +1,41 @@
+name: byte_81C41D0
+address: '0x081C41D0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 20-byte block of command-style bytes (paired opcode and operand values
+  such as BC, BB, BD, BE, BF, D2, 7F, 83). It sits inside a record table in dat37 and is only referenced
+  from the record that follows it, so it looks like a fragment of a larger script or animation record.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C41D0 sits at 0x081C41D0 in bn6f/data/dat37.s, 20 bytes up to byte_81C41E4; 2 x .byte.
+    Neighbours: byte_81C41A8 before, byte_81C41E4 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C41D0::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C41D0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x60, 0xBF, 0x / .byte 0xD2, 0x3C, 0x7F, 0x83, 0xBD, 0x1, 0xD2, 0x48, 0x86, 0 / byte_81C41E4:: / .byte
+    0xBC, 0x0, 0xBD, 0x2, 0xBE, 0x60, 0xBF, 0x40, 0xD8, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C41E4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C41D0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes come in repeated opcode and operand pairs and end with a 0x86 0xB1 pair. The block
+    is laid out like the header of a record rather than plain data.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is in the record byte_81C41E4 at dat37.s:50216, which is data and not a function.
+    No using function is shown in the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function reads this block and what the opcodes mean. The consuming code is not in the context.
+- What byte_81C41E4 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

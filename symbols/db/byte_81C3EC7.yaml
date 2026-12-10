@@ -1,0 +1,39 @@
+name: byte_81C3EC7
+address: '0x081C3EC6'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short command-style byte block ending in 0xB1, close in form to its neighbours.
+  It is one of the entries in the pointer table at byte_81C3EDC.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3EC7 sits at 0x081C3EC6 in bn6f/data/dat37.s, 22 bytes up to byte_81C3EDC; 3 x .byte.
+    Neighbours: byte_81C3EB0 before, byte_81C3EDC after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3EC7::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3EC7:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0xBE, 0x60, 0xBF,
+    0x40, 0xEF, 0x / .byte 0x4, 0xA0, 0xCF, 0x34, 0x7F, 0xA0, 0xB0, 0xB0, 0xA0, 0 / .byte 0xB1 / byte_81C3EDC::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3EDC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3EC7' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C3EDC lists .word byte_81C3EC7 among its four pointers, with byte_81C3EB0 before it and
+    byte_81C3EDC after it, so it is read as a table entry.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes mix 0xBC to 0xBF setup-style values with 0xCE and 0xEF codes and end with 0xB1, as
+    the neighbouring blocks do.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the entries mean and what the opcode values do. The reader is not in the context.
+- What byte_81C3EDC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

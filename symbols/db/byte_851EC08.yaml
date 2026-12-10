@@ -1,0 +1,31 @@
+name: byte_851EC08
+address: '0x0851EC08'
+kind: data
+status: probable
+summary: 'Proposed name: cyberAcademyMapPalette_851EC08. Palette data for the Cyber Academy map backgrounds,
+  read as the palette pointer of a map background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: cyberAcademyMapBgDescriptors uses byte_851EC08 as the palette_ptr field of a map_bg_descriptor_struct,
+    next to tileset_ptr and tilemap_ptr fields for the same map.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_851EC08|cyberAcademyMapPalette_851EC08'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from cyberAcademyMapBgDescriptors;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is about 420 bytes of 16-bit colour words, such as 0x7C1F and 0x7FFF, which matches
+    BGR555 palette entries.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^(byte_851EC08|cyberAcademyMapPalette_851EC08)::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_851EC08:: / .byte 0x0, 0x6, 0x0, 0x0, 0x52, 0x5B, 0x35, 0x63,
+    0xD2, 0x52 / .byte 0x46, 0xD, 0x3A, 0xAB, 0x2D, 0x1F, 0x7C, 0x1F, 0x7C, 0 / .byte 0x5F, 0x7D, 0xDD,
+    0x77, 0xBA, 0x6B, 0x37, 0x5F, 0xD4,  / .byte 0x3E, 0xAA, 0x29, 0xBC, 0x7F, 0xFC, 0x5F, 0x7C, 0x4B, '
+open_questions:
+- The exact number of palette rows and which map uses this palette are not known from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

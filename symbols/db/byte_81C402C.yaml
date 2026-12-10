@@ -1,0 +1,43 @@
+name: byte_81C402C
+address: '0x081C402C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Longer control-byte stream of the same shape: a 0xB-prefixed header, a run
+  of 0x83 paired values, a 0xB1 terminator, and a trailer with a pointer to byte_8160110 and a self-pointer.
+  Probably a sequence record with a descending value table inside.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C402C sits at 0x081C402C in bn6f/data/dat37.s, 68 bytes up to byte_81C4070; 6 x .byte,
+    2 x .word; names byte_8160110, byte_81C402C. Neighbours: byte_81C3FF8 before, byte_81C4070 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C402C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C402C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x7F, 0xBF, 0x / .byte 0xD2, 0x4F, 0x20, 0x83, 0x4E, 0x40, 0x83, 0x4C, 0x60,  / .byte 0x4B, 0x7F,
+    0x83, 0x4A, 0x70, 0x83, 0x49, 0x60, 0x83,  / .byte 0x50, 0x83, 0x47, 0x48, 0x83, 0x46, 0x3C, 0x83,
+    0x45, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C402C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C402C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: After the 0xBC/0xBB/0xBD/0xBE/0xBF header, the block repeats 0xD2 then pairs of (value, 0x83)
+    with decreasing values (0x4F down to 0x0C). It ends with 0xB1 and the same trailer form as byte_81C3FF8,
+    with the second .word pointing to itself.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference in the context is the trailing self-pointer, and no using function is shown.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Whether the descending 0x83 pairs are a table of values (such as positions or pitches) and which routine
+  consumes this record.
+- What byte_81C402C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

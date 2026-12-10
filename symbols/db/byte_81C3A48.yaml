@@ -1,0 +1,34 @@
+name: byte_81C3A48
+address: '0x081C3A48'
+kind: data
+status: hypothesis
+summary: 'Proposed name: bgmSongTrackDataC_81C3A48. A shorter music track stream that ends with 0xB1 and
+  is followed by a small song header, two words pointing to a voice table (byte_815FF6C) and back to this
+  track.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block has the same command set, then 0xB1 followed by 0x1, 0x0, 0x80, 0x0 and two .word
+    pointers. This is the layout of a sound-engine track header, with the first pointer going to a voice
+    or instrument table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81C3A48|bgmSongTrackDataC_81C3A48)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3A48:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x60, 0xBF, 0x / .byte 0xD5, 0x50, 0x10, 0x86, 0x4F, 0x20, 0x86, 0x4E, 0x40,  / .byte 0x4D, 0x60,
+    0x86, 0x4C, 0x70, 0x86, 0x4B, 0x7F, 0x86,  / .byte 0x70, 0x86, 0x49, 0x60, 0x86, 0x48, 0x50, 0x86,
+    0x47, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is referenced from inside byte_81C3A48 itself at the header pointer position, and it is the
+    next block after byte_81C392D in the same dat37 song data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3A48|bgmSongTrackDataC_81C3A48' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C3A48; line 1 is the definition'
+open_questions:
+- Whether the trailing words are a track header for this song or a separate small sound, and what the
+  voice table at byte_815FF6C holds.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

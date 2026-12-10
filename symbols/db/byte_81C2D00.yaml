@@ -1,0 +1,44 @@
+name: byte_81C2D00
+address: '0x081C2D00'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short block of about 40 bytes of command-style bytes (0xBB to 0xBF, 0xD1,
+  0x7F to 0x86 range values) ending in a pair of pointers, one to byte_815FCB4 and one back to itself.
+  Looks like one record in a chain of sequence or animation scripts, but its exact purpose is not visible
+  here.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C2D00 sits at 0x081C2D00 in bn6f/data/dat37.s, 40 bytes up to byte_81C2D28; 4 x .byte,
+    2 x .word; names byte_815FCB4, byte_81C2D00. Neighbours: byte_81C2CE4 before, byte_81C2D28 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C2D00::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C2D00:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD1, 0x34, 0x7F, 0x82, 0x36, 0x82, 0x38, 0x82, 0x3A,  / .byte 0xD5, 0x3A,
+    0x40, 0x86, 0x3A, 0x20, 0x86, 0xB1, 0x1, 0 / .byte 0x80, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2D00.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C2D00' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes follow a command-like pattern with repeated opcode-style values, and the trailing
+    .word entries point to byte_815FCB4 and to the label itself. The next block, byte_81C2D28, is laid
+    out the same way, which suggests a linked list of records.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference in the context is the neighbouring data block byte_81C2D28 containing a shared
+    byte pattern. No function uses this label directly, so no game-level name can be confirmed.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function or table reads this block, and what the opcodes mean. The byte_815FCB4 target would need
+  to be identified to say what it animates or drives.
+- What byte_81C2D00 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

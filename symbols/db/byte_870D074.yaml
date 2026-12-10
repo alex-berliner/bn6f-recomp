@@ -1,0 +1,32 @@
+name: byte_870D074
+address: '0x0870D074'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipImageTileBlock_870D074. Chip image pixel data for one chip in the chip table,
+  read through its chip_image_ptr field. Stored as 4bpp tile bytes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as the chip_image_ptr of a chip entry, next to a chip_icon_ptr
+    and a chip_palette_ptr, so it is the picture data for that chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_870D074|chipImageTileBlock_870D074' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 21 bytes are mixed palette-index nibbles (0xB9, 0xFA, 0xAF, 0xAA), which fits packed 4bpp
+    tile pixels. The length is shorter than a full tile, so the label may be cut off or the data may continue
+    into the next label.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_870D074|chipImageTileBlock_870D074)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_870D074:: / .byte 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22,
+    0x22, 0x22 / .byte 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22 / .byte 0x22, 0x22, 0x22,
+    0x22, 0x22, 0x22, 0x22, 0x22, 0x22 / .byte 0x22, 0x22, 0x22, 0x22, 0x32, 0x22, 0x22, 0x22, 0x22'
+open_questions:
+- The exact tile size and whether the block is complete. The chip's image size is not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

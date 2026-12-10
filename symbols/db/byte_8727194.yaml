@@ -1,0 +1,32 @@
+name: byte_8727194
+address: '0x08727194'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipIconPixelBlock_8727194. Third 20-byte chip icon pixel block, another variant
+  of the shared icon layout.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr, and this entry also points chip_image_ptr
+    at byte_86FBF74 instead of the shared chipImageGfx_86FBA34 used by the other two.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8727194|chipIconPixelBlock_8727194' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Same 0x95 separated row layout with different nibbles in the middle rows, matching the sibling
+    icon blocks.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8727194|chipIconPixelBlock_8727194)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8727194:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x88, 0x59,
+    0x88, 0x48, 0x44, 0x59, 0x88, 0x24 / .byte 0x22, 0x59, 0x68, 0x42, 0x24, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- The reason this entry uses a different image pointer, and the chip it belongs to, are not shown in the
+  context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

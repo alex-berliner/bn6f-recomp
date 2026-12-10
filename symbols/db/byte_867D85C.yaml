@@ -1,0 +1,31 @@
+name: byte_867D85C
+address: '0x0867D85C'
+kind: data
+status: probable
+summary: 'Proposed name: undergroundAreaMapDataA_867D85C. Compressed map data for the first map of the
+  underground area, read through the underground area pointer table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: undergroundAreaMapPointers_8033740 holds this label as its first .word entry, one of the two
+    underground area maps.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_867D85C|undergroundAreaMapDataA_867D85C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from undergroundAreaMapPointers_8033740;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The start is a word header (0, 0x26EC, 0x2DF0, 0x3264 and so on) followed by repeated 3-byte
+    records, the same layout as the green area map entries.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_867D85C|undergroundAreaMapDataA_867D85C)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_867D85C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xEC, 0x26, 0x0, 0x0,
+    0xF0, 0x2D,  / .byte 0x32, 0x0, 0x0, 0x10, 0x90, 0x34, 0x0, 0x0, 0xFC, 0x8, / .byte 0x3E, 0xF4, 0x23,
+    0x5, 0x1A, 0x3E, 0xF8, 0x23, 0x1B, 0 / .byte 0x3, 0x0, 0x1D, 0x3E, 0xFC, 0x23, 0x17, 0x3F, 0x0, 0x2'
+open_questions:
+- What the records encode, and what the header words mean.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

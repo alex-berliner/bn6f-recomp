@@ -1,0 +1,33 @@
+name: dword_87E54B0
+address: '0x087E54B0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleGfxSetBPalette_87E54B0. Palette data block of about 160 bytes (five 16-colour
+  palettes in 15-bit colour) that is copied to palette RAM with the second set of battle graphics, including
+  the chatbox.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: copyData_803B3C8 passes this label with destination palette_3001980 and size 0xA0, which is
+    the 160-byte size of the block, and the function reloads the second battle graphics set including
+    chatbox tiles.
+  refs:
+  - bn6f/data/dat38_89.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E54B0|battleGfxSetBPalette_87E54B0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_89.s; referenced from copyData_803B3C8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The words hold 15-bit colour values such as 0x7BDE, 0x7FFB and 0x131F, with zero padding between
+    groups, which fits palette entries.
+  refs:
+  - bn6f/data/dat38_89.s
+  reproduce: grep -n -A8 -E '^(dword_87E54B0|battleGfxSetBPalette_87E54B0)::' bn6f/data/dat38_89.s
+  result: 'definition and first lines: dword_87E54B0:: / .word 0x7BDE0000, 0x354212BE, 0x4A0C6AF4, 0x73087F6D,
+    0xDB37 / .word 0x3D8441E6, 0x777813D0, 0x25E03AE1, 0x7BDE0000, 0x35A5 / .word 0x0, 0x0, 0x0, 0x0,
+    0x0 / .word 0x0'
+open_questions:
+- Exact palette slot layout and which screens use each of the five palettes are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

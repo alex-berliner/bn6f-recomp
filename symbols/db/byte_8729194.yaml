@@ -1,0 +1,31 @@
+name: byte_8729194
+address: '0x08729194'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipIconGfxA_8729194. Small 20-byte icon pixel block used as the chip icon graphic
+  of one chip entry in the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced only as chip_icon_ptr in ChipDataArr_8021DA8, alongside chip_image_ptr and chip_palette_ptr,
+    so it is the icon graphic for that chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8729194|chipIconGfxA_8729194' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Holds 20 bytes of repeated 0x88, 0x95, 0x55 and 0x99 nibble patterns, which looks like a compact
+    4bpp icon bitmap rather than code or a table of pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8729194|chipIconGfxA_8729194)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8729194:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x44, 0x44, 0x44, 0x59, 0x88, 0x88, 0x88, 0x59, 0x68 / .byte 0x66, 0x86, 0x59,
+    0x66, 0x66, 0x66, 0x59, 0x66, 0x36 / .byte 0x31, 0x59, 0x66, 0x11, 0x66, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- Exact icon size and which chip this belongs to are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

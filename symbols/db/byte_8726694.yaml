@@ -1,0 +1,31 @@
+name: byte_8726694
+address: '0x08726694'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipIconSmallTiles_8726694. Third small 20-byte chip icon graphic in the chip
+  data table, with the same packed 4bpp-looking layout as the other icon entries.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a chip entry, paired with its own chip_image_ptr
+    and chip_palette_ptr, so it is an icon for that chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8726694|chipIconSmallTiles_8726694' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes start with 0x14 0x54 and then share the 0x95 and 0x55 and 0x99 rhythm of the other
+    two blobs, so it is the same kind of small icon data.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8726694|chipIconSmallTiles_8726694)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8726694:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x33, 0x33, 0x88, 0x59, 0x88 / .byte 0x88, 0x11, 0x59,
+    0x88, 0x12, 0x88, 0x59, 0x33, 0x81 / .byte 0x88, 0x59, 0x18, 0x88, 0x55, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- The chip it belongs to, its exact size, and what it depicts are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

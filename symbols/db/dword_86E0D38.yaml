@@ -1,0 +1,42 @@
+name: dword_86E0D38
+address: '0x086E0D38'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 16-word block with zero rows at both ends and an inner shape built from
+  packed 4-bit values 9 and 8 only. It is a different variant from the 9 and 5 blocks, and it is listed
+  in the same pointer table read by battle_shouldUseSimpleAnimMode_801D814.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_86E0D38 sits at 0x086E0D38 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E0D78; 4 x
+    .word. Neighbours: dword_86E0CF8 before, dword_86E0D78 after.'
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^dword_86E0D38::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E0D38:: / .word 0x0, 0x0, 0x0 / .word 0x9999990, 0x99888899,
+    0x98888889, 0x98899889, 0x98889 / .word 0x98898889, 0x98899889, 0x98888889, 0x99888899, 0x9999 / .word
+    0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E0D38' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_shouldUseSimpleAnimMode_801D814 references this label in the same pointer list as dword_86E0C38,
+    dword_86E0C78, dword_86E0CB8 and dword_86B7AE0. Its use as pixel data is not shown by the function.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The layout matches the other blocks: three zero words, ten rows of 8 packed nibbles, three
+    zero words. Only the values 8 and 9 appear here, unlike the 5 values in the neighbouring blocks, which
+    suggests a separate colour or pattern set.'
+  refs:
+  - bn6f/data/dat38_85.s
+open_questions:
+- Which battle state selects this set over the 5-valued sets, and what shape it draws.
+- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

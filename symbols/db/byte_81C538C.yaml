@@ -1,0 +1,43 @@
+name: byte_81C538C
+address: '0x081C538C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Command-style byte block of about 32 bytes, ending with two word pointers.
+  The second pointer refers back to this same label, so it looks like a self-linked record in a script
+  or animation table. Nothing outside the data reads it.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C538C sits at 0x081C538C in bn6f/data/dat37.s, 32 bytes up to byte_81C53AC; 3 x .byte,
+    2 x .word; names byte_8160614, byte_81C538C. Neighbours: byte_81C5368 before, byte_81C53AC after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C538C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C538C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC2, 0x40, 0xC4, 0x20, 0xEB, 0x47, 0x7F, 0x9C, 0xB1,  / .byte 0x1, 0x0, 0x80,
+    0x0 / .word byte_8160614'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C538C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C538C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is a run of small opcode-and-argument pairs (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xC2, 0xC4)
+    followed by a 0x1, 0x0, 0x80, 0x0 tail and two .word entries, the last of which is byte_81C538C itself.
+    The next block, byte_81C53AC, follows directly, so these are sequential records.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is the self-referencing word inside the block itself. No function in the
+    context reads this label, so its consumer is not visible here.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which routine walks this record chain and what the opcodes 0xBC to 0xC4 mean. The leading 0xBC, 0xBB
+  and 0xBD values recur in every neighbouring block, so they may be fixed header fields.
+- What byte_81C538C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

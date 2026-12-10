@@ -1,0 +1,41 @@
+name: dword_81B9110
+address: '0x081B9110'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A single 4-byte word with value 0x00800002, used as one entry target inside
+  sound_MusicTable. It holds a per-song value, not a pointer into ROM, and its exact role is unclear.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_81B9110 sits at 0x081B9110 in bn6f/data/dat37.s, 4 bytes up to off_81B9114; 1 x .word.
+    Neighbours: byte_81B90EB before, off_81B9114 (Unidentified 12-byte data block (3 x .word) that no
+    code names) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^dword_81B9110::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B9110:: / .word 0x800002 / off_81B9114:: / .word byte_81571E0
+    / .word byte_81B90B4'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from sound_MusicTable.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B9110' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable refers to dword_81B9110 as the first word of an entry that is followed by a
+    pair of 16-bit style values (0x00070007), in the same pattern as the other music entries.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The stored value 0x00800002 is not in the ROM address range, so it is probably a flag or parameter
+    word rather than a pointer.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the 0x800002 value controls (track flags, a tempo or channel setting, or a sound driver mode) is
+  not shown by the context.
+- What sound_MusicTable do with it (element size and count, what each field means); reading their loops
+  would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,31 @@
+name: byte_86AFE15
+address: '0x086AFE14'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleBeastSpEffectGfx_86AFE15. Large block of nibble-packed words (about 19
+  KB) used as effect graphics or frame data for the beast special attack cutscene.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8086ADC, a small cutscene command block with a 0x12 effect opcode, holds a .word pointer
+    to this block inside the beast special attack sequence.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86AFE15|battleBeastSpEffectGfx_86AFE15'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/data/dat38_60.s; referenced from byte_8086ADC;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is made of repeated 32-bit words with nibble patterns such as 0x11111111, 0x10000000
+    and 0x31000000, consistent with packed tile or effect graphics rather than script commands.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86AFE15|battleBeastSpEffectGfx_86AFE15)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86AFE15:: / .byte 0x0, 0x0, 0x0 / .word 0 / .byte 0, 0, 0,
+    0 / .word 0x10000000, 0x10, 0x10001000, 0x10, 0x11111000, 0x1'
+open_questions:
+- Whether this is tile graphics, a frame map or an animation bitmap is not confirmed, and the 0x12 opcode's
+  exact handler is not in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

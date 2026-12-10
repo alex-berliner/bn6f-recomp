@@ -1195,7 +1195,8 @@ def promote_context(l, where, refs, summ, stat, ccom, cache, e) -> tuple[str, se
 
 def promote_checks(l, e, p, funcs, good_funcs, stat, summ, size) -> str | None:
     """None when every mechanical check agrees with the model, else the reason not to promote."""
-    if p.get("holds") != "yes":
+    unnamed = not re.match(r"Proposed name:", clean(e.get("summary")))
+    if p.get("holds") != "yes" and not (p.get("holds") == "partly" and unnamed):   # "partly": the model's corrected meaning replaces a nameless guess
         return f"model says {p.get('holds')}"
     cited = [c for c in (p.get("cited_functions") or []) if isinstance(c, str)]
     if not cited or any(c not in funcs for c in cited):

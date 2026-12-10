@@ -1,0 +1,31 @@
+name: byte_8511C40
+address: '0x08511C40'
+kind: data
+status: probable
+summary: 'Proposed name: centralTownMapPalette_8511C40. Color palette data for the Central Town map backgrounds,
+  referenced as the palette pointer of each map''s background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: centralTownMapBgDescriptors uses this label as palette_ptr in map_bg_descriptor_struct, so it
+    holds the colors for the Central Town map backgrounds.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8511C40|centralTownMapPalette_8511C40'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from centralTownMapBgDescriptors;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is about 420 bytes of 16-bit little-endian values such as 0x7C1F and 0x7C1F repeated,
+    which matches GBA BGR555 palette entries.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^(byte_8511C40|centralTownMapPalette_8511C40)::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_8511C40:: / .byte 0x0, 0x2, 0x0, 0x0, 0x2F, 0x77, 0xBD, 0x53,
+    0x19, 0x43 / .byte 0x36, 0xD1, 0x29, 0x2D, 0x1D, 0x7, 0x2D, 0xFE, 0x77, 0 / .byte 0x79, 0x67, 0xB3,
+    0x4E, 0x50, 0x46, 0x8B, 0x35, 0x49,  / .byte 0x1C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, '
+open_questions:
+- Number of palettes in the block and which map uses which palette are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

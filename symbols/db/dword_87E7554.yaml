@@ -1,0 +1,30 @@
+name: dword_87E7554
+address: '0x087E7554'
+kind: data
+status: probable
+summary: 'Proposed name: bbsBoardPalette_87E7554. Second 16-color palette (32 bytes) for a BBS board,
+  loaded into the palette buffer during BBS screen setup.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_vram_813E6D0 loads this label with unk_30019C0 and size 0x20 through the board table
+    entry off_813E7E4, the same pattern as the other board palette.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E7554|bbsBoardPalette_87E7554' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_vram_813E6D0;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Eight words of BGR555 color values ending in 0x2CE6, the same layout as the neighboring palette
+    dword_87E7534.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^(dword_87E7554|bbsBoardPalette_87E7554)::' bn6f/data/dat38_92.s
+  result: 'definition and first lines: dword_87E7554:: / .word 0x73BD0000, 0x22DD4F5D, 0x577D, 0x26395317,
+    0x29F43ADB / .word 0x5A880000, 0x0 / .word 0x2CE6 / dword_87E7574::'
+open_questions:
+- Exact board index for this palette and whether it is paired with a specific tile set.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

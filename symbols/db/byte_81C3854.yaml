@@ -1,0 +1,42 @@
+name: byte_81C3854
+address: '0x081C3854'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Command stream in dat37 (100 bytes). It repeats groups of 0xE1 0x37 and 0x82
+  entries with decreasing values, which look like a repeated set of frames or steps, then ends with the
+  usual 0xB1 record pointing to byte_815FF48 and back to itself.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3854 sits at 0x081C3854 in bn6f/data/dat37.s, 100 bytes up to byte_81C38B8; 10 x .byte,
+    2 x .word; names byte_815FF48, byte_81C3854. Neighbours: byte_81C380C before, byte_81C38B8 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3854::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3854:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC1, 0x18, 0xC0, 0x40, 0xE1, 0x37, 0x7F, 0x86, 0xC0,  / .byte 0x82, 0x30,
+    0x82, 0x28, 0x82, 0x20, 0x82, 0x18, 0x82,  / .byte 0x82, 0x40, 0xE1, 0x37, 0x40, 0x86, 0xC0, 0x38,
+    0x82, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3854.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3854' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Repeats an 0xE1 0x37 header followed by 0x82 pairs with values stepping from 0x30 down to 0x11,
+    four times, before the 0xB1 terminator and self .word.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Only the adjacent source line references it. No reader function is shown in the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function reads the repeated 0xE1 and 0x82 groups and what they encode. The target byte_815FF48
+  is not described in the context.
+- What byte_81C3854 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

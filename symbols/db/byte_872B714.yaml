@@ -1,0 +1,32 @@
+name: byte_872B714
+address: '0x0872B714'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconGfx_872B714. Small 4bpp icon graphic for one chip entry, read as the
+  chip_icon_ptr of the chip table entry with gate usage limit 0x01.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label as chip_icon_ptr, next to the chip image and chip palette
+    pointers, so it is the icon graphic for that chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872B714|chipIconGfx_872B714' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 20 bytes are nibble-packed pixel rows made of repeated 0x88, 0x95, 0x55 and 0x99 values,
+    which fits a tiny 4bpp icon.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872B714|chipIconGfx_872B714)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872B714:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x88, 0x59,
+    0x88, 0x55, 0x55, 0x59, 0x58, 0x33 / .byte 0x63, 0x59, 0x35, 0x33, 0x64, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- The exact icon size is unclear because the block is 20 bytes, which is smaller than a full 8x8 4bpp
+  tile, so the icon may be stored in a compressed or partial form.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

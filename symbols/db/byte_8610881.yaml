@@ -1,0 +1,43 @@
+name: byte_8610881
+address: '0x08610880'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 643-byte table of repeated 0x01 and 0xF0 bytes, referenced by pointer from
+  the battle form colour cycling code. Its role as a colour ramp or other per-frame table is unclear.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8610881 sits at 0x08610880 in bn6f/data/dat38_60.s, 644 bytes up to off_8610B04; 59 x
+    .byte. Neighbours: dword_860DDD0 before, off_8610B04 (Proposed name: battleBgTileGfxA_8610B04. Tile
+    graphics for one battle ) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_8610881::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8610881:: / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0,
+    0x1, 0xFF, / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0xF0,
+    0x1, 0xFF, 0xF0, 0x1, 0xF0, 0x1, 0xF0 / .byte 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from battle_applyFormColorCyclingShader.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8610881' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_applyFormColorCyclingShader has a .word byte_8610881 entry in its data, placed beside
+    the colour ramp bytes it reads, so this table is probably a pointer target tied to the form colour
+    cycling.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are mostly 0x01 and 0xF0 in a regular pattern. Read as RGB555 halfwords they would
+    have the top bit set, so this is not the 26-entry colour ramp the shader indexes.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Whether this is a second colour table for a different form, a palette index table, or something else,
+  and how the shader selects it.
+- What battle_applyFormColorCyclingShader do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

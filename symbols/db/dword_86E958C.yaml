@@ -1,0 +1,32 @@
+name: dword_86E958C
+address: '0x086E958C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleCounterDigitTilesSetA_86E958C. 4bpp digit tile graphics for the battle
+  counter UI. Each 8-word group is one 8x8 tile that is copied to VRAM when a digit is drawn.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_queueDigitTileGfx loads this address from off_801D62C as the source of a single 32-byte
+    tile copy into VRAM, used to render one digit of the battle counter UI.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E958C|battleCounterDigitTilesSetA_86E958C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from battle_queueDigitTileGfx;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The words are packed 4bpp pixel rows, with each word holding 8 nibbles, and 128 bytes gives
+    about four 8x8 tiles. The neighbouring table dword_86E960C is the alternate set selected in the same
+    function.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86E958C|battleCounterDigitTilesSetA_86E958C)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E958C:: / .word 0x88880000, 0x77780000, 0x88880000, 0x88800000,
+    0x7780 / .word 0x77880000, 0x77780000, 0x88880000, 0x88888888, 0x7777 / .word 0x77887877, 0x77777877,
+    0x77887887, 0x77888888, 0x8777 / .word 0x88888808, 0x88800008, 0x77800008, 0x77800008, 0x7788'
+open_questions:
+- Which digit or digit variant set this is, and which index in the digit selection selects it.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

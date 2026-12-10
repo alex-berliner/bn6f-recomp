@@ -1,0 +1,31 @@
+name: dword_85DDD18
+address: '0x085DDD18'
+kind: data
+status: probable
+summary: 'Proposed name: mapBgTilemapCentralArea_85DDD18. Tilemap data for the Central Area map backgrounds,
+  referenced as the tilemap pointer of each map background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: compMapBgDescriptorsCentralArea_8032E7C uses this label as tilemap_ptr in its map_bg_descriptor_struct
+    entries, directly after the palette pointer off_85DDB74.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_85DDD18|mapBgTilemapCentralArea_85DDD18'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from compMapBgDescriptorsCentralArea_8032E7C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is a long run of repeated 32-bit words made of paired 16-bit entries such as 0x01F0
+    and 0xF001, which fits screen tilemap entries (tile index plus flip and palette bits).
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_85DDD18|mapBgTilemapCentralArea_85DDD18)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_85DDD18:: / .word 0x56A8, 0xC, 0x70EC, 0xE1C010, 0xF000003F,
+    0xF001F001 / .word 0xF001F001, 0xFF01F001, 0x1F001F0, 0x1F001F0, 0x1F001F / .word 0xF001F0FF, 0xF001F001,
+    0xF001F001, 0xF001F001, 0x1F0F / .word 0x1F001F0, 0x1F001F0, 0xF0FF01F0, 0xF001F001, 0xF001F0'
+open_questions:
+- The map screen size and which map uses this tilemap are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

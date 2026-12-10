@@ -1,0 +1,33 @@
+name: word_87E672E
+address: '0x087E672E'
+kind: data
+status: hypothesis
+summary: 'Proposed name: t3SceneFillColor_87E672E. A 16-bit colour value (first halfword 0x2886, followed
+  by repeated 0x2886 words) that is read and used to fill a palette buffer for the t3 scene.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_803A2CC loads the address of word_87E672E, reads it with ldrh to get one halfword, and passes
+    that with palette_3001960 to a LoadGFXAnim call, so the first halfword is used as a single colour
+    value.
+  refs:
+  - bn6f/data/dat38_90.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'word_87E672E|t3SceneFillColor_87E672E' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_90.s; referenced from sub_803A2CC;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The halfword 0x2886 is repeated across the following words, which looks like a uniform fill
+    colour rather than a table.
+  refs:
+  - bn6f/data/dat38_90.s
+  reproduce: grep -n -A8 -E '^(word_87E672E|t3SceneFillColor_87E672E)::' bn6f/data/dat38_90.s
+  result: 'definition and first lines: word_87E672E:: / .hword 0x2886 / .word 0x28867FDE, 0x28862886,
+    0x28862886, 0x28862886, 0x2886 / .word 0x28862886, 0x28862886 / /*For debugging purposes, connect
+    comment at any range!*/'
+open_questions:
+- Which scene uses sub_803A2CC beyond the t3 palette setup, and whether the repeated words are ever read
+  as separate entries, is not shown.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

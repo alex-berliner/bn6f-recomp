@@ -1,0 +1,32 @@
+name: dword_85EE448
+address: '0x085EE448'
+kind: data
+status: probable
+summary: 'Proposed name: undergroundMapBgTilemap_85EE448. Background tilemap data for the Underground
+  area maps. It is one of the three parts (tileset, palette, tilemap) that make up a map background.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced as tilemap_ptr in a map_bg_descriptor_struct entry of mapBgDescriptorsUnderground
+    (bn6f/data/SpritePointersList.s:1445), next to mapBGSharedTileset_85FEF08 and mapBGPalette_85EE2A4.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_85EE448|undergroundMapBgTilemap_85EE448'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from mapBgDescriptorsUnderground;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: About 12848 bytes of 32-bit words holding pairs of 16-bit tilemap entries, with repeating patterns
+    such as 0xF001F001 and 0x01F0 values. This is the layout of GBA background screen data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_85EE448|undergroundMapBgTilemap_85EE448)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_85EE448:: / .word 0x6EA4, 0xC, 0x8CFC, 0x119E010, 0xF000003F,
+    0xF001F001 / .word 0xF001F001, 0xFF01F001, 0x1F001F0, 0x1F001F0, 0x1F001F / .word 0xF001F0FF, 0xF001F001,
+    0xF001F001, 0xF001F001, 0x1F0F / .word 0x1F001F0, 0x1F001F0, 0xF0FF01F0, 0xF001F001, 0xF001F0'
+open_questions:
+- Whether this tilemap is shared by all Underground maps or only some of them, and which map uses which
+  tilemap.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

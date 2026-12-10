@@ -1,0 +1,42 @@
+name: unk_859E64C
+address: '0x0859E64C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: About 36 bytes of palette data: eight 32-bit words holding BGR555 colors
+  (mostly 0x781F filler), ending in a 0x20 word. It is one frame of a warp light effect that gets copied
+  into palette RAM.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_859E64C sits at 0x0859E64C in bn6f/data/dat38_60.s, 36 bytes up to unk_859E670; 2 x .word.
+    Neighbours: unk_859E62C (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/Aquarium) before,
+    unk_859E670 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_859E64C::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_859E64C:: / .word 0x5AC55400, 0x6FF0676A, 0x77FE73F8, 0x563F419F,
+    0x737F / .word 0x00000020 /  / unk_859E670::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_859E64C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The words hold packed 15-bit BGR color values, and the trailing 0x00000020 matches the 0x20
+    byte size used by the palette copy in the same animation setup.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is referenced as a gfx_anim_data_ptr with a frame delay of 0x3C, 0x18, 0x1E or 0x0E, in the
+    same warps_gfx_anims.s sequence as the other frames, at line 122.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The owning table label is not shown for this reference, and it is unclear whether the trailing 0x20
+  is a size field or a color.
+- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,33 @@
+name: byte_8723914
+address: '0x08723914'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteData_8723914. Palette data for one chip, read through the chip_palette_ptr
+  field of the chip data table. The bytes are 16-bit little-endian GBA colour words, and the blob ends
+  with a 0x0000 entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label in the chip_palette_ptr slot of a chip data struct, next
+    to chip_icon_ptr and chip_image_ptr. That places it as the colour data for that chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8723914|chipPaletteData_8723914' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes form 16-bit words with the high bit clear, such as 0x1CE7, 0x2D6B and 0x45CF, which
+    fits GBA 15-bit BGR colours. The named sibling chipPaletteData_8725554 is a related pattern but does
+    not confirm this one.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8723914|chipPaletteData_8723914)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8723914:: / .byte 0xCB, 0x35, 0xFF, 0x7F, 0xFF, 0x5F, 0xDF,
+    0x23, 0xDE / .byte 0x6, 0x5B, 0x6, 0xBA, 0x9, 0x15, 0xD, 0x5A, 0x5F / .byte 0x32, 0x3A, 0x4C, 0x1D,
+    0x3F, 0x63, 0x5A, 0x52, 0xD8 / .byte 0x51, 0xF0, 0x3C, 0x67, 0x24'
+open_questions:
+- Exact palette length and slot usage are not shown. The meaning of the trailing 0x000E word is unknown.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

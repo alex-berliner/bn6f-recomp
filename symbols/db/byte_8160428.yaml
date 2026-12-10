@@ -1,0 +1,41 @@
+name: byte_8160428
+address: '0x08160428'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte block of raw data, used as the first pointer of a pointer triple
+  in byte_81C4BDF, with a constant 0x00800001 word after it. Probably another source address in a table
+  of copy or transfer requests.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8160428 sits at 0x08160428 in bn6f/data/dat37.s, 12 bytes up to byte_8160434; 2 x .byte.
+    Neighbours: byte_816041C before, byte_8160434 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8160428::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160428:: / .byte 0xD2, 0xF5, 0x28, 0x0, 0xFF, 0xF4, 0xC5,
+    0xAB, 0xC1 / .byte 0xE0, 0x27, 0xB / byte_8160434:: / .byte 0xD9, 0xFC, 0xE4, 0x11, 0x19, 0xEA, 0xFF,
+    0xE, 0x32'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4BDF.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160428' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The reference is a .word pointer in byte_81C4BDF, followed by a constant 0x00800001 word and
+    two more pointers. Its own 12 bytes do not show a clear format.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No using function is shown. The only user is the data table byte_81C4BDF, so its purpose is
+    inferred from that table.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The meaning of the 12 bytes and of the table byte_81C4BDF, which needs its reader function to confirm.
+- What byte_81C4BDF do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

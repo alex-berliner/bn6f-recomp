@@ -1,0 +1,41 @@
+name: byte_8160620
+address: '0x08160620'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte blob of binary data, pointed to by a word in a record of the table
+  at byte_81C53AC. The bytes do not look like text or a known tile format from this context, so it may
+  be compressed or encoded data.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8160620 sits at 0x08160620 in bn6f/data/dat37.s, 12 bytes up to byte_816062C; 2 x .byte.
+    Neighbours: byte_8160614 before, byte_816062C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8160620::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160620:: / .byte 0xE7, 0xFA, 0xD7, 0xE3, 0xE7, 0xE9, 0xF1,
+    0x4, 0xD9 / .byte 0xF7, 0x2B, 0xEE / byte_816062C:: / .byte 0x1F, 0x18, 0x4F, 0x28, 0xD2, 0xF6, 0xB5,
+    0x9B, 0xB7'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C53AC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160620' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C53AC has a .word byte_8160620 entry next to a .word pointing back at byte_81C53AC, so
+    this blob is one pointed-to element of that record table.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes (0xE7, 0xFA, 0xD7, ...) show no obvious text or repeating structure, so the content
+    type is unclear.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the record table at byte_81C53AC uses this blob for, and whether the bytes are compressed or encoded.
+- What byte_81C53AC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

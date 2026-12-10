@@ -1,0 +1,31 @@
+name: dword_81B9BC0
+address: '0x081B9BC0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicSongHeaderFB_81B9BC0. Music song header record: a flag word, a pointer to
+  a sound data block, and a pointer to the track sequence data. One of the entries that sound_MusicTable
+  points at.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81B9BC0 as a table entry, followed by a volume-style word pair
+    (0x00060006), so each entry is a per-song record in the music table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B9BC0|musicSongHeaderFB_81B9BC0' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12-byte record holds 0x800001, a pointer to byte_8157504, and a pointer to byte_81B9BA4,
+    which fits a song header that points at its data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B9BC0|musicSongHeaderFB_81B9BC0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B9BC0:: / .word 0x800001 / .word byte_8157504 / .word byte_81B9BA4
+    / byte_81B9BCC::'
+open_questions:
+- Which song this header belongs to, and what the 0x800001 flag word means, are not shown. The name suffix
+  'FB' is only a guess from the nearby comment.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

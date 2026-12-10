@@ -1,0 +1,31 @@
+name: byte_872B094
+address: '0x0872B094'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconGfx_872B094. Small 20 byte icon graphic for one chip, pointed to by the
+  chip_icon_ptr field of the chip data table entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label as chip_icon_ptr in one chip record (gate usage limit
+    0x01, dark chip id 0xFF), next to its image and palette pointers, so it is that chip's icon.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872B094|chipIconGfx_872B094' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes follow the same packed nibble pattern as the other chip icons (0x6, 0x8, 0x5, 0x9),
+    which fits 4bpp tile rows.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872B094|chipIconGfx_872B094)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872B094:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x18, 0x88, 0x88, 0x59, 0x18, 0x88, 0x88, 0x59, 0x11 / .byte 0x31, 0x83, 0x59,
+    0x18, 0x33, 0x33, 0x59, 0x18, 0x38 / .byte 0x33, 0x59, 0x38, 0x33, 0x63, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- Exact icon dimensions and whether the palette comes only from chip_palette_ptr.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

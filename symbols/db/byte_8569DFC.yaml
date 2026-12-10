@@ -1,0 +1,31 @@
+name: byte_8569DFC
+address: '0x08569DFC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: skyTownMapBgTilesetData_8569DFC. Tile graphics data for the Sky Town map backgrounds,
+  referenced as the tileset pointer in each map background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: skyTownMapBgDescriptors uses this label as tileset_ptr in the map_bg_descriptor_struct entries
+    for the Sky Town maps.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8569DFC|skyTownMapBgTilesetData_8569DFC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from skyTownMapBgDescriptors;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The blob is about 13 KB of 16-bit word values with repeated patterns, consistent with tile data,
+    but the exact tile format is not confirmed from the context.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^(byte_8569DFC|skyTownMapBgTilesetData_8569DFC)::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_8569DFC:: / .byte 0x50, 0x24, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0 / .byte 0x7, 0x0, 0x0, 0x30, 0x29, 0x0, 0x0, 0x40, 0x91, 0x0,  / .byte 0x91, 0x0, 0x3F,
+    0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0x70, 0x1, 0x24, 0x7, 0x7, 0x30, 0x5, 0x4, '
+open_questions:
+- Whether this is 4bpp or 8bpp tile graphics, and how many tiles it holds, is not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

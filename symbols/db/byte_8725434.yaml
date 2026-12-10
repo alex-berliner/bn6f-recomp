@@ -1,0 +1,33 @@
+name: byte_8725434
+address: '0x08725434'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteData_8725434. Palette colour data for one chip, read through the chip_palette_ptr
+  field of the chip data table. The 22 bytes are 11 GBA colours, and the first 16 bytes match the other
+  chip palettes here.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label as chip_palette_ptr, next to chip_icon_ptr and chip_image_ptr,
+    so it is the palette for that chip entry.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725434|chipPaletteData_8725434' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 22-byte block shares its first 16 bytes with byte_8725454 and byte_8725474, which points
+    to a family of similar per-chip palettes.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8725434|chipPaletteData_8725434)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8725434:: / .byte 0x0, 0x0, 0x49, 0x24, 0xD0, 0x38, 0xA1,
+    0x48, 0xE1, 0x / .byte 0x22, 0x55, 0xF3, 0x1, 0x5B, 0x1F, 0xC5, 0x20, 0x6, 0x / .byte 0xCF, 0x3D,
+    0x18, 0x57, 0xBD, 0x6F, 0x98, 0x28, 0x3A,  / .byte 0x5D, 0x4E'
+open_questions:
+- The exact colour count and whether the palette is loaded as is or expanded at runtime are not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

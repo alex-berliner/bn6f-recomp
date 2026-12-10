@@ -1,0 +1,40 @@
+name: byte_86B4901
+address: '0x086B4900'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: About 2 KB block of nibble-packed words, read through a pointer in the battle
+  effect command stream at byte_8086AFE, probably effect or map data.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86B4901 sits at 0x086B4900 in bn6f/data/dat38_60.s, 2068 bytes up to byte_86B5115; 131
+    x .word, 2 x .byte. Neighbours: byte_86AFE15 before, byte_86B5115 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_86B4901::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86B4901:: / .byte 0x1, 0x0, 0x10 / .word 0x3, 0x31000100,
+    0x31, 0x3100100, 0x10, 0x0, 0x0 / .word 0x11100000, 0x11, 0x11111, 0x10, 0x1010101, 0x31, 0x10 / .word
+    0x3, 0x11110101, 0x11, 0x10011111, 0x10, 0x10000100, 0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_8086AFE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86B4901' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8086AFE is a byte and pointer command stream that points to this block, so the block is
+    data read by a battle effect script.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The words use nibble patterns like 0x11111110 and 0x31000100, similar to byte_86AFE15, which
+    suggests packed graphics or layout data.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The block's exact content (tiles, map cells or flags) and its full name are not established by the context.
+- What byte_8086AFE do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

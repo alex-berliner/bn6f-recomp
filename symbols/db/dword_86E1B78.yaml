@@ -1,0 +1,31 @@
+name: dword_86E1B78
+address: '0x086E1B78'
+kind: data
+status: probable
+summary: 'Proposed name: digitGlyphGfxTiles_86E1B78. Packed 4bpp pixel rows for one digit glyph, read
+  through the four-digit glyph pointer table to draw numbers.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: fourDigitGlyphGfxTable_801FD90 holds pointers to this label among the digit glyph graphics,
+    indexed by a nibble of a packed number, so this block is one digit's graphics.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E1B78|digitGlyphGfxTiles_86E1B78' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from fourDigitGlyphGfxTable_801FD90;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 128 bytes are 32-bit words of nibble pixel data with the zero padding typical of small 4bpp
+    sprite tiles.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86E1B78|digitGlyphGfxTiles_86E1B78)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E1B78:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x2AAAA00, 0x2AAAAAA0,
+    0x2AA22AA0, 0x29922990, 0x29999 / .word 0x29999920, 0x29922200, 0x2AA00000, 0x2AAAAAA0, 0x22AA / .word
+    0x2222220, 0x0, 0x0, 0x0, 0x0'
+open_questions:
+- Which digit or glyph variant this block is, and the exact tile size, is not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

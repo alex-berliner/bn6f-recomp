@@ -1,0 +1,43 @@
+name: byte_8729014
+address: '0x08729014'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: 20-byte chip icon pattern (nibble-packed, identical to byte_8729094 and byte_8729114).
+  Read as chip_icon_ptr by the chip entry at ChipDataArr_8021DA8 line 3471, which has usage limit 3 and
+  no dark chip id.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8729014 sits at 0x08729014 in bn6f/data/dat38_86.s, 128 bytes up to byte_8729094; 3 x
+    .byte. Neighbours: byte_8728F94 before, byte_8729094 after.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^byte_8729014::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8729014:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x18, 0x18, 0x88, 0x59, 0x18, 0x18, 0x84, 0x59, 0x18 / .byte 0x88, 0x84, 0x59,
+    0x88, 0x85, 0x44, 0x59, 0x88, 0x45 / .byte 0x44, 0x59, 0x88, 0x55, 0x33, 0x99, 0x99, 0x99, 0x99'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from ChipDataArr_8021DA8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8729014' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label as chip_icon_ptr in one chip record, next to chip_image_ptr
+    chipImageTiles_87071F4 and chip_palette_ptr byte_8724314.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 20 bytes are a small repeating nibble pattern (0x45, 0x54, 0x88, 0x95, 0x55, 0x99). The
+    same bytes appear in two neighbouring labels, so this is likely a small shared icon or overlay pattern
+    rather than a full image.
+  refs:
+  - bn6f/data/dat38_86.s
+open_questions:
+- What the pattern depicts in game, and whether the nibbles index palette colours or tile cells. Only
+  one use was shown, so the meaning is not confirmed.
+- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops
+  would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

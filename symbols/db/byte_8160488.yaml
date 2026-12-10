@@ -1,0 +1,40 @@
+name: byte_8160488
+address: '0x08160488'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 24-byte blob of unidentified data. It is pointed to by a record in byte_81C4DCC,
+  next to a pointer to byte_81C4DB4, so it is probably the payload of another dat37 entry.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8160488 sits at 0x08160488 in bn6f/data/dat37.s, 24 bytes up to byte_81604A0; 3 x .byte.
+    Neighbours: byte_8160470 before, byte_81604A0 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8160488::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160488:: / .byte 0x2B, 0x38, 0x55, 0x45, 0xF7, 0xE9, 0xB,
+    0x4C, 0x37 / .byte 0x3A, 0x28, 0xE0, 0xA7, 0xC1, 0xEB, 0x1C, 0xFF, 0x22 / .byte 0xFA, 0x3, 0xDB, 0xAD,
+    0xE7, 0xCF / byte_81604A0::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4DCC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160488' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C4DCC has .word byte_8160488 with .word byte_81C4DB4 and .word byte_81C4DCC, which matches
+    the record pattern of the other two blobs.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes look irregular with no clear text or table structure, and the record's header bytes
+    before the pointers (0xBC, 0xBD, 0xBE, 0xBF) suggest a packed header format.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the surrounding record in byte_81C4DCC describes, and what format this 24-byte payload uses.
+- What byte_81C4DCC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

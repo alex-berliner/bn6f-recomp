@@ -1,0 +1,41 @@
+name: byte_85B84F8
+address: '0x085B84F8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Palette color data for a Mr. Weather warp animation. Read as 16-bit BGR555
+  colors (16 entries), one frame of a looping palette animation with a 10-frame delay.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85B84F8 sits at 0x085B84F8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85B8518; 4 x .byte.
+    Neighbours: byte_85B84D8 before, byte_85B8518 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85B84F8::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85B84F8:: / .byte 0xDF, 0x17, 0xA7, 0x5C, 0x8C, 0x75, 0x30,
+    0x7E, 0xF3 / .byte 0x7E, 0x73, 0x7F, 0xF5, 0x7F, 0xFA, 0x7F, 0xAC, 0x69 / .byte 0x91, 0x76, 0x56,
+    0x7B, 0xBA, 0x7F, 0xBF, 0x7E, 0x7F / .byte 0x7F, 0xFC, 0x7F, 0x0, 0x2C'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85B84F8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Listed as a gfx_anim_data_ptr with delay 0x0A inside a gfx_anim_loop sequence in bn6f/maps/MrWeatherComp/warps_gfx_anims.s,
+    so it is a frame of a looping animation.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The values are 16-bit little-endian words in the 0x7Fxx range, which fits BGR555 color entries
+    rather than tile or map data.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which palette slot or screen element the frame is written to, and whether the frame belongs to a warp
+  effect or some other Mr. Weather animation.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

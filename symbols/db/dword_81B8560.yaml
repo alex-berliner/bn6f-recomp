@@ -1,0 +1,31 @@
+name: dword_81B8560
+address: '0x081B8560'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicSongHeader077_81B8560. Header record for music track 0x77 that points to
+  its instrument data and its sequence data. It is the entry the music table uses for that track.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81B8560 as the entry for index 0x3B8 (0x77), next to the other
+    song entries, so it is a per-track record in that table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B8560|musicSongHeader077_81B8560' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The bytes are three words: a 0x800001 flag, a pointer to instrument data (dword_8156E14), and
+    a pointer to a sequence (byte_81B8550). This matches the layout of the other song header records.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B8560|musicSongHeader077_81B8560)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B8560:: / .word 0x800001 / .word dword_8156E14 / .word
+    byte_81B8550 / // symdb: Proposed name: soundSongTrackData_81B856C. First m'
+open_questions:
+- The existing symdb proposal (soundSongTrackData_81B856C) names the next label's address, not this one,
+  and calls this a command stream although the data is a header. The track 0x77 sequence pointer should
+  be checked against byte_81B8550 and the table.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

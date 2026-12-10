@@ -1,0 +1,43 @@
+name: byte_81C21B8
+address: '0x081C21B8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Lookup block of about 184 bytes. It starts with a run of byte values, then
+  holds pointers to other data blocks. A descriptor at byte_81C2270 refers to it, so it is probably a
+  per-entry index or setup table.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C21B8 sits at 0x081C21B8 in bn6f/data/dat37.s, 184 bytes up to byte_81C2270; 15 x .byte,
+    14 x .word; names byte_81518C5, byte_81518D9, byte_8151921, byte_8151935, byte_8151949. Neighbours:
+    LibInfoText_aSramV113_0 before, byte_81C2270 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C21B8::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C21B8:: / .byte 0x37, 0x36, 0x35, 0x34, 0x27, 0x26, 0x25,
+    0x24, 0x17 / .byte 0x16, 0x15, 0x14, 0x7, 0x6, 0x5, 0x4, 0x3, 0x2 / .byte 0x1, 0x0, 0x0, 0x0, 0x60,
+    0x60, 0x60, 0x60, 0x40 / .byte 0x40, 0x40, 0x40, 0x80, 0x80, 0x80, 0x80, 0x20, 0x20'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C21B8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C21B8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word in the descriptor region at byte_81C2270, which sits next to a
+    .word byte_815FA08, so this block is the second entry of a descriptor pair.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The first bytes are a descending run from 0x37 to 0x0, followed by ascending runs and a list
+    of word pointers to byte_81518C5, byte_81518D9 and byte_8151921. This looks like a lookup table with
+    embedded pointers.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The consuming function is not shown, so the meaning of the byte values and pointer targets is unknown.
+- What byte_81C21B8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

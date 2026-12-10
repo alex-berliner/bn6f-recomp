@@ -1,0 +1,42 @@
+name: byte_872BD94
+address: '0x0872BD94'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short 20-byte icon graphic block, nearly identical to byte_872BD14, used
+  as chip_icon_ptr for another chip entry in the chip data array. The few differing bytes suggest a variant
+  of the same icon style.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_872BD94 sits at 0x0872BD94 in bn6f/data/dat38_86.s, 128 bytes up to chipIconTiles_872BE14;
+    3 x .byte. Neighbours: byte_872BD14 before, chipIconTiles_872BE14 (Proposed name: chipIconTiles_872BE14.
+    The 16x16 icon graphics for one ) after.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^byte_872BD94::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872BD94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x18, 0x59,
+    0x81, 0x88, 0x18, 0x59, 0x13, 0x33 / .byte 0x13, 0x59, 0x22, 0x31, 0x62, 0x99, 0x99, 0x99, 0x99'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from ChipDataArr_8021DA8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872BD94' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label as chip_icon_ptr for a chip entry that uses chipImageTiles_86FD474
+    as its image and byte_8724E54 as palette.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Byte pattern matches byte_872BD14 except for two bytes (0x48 and 0x44 in place of 0x38 and 0x34
+    area), with the same 0x95 and 0x55/0x99 layout.
+  refs:
+  - bn6f/data/dat38_86.s
+open_questions:
+- Exact decoding of the icon and what the small byte differences encode.
+- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops
+  would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,42 @@
+name: byte_8721C58
+address: '0x08721C58'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short block of animation sequence bytes that a word table points to; it is
+  read as animation data for one form''s sprite rows.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8721C58 sits at 0x08721C58 in bn6f/data/dat38_86.s, 1052 bytes up to chipImageTiles_8722074;
+    3 x .byte. Neighbours: chipImageTiles_8721B34 (Proposed name: chipImageTiles_8721B34. Pixel graphics
+    for one chip ico) before, chipImageTiles_8722074 (Proposed name: chipImageTiles_8722074. Pixel graphics
+    for one chip ico) after.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^byte_8721C58::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8721C58:: / .byte 0x41, 0x44, 0x44, 0x94, 0x3B, 0x44, 0x49,
+    0x43, 0xBB / .byte 0x41, 0x99, 0xC9, 0xF3, 0x44, 0x93, 0xDD, 0xFF, 0x4F / .byte 0xFB, 0xDC, 0x54,
+    0xFF, 0xF3, 0xC9, 0x65, 0xF5, 0x43 / .byte 0x33, 0x93, 0xAA, 0x33, 0x44, 0xAD, 0xA9, 0x43, 0x33'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from getAnmSeqRowIndexTableEntry_8018886.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8721C58' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: getAnmSeqRowIndexTableEntry_8018886 reaches this block through a .word pointer in a table of
+    entries, which selects an animation sequence row by form and row index.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 22 bytes are varied and not a simple fill, which suggests packed animation or sequence data
+    rather than graphics or a palette.
+  refs:
+  - bn6f/data/dat38_86.s
+open_questions:
+- The exact record layout and which form or animation it belongs to are not visible in the context.
+- What getAnmSeqRowIndexTableEntry_8018886 do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

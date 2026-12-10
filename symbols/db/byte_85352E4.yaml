@@ -1,0 +1,44 @@
+name: byte_85352E4
+address: '0x085352E4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Palette animation frame for the SeasideTown warp effect: 16 BGR555 colors
+  (32 bytes), with a 0x7F30 marker word between color runs. It is the third step of a three-frame cycle
+  (byte_85352A4, byte_85352C4, byte_85352E4) played through gfx_anim_data_ptr with delay 0x18.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85352E4 sits at 0x085352E4 in bn6f/data/dat38_59.s, 32 bytes up to byte_8535304; 4 x .byte.
+    Neighbours: byte_85352C4 (Unidentified data: A 32-byte palette frame of 16 15-bit colors for the)
+    before, byte_8535304 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_85352E4::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_85352E4:: / .byte 0x2A, 0x21, 0x2A, 0x21, 0x2A, 0x21, 0x30,
+    0x7F, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0xF5, 0x56, 0xF5, 0x56, 0xF5, 0x56 / .byte 0x30, 0x7F, 0x1F,
+    0x7C, 0x1F, 0x7C, 0x67, 0x3D, 0x67 / .byte 0x3D, 0x67, 0x3D, 0x30, 0x7F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85352E4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Only use is in the top-level gfx_anim_data_ptr list of bn6f/maps/SeasideTown/warps_gfx_anims.s.
+    The list alternates between the three neighbouring frames with a fixed delay of 0x18, which looks
+    like a looping warp animation. No named function is shown as the user.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32-byte block is 16 BGR555 colors, and the same 0x7F30 separator word recurs every few entries,
+    as in the neighbouring frames. Its color values shift gradually from frame to frame.
+  refs:
+  - bn6f/data/dat38_59.s
+open_questions:
+- Which warp (exit or entry) and which palette slot it targets are not shown. The exact frame order in
+  the cycle is only inferred from the reference list.
+- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

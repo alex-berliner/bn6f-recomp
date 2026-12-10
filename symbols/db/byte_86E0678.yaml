@@ -1,0 +1,32 @@
+name: byte_86E0678
+address: '0x086E0678'
+kind: data
+status: hypothesis
+summary: 'Proposed name: panelTileAnimFramesSetB_86E0678. Three consecutive 32-byte frames of an animated
+  battle panel tile set, read in turn by the panel animation stepper.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: stepPanelTileAnimations_800C192 reads a pointer and count pair from its table that points at
+    byte_86E0678 with count 0xA, so the block is a frame source that gets copied into IWRAM when due.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0678|panelTileAnimFramesSetB_86E0678'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from stepPanelTileAnimations_800C192;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 96 bytes, which is three 32-byte frames, and it runs up to the neighbouring panelTileAnimFrame_86E06D8,
+    so the frame boundaries line up with the other frame labels.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86E0678|panelTileAnimFramesSetB_86E0678)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86E0678:: / .byte 0x0, 0x0, 0x3F, 0x32, 0x5F, 0x19, 0x1B,
+    0xD, 0x98, 0x4 / .byte 0x0, 0xCC, 0x8, 0xFE, 0x7F, 0xDE, 0x6F, 0xBE, 0x63, 0x / .byte 0x1F, 0x7C,
+    0x1F, 0x7C, 0xEF, 0x7F, 0xFF, 0x23, 0x7C,  / .byte 0x0, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
+    0x7C, 0'
+open_questions:
+- Whether the 16-bit words are pixel data or palette colours, and which panel set uses this block.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

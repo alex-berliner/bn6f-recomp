@@ -1,0 +1,44 @@
+name: byte_81C3CCC
+address: '0x081C3CCC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Long frame sequence of about 216 bytes made of groups of 0xBD and 0xD2 draw
+  entries with 0x40, 0x60 and 0x7F offsets, separated by 0xBE steps that rise by 0x08 each time (0x10,
+  0x18, 0x20, and so on). It looks like a table of positioned sprite frames for an animation, ending with
+  a 0xB1 record and pointers to byte_8160038 and itself.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3CCC sits at 0x081C3CCC in bn6f/data/dat37.s, 216 bytes up to byte_81C3DA4; 21 x .byte,
+    2 x .word; names byte_8160038, byte_81C3CCC. Neighbours: byte_81C3C8C before, byte_81C3DA4 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3CCC::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3CCC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x2, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD2, 0x4D, 0x40, 0x83, 0xBD, 0x1, 0xD2, 0x49, 0x60, 0 / .byte 0xBD, 0x0, 0xD2,
+    0x45, 0x7F, 0x83, 0xBD, 0x2, 0xBE, 0x / .byte 0xD2, 0x4C, 0x40, 0x83, 0xBD, 0x1, 0xD2, 0x48, 0x60,
+    0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3CCC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3CCC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The visible lines repeat the same 0xBD, 0xD2, 0x40/0x60/0x7F, 0x83 pattern with the 0xBE value
+    increasing in regular steps, which suggests stepped positions or timing across frames.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block ends with a 0xB1 record and .word references to byte_8160038 and byte_81C3CCC, the
+    same closing layout as byte_81C3C8C and byte_81C3DA4.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Whether the 0xBE steps are frame timing or screen coordinates, and which sprite or effect uses this
+  sequence. The file-local neighbours give no caller.
+- What byte_81C3CCC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

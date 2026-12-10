@@ -1,0 +1,32 @@
+name: byte_862AB08
+address: '0x0862AB08'
+kind: data
+status: probable
+summary: 'Proposed name: greenTownMapData_862AB08. Compressed per-map data block for one map of Green
+  Town. It is the second entry that greenTownMapDataTable_8033608 points to.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: greenTownMapDataTable_8033608 lists byte_862AB08 as its second entry, between byte_8628968 and
+    dword_862B6E0.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_862AB08|greenTownMapData_862AB08' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from greenTownMapDataTable_8033608;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The blob opens with a four-word header of the same shape as the other map entries, then a compressed
+    body.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_862AB08|greenTownMapData_862AB08)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_862AB08:: / .byte 0x0, 0x0, 0x0, 0x0, 0x9C, 0x3, 0x0, 0x0,
+    0xA0, 0x3, 0x / .byte 0x0, 0x0, 0x10, 0x6C, 0xD, 0x0, 0x0, 0xD9, 0x0, 0x0, 0 / .byte 0x3, 0x5, 0x7B,
+    0x74, 0x6C, 0x3, 0x7C, 0x0, 0x3, 0x7D, / .byte 0x0, 0x3, 0x7F, 0x0, 0x3, 0x80, 0x0, 0x3, 0x81, 0x0,
+    0'
+open_questions:
+- Which Green Town map this entry is, and what the compressed body holds.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,32 @@
+name: byte_8726794
+address: '0x08726794'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipIconGfxB_8726794. Second 20-byte 4bpp chip icon graphic, used as the icon
+  pointer of another chip entry in the chip data array.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr in a chip entry that also has its own image
+    and palette pointers, so it is chip icon art.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8726794|chipIconGfxB_8726794' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Its bytes match the neighbouring icon blob except for the first few nibbles (0x31, 0x33, 0x83),
+    which suggests a close variant of the same icon frame.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8726794|chipIconGfxB_8726794)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8726794:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x11, 0x59,
+    0x88, 0x18, 0x41, 0x59, 0x88, 0x11 / .byte 0x11, 0x59, 0x88, 0x11, 0x41, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- Which chip this icon belongs to, and whether the first few differing bytes change the drawn shape, is
+  not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

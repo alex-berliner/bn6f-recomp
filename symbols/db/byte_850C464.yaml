@@ -1,0 +1,31 @@
+name: byte_850C464
+address: '0x0850C464'
+kind: data
+status: probable
+summary: 'Proposed name: centralTownMapBgTilemap_850C464. Tilemap data for the Central Town map background.
+  It is the tilemap_ptr of the Central Town map background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: centralTownMapBgDescriptors stores this label as tilemap_ptr in the map_bg_descriptor_struct,
+    next to the tileset and palette pointers of the same map.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_850C464|centralTownMapBgTilemap_850C464'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from centralTownMapBgDescriptors;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is made of repeated 16-bit words such as 0x01F0 and runs of identical entries with
+    some control-like bytes (0x7B, 0x3F). That fits screen tile entries, possibly run-length encoded.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^(byte_850C464|centralTownMapBgTilemap_850C464)::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_850C464:: / .byte 0x40, 0x34, 0x1, 0x0, 0xC, 0x0, 0x0, 0x0,
+    0xC, 0x1A, 0 / .byte 0x0, 0x34, 0x0, 0x3F, 0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1,  / .byte 0x1, 0xF0, 0x1,
+    0xF0, 0x1, 0xFF, 0xF0, 0x1, 0xF0, 0x1, / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xFF,'
+open_questions:
+- Whether the tilemap is compressed, and what the header bytes at the start encode.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

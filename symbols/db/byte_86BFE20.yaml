@@ -1,0 +1,31 @@
+name: byte_86BFE20
+address: '0x086BFE20'
+kind: data
+status: probable
+summary: 'Proposed name: chatboxPaletteVariantA_86BFE20. A 16-colour palette (32 bytes of BGR555 values)
+  copied into the chatbox palette buffer at unk_3001B40 when the script branch is taken.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript_803FDA4 copies 0x20 bytes from this label to unk_3001B40 after a chatbox script
+    runs, and it is one of two alternative sources chosen by a branch.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86BFE20|chatboxPaletteVariantA_86BFE20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_runScript_803FDA4;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes hold 16-bit colour values such as 0x0000, 0x7FFF and 0x001F, which fits a GBA palette
+    block.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86BFE20|chatboxPaletteVariantA_86BFE20)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86BFE20:: / .byte 0x0, 0x0, 0xFF, 0x7F, 0x28, 0x29, 0x1F,
+    0x0, 0x1F, 0x0 / .byte 0x0, 0x1F, 0x0, 0x1F, 0x0, 0x1F, 0x0, 0xDE, 0x7B, 0xFD / .byte 0x72, 0x19,
+    0x1F, 0x0, 0x1F, 0x0, 0x1F, 0x0, 0x1F, 0x0 / byte_86BFE40::'
+open_questions:
+- Which chatbox state or border colour set this variant belongs to is not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

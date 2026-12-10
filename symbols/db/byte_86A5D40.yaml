@@ -1,0 +1,41 @@
+name: byte_86A5D40
+address: '0x086A5D40'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32-byte block copied into RAM at unk_3001A00 during title screen setup,
+  next to a dispatch table and a decompression buffer. It is not clear what it holds.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86A5D40 sits at 0x086A5D40 in bn6f/data/dat38_60.s, 32 bytes up to textFontGlyphTiles_86A5D60;
+    4 x .byte. Neighbours: byte_86A5D20 before, textFontGlyphTiles_86A5D60 (Proposed name: textFontGlyphTiles_86A5D60.
+    Shared font glyph tile tabl) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_86A5D40::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86A5D40:: / .byte 0xFE, 0x7B, 0xE8, 0x1C, 0x79, 0x73, 0x9B,
+    0x6F, 0x0 / .byte 0x0, 0xFE, 0x7B, 0x28, 0x29, 0xE8, 0x1C, 0x1F, 0x2E / .byte 0xE6, 0x28, 0xE0, 0x9,
+    0x84, 0x12, 0x26, 0x3, 0xE7 / .byte 0x3, 0xEE, 0x27, 0xFE, 0x7B'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from initTitleScreens_81270D0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A5D40' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initTitleScreens_81270D0 passes this label with a size of 0x20 as a copy source into unk_3001A00,
+    alongside the text-script and decompression tables.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are small fixed values. The neighbouring symbol note suggests a font glyph table,
+    but that note belongs to the next label, not this one.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Whether this block is a title screen state template or a small graphics or palette piece is not established.
+- What initTitleScreens_81270D0 do with it (element size and count, what each field means); reading their
+  loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,32 @@
+name: dword_85E519C
+address: '0x085E519C'
+kind: data
+status: probable
+summary: 'Proposed name: mapBgTilemapSeaside_85E519C. Background tilemap for the Seaside area maps. Its
+  16-bit entries hold tile indices and attributes that the map background descriptors point to.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: mapBgDescriptorsSeaside uses dword_85E519C as tilemap_ptr, next to the Seaside tileset and palette
+    pointers, so it is the tilemap for that area's background descriptors.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_85E519C|mapBgTilemapSeaside_85E519C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from mapBgDescriptorsSeaside;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The body is a long run of repeated 16-bit-style entries such as 0xF001F001 and 0x01F0, which
+    fits GBA background map entries. The leading words 0x7684 and 0xC may be a header or size prefix.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_85E519C|mapBgTilemapSeaside_85E519C)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_85E519C:: / .word 0x7684, 0xC, 0x79BC, 0xF36010, 0xF000003F,
+    0xF001F001 / .word 0xF001F001, 0xFF01F001, 0x1F001F0, 0x1F001F0, 0x1F001F / .word 0xF001F0FF, 0xF001F001,
+    0xF001F001, 0xF001F001, 0x1F0F / .word 0x1F001F0, 0x1F001F0, 0xF0FF01F0, 0xF001F001, 0xF001F0'
+open_questions:
+- Whether the leading 0x7684 and 0xC words are a compressed-size or header prefix, and whether the table
+  is compressed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

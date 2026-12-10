@@ -1,0 +1,30 @@
+name: byte_81BB760
+address: '0x081BB760'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongTrack_81BB760. Sequence data for one track of a background music song.
+  It is a stream of note and sound driver commands.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BB780 has this label in its list of pointers, next to a shared header pointer and the
+    other track pointers. This is how a song lists its tracks.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB760|bgmSongTrack_81BB760' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB780; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are command codes in the 0xB0 to 0xC4 range followed by parameters, and they end with
+    0xB1. That looks like a music sound driver track script with an end marker.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BB760|bgmSongTrack_81BB760)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BB760:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xC2, 0x / .byte 0xBE, 0x70, 0xC4, 0x40, 0xE1, 0x24, 0x7F, 0x92, 0xB1 / byte_81BB773:: / .byte
+    0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE, 0x70, 0xE1, 0x'
+open_questions:
+- The meaning of each command byte is not confirmed. The track's instrument and channel are also unknown.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

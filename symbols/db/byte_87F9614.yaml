@@ -1,0 +1,45 @@
+name: byte_87F9614
+address: '0x087F9614'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 192-byte block of palette animation data, mostly zero bytes with a few
+  small colour words near the start. It is one of the frames in the palette sequence loaded during palette
+  scratch reset.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_87F9614 sits at 0x087F9614 in bn6f/data/dat38_99.s, 192 bytes up to byte_87F96D4; 22 x
+    .byte. Neighbours: byte_87F95F4 (Proposed name: paletteAnimCycleFrame_87F95F4. One 32-byte frame of
+    a l) before, byte_87F96D4 after.'
+  refs:
+  - bn6f/data/dat38_99.s
+  reproduce: grep -n -A8 -E '^byte_87F9614::' bn6f/data/dat38_99.s
+  result: 'definition and first lines: byte_87F9614:: / .byte 0x31, 0x1D, 0x11, 0x21, 0xF0, 0x18, 0xED,
+    0x18, 0xD / .byte 0x1D, 0xEB, 0x18, 0xA9, 0x14, 0x52, 0x55, 0x70, 0x55 / .byte 0xB0, 0x59, 0xD2, 0x55,
+    0xF3, 0x51, 0x90, 0x49, 0xB0 / .byte 0x45, 0x4D, 0x4D, 0x4A, 0x4D, 0x0, 0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from resetPaletteScratch_802F2C8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F9614' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: resetPaletteScratch_802F2C8 references this label in the off_802F440 sequence with delay 0x24,
+    between frames that point at byte_87F95F4. This shows it is a palette animation frame used during
+    palette reset.
+  refs:
+  - bn6f/data/dat38_99.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 192 bytes, which is six 32-byte palette frames. Most of it is zeros, with colour-like
+    words near the start and a few repeated small values further in, so it may hold several frames or
+    a sparse palette set.
+  refs:
+  - bn6f/data/dat38_99.s
+open_questions:
+- Whether the 192 bytes are six separate 16-colour frames or one larger structure, and what the small
+  repeated values stand for.
+- What resetPaletteScratch_802F2C8 do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

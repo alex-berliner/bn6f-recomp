@@ -1,0 +1,40 @@
+name: unk_8569DDC
+address: '0x08569DDC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32-byte block of packed 15-bit colour words used as one frame in the SkyTown
+  warp palette animation. It is cycled with the other palette frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_8569DDC sits at 0x08569DDC in bn6f/data/dat38_59.s, 32 bytes up to byte_8569DFC; 1 x .word.
+    Neighbours: unk_8569DBC (Unidentified data: A 32-byte block of 16 palette colours (15-bit BGR, ) before,
+    byte_8569DFC after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^unk_8569DDC::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: unk_8569DDC:: / .word 0x0A3D0A7F, 0x02FF0A3D, 0x222B11B7, 0x222B09C9,
+    0x09C9 / byte_8569DFC:: / .byte 0x50, 0x24, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x7,
+    0x0, 0x0, 0x30, 0x29, 0x0, 0x0, 0x40, 0x91, 0x0, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/SkyTown/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8569DDC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SkyTown/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced at the end of the top-level gfx anim list in warps_gfx_anims.s with delay 0xD, followed
+    by gfx_anim_loop, alongside unk_8569D9C and unk_8569DBC.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The words are colour-like values with a repeated 0x7C1F, matching the palette data around it.
+  refs:
+  - bn6f/data/dat38_59.s
+open_questions:
+- Whether this is a 16-colour palette like its neighbour, and its exact place in the frame cycle.
+- What bn6f/maps/SkyTown/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

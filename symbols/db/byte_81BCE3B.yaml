@@ -1,0 +1,39 @@
+name: byte_81BCE3B
+address: '0x081BCE3A'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short byte stream of music sequencer commands ending in 0xB1 and zero padding,
+  likely a second track of the same song as byte_81BCE2C.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81BCE3B sits at 0x081BCE3A in bn6f/data/dat37.s, 18 bytes up to dword_81BCE4C; 2 x .byte.
+    Neighbours: byte_81BCE2C before, dword_81BCE4C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81BCE3B::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BCE3B:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x34, 0xF6, 0x / .byte 0x7F, 0xA7, 0x82, 0xB1, 0x0, 0x0, 0x0 / dword_81BCE4C:: / .word 0x800002'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_81BCE4C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BCE3B' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes use the same 0xBx command opcodes as byte_81BCE2C, followed by 0xB1 and three zero
+    bytes, a track script shape.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is referenced only as a pointer slot inside dword_81BCE4C, alongside byte_81BCE2C, so the
+    two are likely parts of one music set.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Whether this is a separate track or an alternate section is not known from this context.
+- What dword_81BCE4C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

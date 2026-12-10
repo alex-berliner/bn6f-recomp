@@ -1,0 +1,31 @@
+name: dword_864D860
+address: '0x0864D860'
+kind: data
+status: probable
+summary: 'Proposed name: mrWeatherMapCompEntry_864D860. Second of three compressed map entries for the
+  MR Weather area, one per map, read through the MR Weather map table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is the second word of mrWeatherMapCompTable_8033664, which lists the three MR Weather map
+    entries in order, sitting between dword_864A484 and dword_8651B2C.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_864D860|mrWeatherMapCompEntry_864D860'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from mrWeatherMapCompTable_8033664;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: It opens with a zero word and then packed 32-bit words like the neighbouring entry, matching
+    the same compressed map format.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_864D860|mrWeatherMapCompEntry_864D860)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_864D860:: / .word 0x0 / .word 0x1FEC, 0x3EAC, 0x3F94, 0x4E9810,
+    0x7E000, 0x8458E200 / .word 0x58E3051F, 0xE41F88, 0x300E503, 0x300E655, 0xE80300E7 / .word 0xEA5503,
+    0x300EB03, 0xED0300EC, 0xEE500300, 0xEF0300,'
+open_questions:
+- The exact compression format and which MR Weather map this entry decodes to are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

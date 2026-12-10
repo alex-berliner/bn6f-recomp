@@ -1,0 +1,33 @@
+name: byte_81BA624
+address: '0x081BA624'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicTrackCommandStream_81BA624. Byte stream of 24 bytes that sits behind a music
+  song record. It is a run of sound driver commands, mostly 0xBB to 0xBF control codes with parameters,
+  followed by 0xD2 and 0x83 codes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BA63C uses byte_81BA624 as its second pointer, so this stream is the data a song record
+    points at for playback.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BA624|musicTrackCommandStream_81BA624'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BA63C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a repeating pattern of 0xBC, 0xBB, 0xBD, 0xBE and 0xBF each followed by one parameter
+    byte, then 0xD2 and 0x83 sequences. This looks like sound driver track commands, though the exact
+    command meanings are not checked.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BA624|musicTrackCommandStream_81BA624)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BA624:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x7F, 0xBF, 0x / .byte 0xD2, 0x37, 0x7F, 0x83, 0x43, 0x40, 0x83, 0x4F, 0x20,  / .byte 0x5B, 0x10,
+    0x83, 0xB1 / dword_81BA63C::'
+open_questions:
+- The exact meaning of each command code and where the stream ends, since the reference only shows the
+  first 24 bytes.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: byte_851EBA8
+address: '0x0851EBA8'
+kind: data
+status: hypothesis
+summary: Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/CyberAcademy/warps_gfx_anims.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_851EBA8 sits at 0x0851EBA8 in bn6f/data/dat38_59.s, 32 bytes up to byte_851EBC8; 4 x .byte.
+    Neighbours: byte_851DA78 (Proposed name: cyberAcademyMapTilemapTwo_851DA78. Tilemap that goes wi)
+    before, byte_851EBC8 (Unidentified data: A 64-byte palette animation frame used by the Cyber) after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_851EBA8::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_851EBA8:: / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
+    0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F,
+    0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F / .byte 0x7C, 0x2C, 0x52, 0x7, 0x77'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_851EBA8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
+open_questions:
+- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

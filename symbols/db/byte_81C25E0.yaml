@@ -1,0 +1,44 @@
+name: byte_81C25E0
+address: '0x081C25E0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Byte script block of about 52 bytes, the third in this run. It has a 10-byte
+  header that is close to the earlier blocks but ends differently (0xBE 0x7F, 0xBF 0x40), then command-value
+  pairs and a tail of two words. The first tail word points to byte_815FABC and the second points back
+  to this block.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C25E0 sits at 0x081C25E0 in bn6f/data/dat37.s, 52 bytes up to byte_81C2614; 5 x .byte,
+    2 x .word; names byte_815FABC, byte_81C25E0. Neighbours: byte_81C25AC before, byte_81C2614 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C25E0::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C25E0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD1, 0x37, 0x30, 0x82, 0x39, 0x40, 0x82, 0x3B, 0x60,  / .byte 0x3D, 0x70,
+    0x82, 0x3F, 0x7F, 0x82, 0x41, 0x82, 0x43,  / .byte 0x45, 0x82, 0x45, 0x40, 0x82, 0x45, 0x20, 0x82,
+    0xB1, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C25E0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C25E0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The header is nearly the same as in byte_81C25AC but the last pair differs. The body pairs (0xD1,
+    0x37 and so on) form the same kind of command-value sequence seen in the neighbouring blocks.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The tail repeats the pattern of the earlier blocks, with a 0xB1 marker, the constant run, a
+    pointer to byte_815FABC, and a self-reference to byte_81C25E0.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- No using function is in the context, so the purpose of this script and the meaning of byte_815FABC remain
+  unknown.
+- What byte_81C25E0 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

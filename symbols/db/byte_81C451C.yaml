@@ -1,0 +1,44 @@
+name: byte_81C451C
+address: '0x081C451C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Command bytecode block of about 40 bytes, with a shared-looking opening sequence
+  (0xBC, 0xBB, 0xBD, 0xBF) and a trailing 0x80 0x00 end marker followed by two pointers: one to byte_81602A8
+  and one back to itself.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C451C sits at 0x081C451C in bn6f/data/dat37.s, 40 bytes up to byte_81C4544; 4 x .byte,
+    2 x .word; names byte_81602A8, byte_81C451C. Neighbours: byte_81C4500 before, byte_81C4544 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C451C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C451C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xFA, 0x30, 0x7F, 0xA4, 0xBE, 0x54, 0x84, 0x38, 0x84,  / .byte 0x84, 0xE, 0x84,
+    0x0, 0x84, 0xB1, 0x0, 0x0, 0x1, 0x0 / .byte 0x80, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C451C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C451C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block uses a run of small opcode bytes (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xFA, 0x7F, 0x84)
+    and ends with 0x80 0x00 followed by two words. The first word points to byte_81602A8 and the second
+    points to the block's own start.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The next label, byte_81C4544, has the same 0x80 0x00 end-and-pointer layout and the same opening
+    bytes, so these blocks look like one family of scripts in dat37.s.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- No calling code is in the context, so it is not known whether this is an animation, sprite, or cutscene
+  script, or what the pointer to byte_81602A8 refers to. The self-pointer may be a loop or base address;
+  the reader is unknown.
+- What byte_81C451C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

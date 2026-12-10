@@ -1,0 +1,30 @@
+name: byte_81B9FB4
+address: '0x081B9FB4'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongTrack_81B9FB4. Music track command stream for a BGM song, ending in a
+  0xB1 terminator. It is pointed to by the song header at dword_81B9FD0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Only referenced by the header dword_81B9FD0, which sits in the sound_MusicTable list, so it
+    is one song's track data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9FB4|bgmSongTrack_81B9FB4' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B9FD0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a sequence of 0xB0 to 0xDF style command bytes with note-like values and end with
+    0xB1, which fits a sound driver music script.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B9FB4|bgmSongTrack_81B9FB4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B9FB4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x70, 0xBF, 0x / .byte 0xD3, 0x2F, 0x7F, 0x84, 0xD2, 0x30, 0x83, 0xD5, 0x35,  / .byte 0xD2, 0x30,
+    0x40, 0x83, 0xDB, 0x32, 0x8C, 0xB1 / dword_81B9FD0::'
+open_questions:
+- Which song this track belongs to and what the individual command bytes do.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

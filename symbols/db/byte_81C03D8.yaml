@@ -1,0 +1,31 @@
+name: byte_81C03D8
+address: '0x081C03D8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: rfuInheritanceCheckTable_81C03D8. Byte table that the RFU child inheritance link
+  status routine checks against a RAM buffer before it verifies and copies a 90-halfword block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: rfu_MBOOT_CHILD_inheritanceLinkStatus loads this address into r2 through off_81495D4 and passes
+    it with the RAM buffer byte_30000F0 in r3, so the byte is the source side of a comparison.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C03D8|rfuInheritanceCheckTable_81C03D8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from rfu_MBOOT_CHILD_inheritanceLinkStatus;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The label is a single byte 0x52 that sits next to rfuLLSFParamTable_81C03AC, so it is probably
+    the start of a larger parameter table in the same area.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81C03D8|rfuInheritanceCheckTable_81C03D8)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C03D8:: / .byte 0x52 / LibInfoText_FU_MBOOT:: .asciz "FU-MBOOT"
+    / .balign 4, 0x00 / LibInfoText_aNintendosio32i:: .asciz "NINTENDOSio32ID_030820'
+open_questions:
+- The table length is not shown, and it is unclear whether the single byte is the whole table or only
+  its first entry.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

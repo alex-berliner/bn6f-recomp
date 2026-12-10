@@ -1,0 +1,29 @@
+name: dword_81BC764
+address: '0x081BC764'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeaderTrack1B2_81BC764. Music song header for song 0x1B2. Holds a 0x800001
+  header word, a pointer to an instrument table (dword_8157F6C) and a pointer to the track data (byte_81BC748).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81BC764 as the entry at 0xD90 (song 0x1B2), followed by a pair
+    of halfword values 0x001C001C. The entry is a pointer to this block, so the block is a per-song header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC764|musicSongHeaderTrack1B2_81BC764'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes are a 0x800001 header word followed by two pointers, the layout of a sound driver
+    song header that points to an instrument table and a track stream.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BC764|musicSongHeaderTrack1B2_81BC764)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BC764:: / .word 0x800001 / .word dword_8157F6C / .word
+    byte_81BC748 / byte_81BC770::'
+open_questions:
+- The exact meaning of the 0x800001 header word and the 0x1C halfword pair is not confirmed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

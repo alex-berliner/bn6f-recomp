@@ -1,0 +1,32 @@
+name: byte_818E868
+address: '0x0818E868'
+kind: data
+status: hypothesis
+summary: 'Proposed name: bgmTrackPatternA_818E868. Sound sequence block of note and command bytes, likely
+  one music track pattern. It loops back to its own start through a pointer to itself.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes mix note-like values (0x40 to 0x8C) with command bytes (0xB3, 0xB2, 0xBD, 0xD5). The
+    0xB3 and 0xB2 forms are followed by a 4-byte .word address, which fits a music sequence stream with
+    call and jump commands.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_818E868|bgmTrackPatternA_818E868)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_818E868:: / .byte 0x8C, 0xDB, 0x40, 0x70, 0x8C, 0x40, 0x28,
+    0x8C, 0x3E / .byte 0x70, 0x8C, 0x40, 0x8C, 0x40, 0x28, 0x8C, 0xD5, 0x40 / .byte 0x70, 0x8C, 0xBD,
+    0x16, 0xD5, 0x34, 0x3C, 0x86, 0xD5 / .byte 0x86, 0xB4, 0xBD, 0x19, 0xD5, 0x40, 0x70, 0x86, 0x40'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word byte_818E868 inside byte_818E868 itself, so the block points back
+    to its own start. That is a loop or repeat target, not a function call.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818E868|bgmTrackPatternA_818E868' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_818E868; line 1 is the definition'
+open_questions:
+- Which song or sound effect uses this pattern, and whether the note bytes match the sequence engine's
+  command table.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

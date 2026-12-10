@@ -1,0 +1,43 @@
+name: dword_872E494
+address: '0x0872E494'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: 4bpp pixel data with a wider mix of palette indexes (1, 2, 6 and E), read
+  through a pointer list by the PwrAtk AI tick. Probably a shaded sprite or effect frame.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_872E494 sits at 0x0872E494 in bn6f/data/dat38_86.s, 256 bytes up to dword_872E594; 3
+    x .word. Neighbours: dword_872E394 (Proposed name: battlePwrAtkEffectTiles_872E394. Tile graphics
+    frame in) before, dword_872E594 after.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^dword_872E494::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_872E494:: / .word 0x11111100, 0xA8871100, 0x88881100, 0x88871100,
+    0x8881 / .word 0x88818100, 0x88718100, 0x88178100, 0x11111111, 0x4444 / .word 0x3344424A, 0x33332447,
+    0x555524A8, 0x1225A4A8, 0x6635 / .word 0x65522457, 0x11111111, 0x44444444, 0x44433333, 0x3333'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from battle_ai_tickPwrAtkPresses_801CC94.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872E494' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Words such as 0x22EEEEE6 and 0xEEEE6666 use more nibble values than the other blocks, which
+    suggests shading or outline colours. The block starts and ends with 0x11111111 rows, like a sprite
+    edge.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_ai_tickPwrAtkPresses_801CC94 lists this label in the same .word pointer group as dword_872E294,
+    dword_872E394 and dword_872E594, so it is one of a series of graphics frames.
+  refs:
+  - bn6f/data/dat38_86.s
+open_questions:
+- Which sprite or effect uses these colours, and whether the frame is shown during the PwrAtk presses
+  or only kept in the blank GFX buffer.
+- What battle_ai_tickPwrAtkPresses_801CC94 do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

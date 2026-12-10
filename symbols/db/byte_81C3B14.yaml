@@ -1,0 +1,45 @@
+name: byte_81C3B14
+address: '0x081C3B14'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Command-coded byte stream in dat37 that opens with a short setup run (BC,
+  BB, BD, BF, BE opcodes) followed by frame-like pairs, and ends with a 0xB1 record and two words: a pointer
+  to byte_815FF9C and a pointer back to its own start. Probably a per-frame animation or effect script
+  read by a small interpreter.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3B14 sits at 0x081C3B14 in bn6f/data/dat37.s, 88 bytes up to byte_81C3B6C; 8 x .byte,
+    2 x .word; names byte_815FF9C, byte_81C3B14. Neighbours: byte_81C3AEC before, byte_81C3B6C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3B14::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3B14:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD1, 0x41, 0x40, 0x82, 0x42, 0x60, 0x82, 0x44, 0x68,  / .byte 0x46, 0x70,
+    0x82, 0x47, 0x7F, 0x82, 0x49, 0x82, 0x47,  / .byte 0x46, 0x82, 0x49, 0x82, 0x4A, 0x82, 0x47, 0x60,
+    0x82, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3B14.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3B14' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes use a small set of high opcodes (0xB1, 0xBB to 0xBF, 0xD1) mixed with 0x82 and low-value
+    pairs, which suggests a command list rather than pixel or tile data. The trailing 0xB1 record is followed
+    by a word pointing to byte_815FF9C and a word pointing to the label itself.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference in the context is the self-pointer inside this block and the neighbouring
+    blocks, so no reading function is visible here.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which routine reads this stream, what the opcodes mean, and what byte_815FF9C holds. The reader is not
+  in the context.
+- What byte_81C3B14 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

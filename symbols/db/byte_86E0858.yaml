@@ -1,0 +1,32 @@
+name: byte_86E0858
+address: '0x086E0858'
+kind: data
+status: hypothesis
+summary: 'Proposed name: animPanelTileFrame_86E0858. Third frame of the animated panel tile set, continuing
+  the colour change of the sequence'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: stepPanelTileAnimations_800C192 uses this block between byte_86E0838 and byte_86E0878 in the
+    same sequence, with delay 0xA per step.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0858|animPanelTileFrame_86E0858' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from stepPanelTileAnimations_800C192;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Same 32-byte, 16-halfword layout. The tail entries change again compared with byte_86E0838,
+    which suggests a progressive colour or tile change.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86E0858|animPanelTileFrame_86E0858)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86E0858:: / .byte 0x0, 0x0, 0xC5, 0x7E, 0x23, 0x7E, 0xC1,
+    0x71, 0x40, 0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0xFE, 0x7F, 0xFE, 0x6B, 0xFE,  / .byte 0xFF, 0x47,
+    0x1F, 0x7C, 0x1F, 0x7C, 0xEF, 0x7F, 0xFF,  / .byte 0x7C, 0x13'
+open_questions:
+- 'Same as the other frames: confirm the data kind and the animation''s full length from the table around
+  stepPanelTileAnimations_800C192.'
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

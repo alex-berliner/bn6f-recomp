@@ -1,0 +1,42 @@
+name: unk_8558458
+address: '0x08558458'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Graphics animation frame data for the Green Town warp effect. Read through
+  a gfx_anim_data_ptr entry with delay 0x0C. Holds 32 bytes of 16-bit words, many of them 0x7C1F, which
+  may be a fill or key colour value.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_8558458 sits at 0x08558458 in bn6f/data/dat38_59.s, 32 bytes up to unk_8558478; 1 x .word.
+    Neighbours: unk_8558438 before, unk_8558478 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^unk_8558458::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: unk_8558458:: / .word 0x45E67C1F, 0x4E6A41C4, 0x7C1F4A28, 0x249F140F,
+    0x072C /  / unk_8558478:: / .word 0x4A287C1F, 0x41C445E6, 0x7C1F4E6A, 0x28FD263F, 0x2FFF'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/GreenTown/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8558458' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/GreenTown/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Listed as a gfx_anim_data_ptr entry with delay 0x0C in the warps_gfx_anims list, alongside unk_8558418,
+    unk_8558438 and unk_8558478. The list is only referenced from top level, so no named function shows
+    its purpose.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes are eight 32-bit words mixing varied values with repeated 0x7C1F halves. This does
+    not settle whether the block is animation frame data or palette-like colour data.
+  refs:
+  - bn6f/data/dat38_59.s
+open_questions:
+- Whether this block is animation frame data or palette colours, and which warp it belongs to. No named
+  function uses it.
+- What bn6f/maps/GreenTown/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

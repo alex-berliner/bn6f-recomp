@@ -1,0 +1,35 @@
+name: byte_81C34C4
+address: '0x081C34C4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Longer command record of about 40 bytes, same layout as its neighbours: an
+  opcode run, a 0xB1 record, then an outside-table pointer (byte_815FE40) and a self-pointer.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C34C4 sits at 0x081C34C4 in bn6f/data/dat37.s, 40 bytes up to byte_81C34EC; 4 x .byte,
+    2 x .word; names byte_815FE40, byte_81C34C4. Neighbours: byte_81C34A8 before, byte_81C34EC after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C34C4::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C34C4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC2, 0x20, 0xC4, 0x8, 0xDC, 0x31, 0x7F, 0x8D, 0x38, 0 / .byte 0xE7, 0x37,
+    0x98, 0x82, 0xB1, 0x0, 0x0, 0x0, 0x1, 0x0 / .byte 0x80, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C34C4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C34C4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: It is 12 bytes longer than byte_81C34A8 and points to byte_815FE40, whose address is 0xC above
+    byte_815FE34. The record starts with the same BC/BB/BD/BF/BE opcode run and ends with a self-pointer
+    word.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the opcodes do and what the external table at byte_815FE40 contains.
+- What byte_81C34C4 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

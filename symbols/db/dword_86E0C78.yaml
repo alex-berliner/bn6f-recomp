@@ -1,0 +1,41 @@
+name: dword_86E0C78
+address: '0x086E0C78'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: 64-byte block of 16 words whose middle rows change from a full 9/5 shape
+  into a shape with a trailing run of 0 nibbles at the lower right. It is the middle of the five pointer
+  entries and looks like a later frame of a shape that is being cut away or wiped.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_86E0C78 sits at 0x086E0C78 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E0CB8; 4 x
+    .word. Neighbours: dword_86E0C38 before, dword_86E0CB8 after.'
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^dword_86E0C78::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E0C78:: / .word 0x0, 0x0, 0x0 / .word 0x99999999, 0x95555559,
+    0x95555559, 0x95599559, 0x9555 / .word 0x99555900, 0x9955900, 0x955900, 0x955900, 0x999900 / .word
+    0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E0C78' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Lower middle words (0x99555900, 0x9955900, 0x955900) drop 9s and 5s toward the right and end
+    in zero nibbles, which reads as a shape being erased or cut away.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_shouldUseSimpleAnimMode_801D814 references it as the fifth of five consecutive pointers,
+    between dword_86E0BF8 and dword_86E0CB8, so it sits in the same sequence as the neighbouring blocks.
+  refs:
+  - bn6f/data/dat38_85.s
+open_questions:
+- Whether the sequence is a wipe or fade, and which code reads the list after the mode check.
+- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

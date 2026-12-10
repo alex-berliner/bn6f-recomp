@@ -1,0 +1,43 @@
+name: byte_81C2794
+address: '0x081C2794'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Data block of 32 bytes in the same opcode-record series: the shared 0xBB
+  to 0xBF run, then a 0xD2 and 0xE1 record pair with a 0xB1 field and two word pointers, the second pointing
+  back to this block.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C2794 sits at 0x081C2794 in bn6f/data/dat37.s, 32 bytes up to byte_81C27B4; 3 x .byte,
+    2 x .word; names byte_815FB34, byte_81C2794. Neighbours: byte_81C2778 before, byte_81C27B4 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C2794::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C2794:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD2, 0x41, 0x70, 0x83, 0xE1, 0x41, 0x7F, 0x92, 0xB1,  / .byte 0x1, 0x0, 0x80,
+    0x0 / .word byte_815FB34'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2794.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C2794' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block has the same leading command run, then a 0xD2 record and a 0xE1 record, then a 0xB1
+    field, and ends with .word pointers to byte_815FB34 and to itself. It is 4 bytes longer than the two
+    blocks before it.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only reference is the 0xBC run that starts byte_81C27B4, the following block in the file.
+    No calling function is named in the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function reads the 0xD2 and 0xE1 records, and how this longer variant differs from the 28-byte
+  blocks.
+- What byte_81C2794 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

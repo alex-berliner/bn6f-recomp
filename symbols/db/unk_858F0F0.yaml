@@ -1,0 +1,28 @@
+name: unk_858F0F0
+address: '0x0858F0F0'
+kind: data
+status: hypothesis
+summary: Unidentified 32-byte data block (1 x .word) read by bn6f/maps/ExpoSite/warps_gfx_anims.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_858F0F0 sits at 0x0858F0F0 in bn6f/data/dat38_60.s, 32 bytes up to robotControlMapTileGraphics_858F110;
+    1 x .word. Neighbours: unk_858F0D0 (Unidentified data: Sixteen-bit colour data (eight BGR555 words,
+    32 byt) before, robotControlMapTileGraphics_858F110 (Proposed name: robotControlMapTileGraphics_858F110.
+    4bpp tile graphics) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_858F0F0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_858F0F0:: / .word 0x78657DCF, 0x77F47DCF, 0x71C47E85, 0x4D4161A0,
+    0x6FF9 / // symdb: Proposed name: robotControlMapTileGraphics_858F110 / // symdb: probable; evidence
+    and how to reproduce it: recomp / robotControlMapTileGraphics_858F110::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_858F0F0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
+open_questions:
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

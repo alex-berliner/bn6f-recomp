@@ -1,0 +1,26 @@
+name: byte_861CC50
+address: '0x0861CC50'
+kind: data
+status: hypothesis
+summary: Unidentified 664-byte data block (48 x .byte) read by off_80335B4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_861CC50 sits at 0x0861CC50 in bn6f/data/dat38_60.s, 664 bytes up to byte_861CEE8; 48 x
+    .byte. Neighbours: comp_861C780 before, byte_861CEE8 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_861CC50::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_861CC50:: / .byte 0x0, 0x0, 0x0, 0x0, 0x24, 0x1, 0x0, 0x0,
+    0x28, 0x1, 0x / .byte 0x0, 0x0, 0x10, 0xA4, 0x2, 0x0, 0x0, 0x3E, 0x0, 0x0, 0 / .byte 0x0, 0x4, 0x8B,
+    0x79, 0x0, 0x1, 0x8C, 0x0, 0x3, 0x8D,  / .byte 0x88, 0x7A, 0x8, 0x1, 0x8B, 0x7A, 0xC, 0x4, 0x1, 0x8C,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_80335B4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_861CC50' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
+open_questions:
+- What off_80335B4 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

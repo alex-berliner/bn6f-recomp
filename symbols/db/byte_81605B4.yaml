@@ -1,0 +1,39 @@
+name: byte_81605B4
+address: '0x081605B4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: 24-byte binary block, referenced by a pointer record in byte_81C528E that
+  sits in the same chain of records as the other blocks in this group.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81605B4 sits at 0x081605B4 in bn6f/data/dat37.s, 24 bytes up to byte_81605CC; 3 x .byte.
+    Neighbours: byte_81605A8 before, byte_81605CC after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81605B4::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81605B4:: / .byte 0x0, 0xCB, 0xDD, 0xE7, 0x5B, 0x2A, 0x50,
+    0x15, 0xD1 / .byte 0xD1, 0xE3, 0xD4, 0x23, 0x34, 0x22, 0x1A, 0xB4, 0xBC / .byte 0x95, 0x38, 0x2D,
+    0x4C, 0x5A, 0xDA / byte_81605CC::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C528E.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81605B4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used as a pointer word inside the record in byte_81C528E, alongside words for byte_81C5268 and
+    byte_81C528E. The record sits between the records of byte_81C524C and byte_81C52B8 in the same chain.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 24 bytes long, with no clear fixed-width structure visible in the listed values.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The data type and its reader are unknown. The context names no function that consumes this record chain.
+- What byte_81C528E do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

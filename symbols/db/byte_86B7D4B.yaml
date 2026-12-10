@@ -1,0 +1,40 @@
+name: byte_86B7D4B
+address: '0x086B7D4A'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short run of nibble-packed bytes (mostly 0x10 to 0x22) ending in zeros, sitting
+  right after dword_86B7D20 in the battle data block. Probably part of the same pattern data as its neighbours.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86B7D4B sits at 0x086B7D4A in bn6f/data/dat38_60.s, 22 bytes up to dword_86B7D60; 3 x
+    .byte. Neighbours: dword_86B7D20 before, dword_86B7D60 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_86B7D4B::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86B7D4B:: / .byte 0x21, 0x10, 0x21, 0x10, 0x21, 0x10, 0x11,
+    0x11, 0x21 / .byte 0x20, 0x11, 0x11, 0x22, 0x0, 0x22, 0x22, 0x2, 0x0 / .byte 0x0, 0x0, 0x0 / dword_86B7D60::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_8086AFE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86B7D4B' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only listed reference is from byte_8086AFE, a separate data stream in another file, and
+    it does not show a direct read of this block. The link is weak.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 21 bytes use the same nibble value set as dword_86B7D20 and dword_86B7D60 and end with zero
+    padding, which suggests a sibling table in the same battle data section.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The reference from byte_8086AFE is not clearly a read of this address, so the real user of this block
+  is still unknown.
+- What byte_8086AFE do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,43 @@
+name: byte_81C4600
+address: '0x081C4600'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32-byte record of paired command and parameter bytes, ending in a 0x0001/0x0080
+  tail and two word pointers, the second of which points back to the record itself. It is part of a run
+  of similar records; the reader that consumes it is not in the context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C4600 sits at 0x081C4600 in bn6f/data/dat37.s, 32 bytes up to byte_81C4620; 3 x .byte,
+    2 x .word; names byte_81602CC, byte_81C4600. Neighbours: byte_81C459C before, byte_81C4620 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C4600::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C4600:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD5, 0x30, 0x7F, 0x86, 0xDE, 0x35, 0x8F, 0xB1, 0x0, 0 / .byte 0x1, 0x0, 0x80,
+    0x0 / .word byte_81602CC'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4600.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C4600' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes read as command/parameter pairs (0xBC 0x00, 0xBB 0x4B, 0xBD 0x00, 0xBF 0x40, 0xBE
+    0x60) followed by 0xD5 0x30, 0x7F 0x86, 0xDE 0x35, 0x8F 0xB1, then the tail 0x01 0x00 0x80 0x00 and
+    two word pointers.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The last word points to byte_81C4600 itself, and the neighbouring records byte_81C4620 and byte_81C4640
+    use the same pattern with their own self-pointers, which suggests a list of self-referencing entries.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- No using function appears in the context, so it is unknown what reads these records, what the 0xBx opcodes
+  mean, or what the pointed-to byte_81602CC data holds.
+- What byte_81C4600 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

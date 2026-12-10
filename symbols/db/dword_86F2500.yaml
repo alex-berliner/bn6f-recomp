@@ -1,0 +1,31 @@
+name: dword_86F2500
+address: '0x086F2500'
+kind: data
+status: probable
+summary: 'Proposed name: battleSceneGfxTiles_86F2500. 4bpp tile pixel data for the battle scene, queued
+  each frame by the battle scene graphics transfer list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleSceneGfxTransferList uses this label as the source of a transfer with destination 0x60091A0
+    and size 0x1C0, next to a transfer from unk_3001B20.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F2500|battleSceneGfxTiles_86F2500'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from battleSceneGfxTransferList;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Rows use 8 and B nibbles in 8-nibble words with blank groups between tiles, consistent with
+    4bpp 8x8 tile graphics.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86F2500|battleSceneGfxTiles_86F2500)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86F2500:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x88888880,
+    0x8BBBBB80, 0x8BBBBB80, 0x8888BB80, 0x0 / .word 0x0, 0x0, 0x0 / .word 0x88888888, 0x8BBBB8BB, 0xBBBBB8BB,
+    0xBB8BB8BB, 0x0'
+open_questions:
+- What scene or background these tiles belong to, and what the B nibble color maps to in the palette.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

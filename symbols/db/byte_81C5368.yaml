@@ -1,0 +1,37 @@
+name: byte_81C5368
+address: '0x081C5368'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 36-byte record of command bytes with a longer tail than its neighbours,
+  ending with a pointer to byte_8160608 and a self-referencing pointer. It is probably the last or largest
+  step in the same looping script group.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C5368 sits at 0x081C5368 in bn6f/data/dat37.s, 36 bytes up to byte_81C538C; 3 x .byte,
+    2 x .word; names byte_8160608, byte_81C5368. Neighbours: byte_81C534C before, byte_81C538C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C5368::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C5368:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x70, 0xBF, 0x / .byte 0xD1, 0x3C, 0x7F, 0x82, 0xD5, 0x34, 0x86, 0xD4, 0x34,  / .byte 0x85, 0xB1,
+    0x0, 0x0, 0x1, 0x0, 0x40, 0x0 / .word byte_8160608'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C5368.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C5368' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The record is 36 bytes instead of 28, with extra command bytes (0xD1, 0xD5, 0xD4, 0x85) before
+    the two trailing words. The final word points back to byte_81C5368, the same self-reference pattern
+    as the two records before it.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The reader of this record is not in the context. It is unclear whether the extra command bytes change
+  behaviour or just add a longer step.
+- What byte_81C5368 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

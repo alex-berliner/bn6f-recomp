@@ -1,0 +1,32 @@
+name: byte_872C994
+address: '0x0872C994'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipIconTilesVariantB_872C994. Chip icon tile data nearly identical to chipIconTilesVariantA,
+  used by a different chip entry in ChipDataArr.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a second chip entry, with a different
+    chip_image_ptr and chip_palette_ptr.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872C994|chipIconTilesVariantB_872C994'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Its bytes match byte_872C914 except for one nibble on two rows (0x85 instead of 0x95), so it
+    is a near copy of the same icon with a small variation.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872C994|chipIconTilesVariantB_872C994)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872C994:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x34, 0x11, 0x11, 0x59, 0x34, 0x11, 0x13, 0x59, 0x34 / .byte 0x11, 0x66, 0x59,
+    0x34, 0x61, 0x66, 0x59, 0x34, 0x61 / .byte 0x66, 0x59, 0x34, 0x61, 0x66, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- Whether the single-nibble difference is an intended variant or a shared frame. Only one reference was
+  found.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

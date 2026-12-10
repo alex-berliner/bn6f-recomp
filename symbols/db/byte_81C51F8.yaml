@@ -1,0 +1,44 @@
+name: byte_81C51F8
+address: '0x081C51F8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Third music track sequence in the same M4A-style format, with tempo, key,
+  voice, volume and pan setup, a few extra command bytes (0xC1, 0xC0, 0xED) and a 0xB1 end-of-track. Its
+  first pointer goes to byte_8160590, and its second word points back to byte_81C51F8''s predecessor in
+  the chain.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C51F8 sits at 0x081C51F8 in bn6f/data/dat37.s, 56 bytes up to byte_81C5230; 5 x .byte,
+    2 x .word; names byte_8160590, byte_81C51F8. Neighbours: byte_81C51C8 before, byte_81C5230 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C51F8::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C51F8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC1, 0x30, 0xC0, 0x40, 0xED, 0x3C, 0x7F, 0x82, 0xBE,  / .byte 0x82, 0xC0,
+    0x38, 0x82, 0xBE, 0x7F, 0x82, 0xC0, 0x30,  / .byte 0x28, 0x85, 0x20, 0x85, 0x18, 0x85, 0x11, 0x85,
+    0x9, 0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C51F8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C51F8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The header bytes repeat the pattern of the other two blocks, with a different pitch and envelope
+    section (0xC0, 0xC1, 0xED). The pointers are a table entry at byte_8160590 and a back-link to byte_81C51F8.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is the neighbouring block chain in the data. No using function is in the
+    context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The exact meaning of the extra 0xC0, 0xC1 and 0xED commands, and which song or sound effect uses this
+  block.
+- What byte_81C51F8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

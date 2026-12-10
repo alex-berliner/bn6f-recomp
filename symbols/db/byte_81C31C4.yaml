@@ -1,0 +1,41 @@
+name: byte_81C31C4
+address: '0x081C31C4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short command byte stream (about 15 bytes) that looks like a sprite or effect
+  animation script. It ends with a 0xB1 byte, and its only reader is the pointer list in byte_81C31D3.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C31C4 sits at 0x081C31C4 in bn6f/data/dat37.s, 14 bytes up to byte_81C31D3; 2 x .byte.
+    Neighbours: byte_81C31A7 before, byte_81C31D3 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C31C4::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C31C4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x70, 0xBF, 0x / .byte 0xD7, 0x48, 0x7F, 0x88, 0xB1 / byte_81C31D3:: / .byte 0xBC, 0x0, 0xBD, 0x1,
+    0xBF, 0x40, 0xBE, 0x70, 0xD0, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C31D3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C31C4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a run of 0xBx parameter opcodes, 0xD7 and 0x7F, closed by 0xB1. That pattern matches
+    script bytecode rather than pixel or tile data.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word in the pointer block at the end of byte_81C31D3, so it is one
+    entry of a set of scripts.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which subsystem reads these scripts, and what the opcodes 0xBB to 0xBF and 0xD7 do, is not shown in
+  the context.
+- What byte_81C31D3 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

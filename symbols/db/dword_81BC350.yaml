@@ -1,0 +1,29 @@
+name: dword_81BC350
+address: '0x081BC350'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BC350. Song header entry for the music table. It holds a track
+  count word, a pointer to the voice table dword_8157E64, and a pointer to the track data byte_81BC32C.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Listed in sound_MusicTable as the entry for music index 0x19E, followed by its tempo and tone
+    words, so it is one song's header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC350|musicSongHeader_81BC350' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'Three words: 0x800001 (track header word), dword_8157E64 (voice or instrument data), and byte_81BC32C
+    (track data).'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BC350|musicSongHeader_81BC350)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BC350:: / .word 0x800001 / .word dword_8157E64 / .word
+    byte_81BC32C / byte_81BC35C::'
+open_questions:
+- The meaning of the 0x800001 word and the identity of dword_8157E64 are not confirmed in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

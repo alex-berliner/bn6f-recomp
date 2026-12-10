@@ -1,0 +1,36 @@
+name: byte_81C4130
+address: '0x081C4130'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Data record with the same 0xBC/0xBB/0xBD/0xBF/0xBE header as its neighbours,
+  followed by 0xE7 and 0x83 entries, ending in 0x80 0x00 and two word pointers: one to byte_8160158 and
+  one back to itself. Probably a script or animation stream entry, but its reader is not in the context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C4130 sits at 0x081C4130 in bn6f/data/dat37.s, 36 bytes up to byte_81C4154; 3 x .byte,
+    2 x .word; names byte_8160158, byte_81C4130. Neighbours: byte_81C4108 before, byte_81C4154 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C4130::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C4130:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xE7, 0x3B, 0x7F, 0x92, 0xBE, 0x38, 0x83, 0x1C, 0x83,  / .byte 0x83, 0x0, 0xB1,
+    0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_8160158'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4130.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C4130' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The record shares the header pattern of byte_81C4108 and byte_81C4154, then has an 0xE7 entry
+    and 0x83 entries, and ends with 0xB1 0x00 0x01 0x00 0x80 0x00 and pointers to byte_8160158 and itself.
+    The only reference is the self-pointer, so no using function is visible.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function reads this record, and what byte_8160158 holds, is not shown in the context.
+- What byte_81C4130 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

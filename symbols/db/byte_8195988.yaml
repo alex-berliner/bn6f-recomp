@@ -1,0 +1,45 @@
+name: byte_8195988
+address: '0x08195988'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Sound track sequence data for a music song, made of note and duration bytes.
+  A jump command elsewhere in the same file points to its start, so it is a reusable section of a song
+  track.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8195988 sits at 0x08195988 in bn6f/data/dat37.s, 232 bytes up to byte_8195A70; 26 x .byte,
+    1 x .word; names byte_8195988. Neighbours: byte_819597A (Proposed name: bgmTrackPartD_819597A. Short
+    music track stream of abou) before, byte_8195A70 (Proposed name: bgmTrackPartF_8195A70. Short music
+    track stream of abou) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8195988::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8195988:: / .byte 0xD5, 0x26, 0x5C, 0xDB, 0x2E, 0x48, 0x8C,
+    0xD2, 0x2A / .byte 0x34, 0x8C, 0x2A, 0x48, 0x8C, 0x2A, 0x34, 0x8C, 0x2A / .byte 0x48, 0x8C, 0x2A,
+    0x34, 0x8C, 0x2A, 0x48, 0x8C, 0x2A / .byte 0x34, 0x8C, 0xDB, 0x2E, 0x48, 0x8C, 0xD2, 0x2A, 0x34'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_8195988.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8195988' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are note and duration pairs with rest and control values, and the block is about 232
+    bytes long, sitting among soundMusicTrackData labels in dat37.s.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The single reference is a .word pointer placed right after an 0xB2 byte, which in GBA sound
+    driver track scripts is typically a jump to another track section. The 0xB0 filler after it suggests
+    a track end.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which song this belongs to and which track or section number it is. The owning song table is not in
+  the context.
+- What byte_8195988 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

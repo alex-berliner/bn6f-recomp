@@ -1,0 +1,41 @@
+name: unk_855EDF4
+address: '0x0855EDF4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32-byte block of packed words used as a graphics animation frame data pointer
+  in the GreenTown warp animation list. It shares most words with unk_855EDD4 and is followed by a loop
+  command.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_855EDF4 sits at 0x0855EDF4 in bn6f/data/dat38_59.s, 32 bytes up to byte_855EE14; 1 x .word.
+    Neighbours: unk_855EDD4 before, byte_855EE14 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^unk_855EDF4::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: unk_855EDF4:: / .word 0x2EEC3B6F, 0x1E062669, 0x023B1D86, 0x1E061E06,
+    0x3B6F / byte_855EE14:: / .byte 0xC0, 0x20, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x11,
+    0x0, 0x0, 0x60, 0x22, 0x0, 0x0, 0x0, 0x83, 0x0, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/GreenTown/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_855EDF4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/GreenTown/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is the last gfx_anim_data_ptr before gfx_anim_loop in bn6f/maps/GreenTown/warps_gfx_anims.s,
+    with delay 0x0C, after unk_855ED94, unk_855EDB4 and unk_855EDD4. No enclosing function is shown.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Its words repeat many values from unk_855EDD4, such as 0x2EEC3B6F, 0x1E062669 and 0x249F2491,
+    which suggests a related animation sequence.
+  refs:
+  - bn6f/data/dat38_59.s
+open_questions:
+- The exact frame meaning, and whether the shared words are a common animation base or a copy.
+- What bn6f/maps/GreenTown/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

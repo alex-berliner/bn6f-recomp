@@ -1,0 +1,43 @@
+name: byte_81C08F1
+address: '0x081C08F0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Blob of about 5.7 KB of packed byte data. A descriptor that also holds a
+  size word and a mask word refers to it, so it is probably graphics or sprite data loaded through that
+  descriptor. Its exact content is not clear from the context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C08F1 sits at 0x081C08F0 in bn6f/data/dat37.s, 5700 bytes up to LibInfoText_aNintendosio32i_0;
+    634 x .byte. Neighbours: mplayCommandHandlerTable_81C06C0 (Proposed name: mplayCommandHandlerTable_81C06C0.
+    Jump table of music p) before, LibInfoText_aNintendosio32i_0 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C08F1::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C08F1:: / .byte 0xE9, 0x89, 0x9D, 0xA6, 0xA3, 0xE8, 0x1C,
+    0xE9, 0x26 / .byte 0x7F, 0x6C, 0x68, 0x2B, 0xED, 0x1E, 0xEA, 0x8A, 0x9D / .byte 0xA7, 0xA2, 0xDF,
+    0x1D, 0xEC, 0x25, 0x7F, 0x6B, 0x69 / .byte 0x34, 0xEC, 0x1B, 0xED, 0x8A, 0x9C, 0xA7, 0xA1, 0xD6'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_8172460.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C08F1' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8172460 stores this address as a word next to a 0x3C08 size word and an 0xFF00FF mask word,
+    which points to a loader that copies a sized block.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes contain many high-bit values in repeating runs, which suggests a compressed or packed
+    format rather than plain frame offsets.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The format and what the data represents are not confirmed. The proposed sprite frame name from byte_8172460
+  is not supported by this data alone.
+- What byte_8172460 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

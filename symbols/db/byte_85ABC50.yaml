@@ -1,0 +1,43 @@
+name: byte_85ABC50
+address: '0x085ABC50'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One 32-byte graphics animation frame record for the JudgeTree warp effect.
+  It is the last of a run of five consecutive records, each shown for 10 frames, and ends with the 0x0004
+  0x0000 tail.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85ABC50 sits at 0x085ABC50 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABC70; 3 x .byte.
+    Neighbours: byte_85ABC30 before, byte_85ABC70 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85ABC50::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85ABC50:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
+    0xD3, 0xC, / .byte 0x24, 0xA9, 0x40, 0x64, 0x58, 0xC6, 0x20, 0x88, 0x29,  / .byte 0x23, 0x1F, 0xCF,
+    0x1F, 0xBF, 0x3, 0xFF, 0x7F, 0x4, 0x / byte_85ABC70::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85ABC50' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: warps_gfx_anims.s lists this label as the fifth gfx_anim_data_ptr entry with delay 0x0A, after
+    byte_85ABC30 and before byte_85ABC70 and byte_85ABC90. It belongs to the same ordered sequence as
+    the other records.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 32 bytes with the same header as the other records. It has no 0x23 0x1F word after
+    the 0xBF 0x03 pair that byte_85ABC30 has, so its byte layout is slightly different.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The exact meaning of each word is not known. The sequence may be the JudgeTree warp effect, but no function
+  in the context confirms which effect it drives.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

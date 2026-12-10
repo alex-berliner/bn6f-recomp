@@ -1,0 +1,45 @@
+name: byte_81C2809
+address: '0x081C2808'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short record of tagged bytes (0xBC to 0xBF set small parameters, 0xD1 and
+  0xD0 start runs of offset entries, 0xB1 closes the record) followed by two pointers to neighbouring
+  data and a self pointer. Looks like one frame or step of a sequenced graphics or animation script, but
+  its exact role is unclear.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C2809 sits at 0x081C2808 in bn6f/data/dat37.s, 52 bytes up to byte_81C283C; 4 x .byte,
+    3 x .word; names byte_815FB58, byte_81C27EC, byte_81C2809. Neighbours: byte_81C27EC before, byte_81C283C
+    after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C2809::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C2809:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE,
+    0x60, 0xD1, 0x / .byte 0x7F, 0x82, 0xD0, 0x3C, 0x4, 0x81, 0xD5, 0x54, 0x7F, 0 / .byte 0xD2, 0x54,
+    0x40, 0x83, 0x54, 0x20, 0x83, 0x54, 0x10,  / .byte 0x54, 0x8, 0x83, 0xB1, 0x0, 0x2, 0x0, 0x80, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2809.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C2809' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The 51 bytes use a repeated command pattern: opcodes 0xBC, 0xBB, 0xBD, 0xBE and 0xBF each take
+    a small parameter, then 0xD0 to 0xD5 open entry runs in steps of 0x10 to 0x78. The record ends with
+    0xB1 and three .word pointers, the last one pointing to the label itself.'
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference shown is the next label's own first line, which repeats the same 0xBC/0xBB/0xBD/0xBE/0xBF
+    header. No function that reads this data is given, so the game-level use is not known.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function reads this record and what the 0xBC to 0xBF parameters and the 0xD0 entry runs mean in
+  game terms. Whether the self pointer is a loop or a list link is also unknown.
+- What byte_81C2809 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,39 @@
+name: byte_81C42ED
+address: '0x081C42EC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Byte-coded command stream of about 63 bytes that closes with 0xB1 and 0x2
+  0x0 0x80 0x0, followed by three .word pointers, one of them back to itself. It has the same shape as
+  the other records in this run.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C42ED sits at 0x081C42EC in bn6f/data/dat37.s, 64 bytes up to byte_81C432C; 6 x .byte,
+    3 x .word; names byte_8160218, byte_81C42BC, byte_81C42ED. Neighbours: byte_81C42BC before, byte_81C432C
+    after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C42ED::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C42ED:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x40, 0xDB, 0x / .byte 0x68, 0x8C, 0xBD, 0x1, 0xDB, 0x3C, 0x7F, 0x8C, 0xBD, 0 / .byte 0xBE, 0x60,
+    0xDB, 0x3C, 0x68, 0x8C, 0xBD, 0x1, 0xDB, 0 / .byte 0x7F, 0x8C, 0xBD, 0x0, 0xBE, 0x7F, 0xDB, 0x3C,
+    0x68, 0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C42ED.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C42ED' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block reuses the 0xBC, 0xBD, 0xBE, 0xBF and 0xDB opcode groups seen in byte_81C42BC, then
+    ends with the 0xB1 terminator and a 0x80 0x0 tail. It is referenced from the following data block,
+    not from any function in the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Whether the trailing 0x2 0x0 0x80 0x0 bytes are an argument or an end marker, and which subsystem reads
+  this record. No calling function is in the context.
+- What byte_81C42ED do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

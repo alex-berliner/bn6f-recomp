@@ -1,0 +1,44 @@
+name: byte_85ABD54
+address: '0x085ABD54'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: About 32 bytes of graphics animation script data, one of a run of near-identical
+  blobs used as gfx_anim_data_ptr entries with delay 10 in the JudgeTreeComp warp setup. Shares the same
+  opening header as its neighbours and differs only in a few later command bytes.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85ABD54 sits at 0x085ABD54 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABD74; 3 x .byte.
+    Neighbours: byte_85ABD34 before, byte_85ABD74 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85ABD54::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85ABD54:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
+    0x59, 0x5, / .byte 0x12, 0xFF, 0x26, 0x7F, 0x2F, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0xCF, 0x1F, 0xBF,
+    0x3, 0x23, 0x1F, 0xFF, 0x7F, 0x4, 0x / byte_85ABD74::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85ABD54' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced only at top level in bn6f/maps/JudgeTreeComp/warps_gfx_anims.s:106 as gfx_anim_data_ptr
+    with delay 0x0A, in a run that also includes byte_85ABD14, byte_85ABD34, byte_85ABD74 and byte_85ABD94.
+    No using function is named.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Its 32 bytes match the layout of byte_85ABD34 and byte_85ABD74 closely, with the differences
+    in the middle and tail bytes. This suggests the blobs are frame variants of one animation rather than
+    unrelated data.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which function consumes this entry, what the differing command bytes select, and how this entry's position
+  in the run affects the animation.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

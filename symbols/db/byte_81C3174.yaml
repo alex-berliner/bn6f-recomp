@@ -1,0 +1,43 @@
+name: byte_81C3174
+address: '0x081C3174'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short byte-coded command record of about 28 bytes, followed by two pointers:
+  one to byte_815FD68 and one back to itself. It is the first of a chain of similar records that continues
+  at byte_81C3190.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3174 sits at 0x081C3174 in bn6f/data/dat37.s, 28 bytes up to byte_81C3190; 2 x .byte,
+    2 x .word; names byte_815FD68, byte_81C3174. Neighbours: byte_81C3108 before, byte_81C3190 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3174::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3174:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD8, 0x39, 0x7F, 0x89, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_815FD68
+    / .word byte_81C3174'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3174.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3174' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a run of small opcodes (0xBB to 0xBF, 0xB1, 0xD8, 0x7F, 0x89, 0x80) followed by
+    two .word pointers. The second pointer points to the label itself, and the code that follows this
+    record in the same file is another record of the same shape at byte_81C3190.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is inside the neighbouring record, which lists byte_81C3174 as a pointer
+    target. No function in the context reads it, so the game-level purpose is not known.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which subsystem reads these records (sprite, cutscene, or battle script), and what the opcodes and the
+  two pointers mean.
+- What byte_81C3174 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

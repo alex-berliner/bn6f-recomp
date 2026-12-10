@@ -1,0 +1,27 @@
+name: dword_860DA24
+address: '0x0860DA24'
+kind: data
+status: hypothesis
+summary: Unidentified 32-byte data block (2 x .word) read by bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_860DA24 sits at 0x0860DA24 in bn6f/data/dat38_60.s, 32 bytes up to byte_860DA44; 2 x
+    .word. Neighbours: byte_860D8A0 before, byte_860DA44 (Unidentified data: One 32-byte palette frame
+    for the graveyard warp an) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^dword_860DA24::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_860DA24:: / .word 0x7BBC0000, 0x56956719, 0x456E49D0, 0x6B7A2107,
+    0x6313 / .word 0x464B5AD1, 0x52C031AA, 0x7C995F02 / // symdb: Unidentified data: One 32-byte palette
+    frame for t / // symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_860DA24' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s'
+open_questions:
+- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each
+  field means); reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

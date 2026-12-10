@@ -1,0 +1,32 @@
+name: byte_8195FAE
+address: '0x08195FAE'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicSong0DTrackThree_8195FAE. Third sound track data block of music song 0x0D,
+  a sequence of note and control bytes that ends with a track end byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSong0DTrackTable lists five track pointers in order, and this label is the third one, between
+    soundMusicTrackData_8195EAE and byte_8196144.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8195FAE|musicSong0DTrackThree_8195FAE'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from musicSong0DTrackTable; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is about 134 bytes of note, duration and control bytes, and it ends with 0xB4, a typical
+    track end marker in GBA sound driver scripts.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8195FAE|musicSong0DTrackThree_8195FAE)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8195FAE:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0x82, 0xBE, 0x44,
+    0x81, 0xBF, 0x / .byte 0x81, 0xC0, 0x40, 0x88, 0xD5, 0x24, 0x48, 0xDE, 0x31,  / .byte 0x8C, 0xD2,
+    0x2A, 0x28, 0xD5, 0x2D, 0x50, 0x86, 0x24,  / .byte 0xDE, 0x31, 0x44, 0x92, 0xD2, 0x2A, 0x3C, 0xD5,
+    0x2D, '
+open_questions:
+- The track number meaning and whether the table name musicSong0DTrackTable is final.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

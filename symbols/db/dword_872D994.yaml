@@ -1,0 +1,45 @@
+name: dword_872D994
+address: '0x0872D994'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Twelve-word block made of repeated nibble-style patterns (0x22222222, 0x11111111,
+  0x112222). It is one entry in a pointer table read by the PwrAtk press AI, and it may be per-entry pixel
+  or mask data.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_872D994 sits at 0x0872D994 in bn6f/data/dat38_86.s, 384 bytes up to dword_872DB14; 3
+    x .word. Neighbours: dword_872D914 (Proposed name: battleObjectAltTiles_872D914. Small 128-byte block
+    of 4) before, dword_872DB14 after.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^dword_872D994::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_872D994:: / .word 0x11111100, 0x22888100, 0x2288C100, 0x888CC100,
+    0x8CCC / .word 0xCCCCC100, 0x9C9C9100, 0x99999100, 0x11111111, 0x8844 / .word 0x5A844442, 0x5AA84444,
+    0xAAAA8848, 0x8AAAAA8C, 0xAAAA / .word 0xAAAAAAA8, 0x11111111, 0xEEEE39C5, 0x3E3993FA, 0xE39C'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from battle_ai_tickPwrAtkPresses_801CC94.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872D994' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_ai_tickPwrAtkPresses_801CC94 refers to this block only through the pointer table off_801CD08
+    (entries 2 of 4). The caller refreshes a 0x20-byte blank GFX region, but the context does not connect
+    that region to this block.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The words are built from digits 1 and 2 in hex, forming runs that shrink from 0x22222222 to
+    0x11. This looks like a gradient or staircase of small values, such as per-row digit or mask data,
+    not a colour palette.
+  refs:
+  - bn6f/data/dat38_86.s
+open_questions:
+- Whether these words are 4bpp pixel rows, a mask, or an index sequence, and which entry of off_801CD08
+  selects this block.
+- What battle_ai_tickPwrAtkPresses_801CC94 do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

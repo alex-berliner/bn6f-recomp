@@ -1,0 +1,37 @@
+name: byte_81C4BD0
+address: '0x081C4BD0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A short byte-coded command block in dat37 data, with opcode-like bytes (0xBC,
+  0xBB, 0xBD, 0xBF, 0xBE, 0xDF, 0x7F, 0xB1). It is read through a pointer stored in the following block,
+  not by a function in this context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C4BD0 sits at 0x081C4BD0 in bn6f/data/dat37.s, 14 bytes up to byte_81C4BDF; 2 x .byte.
+    Neighbours: byte_81C4BB0 before, byte_81C4BDF after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C4BD0::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C4BD0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xDF, 0x30, 0x7F, 0x90, 0xB1 / byte_81C4BDF:: / .byte 0xBC, 0x0, 0xBD, 0x0,
+    0xBF, 0x40, 0xBE, 0x7F, 0xDF, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4BDF.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C4BD0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes form a repeated command pattern and end in 0xB1, which looks like a block terminator.
+    The only reference is a .word pointer in byte_81C4BDF, so the block is part of a larger chain of script-like
+    records.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which routine interprets these opcodes, and whether the records are cutscene, event, or text-display
+  scripts, is not visible in this context.
+- What byte_81C4BDF do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

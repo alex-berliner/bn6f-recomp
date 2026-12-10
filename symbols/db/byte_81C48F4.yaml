@@ -1,0 +1,36 @@
+name: byte_81C48F4
+address: '0x081C48F4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A short command record of the same shape as byte_81C48C8: opcode bytes with
+  operands (including 0xD2 and 0x7F), ending in 0xB1 and two word pointers, one to byte_816038C and one
+  back to this label. Likely another loop-terminated script entry.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C48F4 sits at 0x081C48F4 in bn6f/data/dat37.s, 36 bytes up to byte_81C4918; 3 x .byte,
+    2 x .word; names byte_816038C, byte_81C48F4. Neighbours: byte_81C48C8 before, byte_81C4918 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C48F4::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C48F4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x60, 0xBF, 0x / .byte 0xD2, 0x4E, 0x7F, 0x83, 0x50, 0x83, 0x53, 0x83, 0x55,  / .byte 0x55, 0x30,
+    0x83, 0xB1, 0x1, 0x0, 0x80, 0x0 / .word byte_816038C'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C48F4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C48F4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: It has the same 0xB1 marker and self-referencing pointer pattern as its neighbours, with a different
+    first pointer target (byte_816038C). Only the fall-through reference from byte_81C48C8 uses it in
+    the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The using function is missing, so the purpose of the records and the target table byte_816038C are unknown.
+- What byte_81C48F4 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

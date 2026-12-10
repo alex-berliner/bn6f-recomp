@@ -1,0 +1,41 @@
+name: byte_81C49A8
+address: '0x081C49A8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Command-style byte stream of about 32 bytes, ending with a word pointer to
+  byte_81603B0 and a self-pointer. Same record layout as its neighbours, probably a script or animation
+  entry.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C49A8 sits at 0x081C49A8 in bn6f/data/dat37.s, 32 bytes up to byte_81C49C8; 3 x .byte,
+    2 x .word; names byte_81603B0, byte_81C49A8. Neighbours: byte_81C4978 before, byte_81C49C8 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C49A8::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C49A8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD2, 0x34, 0x7F, 0x83, 0xDE, 0x8F, 0xB1, 0x0, 0x0, 0x / .byte 0x1, 0x0, 0x80,
+    0x0 / .word byte_81603B0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C49A8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C49A8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block shares the opcode-like pattern (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xD2, 0xB1) and ends
+    with a pointer to byte_81603B0 and a pointer to itself, the same ending as byte_81C4978.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: It is the first thing after byte_81C4978 in the listing and is itself referenced as the next
+    block by byte_81C49C8's neighbour chain, so it is one entry in a sequence of records.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The meaning of the opcodes and of byte_81603B0 are not shown in the context.
+- What byte_81C49A8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,40 @@
+name: byte_85B8518
+address: '0x085B8518'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Palette color data for a Mr. Weather warp animation. Read as 16-bit BGR555
+  colors, a later frame of the same looping palette animation as its neighbours, with a 10-frame delay.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85B8518 sits at 0x085B8518 in bn6f/data/dat38_60.s, 36 bytes up to byte_85B853C; 4 x .byte.
+    Neighbours: byte_85B84F8 before, byte_85B853C after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85B8518::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85B8518:: / .byte 0xDF, 0x17, 0xA7, 0x5C, 0x8C, 0x75, 0x30,
+    0x7E, 0x13 / .byte 0x7F, 0xB6, 0x7F, 0xF7, 0x7F, 0xFC, 0x7F, 0xAC, 0x69 / .byte 0x91, 0x76, 0x56,
+    0x7B, 0xBA, 0x7F, 0x7F, 0x76, 0x3F / .byte 0x7F, 0xFC, 0x7F, 0x0, 0x2C, 0x20, 0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85B8518' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used as a gfx_anim_data_ptr with delay 0x0A directly before a gfx_anim_loop in warps_gfx_anims.s,
+    alongside byte_85B84F8 and byte_85B84D8.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is 16-bit words in the 0x7Fxx range, with a trailing 0x2C and zero padding, consistent
+    with BGR555 color frame data.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Exact effect name and target palette; the function that drives the loop is not named in the context.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

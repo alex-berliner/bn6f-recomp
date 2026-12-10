@@ -1,0 +1,43 @@
+name: byte_81C3C34
+address: '0x081C3C34'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Byte block of about 19 bytes in dat37.s that looks like a compact command
+  stream: short opcode-style bytes (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xC2, 0xC4, 0xE1, 0x7F, 0xB1) followed
+  by a tail that is read by byte_81C3C47 as pointer data.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3C34 sits at 0x081C3C34 in bn6f/data/dat37.s, 18 bytes up to byte_81C3C47; 2 x .byte.
+    Neighbours: byte_81C3C10 before, byte_81C3C47 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3C34::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3C34:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xC2, 0x / .byte 0xBE, 0x70, 0xC4, 0x40, 0xE1, 0x24, 0x7F, 0x92, 0xB1 / byte_81C3C47:: / .byte
+    0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE, 0x70, 0xE1, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3C47.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3C34' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes mix small command-like values with a 0xB1 terminator-like byte near the end. Its last
+    bytes (0x7F, 0x92, 0xB1) recur in byte_81C3C47, so it is probably a fragment of a larger script or
+    sequence table.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is inside byte_81C3C47, a data label, not a function, so no reader function
+    is visible in this context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which code reads this block, and whether 0xB1 and 0xBx values are opcodes, parameters, or table indices,
+  is not shown in the context.
+- What byte_81C3C47 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

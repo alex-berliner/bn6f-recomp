@@ -1,0 +1,43 @@
+name: byte_85A100F
+address: '0x085A100E'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Byte block that looks like tilemap data (repeated 0xF0 0x01 pairs, read as
+  16-bit entries), stored in the overworld data area. It is pointed to from an overworld NPC group script,
+  so it may be map layout data for an overworld area rather than a plain background tilemap.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85A100F sits at 0x085A100E in bn6f/data/dat38_60.s, 4490 bytes up to byte_85A2198; 409
+    x .byte. Neighbours: dword_859E9D0 before, byte_85A2198 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85A100F::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85A100F:: / .byte 0xF0, 0x1, 0xFF, 0xF0, 0x1, 0xF0, 0x1, 0xF0,
+    0x1, 0xF0 / .byte 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0x0, 0x1, 0x1F, 0xE1, / .byte 0x19, 0xF1, 0x67,
+    0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF / .byte 0xFF, 0xF0, 0x1, 0xF8, 0x9F, 0xF8, 0x9F, 0xF8, 0x9F,
+    0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_8138D8D.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85A100F' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat36.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The overworld NPC group script at byte_8138D8D stores a pointer to this label in its record,
+    which suggests it belongs to an overworld area's data rather than to the comp background group.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are mostly 0xF0 0x01 and 0x1F0-style pairs with a few script-like values mixed in,
+    so it is either a tilemap or a mixed layout block.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Whether this is a tilemap for an overworld area, and what the mixed script-like bytes (0xA1 0xB1, 0xA5
+  0xB1) encode, is not clear from the context.
+- What byte_8138D8D do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

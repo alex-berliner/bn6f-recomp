@@ -1,0 +1,29 @@
+name: byte_81B8858
+address: '0x081B8858'
+kind: data
+status: hypothesis
+summary: Unidentified 40-byte data block (4 x .byte) read by soundMusicSongHeader_81B8880
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81B8858 sits at 0x081B8858 in bn6f/data/dat37.s, 40 bytes up to soundMusicSongHeader_81B8880;
+    4 x .byte. Neighbours: soundMusicSongHeader_81B884C (Proposed name: soundMusicSongHeader_81B884C.
+    Song header for music ent) before, soundMusicSongHeader_81B8880 (Proposed name: soundMusicSongHeader_81B8880.
+    Song header for music ent) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81B8858::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B8858:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x7F, 0xBF, 0x / .byte 0xD2, 0x56, 0x7F, 0x83, 0x58, 0x83, 0x5F, 0x83, 0x5D,  / .byte 0x64, 0x83,
+    0x62, 0x83, 0x5F, 0x40, 0x83, 0x5D, 0x83,  / .byte 0x83, 0x62, 0x83, 0x64, 0x20, 0x83, 0x62, 0x83,
+    0xB1, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from soundMusicSongHeader_81B8880.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8858' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+open_questions:
+- What soundMusicSongHeader_81B8880 do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

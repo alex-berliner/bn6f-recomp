@@ -1,0 +1,41 @@
+name: byte_87F40F4
+address: '0x087F40F4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 160 byte block of start screen data that is copied into a 160 byte work
+  RAM buffer during title screen setup. Its layout is not clear from the bytes shown.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_87F40F4 sits at 0x087F40F4 in bn6f/data/dat38_98.s, 160 bytes up to dword_87F4194; 16
+    x .byte. Neighbours: comp_87F36A0 before, dword_87F4194 after.'
+  refs:
+  - bn6f/data/dat38_98.s
+  reproduce: grep -n -A8 -E '^byte_87F40F4::' bn6f/data/dat38_98.s
+  result: 'definition and first lines: byte_87F40F4:: / .byte 0xBF, 0x0, 0x9F, 0x6F, 0x3F, 0x42, 0xFF,
+    0x2D, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x40, 0x2, 0x4B, 0x29, 0xFF, 0x8, 0x19, 0x19'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from startScreen_initGfx_802FCC0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F40F4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_98.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: startScreen_initGfx_802FCC0 uses this label as a source with a 0xA0 byte size and the work RAM
+    target byte_3001610, so it is copied into RAM at title screen init.
+  refs:
+  - bn6f/data/dat38_98.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are irregular, with many zeros and runs of values such as 0x40 0x02 and 0xFF, so it
+    may be a tile, map or packed record block rather than palette data.
+  refs:
+  - bn6f/data/dat38_98.s
+open_questions:
+- Whether this is tile graphics, a tilemap, or a record table, and what the copied buffer feeds into,
+  is not known from the context.
+- What startScreen_initGfx_802FCC0 do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

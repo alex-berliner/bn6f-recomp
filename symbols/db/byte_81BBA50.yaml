@@ -1,0 +1,30 @@
+name: byte_81BBA50
+address: '0x081BBA50'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicSongTrackData_81BBA50. Command stream for a second song track, pointed to
+  by the song header dword_81BBA60. It uses the same control-code pattern as the other track and ends
+  with 0xB1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BBA60 uses this label as its third word, so it is the track data of the song that record
+    describes.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBA50|musicSongTrackData_81BBA50' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BBA60; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The opening bytes repeat the 0xBC, 0xBB 0x4B, 0xBD, 0xBF, 0xBE pattern seen in byte_81BBA30,
+    and the data closes with 0xB1 0x00. This points to the same sound format.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BBA50|musicSongTrackData_81BBA50)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BBA50:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xDE, 0x3B, 0x7F, 0x8F, 0xB1, 0x0 / dword_81BBA60:: / .word 0x800001'
+open_questions:
+- Which song this track belongs to, and what the 0xDE and 0x8F commands do, are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

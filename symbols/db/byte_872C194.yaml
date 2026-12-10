@@ -1,0 +1,32 @@
+name: byte_872C194
+address: '0x0872C194'
+kind: data
+status: hypothesis
+summary: 'Proposed name: darkChipIconTiles_872C194. Small 20-byte icon tile block for one chip entry in
+  the chip data table, paired with a dark chip id of 0x01.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr in a chip record with dark_chip_id 0x01,
+    so it is that chip's icon graphic.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872C194|darkChipIconTiles_872C194' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes match the other icon blocks in this run except for a couple of nibbles (0x77, 0x77),
+    so they form a family of small chip icons sharing one layout.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872C194|darkChipIconTiles_872C194)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872C194:: / .byte 0x99, 0x99, 0x99, 0x99, 0x89, 0x88, 0x88,
+    0x88, 0x89 / .byte 0x88, 0x88, 0x88, 0x89, 0x88, 0x88, 0x88, 0x89, 0x78 / .byte 0x88, 0x78, 0x89,
+    0x77, 0x88, 0x77, 0x89, 0x78, 0x88 / .byte 0x78, 0x89, 0x78, 0x88, 0x78, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- The exact chip this icon depicts is not in the context. The shared icon image and palette pointer (dword_86F5BB4)
+  suggest the three icons are drawn with one palette.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

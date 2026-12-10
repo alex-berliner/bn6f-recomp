@@ -1,0 +1,40 @@
+name: byte_81BC4D4
+address: '0x081BC4D4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Byte stream of music sequencer commands for another song track, referenced
+  as a track pointer by the song record at dword_81BC4E8. It ends with 0xB1 and zero padding.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81BC4D4 sits at 0x081BC4D4 in bn6f/data/dat37.s, 20 bytes up to dword_81BC4E8; 2 x .byte.
+    Neighbours: dword_81BC4C8 before, dword_81BC4E8 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81BC4D4::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BC4D4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD2, 0x34, 0x7F, 0x83, 0xDE, 0x8F, 0xB1, 0x0, 0x0, 0x / dword_81BC4E8:: /
+    .word 0x800001'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_81BC4E8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BC4D4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are command/argument pairs similar to byte_81BC4A4 (0xBC, 0xBB, 0xBD, 0xBF, 0xBE,
+    0xD2, 0xDE, 0xB1), ending in 0xB1 and 0x0 padding.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced from dword_81BC4E8, the next song record after dword_81BC4C8 in the same music data,
+    so it is a track of a song.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which song and track this belongs to, and whether it is the same song as byte_81BC4A4.
+- What dword_81BC4E8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

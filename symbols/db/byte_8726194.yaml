@@ -1,0 +1,32 @@
+name: byte_8726194
+address: '0x08726194'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipIconGateTileB_8726194. Small 20-byte icon graphic for a gate-type chip entry
+  with a usage limit of one. It is close to chipIconGateTileA but differs in one row.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses it as chip_icon_ptr for an entry with chip_gate_usage_limit 0x01 and
+    dark_chip_id 0xFF, a gate chip with a different limit than the 0x03 entry.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8726194|chipIconGateTileB_8726194' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Bytes match byte_8726114 except for one row (0x46 instead of 0x36 and 0x44 instead of 0x55 in
+    the last section), so it is a close variant of the same icon.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8726194|chipIconGateTileB_8726194)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8726194:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x33, 0x33, 0x33, 0x59, 0x33, 0x43, 0x31, 0x59, 0x88 / .byte 0x14, 0x11, 0x59,
+    0x88, 0x14, 0x12, 0x59, 0x33, 0x14 / .byte 0x12, 0x59, 0x33, 0x14, 0x11, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- The reason for the one-row difference, and whether it shows a different gate state, is not known from
+  the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

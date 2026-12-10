@@ -1,0 +1,31 @@
+name: byte_86E0758
+address: '0x086E0758'
+kind: data
+status: hypothesis
+summary: 'Proposed name: panelTileAnimFrame_86E0758. One 32-byte animation frame of an animated battle
+  panel tile set, copied into IWRAM by the panel animation stepper.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: stepPanelTileAnimations_800C192 has a table entry pairing byte_86E0758 with count 0x10 as a
+    frame source, so this 32-byte block is one frame in the animation sequence.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0758|panelTileAnimFrame_86E0758' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from stepPanelTileAnimations_800C192;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is exactly 32 bytes, matching one 8x8 4bpp tile, and shares its first 14 bytes with
+    byte_86E0778, so the two frames belong to the same animated panel set.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86E0758|panelTileAnimFrame_86E0758)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86E0758:: / .byte 0x0, 0x0, 0xC5, 0x7E, 0x23, 0x7E, 0xC1,
+    0x71, 0x40, 0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0x5F, 0x47, 0xFC, 0x36, 0x78,  / .byte 0x14, 0x16,
+    0x6E, 0x1, 0xDE, 0x78, 0x9B, 0x70, 0x56, 0 / .byte 0x52, 0x5C'
+open_questions:
+- Exact frame order within its set and which panel type it belongs to.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

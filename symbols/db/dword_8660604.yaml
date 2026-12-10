@@ -1,0 +1,32 @@
+name: dword_8660604
+address: '0x08660604'
+kind: data
+status: hypothesis
+summary: 'Proposed name: pavilionMapCompEntryC_8660604. Compressed map data blob for one Pavilion map,
+  the third of the five entries in the Pavilion map table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only reference is a .word slot in pavilionMapCompTable_8033670, the table described as five
+    compressed Pavilion map entries. The table name is a proposal and the same table also lists the HomePages
+    table in a symdb note.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8660604|pavilionMapCompEntryC_8660604'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from pavilionMapCompTable_8033670;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is a 0x0 header word followed by packed words in the same style as its neighbours,
+    consistent with compressed map data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_8660604|pavilionMapCompEntryC_8660604)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_8660604:: / .word 0x0 / .word 0x1DA8, 0x1DAC, 0x1DB8, 0x299C10,
+    0x75E00, 0x7C4BDB00 / .word 0x4BDC051D, 0xDD1D80, 0x300DE03, 0x300DF55, 0xE10300E0 / .word 0xE35503,
+    0x300E403, 0xE60300E5, 0xE7050300, 0xEB1D844'
+open_questions:
+- Whether the table is really the Pavilion list, and what this map's compressed contents are.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,33 @@
+name: byte_86E0578
+address: '0x086E0578'
+kind: data
+status: hypothesis
+summary: 'Proposed name: panelTileAnimOffsetsSource_86E0578. Eight-byte source block for the IWRAM destination
+  offsets used when copying animated panel tiles.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: stepPanelTileAnimations_800C192 copies 0x8 bytes from byte_86E0578 in one copy call, and the
+    next label panelTileAnimationFrameOffsets is the table it fills or reads in the same pass.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0578|panelTileAnimOffsetsSource_86E0578'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from stepPanelTileAnimations_800C192;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 32 bytes whose start matches byte_86E0558, so it is likely a companion table of
+    offsets used with the frame sets.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86E0578|panelTileAnimOffsetsSource_86E0578)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86E0578:: / .byte 0x0, 0x0, 0x3F, 0x32, 0x5F, 0x19, 0x1B,
+    0xD, 0x98, 0x4 / .byte 0x0, 0xCC, 0x8, 0xFC, 0x7F, 0xF1, 0x73, 0x8D, 0x67, 0x / .byte 0xC0, 0x52,
+    0x3C, 0x7F, 0x1A, 0x7E, 0x37, 0x7D, 0xFB,  / // symdb: Proposed name: panelTileAnimationFrameOffsets.
+    IWR'
+open_questions:
+- The context does not show whether this 8-byte block is copied into panelTileAnimationFrameOffsets or
+  is the offset table itself, so the link to the existing label is unverified.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

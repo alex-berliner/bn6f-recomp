@@ -1,0 +1,42 @@
+name: byte_81C43B0
+address: '0x081C43B0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Command-style byte record of about 116 bytes, same family as byte_81C432C.
+  It has the shared prologue, a long run of 0x84 value pairs that step down, a short run of 0x86 pairs,
+  and a trailing 4-byte flag block with pointers to byte_816023C and back to its own start. Likely a sibling
+  animation or effect script record.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C43B0 sits at 0x081C43B0 in bn6f/data/dat37.s, 116 bytes up to byte_81C4424; 11 x .byte,
+    2 x .word; names byte_816023C, byte_81C43B0. Neighbours: byte_81C432C before, byte_81C4424 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C43B0::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C43B0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC1, 0xC, 0xC0, 0x0, 0xCF, 0x3C, 0x7F, 0x84, 0xC0, 0x / .byte 0x84, 0x9, 0x84,
+    0xD, 0x84, 0x11, 0x84, 0x15, 0x84, 0x / .byte 0x84, 0x1C, 0x84, 0x20, 0x84, 0x24, 0x84, 0x28, 0x84, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C43B0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C43B0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The trailing block (0x1, 0x0, 0x80, 0x0) followed by a pointer to a neighbouring table and a
+    self-pointer matches byte_81C432C and byte_81C4424, so these are records of one format.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The body alternates opcode bytes (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xC0, 0xC1, 0xCF, 0x7F) with
+    0x84 and 0x86 value pairs in a descending sequence, similar in shape to a movement or timing curve.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function reads this record and what byte_816023C holds.
+- What byte_81C43B0 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

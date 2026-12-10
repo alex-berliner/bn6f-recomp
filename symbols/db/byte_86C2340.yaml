@@ -1,0 +1,43 @@
+name: byte_86C2340
+address: '0x086C2340'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Middle of three 32-byte world-map animation row blocks, holding a row palette
+  and tile entries restamped into the BG tile block each frame.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86C2340 sits at 0x086C2340 in bn6f/data/dat38_60.s, 32 bytes up to worldMapAnimRowOneTileData;
+    4 x .byte. Neighbours: byte_86C2320 before, worldMapAnimRowOneTileData (Proposed name: worldMapAnimRowOneTileData.
+    Middle of three 32-byte wor) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_86C2340::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C2340:: / .byte 0x1F, 0x7C, 0x3A, 0x20, 0xDD, 0x14, 0x7F,
+    0x15, 0x3D / .byte 0x15, 0xBC, 0x18, 0x39, 0x20, 0x35, 0x30, 0x5F, 0x1D / .byte 0xFF, 0x1D, 0x5F,
+    0x1E, 0xDF, 0x1D, 0xBF, 0x1D, 0x7E / .byte 0x1D, 0xBD, 0x18, 0xDF, 0x1D'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from ow_worldMapAnimTableAdvance_80343B0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C2340' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_worldMapAnimTableAdvance_80343B0 references byte_86C2340 at asm03_1_0.s:1619 in the same
+    table entry form as the other two row blocks, and the function restamps the 32x20 BG tile block per
+    frame.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block starts with the same 0x7C1F halfword pattern as its neighbours and follows the same
+    32-byte size, consistent with row palette and tile data.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Confirmation of the exact entry layout; the name comes from an existing symbol note rather than a full
+  trace.
+- What ow_worldMapAnimTableAdvance_80343B0 do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

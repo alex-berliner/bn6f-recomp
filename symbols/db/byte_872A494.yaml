@@ -1,0 +1,31 @@
+name: byte_872A494
+address: '0x0872A494'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconGfx_872A494. Small icon pixel data for a third chip, read through the
+  chip_icon_ptr field of the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced as chip_icon_ptr in the chip data table entry at ChipDataArr_8021DA8, alongside its
+    image and palette pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872A494|chipIconGfx_872A494' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 20 bytes use the same packed nibble layout as the other icon blocks, ending in the 0x99
+    run that matches the others.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872A494|chipIconGfx_872A494)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872A494:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x48, 0x44, 0x59, 0x88 / .byte 0x34, 0x12, 0x59,
+    0x48, 0x13, 0x11, 0x59, 0x48, 0x12 / .byte 0x66, 0x59, 0x48, 0x11, 0x66, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- The exact icon dimensions and which chip uses it are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

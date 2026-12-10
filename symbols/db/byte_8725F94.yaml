@@ -1,0 +1,31 @@
+name: byte_8725F94
+address: '0x08725F94'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipIconGateVariantA_8725F94. Small 20-byte icon pattern used as the chip icon
+  for one gate-type chip entry in the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a chip entry with chip_gate_usage_limit
+    0x03 and dark_chip_id 0xFF, so it is icon graphics for a chip row in that table.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725F94|chipIconGateVariantA_8725F94'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 20 bytes are packed 4-bit pixel rows separated by 0x95 and 0x55/0x99 filler bytes, which
+    fits a tiny chip icon image rather than code or a table of pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8725F94|chipIconGateVariantA_8725F94)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8725F94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x68, 0x66, 0x66, 0x59, 0x68 / .byte 0x33, 0x33, 0x59,
+    0x68, 0x66, 0x36, 0x59, 0x68, 0x66 / .byte 0x66, 0x59, 0x68, 0x66, 0x36, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- Exact icon size and which gate chip this is are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

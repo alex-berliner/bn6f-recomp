@@ -1,0 +1,42 @@
+name: byte_85ABC90
+address: '0x085ABC90'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Graphics animation frame data for the JudgeTree map warp effect, the last
+  of a 4-block run that ends with a 0x20 terminator-like tail. Read by the gfx animation macros in warps_gfx_anims.s
+  with a delay of 10.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85ABC90 sits at 0x085ABC90 in bn6f/data/dat38_60.s, 36 bytes up to byte_85ABCB4; 4 x .byte.
+    Neighbours: byte_85ABC70 before, byte_85ABCB4 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85ABC90::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85ABC90:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
+    0xD3, 0xC, / .byte 0x28, 0xEC, 0x4C, 0xE7, 0x60, 0xC6, 0x20, 0x88, 0x29,  / .byte 0xCF, 0x1F, 0xBF,
+    0x3, 0x23, 0x1F, 0xFF, 0x7F, 0x4, 0x / .byte 0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85ABC90' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used only at top level in bn6f/maps/JudgeTreeComp/warps_gfx_anims.s:96 as a gfx_anim_data_ptr
+    with delay 0x0A, directly before a gfx_anim_loop, which suggests it closes the sequence before it
+    loops.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Shares the same 8-byte header and most of the body with byte_85ABC70, with a few bytes reordered,
+    and ends with 20 00 00 00, which differs from the other blocks.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Whether the trailing 20 00 00 00 is a real frame entry or padding is unknown.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

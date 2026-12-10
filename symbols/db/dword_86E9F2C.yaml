@@ -1,0 +1,41 @@
+name: dword_86E9F2C
+address: '0x086E9F2C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of 32-bit words, each holding eight 4-bit pixel values, so it reads
+  like 4bpp tile graphics (rows of solid or stepped color indexes). It is one of three entries in a pointer
+  table in sub_801D344, sized 0x280 bytes, with the sibling table dword_86EA42C.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_86E9F2C sits at 0x086E9F2C in bn6f/data/dat38_85.s, 1280 bytes up to dword_86EA42C; 3
+    x .word. Neighbours: dword_86E9A2C before, dword_86EA42C after.'
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^dword_86E9F2C::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E9F2C:: / .word 0x3EE00000, 0x2DDE0000, 0x12DDE000, 0x112DDE00,
+    0x211D / .word 0x211DDE00, 0x211DDE00, 0x211DDE00, 0x33333333, 0x2222 / .word 0x11111111, 0x22222222,
+    0x22222222, 0x11111112, 0x1111 / .word 0x11222222, 0x33333333, 0x22222222, 0x11111111, 0x2222'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from sub_801D344.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E9F2C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801D344 lists dword_86E9F2C as the second of three pointers in off_801D3C0, followed by
+    a 0x280 size word, so it is a data block selected by index in that routine.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Each word packs eight 4-bit values with repeated patterns such as 0x33333333 and 0x22222222,
+    which matches 4bpp tile pixel rows rather than code or text.
+  refs:
+  - bn6f/data/dat38_85.s
+open_questions:
+- The game-level purpose (which object or effect these tiles draw) is not visible in the context.
+- What sub_801D344 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

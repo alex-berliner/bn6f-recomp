@@ -1,0 +1,41 @@
+name: byte_86A2340
+address: '0x086A2340'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Small mostly zero block of 16-bit values, about 160 bytes. It is paired in
+  a table with byte_86A1A80 and a VRAM address (0x600CF40) in the routine sub_804C53C, so it is likely
+  a set of graphics or attribute values loaded into video memory.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86A2340 sits at 0x086A2340 in bn6f/data/dat38_60.s, 160 bytes up to byte_86A23E0; 10 x
+    .byte. Neighbours: byte_86A1B20 before, byte_86A23E0 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_86A2340::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86A2340:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x20,
+    0x2, 0x0, 0x0, 0x12, 0x21, 0x0, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from sub_804C53C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A2340' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_804C53C references this label in a pointer table right after byte_86A1A80 and before a 0x600CF40
+    word, which looks like a source data pointer followed by a VRAM destination.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is almost all zeros with a few small nonzero halfwords (0x0002, 0x0012, 0x0020, 0x0010),
+    which suggests sparse tile or palette-index data rather than a full tilemap.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Exact element format and what the routine writes to VRAM at 0x600CF40. The name depends on that.
+- What sub_804C53C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

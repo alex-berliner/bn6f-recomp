@@ -1,0 +1,42 @@
+name: byte_81C4174
+address: '0x081C4174'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short 23-byte command record in dat37.s. Its bytes look like a small opcode
+  stream ending in 0xB1, and it is the first of a chain of similar records that the next records point
+  back to.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C4174 sits at 0x081C4174 in bn6f/data/dat37.s, 22 bytes up to byte_81C418B; 3 x .byte.
+    Neighbours: byte_81C4154 before, byte_81C418B after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C4174::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C4174:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xF3, 0x3C, 0x7F, 0xA2, 0xBE, 0x30, 0x82, 0x20, 0x82,  / .byte 0x82, 0x0, 0xB1
+    / byte_81C418B::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C418B.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C4174' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 23 bytes mix repeated opcode-like values (0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xF3, 0x7F) and
+    end with 0xB1. The record is followed directly by byte_81C418B, which holds a .word pointing back
+    to it.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is inside byte_81C418B, a neighbouring data record, not inside a function.
+    Nothing in the context shows which code reads these records.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function or engine part reads this record, and what the opcodes 0xBB to 0xBF and 0xF3 mean.
+- What byte_81C418B do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

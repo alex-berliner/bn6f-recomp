@@ -1,0 +1,42 @@
+name: byte_86A34C0
+address: '0x086A34C0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32-byte block filled with 0x11 that is copied to VRAM address 0x0600CFE0
+  as part of the full-screen battle background setup.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86A34C0 sits at 0x086A34C0 in bn6f/data/dat38_60.s, 32 bytes up to FullScreenBackgroundTilemap;
+    4 x .byte. Neighbours: byte_86A3480 before, FullScreenBackgroundTilemap (Proposed name: FullScreenBackgroundTilemap.
+    30x20 background tilemap () after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_86A34C0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86A34C0:: / .byte 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
+    0x11, 0x11 / .byte 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11 / .byte 0x11, 0x11, 0x11,
+    0x11, 0x11, 0x11, 0x11, 0x11, 0x11 / .byte 0x11, 0x11, 0x11, 0x11, 0x11'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from t3_setupFullScreenBattleBackground.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A34C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: t3_setupFullScreenBattleBackground loads this label, the VRAM destination 0x600CFE0, and a size
+    of 0x20 into the copy setup, so it is a 32-byte block sent to VRAM.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Every byte is 0x11, a uniform fill pattern, which suggests tile or attribute filler rather than
+    structured graphics.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Whether this is tile data, a tilemap row, or a palette-index fill, and what the destination region is
+  used for, cannot be told from the context.
+- What t3_setupFullScreenBattleBackground do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

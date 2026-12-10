@@ -1,0 +1,42 @@
+name: byte_81BD0B8
+address: '0x081BD0B8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: ROM data block that the first SRAM library descriptor points to. Mostly bytes
+  0x7D, 0x7F and 0x82 with no clear record structure, so the format is not known yet.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81BD0B8 sits at 0x081BD0B8 in bn6f/data/dat37.s, 884 bytes up to byte_81BD42C; 64 x .byte.
+    Neighbours: dword_81BD0A8 before, byte_81BD42C (Unidentified data: A large binary block of about 1748
+    bytes. It is ref) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81BD0B8::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BD0B8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x7C, 0x4E, 0x83, 0x82, 0x82, 0x82, 0x8 / .byte 0x7D, 0x7D, 0x7D,
+    0x7D, 0x7B, 0x27, 0x7D, 0x7D, 0x7D,  / .byte 0x82, 0x82, 0x81, 0x99, 0x76, 0x79, 0x14, 0x80, 0x80, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81566E5.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BD0B8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The descriptor at byte_81566E5 stores a pointer to this block right after a fixed flag header,
+    so it is the data the SRAM library descriptor refers to.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The first rows are long runs of the same few values, which does not match a simple record table.
+    The block is about 884 bytes.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the SRAM library reads from this block and whether it is a table, a compressed stream or a bitmap-like
+  layout.
+- What byte_81566E5 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

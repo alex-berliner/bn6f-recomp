@@ -1,0 +1,42 @@
+name: dword_8632288
+address: '0x08632288'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One compressed per-map data block from the pointer table at 803361C. The
+  table is listed as the Sky Town table in the disassembly but as the Expo Site table in the symdb note,
+  so it is unclear which town it belongs to. The block starts with a zero word followed by small offset-like
+  words.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_8632288 sits at 0x08632288 in bn6f/data/dat38_60.s, 3580 bytes up to dword_8633084; 165
+    x .word. Neighbours: dword_863168C before, dword_8633084 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^dword_8632288::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_8632288:: / .word 0x0 / .word 0x6FC / .word 0xA84, 0xD1C,
+    0xF0010, 0x19C00, 0x7459BB00, 0x59BC0506 / .word 0xBD0678, 0x300BE03, 0x300BF55, 0xC10300C0, 0xC20300, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from skyTownMapDataTable_803361C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8632288' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is the third entry of the pointer table at 803361C, which holds pointers to compressed per-map
+    data. The disassembly labels that table skyTownMapDataTable_803361C, but the symdb note proposes expoSiteMapDataTable_803362C
+    for the same table.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block starts with a 0x0 word, followed by small increasing values and packed-looking words.
+    This fits LZ77-style compressed data, but the layout is not confirmed.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which town this table belongs to, and what the decompressed map data holds (tiles, layout, or palette).
+- What skyTownMapDataTable_803361C do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

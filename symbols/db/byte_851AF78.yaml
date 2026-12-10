@@ -1,0 +1,43 @@
+name: byte_851AF78
+address: '0x0851AF78'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One 32-byte frame of animated palette data for Cyber Academy. It holds 16
+  halfword colors and is copied into a palette buffer by a gfx animation script, one frame after byte_851AF58
+  and before byte_851AF98.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_851AF78 sits at 0x0851AF78 in bn6f/data/dat38_59.s, 32 bytes up to byte_851AF98; 4 x .byte.
+    Neighbours: byte_851AF58 before, byte_851AF98 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_851AF78::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_851AF78:: / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
+    0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C / .byte 0xBF, 0x19, 0x7F,
+    0x4F, 0x1F, 0x7C, 0x3E, 0x3, 0x15 / .byte 0x14, 0xBF, 0x19, 0x3E, 0x3'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_851AF78' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The warps_gfx_anims.s script at top level runs gfx_anim_pal_copy into unk_3001AA0 (size 0x20),
+    then steps through this label as one of three gfx_anim_data_ptr frames with delay 0x10 and loops.
+    The using code is top level, not a named function.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are repeated 0x1F 0x7C pairs, which read as 16-bit color values, with a few other
+    values mixed in. This fits a palette frame, but the exact colors were not decoded.
+  refs:
+  - bn6f/data/dat38_59.s
+open_questions:
+- Which palette buffer unk_3001AA0 belongs to and what the animation is for in-game (for example water
+  or lighting) is not in the context.
+- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

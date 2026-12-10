@@ -1,0 +1,43 @@
+name: byte_85D0664
+address: '0x085D0664'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Palette animation frame data for the PavilionComp warp. It starts with 16
+  bytes of 15-bit colour values that it shares with its neighbours, followed by a short trailer. It is
+  played as a gfx animation frame with a delay of 0x28.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85D0664 sits at 0x085D0664 in bn6f/data/dat38_60.s, 36 bytes up to byte_85D0688; 4 x .byte.
+    Neighbours: byte_85D0644 (Unidentified data: One 16-colour palette frame (32 bytes of BGR555 col)
+    before, byte_85D0688 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85D0664::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85D0664:: / .byte 0x5F, 0x23, 0x2, 0x2C, 0x68, 0x34, 0xCE,
+    0x38, 0xD6 / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0x65, 0x35 / .byte 0x5, 0x4A, 0xA5, 0x56,
+    0x25, 0x5F, 0x8A, 0x54, 0x8C / .byte 0x6C, 0xAF, 0x7C, 0x0, 0x1C, 0x20, 0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/PavilionComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85D0664' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is listed in the PavilionComp warps_gfx_anims sequence as gfx_anim_data_ptr with delay 0x28,
+    alternating with byte_85D0644 at delay 0x10. The list is top-level, so no named function is shown.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The first 16 bytes match the head of byte_85D0688 and byte_85D06E8, which suggests a 16-colour
+    palette block. The last five bytes differ from the palette pattern and look like a trailer or index.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which palette RAM slot this frame targets, and what the trailing bytes 0x1C, 0x20 and the zero padding
+  control.
+- What bn6f/maps/PavilionComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

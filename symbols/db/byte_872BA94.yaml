@@ -1,0 +1,31 @@
+name: byte_872BA94
+address: '0x0872BA94'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconGfx_872BA94. Small packed icon graphic for a chip, read as the chip_icon_ptr
+  of its ChipDataArr entry. It uses a different colour pattern (0x86, 0x88) from the other two icons.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr, paired with chip_image_ptr chipImageTiles_8718D74
+    and chip_palette_ptr byte_8724D94.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872BA94|chipIconGfx_872BA94' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes follow the same 20-byte nibble layout as the neighbouring icons, with a different
+    set of values in the first rows.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872BA94|chipIconGfx_872BA94)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872BA94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x18, 0x18, 0x81, 0x59, 0x11, 0x81, 0x11, 0x59, 0x11 / .byte 0x11, 0x11, 0x59,
+    0x11, 0x11, 0x18, 0x59, 0x18, 0x18 / .byte 0x18, 0x59, 0x88, 0x18, 0x18, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- The exact icon size and bit depth are not confirmed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

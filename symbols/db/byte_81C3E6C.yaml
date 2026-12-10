@@ -1,0 +1,37 @@
+name: byte_81C3E6C
+address: '0x081C3E6C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of command-style bytes ending in 0xB1, then a short 0x00/0x80 header
+  and two pointer words. The second pointer points back to this block, so it looks like a list or record
+  entry. Nothing in the context says what it drives.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3E6C sits at 0x081C3E6C in bn6f/data/dat37.s, 68 bytes up to byte_81C3EB0; 6 x .byte,
+    2 x .word; names byte_8160098, byte_81C3E6C. Neighbours: byte_81C3E3C before, byte_81C3EB0 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3E6C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3E6C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC1, 0xC, 0xC0, 0x40, 0xD0, 0x3D, 0x7F, 0x82, 0xD1, 0 / .byte 0x83, 0xBD,
+    0x1, 0xC0, 0x38, 0xD4, 0x42, 0x70, 0x81, 0 / .byte 0x30, 0x81, 0x28, 0x81, 0x20, 0x81, 0x11, 0x81,
+    0x38, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3E6C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3E6C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The last two words are .word byte_8160098 and .word byte_81C3E6C, where the second one refers
+    to the block itself. The byte run uses the same 0xBx to 0xDx opcode range as its neighbours.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which system reads these command bytes, and what the 0xB1 terminator and the pointer words mean. The
+  using code is not in the context.
+- What byte_81C3E6C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

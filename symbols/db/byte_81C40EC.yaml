@@ -1,0 +1,45 @@
+name: byte_81C40EC
+address: '0x081C40EC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short byte script block of about 28 bytes. It starts with the usual 0xBC,
+  0xBB, 0xBD, 0xBF, 0xBE opcode group, then 0xDC and 0x3C, ends with 0xB1 and a 4-byte tail, and carries
+  two word pointers: byte_8160140 and itself. Probably the last entry of this command chain, but the subsystem
+  is unknown.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C40EC sits at 0x081C40EC in bn6f/data/dat37.s, 28 bytes up to byte_81C4108; 2 x .byte,
+    2 x .word; names byte_8160140, byte_81C40EC. Neighbours: byte_81C40BC before, byte_81C4108 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C40EC::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C40EC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xDC, 0x3C, 0x7F, 0x8D, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_8160140
+    / .word byte_81C40EC'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C40EC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C40EC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block uses the same opcode group as the two preceding blocks, then a short run of 0xDC 0x3C
+    0x7F 0x8D before the 0xB1 terminator. Its trailing words point to byte_8160140 and to itself. The
+    next block starts with a slightly different opcode group (0xBE 0x58), so this may be the end of the
+    chain.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Only the self-reference line in dat37.s is given as a use. No function in the context reads
+    this block, so its consumer is not known.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function reads this block, what 0xDC and 0x8D do, and whether byte_8160140 is a sub-script or
+  data table.
+- What byte_81C40EC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

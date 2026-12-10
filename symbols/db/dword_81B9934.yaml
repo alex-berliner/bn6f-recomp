@@ -1,0 +1,25 @@
+name: dword_81B9934
+address: '0x081B9934'
+kind: data
+status: hypothesis
+summary: Unidentified 12-byte data block (3 x .word) read by sound_MusicTable
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_81B9934 sits at 0x081B9934 in bn6f/data/dat37.s, 12 bytes up to byte_81B9940; 3 x .word;
+    names byte_8157444, byte_81B98A8. Neighbours: byte_81B98A8 before, byte_81B9940 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^dword_81B9934::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B9934:: / .word 0x800001 / .word byte_8157444 / .word byte_81B98A8
+    / byte_81B9940::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from sound_MusicTable.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B9934' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+open_questions:
+- What sound_MusicTable do with it (element size and count, what each field means); reading their loops
+  would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

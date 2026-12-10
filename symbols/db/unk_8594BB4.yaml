@@ -1,0 +1,41 @@
+name: unk_8594BB4
+address: '0x08594BB4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 16-colour BGR555 palette frame in the RobotControlComp palette animation,
+  followed by a trailing word of 0x20 (32).'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_8594BB4 sits at 0x08594BB4 in bn6f/data/dat38_60.s, 36 bytes up to unk_8594BD8; 2 x .word.
+    Neighbours: unk_8594B94 (Unidentified data: Sixteen-colour palette frame (32 bytes of BGR555 va) before,
+    unk_8594BD8 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_8594BB4::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_8594BB4:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC,
+    0x269F / .word 0x00000020 /  / unk_8594BD8::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8594BB4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/RobotControlComp/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The first 32 bytes are BGR555 colour values in the same style as the neighbouring frames. The
+    extra word 0x00000020 follows them, making the block 36 bytes.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used in the top-level table in warps_gfx_anims.s as a gfx_anim_data_ptr entry (delay 0x12) between
+    frames unk_8594B74 and unk_8594B94. No named function uses it.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The trailing 0x20 could be a size, a copy length, or part of the next label's data. Its role is not
+  shown in the context.
+- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field
+  means); reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

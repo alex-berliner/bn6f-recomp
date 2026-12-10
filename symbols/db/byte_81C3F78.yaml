@@ -1,0 +1,45 @@
+name: byte_81C3F78
+address: '0x081C3F78'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Larger byte-coded block of about 128 bytes, made of many repeated 8-byte
+  groups (0xC0, 0x4F, 0x57, 0x5F and so on, each followed by 0x81) plus an 0xD7 entry in each group. It
+  is followed by a header and three pointers, including one back to byte_81C3F60 and one to byte_81600E0.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3F78 sits at 0x081C3F78 in bn6f/data/dat37.s, 128 bytes up to byte_81C3FF8; 12 x .byte,
+    3 x .word; names byte_81600E0, byte_81C3F60, byte_81C3F78. Neighbours: byte_81C3F60 before, byte_81C3FF8
+    after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3F78::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3F78:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE,
+    0x7F, 0xC0, 0x / .byte 0xD3, 0x34, 0x7F, 0x84, 0xD0, 0x36, 0x81, 0x38, 0x60,  / .byte 0x3A, 0x40,
+    0x81, 0xBD, 0x2, 0xC1, 0xC, 0xC0, 0x47, 0x / .byte 0x30, 0x7F, 0x81, 0xC0, 0x4F, 0x81, 0x57, 0x81,
+    0x5F, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3F78.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3F78' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is a long run of repeated entries with the same stride (0x47 0xD7 0x30 then a list
+    of 0x81-tagged addresses), which looks like a table of offsets or frame addresses, not a single script.
+    The ending holds .word pointers to byte_81600E0 and to the neighbouring blocks.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a self-contained pointer inside the same region (byte_81C3FF8 and the
+    0xBC/0xBB/0xBE header in the reference line). No using function is given.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which routine walks this table, what the 0x81-tagged entries point to, and whether the repeated 0xD7
+  groups are per-frame or per-tile records.
+- What byte_81C3F78 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

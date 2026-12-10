@@ -1,0 +1,45 @@
+name: byte_81C4EC8
+address: '0x081C4EC8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: About 84 bytes of command-like byte pairs (0xBC to 0xC1 opcodes with 1-byte
+  arguments, then a run of 0x82 values stepping down by 8). It ends with a 0x80 0x00 terminator and two
+  words: one pointing to byte_81604D0 and one pointing back to itself. It shares its opening prefix with
+  byte_81C4F1C and byte_81C4F44, so it is probably one of several sibling records in the same family.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C4EC8 sits at 0x081C4EC8 in bn6f/data/dat37.s, 84 bytes up to byte_81C4F1C; 8 x .byte,
+    2 x .word; names byte_81604D0, byte_81C4EC8. Neighbours: byte_81C4EA4 before, byte_81C4F1C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C4EC8::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C4EC8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC1, 0xA, 0xBE, 0x10, 0xC0, 0x7E, 0xEF, 0x2A, 0x7F, 0 / .byte 0xBE, 0x20,
+    0x82, 0x40, 0x82, 0x7F, 0x82, 0xC0, 0x7E,  / .byte 0x76, 0x82, 0x6E, 0x82, 0x67, 0x82, 0x5F, 0x82,
+    0x57, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4EC8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C4EC8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is a byte stream that ends with 0x80 0x00 followed by two .word pointers. The first
+    points to byte_81604D0 and the second points to the label itself, a self-reference that suggests a
+    header or record structure.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block begins with the same 0xBC 0x00, 0xBB 0x4B, 0xBD 0x00 prefix as its neighbours byte_81C4F1C
+    and byte_81C4F44, which suggests a shared record format.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- No using function is in the context, so it is not known what reads this stream or what the opcodes do.
+  The 0x82 run could be a value ramp or a position sequence, but this is not confirmed.
+- What byte_81C4EC8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

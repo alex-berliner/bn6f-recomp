@@ -1,0 +1,26 @@
+name: byte_85ABA68
+address: '0x085ABA68'
+kind: data
+status: hypothesis
+summary: Unidentified 32-byte data block (3 x .byte) read by bn6f/maps/JudgeTreeComp/warps_gfx_anims.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85ABA68 sits at 0x085ABA68 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABA88; 3 x .byte.
+    Neighbours: byte_85ABA44 before, byte_85ABA88 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85ABA68::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85ABA68:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
+    0x59, 0x5, / .byte 0x12, 0xBE, 0x22, 0x5F, 0x2F, 0xE7, 0x34, 0x48, 0x3D,  / .byte 0xED, 0x59, 0x87,
+    0x4D, 0xD, 0x62, 0xB0, 0x66, 0x38, 0 / byte_85ABA88::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85ABA68' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
+open_questions:
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

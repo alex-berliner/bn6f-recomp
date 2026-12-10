@@ -1,0 +1,43 @@
+name: byte_81C2A1C
+address: '0x081C2A1C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Byte block of about 36 bytes holding a short command script: a fixed 0xBC/0xBB/0xBD/0xBE/0xBF
+  opening run, a few more command bytes, then a 0x80 0x00 end marker and two word pointers, the first
+  to byte_815FBD0 and the second back to itself.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C2A1C sits at 0x081C2A1C in bn6f/data/dat37.s, 36 bytes up to byte_81C2A40; 3 x .byte,
+    2 x .word; names byte_815FBD0, byte_81C2A1C. Neighbours: byte_81C29FC before, byte_81C2A40 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C2A1C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C2A1C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x7F, 0xBF, 0x / .byte 0xD5, 0x2B, 0x7F, 0x86, 0x2B, 0x40, 0x86, 0x2B, 0x20,  / .byte 0x2B, 0x10,
+    0x86, 0xB1, 0x1, 0x0, 0x80, 0x0 / .word byte_815FBD0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2A1C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C2A1C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block starts with the same 0xBC/0xBB/0xBD/0xBE/0xBF command run as its neighbours, ends
+    with 0x80 0x00, and closes with a .word to byte_815FBD0 followed by a .word to its own address. This
+    layout suggests a script record with a pointer to related data.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is the self-pointer inside this block in dat37.s. No reading routine appears
+    in the context, so what consumes it is unknown.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which routine reads this script and what the 0xBC to 0xBF command bytes and the pointer to byte_815FBD0
+  control.
+- What byte_81C2A1C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

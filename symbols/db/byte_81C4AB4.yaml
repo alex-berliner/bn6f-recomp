@@ -1,0 +1,42 @@
+name: byte_81C4AB4
+address: '0x081C4AB4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short byte-coded script block of about 29 bytes, ending in 0xB1, with a pointer
+  word to byte_81603EC and a pointer to the next block. It is likely an animation or sprite-part script,
+  but the reader is not shown.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C4AB4 sits at 0x081C4AB4 in bn6f/data/dat37.s, 28 bytes up to byte_81C4AD1; 3 x .byte.
+    Neighbours: byte_81C4A80 before, byte_81C4AD1 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C4AB4::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C4AB4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xC2, 0x / .byte 0xBE, 0x60, 0xC4, 0x40, 0xE9, 0x24, 0x7F, 0x9A, 0xD3,  / .byte 0x40, 0x84,
+    0x24, 0x20, 0x84, 0x24, 0x10, 0x84, 0xB1 / byte_81C4AD1::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4AD1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C4AB4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a run of command-like opcodes (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xC2, 0xC4, 0xE9,
+    0x7F, 0xD3) mixed with repeated 0x84 and 0x85 values, and the block ends with 0xB1, which may be a
+    terminator.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a pointer word inside byte_81C4AD1 that points back to this block, so
+    the blocks form a chain of short scripts linked by words.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function reads these opcodes and what the 0xBx and 0x84 values mean.
+- What byte_81C4AD1 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

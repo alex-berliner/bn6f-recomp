@@ -1,0 +1,29 @@
+name: dword_81B92A4
+address: '0x081B92A4'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeaderC9_81B92A4. Song record for music table entry 0xC9: a 0x800001
+  marker, a pointer to dword_815727C, and a pointer to the track stream byte_81B9294.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81B92A4 as the entry for index 0xC9 (0x648), with a pair of values
+    0x00120012 following it, so it is a per-song record in the music table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B92A4|musicSongHeaderC9_81B92A4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The record is three words: 0x800001, then pointers to dword_815727C and byte_81B9294, the same
+    layout as the 0xC8 record dword_81B9288.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B92A4|musicSongHeaderC9_81B92A4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B92A4:: / .word 0x800001 / .word dword_815727C / .word
+    byte_81B9294 / byte_81B92B0::'
+open_questions:
+- The exact meaning of the pointer to dword_815727C is not known from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

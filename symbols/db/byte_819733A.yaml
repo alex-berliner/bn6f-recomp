@@ -1,0 +1,40 @@
+name: byte_819733A
+address: '0x0819733A'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short byte stream of about 106 bytes of command codes, one of the five entries
+  in the pointer table dword_81973A4. It ends with a run of repeated filler-like values.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_819733A sits at 0x0819733A in bn6f/data/dat37.s, 106 bytes up to dword_81973A4; 12 x .byte.
+    Neighbours: byte_819725B before, dword_81973A4 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_819733A::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819733A:: / .byte 0xBC, 0x0, 0xBD, 0x31, 0x81, 0xBE, 0x4B,
+    0x81, 0xBF / .byte 0x40, 0x81, 0xC0, 0x40, 0x9B, 0x81, 0xA4, 0xB0, 0xB0 / .byte 0xB0, 0xB0, 0xB0,
+    0xB0, 0xB0, 0xB0, 0xB0, 0xB0, 0xB0 / .byte 0x9C, 0xBD, 0x2E, 0xE1, 0x3F, 0x5C, 0x92, 0xDB, 0x3F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_81973A4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819733A' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only reference is a .word entry in dword_81973A4, between byte_819725B and byte_81973C4.
+    No using function is named in the context.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The stream has long runs of 0xB0 and 0xA0, which suggests repeated frame or timing values, plus
+    opcode-style bytes such as 0xBC, 0xBD and 0xC1. It is not text.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function reads dword_81973A4 and whether the 0xB0 and 0xA0 runs are timing or delay values.
+- What dword_81973A4 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

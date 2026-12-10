@@ -1,0 +1,41 @@
+name: byte_8527AE4
+address: '0x08527AE4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: 32-byte palette animation frame used by the CyberAcademy warp gfx anim script.
+  It is also the source of a 0x20-byte palette copy, so it is a 16-color palette state with a 0x18 frame
+  delay.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8527AE4 sits at 0x08527AE4 in bn6f/data/dat38_59.s, 32 bytes up to byte_8527B04; 4 x .byte.
+    Neighbours: byte_8527AC4 before, byte_8527B04 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_8527AE4::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_8527AE4:: / .byte 0xE0, 0x34, 0xA8, 0x4D, 0x24, 0x3D, 0x24,
+    0x3D, 0x24 / .byte 0x3D, 0xE0, 0x34, 0xE0, 0x34, 0x24, 0x3D, 0xE2, 0x38 / .byte 0x71, 0x42, 0x8, 0x29,
+    0x9F, 0x24, 0xF2, 0x4B, 0x3F / .byte 0x2, 0x1F, 0x7C, 0x1F, 0x7C'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8527AE4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced from bn6f/maps/CyberAcademy/warps_gfx_anims.s as a gfx_anim_data_ptr with delay 0x18,
+    and in the same script as a gfx_anim_pal_copy of 0x20 bytes into unk_30019E0 at index 0.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes decode as 16 15-bit color values in the same format as byte_8527AC4, with a similar
+    repeated 0x3D24 and 0x34E0 pattern.
+  refs:
+  - bn6f/data/dat38_59.s
+open_questions:
+- Which palette slot unk_30019E0 feeds, and whether this frame is copied in before the animation runs.
+- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

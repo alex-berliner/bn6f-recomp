@@ -1,0 +1,28 @@
+name: byte_81BA810
+address: '0x081BA810'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongTrack_81BA810. Sound track data for a second background music song, a
+  short run of command and note bytes that ends with a track-end byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BA820 uses this label as the track pointer in its song header record.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BA810|bgmSongTrack_81BA810' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BA820; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes follow the same command pattern as byte_81BA7DC (0xBB, 0xBC, 0xBD, 0xBE, 0xBF) and
+    end with 0xB1 0x00.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BA810|bgmSongTrack_81BA810)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BA810:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xDC, 0x3C, 0x7F, 0x8D, 0xB1, 0x0 / dword_81BA820:: / .word 0xA00001'
+open_questions:
+- Which song uses this track, and what the 0xDC and 0x7F command bytes do, is not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

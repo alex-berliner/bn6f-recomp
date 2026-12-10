@@ -1,0 +1,33 @@
+name: byte_859B5CC
+address: '0x0859B5CC'
+kind: data
+status: probable
+summary: 'Proposed name: aquariumCompMapTilemap_859B5CC. Tilemap data for the Aquarium comp background,
+  as 16-bit screen entries (repeating tile words such as 0x01F0 and 0xF001). It is read through the tilemap
+  pointer of the map background descriptors.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aquariumCompMapBgDescriptors uses this label as tilemap_ptr, next to the tileset and palette
+    pointers of the same Aquarium comp map descriptor.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_859B5CC|aquariumCompMapTilemap_859B5CC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from aquariumCompMapBgDescriptors;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is a long run of 32-bit words made of repeated 16-bit halfword pairs like 0x01F0 and
+    0xF001, which matches a GBA tilemap of screen entries, not pixel or palette data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_859B5CC|aquariumCompMapTilemap_859B5CC)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_859B5CC:: / .word 0x000064AC, 0x0000000C, 0x0000866C, 0x010CC010,
+    0xF000 / .word 0x01F001F0, 0x01F001F0, 0x01F001F0, 0x01F001F0, 0xF001 / .word 0x01F0FF01, 0x01F001F0,
+    0x01F001F0, 0x01F001F0, 0xF0FF / .word 0xFF01F001, 0x01F001F0, 0x01F001F0, 0x01F001F0, 0x01F0'
+open_questions:
+- Which tileset and palette it pairs with for each map, and whether the 0x000064AC header words are a
+  size or offset header.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

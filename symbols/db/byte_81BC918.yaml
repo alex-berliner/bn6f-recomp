@@ -1,0 +1,31 @@
+name: byte_81BC918
+address: '0x081BC918'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongTrack_81BC918. Track sequence data for a background music song: note bytes
+  (0x00 to 0x7F) mixed with sound commands for voice, volume, pan, tempo and a final end-of-track byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BC974 lists byte_81BC918 as one of its track pointers, so this block is a track of that
+    song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BC918|bgmSongTrack_81BC918' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BC974; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes use command codes such as 0xBB, 0xBC, 0xBD, 0xBE and 0xBF interleaved with note values
+    in the 0x00 to 0x7F range, and the block ends with 0xB1, which looks like an end-of-track command.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BC918|bgmSongTrack_81BC918)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BC918:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xDE, 0x39, 0x68, 0x8F, 0xBD, 0x1, 0xDE, 0x39, 0x7F, 0 / .byte 0xBD, 0x0, 0xDE,
+    0x39, 0x68, 0x8F, 0xBD, 0x1, 0xDE, 0x / .byte 0x7F, 0x8F, 0xBD, 0x0, 0xDE, 0x39, 0x68, 0x8F, 0xBD,
+    0'
+open_questions:
+- The exact meaning of each command byte is inferred from the usual sound driver layout and is not verified.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

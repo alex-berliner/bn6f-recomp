@@ -1,0 +1,41 @@
+name: byte_85235CC
+address: '0x085235CC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: 32-byte block of 16-bit colour values, the size of a 16-colour palette, used
+  as one frame of a palette animation for the Cyber Academy warp effect. Frames are read by the gfx animation
+  script that copies them to palette RAM.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85235CC sits at 0x085235CC in bn6f/data/dat38_59.s, 32 bytes up to byte_85235EC; 4 x .byte.
+    Neighbours: byte_85235AC before, byte_85235EC after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_85235CC::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_85235CC:: / .byte 0xC0, 0x38, 0x62, 0x61, 0xC0, 0x38, 0xA0,
+    0x28, 0xC0 / .byte 0x38, 0xC0, 0x38, 0xC0, 0x38, 0xA6, 0x59, 0xBA, 0x40 / .byte 0xC0, 0x38, 0x3F,
+    0xE, 0x7B, 0x53, 0xF7, 0x46, 0x31 / .byte 0x2E, 0xAB, 0x15, 0xE6, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85235CC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used once as a gfx_anim_data_ptr with delay 0x18 in a gfx animation sequence that starts with
+    a gfx_anim_pal_copy of 0x20 bytes into unk_3001A40, so each frame is a palette of the same size.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Exactly 32 bytes, matching the palette copy size. Values look like BGR555 colours, and the neighbouring
+    frame labels have the same shape.
+  refs:
+  - bn6f/data/dat38_59.s
+open_questions:
+- Which exact warp sequence and frame order this belongs to, and whether the colours are a fade or a tint.
+- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

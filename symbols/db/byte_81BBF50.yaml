@@ -1,0 +1,32 @@
+name: byte_81BBF50
+address: '0x081BBF50'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongTrackSeqB_81BBF50. Second music track command stream for a song. Opens
+  with the same setup bytes as the other track and ends with an end-of-track byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced from dword_81BBF78, which is a song header that also points to byte_8157D74, so this
+    block is the track data for that song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBF50|musicSongTrackSeqB_81BBF50' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BBF78; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: It begins with BC 00 BB 4B BD 00 BF 40 BE 60, the same setup pattern as byte_81BBEDC, and ends
+    with B1 00, so it is a sound sequence.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BBF50|musicSongTrackSeqB_81BBF50)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BBF50:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD0, 0x46, 0x7F, 0x81, 0x49, 0x81, 0x4F, 0x81, 0x53,  / .byte 0x56, 0x81,
+    0x59, 0x81, 0xBD, 0x1, 0xD0, 0x6C, 0x81, 0 / .byte 0x81, 0xBD, 0x2, 0xBE, 0x7F, 0xE3, 0x30, 0x94,
+    0xB1, 0'
+open_questions:
+- Which song and channel this track plays, and what the 0xD0, 0x7F and 0x81 operands mean, is not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

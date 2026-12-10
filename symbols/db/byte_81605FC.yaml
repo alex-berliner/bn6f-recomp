@@ -1,0 +1,43 @@
+name: byte_81605FC
+address: '0x081605FC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Twelve bytes of unidentified data, pointed to by a word in the record at
+  byte_81C534C. The bytes look like packed or command-style values, but their role is not clear.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81605FC sits at 0x081605FC in bn6f/data/dat37.s, 12 bytes up to byte_8160608; 2 x .byte.
+    Neighbours: byte_81605F0 before, byte_8160608 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81605FC::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81605FC:: / .byte 0xFB, 0xF, 0xD8, 0x23, 0xD4, 0xEB, 0x11,
+    0xE, 0xF7 / .byte 0x2A, 0xEA, 0x25 / byte_8160608:: / .byte 0x25, 0x2, 0x2F, 0xE3, 0x4E, 0xD9, 0x0,
+    0x18, 0xFE, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C534C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81605FC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes (0xFB, 0x0F, 0xD8 ... 0x2A, 0xEA, 0x25) have no readable text or obvious table
+    structure. They sit in a run of similar 12-byte blocks at 0x8160608 and 0x8160614, which suggests
+    a set of small data entries.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word in the data block byte_81C534C, followed by a .word pointing back
+    to byte_81C534C itself. That record layout suggests a table of entries, each holding a pointer to
+    its data block, but no function reads it in the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which code reads this block and how the bytes are interpreted (for example as graphics, sound, script,
+  or compressed data) is not shown in the context.
+- What byte_81C534C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

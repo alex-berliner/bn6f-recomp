@@ -1,0 +1,39 @@
+name: byte_81C3460
+address: '0x081C3460'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Longer command stream of about 72 bytes: the shared 0xBC/0xBB/0xBD/0xBF/0xBE
+  prefix, then a long run of paired 0x82 bytes with varying second values, ending in the same 0xB1 marker,
+  0x80 0x0 pair, and pointers to byte_815FE28 and itself. Probably a longer animation or motion script
+  in the same family.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3460 sits at 0x081C3460 in bn6f/data/dat37.s, 72 bytes up to byte_81C34A8; 7 x .byte,
+    2 x .word; names byte_815FE28, byte_81C3460. Neighbours: byte_81C3430 before, byte_81C34A8 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3460::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3460:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD1, 0x44, 0x7F, 0x82, 0x42, 0x82, 0x40, 0x82, 0x3E,  / .byte 0x3C, 0x82,
+    0x3A, 0x82, 0x38, 0x82, 0x3C, 0x82, 0x3E,  / .byte 0x42, 0x82, 0x3C, 0x82, 0x3A, 0x82, 0x38, 0x82,
+    0x36, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3460.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3460' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The repeated byte pairs (0x82 followed by a varying value) make up most of the block, and the
+    footer structure matches the other entries of this family. The label is the last of the chain shown
+    in the context, so it is the largest entry.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the 0x82 value pairs represent (positions, frame timings or offsets) and what reads byte_815FE28.
+  No using function is given.
+- What byte_81C3460 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

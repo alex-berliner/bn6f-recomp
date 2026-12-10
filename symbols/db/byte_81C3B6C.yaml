@@ -1,0 +1,44 @@
+name: byte_81C3B6C
+address: '0x081C3B6C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Another command-coded stream in dat37 with the same opening setup run as
+  its neighbours, then a shorter sequence of frame-like pairs. It ends with a 0xB1 record and two words:
+  a pointer to byte_815FFA8 and a pointer back to its own start. Probably the same kind of animation or
+  effect script as the blocks around it.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3B6C sits at 0x081C3B6C in bn6f/data/dat37.s, 68 bytes up to byte_81C3BB0; 6 x .byte,
+    2 x .word; names byte_815FFA8, byte_81C3B6C. Neighbours: byte_81C3B14 before, byte_81C3BB0 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3B6C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3B6C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x60, 0xBF, 0x / .byte 0xD1, 0x50, 0x7F, 0x82, 0xBD, 0x1, 0xD1, 0x4F, 0x82, 0 / .byte 0x60, 0x82,
+    0x3B, 0x40, 0x82, 0x31, 0x20, 0x82, 0xBD,  / .byte 0xBE, 0x48, 0xD1, 0x50, 0x7F, 0x82, 0x4B, 0x60,
+    0x82, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3B6C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3B6C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Its first ten bytes match the opening of byte_81C3BB0 and the start of the next blocks in the
+    run, and the closing 0xB1 record and self-pointer follow the same layout as byte_81C3B14.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No function in the context reads this block. Its only reference is the self-pointer at the end
+    of the block.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which reader consumes it, what byte_815FFA8 is, and whether the opcodes match those of the neighbouring
+  blocks.
+- What byte_81C3B6C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,27 @@
+name: byte_8550B90
+address: '0x08550B90'
+kind: data
+status: hypothesis
+summary: Unidentified 9192-byte data block (657 x .byte) read by greenTownMapBgDescriptors
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8550B90 sits at 0x08550B90 in bn6f/data/dat38_59.s, 9192 bytes up to byte_8552F78; 657
+    x .byte. Neighbours: unk_8550B70 before, byte_8552F78 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_8550B90::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_8550B90:: / .byte 0x30, 0x13, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0 / .byte 0x0, 0x0, 0xB0, 0x14, 0x0, 0x0, 0xC0, 0x4C, 0x0, 0x0,  / .byte 0x3F, 0x0, 0x0,
+    0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0x1, 0x24, 0x7, 0x7, 0x30, 0x5, 0x4, 0x4, 0x30, 0x5,
+    0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from greenTownMapBgDescriptors.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8550B90' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s'
+open_questions:
+- What greenTownMapBgDescriptors do with it (element size and count, what each field means); reading their
+  loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

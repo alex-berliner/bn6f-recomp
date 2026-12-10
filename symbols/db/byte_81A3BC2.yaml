@@ -1,0 +1,30 @@
+name: byte_81A3BC2
+address: '0x081A3BC2'
+kind: data
+status: probable
+summary: 'Proposed name: soundMusicTrackChannelData_81A3BC2. Music track channel command stream of about
+  989 bytes, the loop start of a channel. Its only pointer back to itself sits after a 0xB3 control byte.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is a long run of note and duration commands with control bytes, the same format as
+    the other music channel data in this file.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81A3BC2|soundMusicTrackChannelData_81A3BC2)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81A3BC2:: / .byte 0xDB, 0x33, 0x78, 0x8C, 0xE1, 0x3E, 0x92,
+    0xDB, 0x32 / .byte 0x8C, 0xD5, 0x32, 0x34, 0x86, 0xDB, 0x32, 0x78, 0x98 / .byte 0xDB, 0x8C, 0x39,
+    0x8C, 0xB4, 0x32, 0x8C, 0xE1, 0x3C / .byte 0x92, 0xDB, 0x30, 0x8C, 0xD5, 0x30, 0x34, 0x86, 0x30'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word that points back to byte_81A3BC2 from inside the block, right
+    after a 0xB3 control byte, which suggests a loop back to the start.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A3BC2|soundMusicTrackChannelData_81A3BC2'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81A3BC2; line 1 is the definition'
+open_questions:
+- The track it belongs to and the meaning of the individual command bytes are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

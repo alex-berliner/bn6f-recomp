@@ -1,0 +1,26 @@
+name: byte_81BA02F
+address: '0x081BA02E'
+kind: data
+status: hypothesis
+summary: Unidentified 34-byte data block (4 x .byte) read by dword_81BA050
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81BA02F sits at 0x081BA02E in bn6f/data/dat37.s, 34 bytes up to dword_81BA050; 4 x .byte.
+    Neighbours: byte_81B9FDC before, dword_81BA050 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81BA02F::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BA02F:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE,
+    0x7F, 0xD5, 0x / .byte 0x7F, 0x86, 0xD4, 0x32, 0x85, 0x32, 0x70, 0x85, 0x32,  / .byte 0x85, 0x32,
+    0x40, 0x85, 0x32, 0x20, 0x85, 0xD1, 0x32,  / .byte 0x82, 0xB1, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_81BA050.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BA02F' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+open_questions:
+- What dword_81BA050 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

@@ -1,0 +1,42 @@
+name: byte_87E6BDC
+address: '0x087E6BDC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32 byte block passed as the tile ID list for a 30 by 20 background draw
+  in copyData_803CC60. Only 32 bytes, far less than a full 30 by 20 tile map, so it may be a short list
+  or a different kind of data.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_87E6BDC sits at 0x087E6BDC in bn6f/data/dat38_91.s, 32 bytes up to comp_87E6BFC; 4 x .byte,
+    1 x macro /*For. Neighbours: comp_87E6980 before, comp_87E6BFC after.'
+  refs:
+  - bn6f/data/dat38_91.s
+  reproduce: grep -n -A8 -E '^byte_87E6BDC::' bn6f/data/dat38_91.s
+  result: 'definition and first lines: byte_87E6BDC:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xBF, 0x2B, 0xF1,
+    0x27, 0x2B, 0x / .byte 0xAE, 0x7F, 0xC7, 0x6A, 0x23, 0x56, 0xA4, 0x2D, 0x40,  / .byte 0x9F, 0x28,
+    0x5, 0x2E, 0x3F, 0xF, 0x0, 0x0, 0xA0, 0x32 / .byte 0xE0, 0x19'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from copyData_803CC60.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87E6BDC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_91.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: copyData_803CC60 passes byte_87E6BDC with the palette buffer and a size of 0x20, and the caller's
+    notes say the block is drawn as a 30 by 20 tile background from a tile ID list.
+  refs:
+  - bn6f/data/dat38_91.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The definition is 32 bytes of mostly small varied values with two zero bytes at the start and
+    near the end. It is too short to hold 600 tile IDs, so the notes on its role may be incomplete.
+  refs:
+  - bn6f/data/dat38_91.s
+open_questions:
+- Whether the bytes are tile IDs, a compressed stream, or indexes into another table, and why only 32
+  bytes are read.
+- What copyData_803CC60 do with it (element size and count, what each field means); reading their loops
+  would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

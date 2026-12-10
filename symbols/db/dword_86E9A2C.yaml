@@ -1,0 +1,42 @@
+name: dword_86E9A2C
+address: '0x086E9A2C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 1280 byte block of 4bpp graphics (one of three consecutive blocks) that
+  is referenced from a pointer list used by sub_801D344; likely per-state or per-frame battle sprite graphics.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_86E9A2C sits at 0x086E9A2C in bn6f/data/dat38_85.s, 1280 bytes up to dword_86E9F2C; no
+    directives. Neighbours: dword_86E9A0C (Proposed name: battleHudPaletteData_86E9A0C. Short block of
+    BGR555 col) before, dword_86E9F2C after.'
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^dword_86E9A2C::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E9A2C:: / .word 0xBEE00000, 0xADDE0000, 0x9BDDE000, 0x99BDDE00,
+    0xA99D / .word 0xA99DDE00, 0xA99DDE00, 0xA99DDE00, 0xBBBBBBBB, 0xAAAA / .word 0x99999999, 0xAAAAAAAA,
+    0xAAAAAAAA, 0x9999999A, 0x9999 / .word 0x99AAAAAA, 0xBBBBBBBB, 0xAAAAAAAA, 0x99999999, 0xAAAA'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from sub_801D344.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E9A2C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801D344 uses off_801D3C0, a pointer list whose entries are dword_86E9A2C, dword_86E9F2C
+    and dword_86EA42C, so this block is one of several selectable graphic sets.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is 4bpp tile rows dominated by 0x9, 0xA and 0xB nibbles, which fits sprite artwork
+    of about 40 tiles.
+  refs:
+  - bn6f/data/dat38_85.s
+open_questions:
+- What selects between the three blocks and what they depict (a specific sprite, animation frames or a
+  palette variant).
+- What sub_801D344 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

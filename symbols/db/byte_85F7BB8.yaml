@@ -1,0 +1,43 @@
+name: byte_85F7BB8
+address: '0x085F7BB8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32-byte block of 16-colour palette data used as one frame of a palette
+  animation for the Sky ACDC area. It is copied to a work palette buffer and cycled with a delay of 16.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85F7BB8 sits at 0x085F7BB8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F7BD8; 4 x .byte.
+    Neighbours: dword_85F4F28 before, byte_85F7BD8 (Unidentified 32-byte data block (4 x .byte) read by
+    bn6f/maps/SkyACDCA) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85F7BB8::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85F7BB8:: / .byte 0x80, 0x0, 0xFF, 0x7F, 0xDC, 0x7F, 0x79,
+    0x77, 0x37 / .byte 0x73, 0xD3, 0x66, 0x50, 0x52, 0xB3, 0x7F, 0x64, 0x7F / .byte 0x4E, 0x7D, 0x31,
+    0x7D, 0x73, 0x7D, 0x1F, 0x1E, 0x5F / .byte 0x2B, 0xFF, 0x43, 0xE0, 0x3'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85F7BB8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is the palette animation in bn6f/maps/SkyACDCArea/warps_gfx_anims.s. The
+    sequence first copies 0x20 bytes to unk_3001AA0, then cycles through byte_85F7BB8, byte_85F7BD8 and
+    byte_85F7BF8, each with a delay of 16.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 32 bytes long and holds BGR555 colour values with bright entries such as 0x7FFF,
+    which fits a single palette row.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which function or buffer consumes unk_3001AA0 is not shown, and the palette colours are not mapped to
+  specific objects.
+- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

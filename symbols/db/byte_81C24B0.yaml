@@ -1,0 +1,44 @@
+name: byte_81C24B0
+address: '0x081C24B0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A run of about 83 bytes of command-style bytes (values like 0xBC, 0xBB, 0xBF,
+  0xD4, 0xD5, 0xC0) that ends in the start of a small pointer block. It looks like a sequence or animation
+  script, but no caller shows what reads it.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C24B0 sits at 0x081C24B0 in bn6f/data/dat37.s, 82 bytes up to byte_81C2503; 9 x .byte.
+    Neighbours: byte_81C2488 before, byte_81C2503 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C24B0::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C24B0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xC1, 0x / .byte 0xBE, 0x7F, 0xC0, 0x40, 0xD5, 0x24, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x4F,
+    0x81, 0x57, 0x81, 0x5F, 0x81, 0x67, 0x81,  / .byte 0xD4, 0x82, 0xC0, 0x47, 0x82, 0x57, 0x81, 0x40,
+    0xD4, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2503.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C24B0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a repeating mix of small opcode-like values followed by operand bytes, and the
+    block ends with 0x82, 0xB1 and a tail that leads into the word pointers of byte_81C2503. The pattern
+    is consistent with a script or animation table, but the context has no using function to confirm it.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is inside byte_81C2503, where it is listed as a .word pointer next to byte_815FA80
+    and byte_81C2503. That shows it is part of a chained table, not what it does.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What function reads this block, and what do the opcode values mean? No using function appears in the
+  context.
+- What byte_81C2503 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

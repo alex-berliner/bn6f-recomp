@@ -1,0 +1,40 @@
+name: unk_8594B30
+address: '0x08594B30'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 16-colour BGR555 palette frame (32 bytes) in the RobotControlComp palette
+  animation, used as the first frame of a short sequence that ends in a loop.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_8594B30 sits at 0x08594B30 in bn6f/data/dat38_60.s, 32 bytes up to end_unk_8594B50; 1 x
+    .word. Neighbours: unk_8594B10 before, end_unk_8594B50 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_8594B30::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_8594B30:: / .word 0x20822242, 0x4DC738E4, 0x31F2256F, 0x4AD73E74,
+    0x5F47 /  / end_unk_8594B50: / .word 0x00000020'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8594B30' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/RobotControlComp/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes are eight words of BGR555 colour values ending in 0x7FFF (white), which fits a
+    16-colour palette frame.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Only referenced from the top-level table in warps_gfx_anims.s as a gfx_anim_data_ptr entry (delay
+    6), followed by gfx_anim_loop. No named function uses it.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which palette RAM slot this sequence writes to is not shown here. The sibling unk_8594B54 is copied
+  to unk_3001A40, but the link for this frame is not in the context.
+- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field
+  means); reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

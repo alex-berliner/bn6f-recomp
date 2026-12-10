@@ -1,0 +1,31 @@
+name: dword_81BA63C
+address: '0x081BA63C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicSongTrackHeaderB_81BA63C. Twelve-byte music record that sound_MusicTable
+  points to for song index 0x127. It holds a leading 0x800001 word and two pointers, one to a sound data
+  block and one to the track stream byte_81BA624.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81BA63C at 0x930 and 0x938 (indices 0x126 and 0x127) with 16-bit
+    values next to it, so it is a song record selected from the music table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA63C|musicSongTrackHeaderB_81BA63C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The record has the same three-word shape as dword_81BA618 (0x800001 plus two pointers), and
+    its second pointer targets the command stream byte_81BA624.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BA63C|musicSongTrackHeaderB_81BA63C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BA63C:: / .word 0x800001 / .word byte_8157738 / .word byte_81BA624
+    / byte_81BA648::'
+open_questions:
+- Whether this record is the same kind of header as dword_81BA618 or a separate track set, and what the
+  0x800001 word means.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

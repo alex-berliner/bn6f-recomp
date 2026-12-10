@@ -1,0 +1,45 @@
+name: dword_8725874
+address: '0x08725874'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Zero-length address marker that is the first entry of a two-pointer pair
+  used by the Beast Out palette and GFX helper. It points at the start of the data that follows it, so
+  it holds no bytes itself.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_8725874 sits at 0x08725874 in bn6f/data/dat38_86.s, 32 bytes up to chipIconTileBlocks_8725894;
+    no directives. Neighbours: dword_8725854 (Proposed name: beastOutSelectionSpriteTileRow_8725854. Source
+    sprite t) before, chipIconTileBlocks_8725894 (Proposed name: chipIconTileBlocks_8725894. Chip graphics
+    stored as 128) after.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^dword_8725874::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_8725874:: / .word 0x45290000, 0x67BE56B6, 0x452917DF, 0x17DF67BE,
+    0x67BE / .word 0x67BE17DF, 0x56B64529, 0x45294D6B / // symdb: Proposed name: chipIconTileBlocks_8725894.
+    Chip gr / // symdb: probable; evidence and how to reproduce it: recomp'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from beastout_QueuePaletteGFXAndSheets_80286D4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8725874' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: beastout_QueuePaletteGFXAndSheets_80286D4 reaches this address through the pointer table off_8028714,
+    where it is the first of two entries. The helper queues the map or tileset GFX sources chosen by the
+    alliance byte, so this entry is one of those sources.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The definition has no directives, so the label is zero bytes long and only marks the address
+    that the table points to.
+  refs:
+  - bn6f/data/dat38_86.s
+open_questions:
+- Which GFX source this entry stands for, and what the data at its address actually is once the label
+  is resolved to the following bytes.
+- What beastout_QueuePaletteGFXAndSheets_80286D4 do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

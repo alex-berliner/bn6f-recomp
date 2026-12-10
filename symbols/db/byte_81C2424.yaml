@@ -1,0 +1,43 @@
+name: byte_81C2424
+address: '0x081C2424'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Byte script of about 100 bytes for Cyber Academy map events, made of command
+  and value pairs (many 0x81 steps counting down), ending with a 0x80 0x00 terminator and two pointers,
+  one to byte_815FA68 and one to itself.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C2424 sits at 0x081C2424 in bn6f/data/dat37.s, 100 bytes up to byte_81C2488; 10 x .byte,
+    2 x .word; names byte_815FA68, byte_81C2424. Neighbours: off_81C241C before, byte_81C2488 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C2424::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C2424:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC1, 0x18, 0xC0, 0x40, 0xEA, 0x60, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x3B,
+    0x81, 0x39, 0x81, 0x37, 0x81, 0x35, 0x81,  / .byte 0x81, 0x31, 0x81, 0x2F, 0x81, 0x2D, 0x81, 0x2B,
+    0x81, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2424.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C2424' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes form a stepping sequence ending with 0x80 0x00 and then two word pointers, a layout
+    typical of a timed script or sequence header. The self-pointer suggests the block is addressed by
+    its own start.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No function in the context reads this label directly. Its only reference is the neighbouring
+    block that points to it, so its use is not confirmed.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which routine executes this script and what the 0x80 and 0x81 commands mean is not shown.
+- What byte_81C2424 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

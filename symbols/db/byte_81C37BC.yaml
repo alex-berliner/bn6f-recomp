@@ -1,0 +1,36 @@
+name: byte_81C37BC
+address: '0x081C37BC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short command stream ending in a 0x80 0x00 terminator and a pointer pair
+  to byte_815FF24 and to this block. It is the last of this three-block run and looks like the tail of
+  a script chain.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C37BC sits at 0x081C37BC in bn6f/data/dat37.s, 32 bytes up to byte_81C37DC; 3 x .byte,
+    2 x .word; names byte_815FF24, byte_81C37BC. Neighbours: byte_81C378C before, byte_81C37DC after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C37BC::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C37BC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xE3, 0x51, 0x7F, 0x94, 0xF6, 0x4D, 0xA7, 0x82, 0xB1,  / .byte 0x1, 0x0, 0x80,
+    0x0 / .word byte_815FF24'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C37BC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C37BC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block has the same opcode style as the blocks before it, ends with the 0x80 0x00 marker
+    and two .word entries, and the next block's header at dat37.s:49841 points back to it. No using function
+    is shown.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Meaning of the opcodes and of the pointer target byte_815FF24 is not in the context.
+- What byte_81C37BC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

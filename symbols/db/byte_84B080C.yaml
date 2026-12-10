@@ -1,0 +1,43 @@
+name: byte_84B080C
+address: '0x084B080C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of about 5 KB, mostly zero bytes with scattered small nibble patterns
+  (0xAA, 0xBB, 0xB0, 0xC0). Likely a packed graphics or tile block. Only one entry in a pointer table
+  (dword_87F4194) refers to it, and the data does not show its exact purpose.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_84B080C sits at 0x084B080C in bn6f/data/dat38_45.s, 5012 bytes up to sprite_84B1BA0; 295
+    x .byte. Neighbours: dat38_45 before, sprite_84B1BA0 after.'
+  refs:
+  - bn6f/data/dat38_45.s
+  reproduce: grep -n -A8 -E '^byte_84B080C::' bn6f/data/dat38_45.s
+  result: 'definition and first lines: byte_84B080C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_87F4194.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_84B080C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_45.s, bn6f/data/dat38_98.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The first rows are almost entirely zero bytes, with a few sparse nibble-pair values in the rows
+    that follow. That pattern suggests packed tile or graphics data rather than readable records.
+  refs:
+  - bn6f/data/dat38_45.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word entry inside dword_87F4194, a pointer table sitting among other
+    data words. No function is shown reading it, so the game-level role is unknown.
+  refs:
+  - bn6f/data/dat38_45.s
+open_questions:
+- Which subsystem reads this block through dword_87F4194, and whether it is tile graphics, a map layer
+  or something else.
+- What dword_87F4194 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

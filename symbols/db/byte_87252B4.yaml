@@ -1,0 +1,33 @@
+name: byte_87252B4
+address: '0x087252B4'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteVariantA_87252B4. 16-color palette (32 bytes, BGR555) used as the
+  chip_palette_ptr of a chip entry in ChipDataArr. It shares its first 26 bytes with the other chip palette
+  variants and differs only in its last colors.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 lists byte_87252B4 in the chip_palette_ptr field of a chip data struct,
+    next to a chip icon tile pointer and a chip image tile pointer, so it is the palette used to draw
+    that chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87252B4|chipPaletteVariantA_87252B4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes form 16 little-endian 15-bit color values. The first 26 bytes are identical to
+    byte_87252D4 and byte_87252F4, and only the last 6 bytes differ.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_87252B4|chipPaletteVariantA_87252B4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_87252B4:: / .byte 0x20, 0x3, 0x10, 0x9, 0x78, 0x5, 0x5E, 0xE,
+    0x3F, 0x17 / .byte 0x19, 0x84, 0x29, 0xE8, 0x35, 0xC6, 0x18, 0x8A, 0x31,  / .byte 0x38, 0x6B, 0xFF,
+    0x7F, 0x20, 0x55, 0x9, 0x6E, 0xB1, 0 / byte_87252D4::'
+open_questions:
+- Exact palette slot usage and which chip this entry belongs to are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

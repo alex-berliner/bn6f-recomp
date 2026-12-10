@@ -1,0 +1,43 @@
+name: byte_81C3F40
+address: '0x081C3F40'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Byte-coded script block of about 32 bytes made of opcode-like bytes (0xBC,
+  0xBB, 0xBD, 0xBF, 0xBE, 0xD1, 0xDB, 0xB1). It ends with a 0xB1 byte, a short fixed header, and two pointers:
+  one to byte_81600D4 and one back to itself. Its reader is not visible in the context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3F40 sits at 0x081C3F40 in bn6f/data/dat37.s, 32 bytes up to byte_81C3F60; 3 x .byte,
+    2 x .word; names byte_81600D4, byte_81C3F40. Neighbours: byte_81C3F24 before, byte_81C3F60 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3F40::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3F40:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD1, 0x40, 0x7F, 0x82, 0xDB, 0x8C, 0xB1, 0x0, 0x0, 0x / .byte 0x1, 0x0, 0x80,
+    0x0 / .word byte_81600D4'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3F40.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3F40' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block repeats the same opcode prefix as its neighbours (0xBC, 0xBB, 0xBD, 0xBF, 0xBE) and
+    ends in two .word pointers, one to byte_81600D4 and one to itself. This suggests a structured script
+    or animation record, not raw pixel or palette data.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is inside the block itself, and no using function is given, so the consumer
+    of this record is unknown.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which routine reads this block and what the opcodes mean (for example animation frames, sprite motion,
+  or a sequence of commands).
+- What byte_81C3F40 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
