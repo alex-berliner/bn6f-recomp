@@ -905,44 +905,42 @@ farms and a local-only repository.
 ## State
 
 Numbers: `tools/project_stats.py --suite-spare TAG` (lifted, readable, names, coverage, suite, history);
+`python3 tools/north_star.py --dry` (the north star); `python3 tools/sig/rank_meaning.py` (the meaning score);
 the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 
-- **Readable C:** 3,482 of 13,691 lifted functions (25.4%): 2,456 typed C with thin adapters, 1,032 register-form
-  bodies. Claude typed or converted about 917 functions on 2026-12-07 and 08 (§4, Retype; 23 batches); the rest
-  were written by outside models between 2026-10-07 and 2026-10-26.
-- **Progress** (`tools/project_stats.py`, 119 route maps): executed functions are 2,452 typed C, 1,001 register
-  form (from 1,852 on 2026-12-07) and 6,335 lifted only; 3,874 lifted functions no route runs.
-- **Names (bn6f):** of 13,430 function labels, 5,663 named, 3,241 named with an address suffix, 4,526
-  placeholders (33.7%); symbols/db has 9,214 entries, `python3 tools/symdb.py check` 0 problems.
+- **North star** (`tools/north_star.py`, the mean of symbols documented and C conversion; history in
+  build/north-star.tsv): 35.8% on 2026-12-09 18:28 (symbols 45.1%, C 26.5%) -> 40.1% on 2026-12-09 23:48
+  (symbols 52.2%, C 27.9%). Symbols: functions with a real name and an entry 66.4% at 23:21, struct fields 83.7%,
+  data labels the weakest part.
+- **Meaning score** (`tools/sig/rank_meaning.py`, Claude Haiku, 0 to 5 per symbol; cache build-rank/cache.jsonl):
+  start 29.4% (2026-12-09 ebc43a8b; 30,860 rated: functions 43.8%, data 18.1%) -> end 31.6% (2026-12-09 23:50,
+  ff32d65c; 31,069 of 31,419 rated: functions 49.1%, data 17.9%). Haiku rates data about 1.4 points stricter
+  than the October model; data stays flat because most data proposals are hypotheses (entry and comment, no
+  rename) and the 555 renamed labels are a small share of 11,290.
+- **Readable C:** 4,849 of 13,691 lifted functions (35.4%): 3,825 typed C with thin adapters, 1,030 register-form
+  bodies. Batches 24 to 65 (2026-12-08 and 09) are in docs/reviews/2026-12-conversion-log.md.
+- **Progress** (`tools/project_stats.py`, 119 route maps): executed functions are 3,821 typed C, 999 register
+  form and 4,968 lifted only (6,335 on 2026-12-08); 3,874 lifted functions no route runs.
+- **Names (bn6f f71d1d03):** of 13,428 function labels, 5,663 named, 3,254 named with an address suffix, 4,511
+  placeholders (33.6%); 555 data labels renamed from tools/name_data.py proposals (5b256e20, bb11c32a);
+  symbols/db has 14,861 entries, `python3 tools/symdb.py check` 0 problems. The naming step (§4) has 909 queued
+  renames left (`build-claude-convert/_names/queue.tsv` minus `applied.tsv`), applied 300 per batch boundary.
 - **Coverage:** the 119 route maps enter 9,788 lifted functions (71.5%); 724 battle-object and menu functions
   no route runs (`tools/verify/coverage.py target --spare`), with 1,642 more excluded as unreachable for a
-  single Falzar player (`symbols/coverage-exclude.tsv`).
+  single Falzar player (`symbols/coverage-exclude.tsv`). Captures for claude_convert's `pick` now come from every
+  route (6e4b5754).
 - **Suite:** 123 routes in tools/traces/routes.tsv (16 long, 95 starting from a section or scenario base);
   `tools/verify/suite.sh -j 14` on the spare (`ssh alex@10.67.1.167`, repo `~/recomp`, arm-none-eabi-gcc 13.2.1
-  in `~/arm13`), clean build, passed all 123 on 2026-12-08 at batch 23 (check/cc-23-0, commit 39d69a55).
-- **Plan** (adopted 2026-12-07), steps done:
-  - 1: `tools/claude_convert.py`, the pilot: 53 functions attempted, 33 installed (ow_player.s 21 of 28;
-    asm03_1_1.s and asm03_1_0.s 12 of 25, suite pilot-2 123 of 123), §4's command and cost table.
-  - 2: the 27 tracked `.sav` files stay (route saves exception, §1).
-  - 3: 14 retype batches; executed register-form bodies 1,852 -> 1,313 (target 1,352). Batches 15 to 23 on
-    2026-12-07 and 08 mixed retype with new conversions: 1,313 -> 1,001 (log:
-    docs/reviews/2026-12-conversion-log.md; 13b458f4 and 55086a9d hold log rows only).
-  - 4 and 8: project_stats' progress table; the gate records the tree it passed and a post-commit hook logs
-    skips (`tools/install_hooks.sh`; 0 logged).
-  - 5: these doc fixes and the repo CLAUDE.md.
-  - 6: the outside-model pipeline and dead scripts archived in 88c2352b, tag `archive-2026-12` on its parent;
-    afterwards a clean build.sh and `wf verify` passed on the spare (verify-20261207-182920, 16 routes).
-  - 7: build-wf-runs and the stale build folders deleted, in two passes (free disk 304G -> 325G, then
-    322G -> 323G). Kept because a tool reads them: build-wf-runs/capture-20261008-211107 and the
-    snapshots-latest link to build-snapshots (`tools/abi/captures.py`), and cport/build, build-abi,
-    build-host, build-trace, build-wf and build-wf-host (`git grep -w build-NAME -- tools cport`).
-  - 9: check scripts in `tools/verify/`, data only in `tools/traces`, `docs/reviews/README.md` indexes the reviews.
-- **Next:** 1,001 executed register-form bodies remain. Batch 24 (78 results in build-claude-convert) was not
-  committed: beastsp_r2b still failed after ai_spawnPatternObjects was taken out. 31 cust-screen functions
-  (0x8026000 to 0x8029FFF) were taken out together and wait for a one-by-one retry. Skipped so far: bodies over
-  400 bytes, units with a second entry, the 29 in files without part markers (event_flags.c, npc_actions.c and
-  others), and a few with layout conflicts. Moving the preserves check into farm.test would save a rerun per
-  batch. Step 10 (checks frozen) is a standing rule.
-- **Open:** the NPC script actions no route runs; the lifter improvements in §4's history.
+  in `~/arm13`), clean build, passed all 123 at batch 65 (`/tmp/cc-65-307-suite.log` on the spare, commit 3dce2da2).
+- **Running:** `python3 tools/claude_convert.py batch --stock 50 --batches 40` (log
+  build-claude-convert/_batch/batch.log), with the naming step at each boundary.
+- **Open:**
+  - `tools/abi/preserves.py` over-approximates indirect calls (a table call made batch 54 fail a committed
+    caller); `claude_batch.reached()` now takes out batch functions within 4 calls of a gate failure.
+  - `symbols/pending_renames.txt` is a stale October list; nothing reads it for the naming step.
+  - Old entries whose repro names archived paths (tools/vidsync) cannot be renamed until their repro is fixed;
+    the naming step lists them in `_names/failed.tsv`.
+  - 12 captured functions were never called on any route.
+  - The NPC script actions no route runs; the lifter improvements in §4's history.
 
-Last updated: 2026-12-08 02:40 EST
+Last updated: 2026-12-09 23:53 EST
