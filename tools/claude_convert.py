@@ -421,12 +421,16 @@ def install(names: list[str]) -> list[str]:
             break
         blamed = {b for c in plan.conflicts for b in c.blame[:1]} & {n for n, _ in bodies}
         if not blamed:   # a clash the conflicts do not blame: drop the batch names the messages cite
-            cited = {w.strip() for m in re.finditer(r"defined by the parts of ([^()]*?) \(", " ".join(plan.problems)) for w in m[1].split(",")}
+            text_ = " ".join(plan.problems)
+            cited = {w.strip() for m in re.finditer(r"defined by the parts of ([^()]*?) \(", text_) for w in m[1].split(",")}
+            # "X uses NAME, which the part of Y defines": the batch's X, else the batch's Y
+            for m in re.finditer(r"(\w+) uses \w+, which the part of (\w+) defines", text_):
+                cited |= {m[1]} if m[1] in {n for n, _ in bodies} else {m[2]}
             blamed = cited & {n for n, _ in bodies}
             if not blamed:
                 raise RuntimeError("layout problems: " + "; ".join(plan.problems)[:600])
             for n in blamed:
-                dropped[n] = "a name its part defines is defined by another part of its file"
+                dropped[n] = "; ".join(x for x in plan.problems if n in x)[:300] or "a layout conflict in its file"
             bodies = [(n, b) for n, b in bodies if n not in blamed]
             continue
         for n in blamed:
