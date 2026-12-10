@@ -3,8 +3,9 @@ address: '0x0809FA68'
 kind: function
 previous_names: []
 status: confirmed
-summary: Rolls one mystery data record, a weighted pick of its placement and a weighted pick of its contents (contents
-  indexes in an exclusion list weigh 0); the green mystery data roll at every jack-in and New Game.
+summary: 'Proposed name: mysteryData_rollPlacementAndContents_809FA68. Rolls one mystery data record,
+  a weighted pick of its placement and a weighted pick of its contents (contents indexes in an exclusion
+  list weigh 0); the green mystery data roll at every jack-in and New Game.'
 interface: (r0 = placement table or NULL, r1 = contents table, r2 = exclusion list of contents indexes, ended by
   0xFF) -> r0 = placement index (0 when r0 was NULL), r1 = contents index. Preserves r4-r7; r2, r3 and flags clobbered.
   Uses a 0x20-byte weight buffer on the stack. Each pick calls pickWeightedIndex_8000E3A, which advances the primary
@@ -109,6 +110,22 @@ evidence:
     menus3, story1-story9, wander), so lockstep compares the ported game's state after it there.
   reproduce: grep -l '^0809fa68 ' tools/traces/coverage/*.prof
   result: 19 files
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: mysteryData_processMapGroups_809F9DC resolves type-5 mystery data entries and calls this function,
+    and sub_809FD70 calls it to roll the gold record, so it is the shared mystery data roll step.
+  refs:
+  - cport/src/game/asm28_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FA68|mysteryData_rollPlacementAndContents_809FA68'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm28_1.s'
+- method: assembly-reading
+  date: '2026-12-10'
+  detail: The function builds two weight buffers from 8-byte table entries, calls pickWeightedIndex_8000E3A
+    on each, and skips the first pick when the placement table is NULL. The second table's weights are
+    zeroed for indexes found in the exclusion list.
+  refs:
+  - cport/src/game/asm28_1.c
 related:
 - mysteryData_processMapGroups_809F9DC
 - pickWeightedIndex_8000E3A

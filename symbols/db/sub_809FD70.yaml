@@ -3,8 +3,9 @@ address: '0x0809FD70'
 kind: function
 previous_names: []
 status: probable
-summary: Rolls the gold mystery data at the start of each mystery data roll, picking a GoldMysteryDataEntries record
-  (map) by weight and a contents index from its table, into byte_2000210+2..+5, and clearing +6.
+summary: 'Proposed name: mysteryData_rollGoldMysteryData_809FD70. Rolls the gold mystery data at the start
+  of each mystery data roll, picking a GoldMysteryDataEntries record (map) by weight and a contents index
+  from its table, into byte_2000210+2..+5, and clearing +6.'
 interface: '() -> nothing meaningful. Writes byte_2000210 +2 (u8 contents index), +3 (u8 record index), +4 (u16
   map: group in +4, map number in +5) and clears +6 (u16). Preserves r4-r7; r0-r3 and flags clobbered. Uses 0x30
   bytes of stack. Two weighted picks (pickWeightedIndex_8000E3A, the second through sub_809FA68), each advancing
@@ -94,6 +95,22 @@ evidence:
     menus3, story1-story9, wander), so lockstep compares the ported game's state after it there.
   reproduce: grep -l '^0809fd70 ' tools/traces/coverage/*.prof
   result: 19 files
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: mysteryData_processMapGroups_809F9DC calls this function as part of the mystery data pass over
+    map groups, which fits a roll at the start of each mystery data roll.
+  refs:
+  - cport/src/game/asm28_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FD70|mysteryData_rollGoldMysteryData_809FD70'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_1.s'
+- method: assembly-reading
+  date: '2026-12-10'
+  detail: It clears the state bytes at byte_2000210, walks the GoldMysteryDataEntries table to build a
+    weight buffer, picks an index with pickWeightedIndex_8000E3A, fills a 16-byte list with 0xFF through
+    ByteFill, and calls sub_809FA68 with a NULL placement table to get the contents index.
+  refs:
+  - cport/src/game/asm28_1.c
 related:
 - mysteryData_processMapGroups_809F9DC
 - sub_809FA68
