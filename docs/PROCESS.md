@@ -973,6 +973,14 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   The earlier measure (binary: named with an entry, typed) is printed as "before levels". First rows: 33.0%
   with levels before `idiomatic()` existed (2026-12-10 10:01; symbols 40.9%, C 25.1%), 35.1% with it (10:14;
   symbols 41.7%, C 28.4%: 1,340 of 4,642 typed functions idiomatic).
+- **Goal of 2026-12-10 (levels, strict check):** baseline 34.18% (10:48, right after the strict check, f910c4e0;
+  symbols 41.95%, C 26.41%) -> 37.28% (15:22, after batch 91, 8a445135; symbols 47.13%, C 27.42%), +3.10 points,
+  with the toolkit-parameter criterion added at 14:16 (it took 0.10 off). The earlier measure moved 45.0% -> 47.5%
+  (symbols 55.8% -> 59.5%, C 34.2% -> 35.6%). Symbols at the end: functions 55.6%, struct fields 39.5% (622 new
+  field entries: 349 probable, 273 hypothesis; 63 names shared by several structs left out,
+  build-claude-convert/_names/fields-duplicates.tsv), data labels 37.6% (every global placeholder has an entry:
+  893 with no entry are local or not ELF symbols; 8,078 hypothesis, 2,312 probable, 7 confirmed). C at the end:
+  lifted only 7,781, register form 1,036, typed 4,396, idiomatic 478. Repro: `tail -40 build/north-star-levels.tsv`.
 - **North star, before levels** (the mean of symbols documented and C conversion; history in
   build/north-star.tsv): 35.8% on 2026-12-09 18:28 (symbols 45.1%, C 26.5%) -> 40.1% on 2026-12-09 23:48
   (symbols 52.2%, C 27.9%). Symbols: functions with a real name and an entry 66.4% at 23:21, struct fields 83.7%,
@@ -981,15 +989,22 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   start 29.4% (2026-12-09 ebc43a8b; 30,860 rated: functions 43.8%, data 18.1%) -> end 31.6% (2026-12-09 23:50,
   ff32d65c; 31,069 of 31,419 rated: functions 49.1%, data 17.9%). Haiku rates data about 1.4 points stricter
   than the October model; data stays flat because most data proposals are hypotheses (entry and comment, no
-  rename) and the 555 renamed labels are a small share of 11,290.
-- **Readable C:** 4,849 of 13,691 lifted functions (35.4%): 3,825 typed C with thin adapters, 1,030 register-form
-  bodies. Batches 24 to 65 (2026-12-08 and 09) are in docs/reviews/2026-12-conversion-log.md.
+  rename) and the 555 renamed labels are a small share of 11,290. 2026-12-10 goal: start 31.6% (the end above) ->
+  end 31.5% (2026-12-10 15:25 after 8a445135; 31,369 of 31,419 rated: functions 49.2%, data 17.8%; 773 texts
+  rescored). The meaning score covers functions and RAM labels (symbols/imported_symbols.tsv,
+  imported_data_symbols.tsv), not ROM data labels in bn6f/data, so the data-label entries and renames of this goal
+  do not show in it; the north star's data-label level does. Repro: `python3 tools/sig/rank_meaning.py`.
+- **Readable C:** 5,910 of 13,691 lifted functions (43.2%) on 2026-12-10 15:22: 4,874 typed C with thin adapters
+  (478 of them idiomatic under the strict check), 1,036 register-form bodies. Batches 24 to 91 (2026-12-08 to 10) are
+  in docs/reviews/2026-12-conversion-log.md; from batch 88 a batch also carries idiomatic rewrites (`--idiomatic`)
+  and from batch 89 unwrapped parts (`--unwrap`). Repro: `python3 tools/north_star.py --dry`.
 - **Progress** (`tools/project_stats.py`, 119 route maps): executed functions are 3,821 typed C, 999 register
   form and 4,968 lifted only (6,335 on 2026-12-08); 3,874 lifted functions no route runs.
 - **Names (bn6f f71d1d03):** of 13,428 function labels, 5,663 named, 3,254 named with an address suffix, 4,511
   placeholders (33.6%); 555 data labels renamed from tools/name_data.py proposals (5b256e20, bb11c32a);
-  symbols/db has 14,861 entries, `python3 tools/symdb.py check` 0 problems. The naming step (§4) has 909 queued
-  renames left (`build-claude-convert/_names/queue.tsv` minus `applied.tsv`), applied 300 per batch boundary.
+  symbols/db has 18,734 entries on 2026-12-10 (`python3 tools/symdb.py check` 0 problems). The naming step (§4)
+  has about 290 queued renames left (2,699 queued, 2,412 applied or failed: `build-claude-convert/_names/queue.tsv`
+  against `applied.tsv` and `failed.tsv`), applied 300 per batch boundary (about 35 minutes each).
 - **Coverage:** the 119 route maps enter 9,788 lifted functions (71.5%); 724 battle-object and menu functions
   no route runs (`tools/verify/coverage.py target --spare`), with 1,642 more excluded as unreachable for a
   single Falzar player (`symbols/coverage-exclude.tsv`). Captures for claude_convert's `pick` now come from every
