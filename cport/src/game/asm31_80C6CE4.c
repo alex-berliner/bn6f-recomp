@@ -9197,6 +9197,45 @@ Next spawn_facingPanelEffect(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_spawnFlippedIllusionOnTimer ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_spawn_flippedIllusion_result;
+/* register form: generated wrapper: spawn_flippedIllusion has no typed C interface yet */
+static inline call_spawn_flippedIllusion_result call_spawn_flippedIllusion(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(spawn_flippedIllusion);
+    return (call_spawn_flippedIllusion_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+enum {
+    ILLUSION_SPAWNER_PARAM = 9,  /* Param1 value of objects that spawn flipped illusions */
+    ILLUSION_SPAWN_INTERVAL = 5  /* frames between illusions */
+};
+
+/* For the illusion-spawning variant of an object, count down its timer and
+ * spawn a flipped illusion each time it runs out. */
+static void spawn_flipped_illusion_on_timer(u32 object) {
+    u32 timerAddr = object + (oBattleObject_ExtraVars + 4);
+    u32 timer;
+
+    if (LD8(object + oBattleObject_Param1) != ILLUSION_SPAWNER_PARAM)
+        return;
+
+    timer = LD32(timerAddr);
+    ST32(timerAddr, timer - 1);
+    if ((s32)timer > 1)  /* still counting down (signed `bgt` after the subtract) */
+        return;
+
+    ST32(timerAddr, ILLUSION_SPAWN_INTERVAL);
+    call_spawn_flippedIllusion(object);
+}
+
+/* ai_spawnFlippedIllusionOnTimer(r5 = battle object) */
+Next ai_spawnFlippedIllusionOnTimer(void) {
+    spawn_flipped_illusion_on_timer(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x3d_80CB900 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0x3d_80CB900;
@@ -21145,6 +21184,75 @@ static u32 object_canSlideOntoPanel_typed(u32 object, u32 panelType) {
 
 Next object_canSlideOntoPanel(void) {
     R0 = object_canSlideOntoPanel_typed(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_spawnStrikeAttackObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_ai_spawnStrikeAttackObject;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_ai_spawnStrikeAttackObject call_object_spawnType3_ai_spawnStrikeAttackObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_ai_spawnStrikeAttackObject){ R4, R5, R6, R7 };
+}
+
+#define STRIKE_ATTACK_OBJECT_ID 0x9E /* type 3 object index of the strike attack */
+
+typedef struct {
+    u32 object;   /* spawned strike object, 0 if no slot was free */
+    u32 r1;       /* spawner's alliance/flip if spawned, else panelX */
+    u32 panelY;
+    u32 element;
+    u32 spawner;
+} StrikeAttackSpawn;
+
+/* Spawn a strike attack object on a panel, with the given element and damage,
+ * facing the same way and on the same side as the object that spawned it. */
+static StrikeAttackSpawn spawn_strike_attack_object(u32 panelX, u32 panelY, u32 element,
+                                                    u32 spawnZ, u32 spawnParam,
+                                                    u32 spawner, u32 damage) {
+    StrikeAttackSpawn result;
+    u32 object;
+
+    /* The spawner's registers 1-4 go straight through to the spawn routine */
+    object = call_object_spawnType3_ai_spawnStrikeAttackObject(STRIKE_ATTACK_OBJECT_ID, panelY, element,
+                                    spawnZ, spawnParam).r5;
+
+    result.object = object;
+    result.r1 = panelX;
+    result.panelY = panelY;
+    result.element = element;
+    result.spawner = spawner;
+
+    if (object != 0) {
+        u32 allianceAndFlip;
+
+        ST8(object + oBattleObject_PanelX, panelX);
+        ST8(object + oBattleObject_PanelY, panelY);
+        ST8(object + oBattleObject_Element, element);
+        ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, damage);
+
+        allianceAndFlip = LD16(spawner + oBattleObject_AllianceAndDirectionFlip);
+        ST16(object + oBattleObject_AllianceAndDirectionFlip, allianceAndFlip);
+        result.r1 = allianceAndFlip;
+    }
+    return result;
+}
+
+/* ai_spawnStrikeAttackObject(r0 = panel X, r1 = panel Y, r2 = element, r3, r4 = spawn args,
+ * r5 = spawner, r6 = damage) */
+Next ai_spawnStrikeAttackObject(void) {
+    StrikeAttackSpawn spawn = spawn_strike_attack_object(R0, R1, R2, R3, R4, R5, R6);
+    R1 = spawn.r1;
+    R2 = spawn.panelY;
+    R3 = spawn.element;
+    R5 = spawn.spawner;
+    SET_FLAGS_ADD(spawn.object, 0); /* C and V clear */
     RETURN_TO_CALLER();
 }
 

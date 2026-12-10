@@ -5800,6 +5800,44 @@ Next battle_setupAIAttackVars_8011AF2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_setupBeastOutAttackDamage ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeastOutAttackDamage;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeastOutAttackDamage call_battle_beastPwrAtk_addScaledBase_8012642_ai_setupBeastOutAttackDamage(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
+    return (call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeastOutAttackDamage){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    BEAST_OUT_ATTACK_POWER_BASE = 10,
+    BEAST_OUT_ATTACK_EXTRA_DAMAGE = 0x86,
+    BEAST_OUT_ATTACK_INIT_FLAG = 2,
+    BEAST_OUT_ATTACK_RESULT = 0x3A
+};
+
+/* Fill in the AI attack variables for the Beast Out attack: damage is the
+ * Beast power attack value scaled from the base, plus the fixed extra damage
+ * field and init flag. Returns 0x3A to the caller. */
+static u32 setup_beast_out_attack_damage(u32 battle_object, u32 attack_vars) {
+    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_setupBeastOutAttackDamage(
+        BEAST_OUT_ATTACK_POWER_BASE, BEAST_OUT_ATTACK_POWER_BASE, battle_object).r0;
+
+    ST16(attack_vars + oAIAttackVars_Damage, damage);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, BEAST_OUT_ATTACK_EXTRA_DAMAGE);
+    ST8(attack_vars + oAIAttackVars_InitFlag, BEAST_OUT_ATTACK_INIT_FLAG);
+    return BEAST_OUT_ATTACK_RESULT;
+}
+
+/* ai_setupBeastOutAttackDamage(r5 = battle object, r7 = AI attack vars) -> r0 */
+Next ai_setupBeastOutAttackDamage(void) {
+    R0 = setup_beast_out_attack_damage(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── spoutcrossBPwrAtk_init_8011C5E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result;
@@ -5875,6 +5913,50 @@ Next ai_initBeastPwrAttackVars(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_setupBeastPwrAtkVars ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeastPwrAtkVars;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeastPwrAtkVars call_battle_beastPwrAtk_addScaledBase_8012642_ai_setupBeastPwrAtkVars(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
+    return (call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeastPwrAtkVars){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Arguments of the damage calculation for this attack */
+#define BEAST_PWR_ATK_DAMAGE_BASE   0x32
+#define BEAST_PWR_ATK_DAMAGE_SCALE  0x14
+#define BEAST_PWR_ATK_EXTRA_DAMAGE  0x9E
+#define BEAST_PWR_ATK_INIT_FLAG     4
+/* Value handed back to the caller in r0 */
+#define BEAST_PWR_ATK_SETUP_RESULT  0x4E
+
+/* Fill in the AI attack variables for the Beast Out power attack of battle_object.
+ * Resets the charge/delay/boost state and computes the attack's damage. */
+static u32 setup_beast_pwr_atk_vars(u32 battle_object, u32 attack_vars) {
+    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
+    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, BEAST_PWR_ATK_EXTRA_DAMAGE);
+
+    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_setupBeastPwrAtkVars(
+        BEAST_PWR_ATK_DAMAGE_BASE, BEAST_PWR_ATK_DAMAGE_SCALE, battle_object).r0;
+    ST16(attack_vars + oAIAttackVars_Damage, damage);
+
+    ST8(attack_vars + oAIAttackVars_InitFlag, BEAST_PWR_ATK_INIT_FLAG);
+    return BEAST_PWR_ATK_SETUP_RESULT;
+}
+
+/* ai_setupBeastPwrAtkVars(r5 = battle object, r7 = AI attack vars) -> r0
+ * r1-r6, C and V are left as the damage calculation leaves them. */
+Next ai_setupBeastPwrAtkVars(void) {
+    R0 = setup_beast_pwr_atk_vars(R5, R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_beastSpAtkInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit;
@@ -5921,6 +6003,41 @@ Next ai_beastSpAtkInit(void) {
     BeastSpAtkInitResult out = beast_sp_atk_init(R7, R5);
     R0 = out.nextOpcode;
     R5 = out.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_initBeastPowerAtkVars ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPowerAtkVars;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPowerAtkVars call_battle_beastPwrAtk_addScaledBase_8012642_ai_initBeastPowerAtkVars(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
+    return (call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPowerAtkVars){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set up the AI attack variables for the Beast form's power attack.
+ * Damage is the Beast power attack's scaled value (arguments 0x32 and 10).
+ * Returns 0x57. */
+static u32 init_beast_power_atk_vars(u32 attack_vars, u32 r5) {
+    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_initBeastPowerAtkVars(0x32, 0xA, r5).r0;
+
+    ST16(attack_vars + oAIAttackVars_Damage, damage);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0x94);
+    ST8(attack_vars + oAIAttackVars_InitFlag, 0x10);
+    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
+    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
+
+    return 0x57;
+}
+
+/* ai_initBeastPowerAtkVars(r5 = battle object, r7 = AI attack vars) -> r0;
+ * r3 and r5 stay as the damage calculation leaves them. */
+Next ai_initBeastPowerAtkVars(void) {
+    R0 = init_beast_power_atk_vars(R7, R5);
     RETURN_TO_CALLER();
 }
 

@@ -3670,6 +3670,52 @@ Next MapScriptCutsceneCmd_jump_if_battle_result_not_equal(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── MapScriptCutsceneCmd_jump_if_current_navi_equals ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_current_navi_equals(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals){ R4, R7 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result){ R0, R3 };
+}
+
+typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current_navi_equals;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current_navi_equals call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_current_navi_equals(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_current_navi_equals){ R4, R6 };
+}
+
+/* Map script command: jump_if_current_navi_equals navi, destination
+ * Script layout: [cmd][u8 navi][u32 destination]. Returns the next script position:
+ * the destination if the current PET navi matches, else the following command. */
+static u32 jump_if_current_navi_equals(u32 script) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_equals navi_arg = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_current_navi_equals(1, script);
+
+    if (call_GetCurPETNavi().r0 == navi_arg.r4)
+        return call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_current_navi_equals(2, navi_arg.r7).r4;
+
+    return navi_arg.r7 + 6; /* skip over the whole command */
+}
+
+/* MapScriptCutsceneCmd_jump_if_current_navi_equals(r7 = script position) -> r7, nz */
+Next MapScriptCutsceneCmd_jump_if_current_navi_equals(void) {
+    R7 = jump_if_current_navi_equals(R7);
+    SET_FLAGS_NZ(1); /* the original ends on `mov r0, #1` */
+    RETURN_TO_CALLER();
+}
+
 /* ── MapScriptCutsceneCmd_jump_if_current_navi_not_equal ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_current_navi_not_equal;
