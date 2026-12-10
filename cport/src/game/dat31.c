@@ -41,6 +41,120 @@ Next sub_810C9B8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_810CD38 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_object_spawnCollisionRegion_result;
+/* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
+static inline call_object_spawnCollisionRegion_result call_object_spawnCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_spawnCollisionRegion);
+    return (call_object_spawnCollisionRegion_result){ R1, R2, R3, R5 };
+}
+
+/* Constants handed to object_spawnCollisionRegion for this attack. */
+#define FRONT_REGION_PARAMS 0x4050101
+#define FRONT_REGION_R2     1
+#define FRONT_REGION_R3     0x100000
+
+/* Spawn a collision region on the panel directly in front of the attacker,
+ * carrying the attack's damage. region_arg is forwarded to the region as is. */
+static void spawn_front_panel_region(u32 region_arg, u32 object, u32 attack_vars) {
+    u32 damage = LD32(attack_vars + oAIAttackVars_Damage);
+
+    /* one column ahead of the attacker, in the same row */
+    u32 panel_x = call_object_getFrontDirection(object).r0;
+    panel_x += LD8(object + oBattleObject_PanelX);
+    u32 panel_y = LD8(object + oBattleObject_PanelY);
+
+    call_object_spawnCollisionRegion(panel_x, panel_y, FRONT_REGION_R2, FRONT_REGION_R3,
+                                     FRONT_REGION_PARAMS, object, damage, region_arg);
+}
+
+/* sub_810CD38(r0 = region argument, r5 = attacking object, r7 = AI attack vars) */
+Next sub_810CD38(void) {
+    /* r4, r6 and r7 carry arguments to the callee but must come back unchanged */
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    spawn_front_panel_region(R0, R5, R7);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810CF40 ── */
+/* Panel coordinates of a battle object. */
+typedef struct {
+    u32 panelX;
+    u32 panelY;
+} PanelPos;
+
+/* Read the object's current panel column and row. */
+static PanelPos get_object_panel(u32 object) {
+    PanelPos pos;
+    pos.panelX = LD8(object + oBattleObject_PanelX);
+    pos.panelY = LD8(object + oBattleObject_PanelY);
+    return pos;
+}
+
+/* sub_810CF40(r5 = battle object) -> r0 = panel X, r1 = panel Y */
+Next sub_810CF40(void) {
+    PanelPos pos = get_object_panel(R5);
+    R0 = pos.panelX;
+    R1 = pos.panelY;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810D130 ── */
+/* The AI state block sits this far into the object's AI data. */
+#define AI_STATE_OFFSET 0x80
+
+/* register form: the handler is reached through a jump table and expects the AI
+ * data in r4 and the AI state block in r6, which this function must preserve. */
+static void call_state_handler(u32 handler, u32 script_id, u32 ai_data) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+
+    R0 = script_id;
+    R1 = handler;
+    R4 = ai_data;
+    R6 = ai_data + AI_STATE_OFFSET;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = saved_r4;
+    R6 = saved_r6;
+}
+
+/* Run the handler for the object's current AI script:
+ * object_initType41State or sub_810D168. The script ID is a byte offset into the table. */
+static void run_ai_script_state(u32 object) {
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    u32 script_id = LD8(ai_data + AI_STATE_OFFSET + oAIState_ScriptId);
+    u32 handler = LD32(A_off_810D148 + script_id);
+
+    call_state_handler(handler, script_id, ai_data);
+}
+
+/* sub_810D130(r5 = battle object); r3, r5 and r10 pass through to the handler */
+Next sub_810D130(void) {
+    run_ai_script_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_initType41State ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_object_spawnLinkedType41Helper_result;
@@ -72,6 +186,52 @@ Next object_initType41State(void) {
     u32 aiData = R4;
     init_type41_state(R3, aiData, R5, R6);
     R4 = aiData;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810D168 ── */
+/* Empty hook: does nothing in the original game (just returns to its caller). */
+static void sub_810D168_stub(void) {
+}
+
+/* sub_810D168() */
+Next sub_810D168(void) {
+    sub_810D168_stub();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810D7E4 ── */
+/* The attack-step state of an AI attack vars block is stored as a byte offset
+ * into a table of 4-byte handler pointers (0, 4, 8, 12):
+ *   0: ai_attackVars_stepChargeAndShoot_810D808
+ *   4: battleAiAttackTick
+ *   8: sub_810D8EA
+ *  12: genericAI_exitAttackStateAfterDelay_81097BA */
+
+/* Call one step handler of the jump table at its code address.
+ * The handlers work on the caller's live registers (r2 r4 r5 r6 r7 r10 ...)
+ * and leave their results in r1 r3 r5 r8-r12, which pass straight through. */
+static void call_attack_step_handler_sub_810D7E4(u32 stepOffset, u32 handler) {
+    /* register form: the original saves r6 around the jump-table call
+       (push {r6,lr} / pop {r6,pc}), so it must survive whatever the handler does */
+    u32 savedR6 = R6;
+    R0 = stepOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    R6 = savedR6;
+}
+
+/* Run the current step of this AI attack: look up its handler and call it. */
+static void run_attack_step_sub_810D7E4(u32 attackVars) {
+    u32 stepOffset = LD8(attackVars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_810D7F8 + stepOffset);
+    call_attack_step_handler_sub_810D7E4(stepOffset, handler);
+}
+
+/* sub_810D7E4(r7 = AI attack vars; r2 r4 r5 r6 r10 passed through to the step handler)
+ * -> r1 r3 r5 r8-r12 as the handler leaves them */
+Next sub_810D7E4(void) {
+    run_attack_step_sub_810D7E4(R7);
     RETURN_TO_CALLER();
 }
 

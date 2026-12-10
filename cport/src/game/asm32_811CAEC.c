@@ -967,6 +967,47 @@ Next battle_beastOutInitSprite_811E048(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811E090 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_sub_811E090(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_811E090;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sub_811E090 call_sprite_update_sub_811E090(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sub_811E090){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set bit 1 of the sprite's flags byte when the owner's byte at +0xE is zero,
+ * clear it otherwise. Then place the sprite at (0xBC, 0xA) and update it.
+ * The sprite_update wrapper leaves r2, r3 and r5 as the original does. */
+static void update_sprite_flag_and_place(u32 sprite, u32 owner) {
+    const u8 facing_bit = 0x02;
+    u8 flags = (u8)LD8(sprite);
+
+    if (LD8(owner + 0x0E) == 0)
+        flags = (u8)(flags | facing_bit);
+    else
+        flags = (u8)(flags & (u8)~facing_bit);
+
+    ST8(sprite, flags);
+    call_sprite_setCoordinates_sub_811E090(0xBC, 0x0A, sprite);
+    call_sprite_update_sub_811E090(sprite);
+}
+
+/* sub_811E090(r5 = sprite, r6 = owner) -> r2 r3 r5 (set by sprite_update) */
+Next sub_811E090(void) {
+    update_sprite_flag_and_place(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_gfx_renderLatticeOrSpinner_811E0BA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
