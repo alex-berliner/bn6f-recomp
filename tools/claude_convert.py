@@ -354,7 +354,7 @@ Rules:
    over a real table walk (`i * 4`, `i << 2`, `i * sizeof(T)` with a variable i) and an offset of 0 are fine as they are.
    When no bn6f name has an offset, KEEP THE PLAIN NUMBER and add a short comment saying what it is (`p + 0x15; /* y
    coordinate */`). Never hide it: no `(slot + 2) * 4` or `2 * 4`, no `+ sizeof(u8)`, no local array of the values
-   with a loop of stores over it (`u32 w[4] = {a, b, c, d}; for (...) ST32(p + i * 4, w[i])`): write the stores out one
+   with a loop of stores over it (`u32 w[4] = {{a, b, c, d}}; for (...) ST32(p + i * 4, w[i])`): write the stores out one
    by one. The check rejects those, and a part that keeps an unnamed number may stay at level 2.
 4. The generated wrappers at the top: a `call_X_result` struct names its fields r0, r1, ...; reading `.r0` is a
    register name. Rename the fields in the typedef to meaningful names (the typedef only: its wrapper builds the
