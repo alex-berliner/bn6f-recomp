@@ -1250,11 +1250,13 @@ Next STWI_set_Callback_M(void) {
 }
 
 /* ── STWI_set_Callback_S ── */
-/* Store a new callback pointer in the STWI work struct (field at +0x1C).
- * Clobbers r1 only, as the original does. */
+/* STWI work struct, S-side callback slot: no bn6f field name was provided for this offset. */
+#define STWI_WORK_CALLBACK_S 0x1C
+
+/* Register the callback the wireless (STWI) driver invokes when a send completes. */
 static void set_stwi_callback(u32 callback) {
-    u32 work = LD32(A_pSTWIWork);   /* pSTWIWork holds a pointer to the work struct */
-    ST32(work + 0x1C, callback);    /* work->Callback */
+    u32 work = LD32(A_pSTWIWork);   /* pSTWIWork holds a pointer to the driver's work struct */
+    ST32(work + STWI_WORK_CALLBACK_S, callback);
 }
 
 /* STWI_set_Callback_S(r0 = callback) */

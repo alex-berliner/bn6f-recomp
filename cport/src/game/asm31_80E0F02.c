@@ -1928,19 +1928,19 @@ Next battle_placeObjectOnSourcePanel_80E192C(void) {
 }
 
 /* ── battle_baitSlotToByteOffset_80E199A ── */
-/* Scales the low 11 bits of lr into a 3-byte record offset.
- * Bit 15 selects the second half of the index range, which doubles it.
- * Returns index * 3. */
-static u32 record_offset_from_lr(u32 lr) {
-    u32 index = lr & 0x7FF;
-    if (lr & 0x8000)
-        index <<= 1;
-    return index * 3;
+/* Scales the low 11 bits of the raw bait slot value into a 3-byte record offset.
+ * Bit 15 selects the second half of the index range, which doubles the index.
+ * Returns entry_index * 3. */
+static u32 record_offset_from_slot(u32 raw_slot) {
+    u32 entry_index = raw_slot & 0x7FF;
+    if (raw_slot & 0x8000)
+        entry_index <<= 1;
+    return entry_index * 3;
 }
 
-/* battle_baitSlotToByteOffset_80E199A(r0 = lr) -> r0. Clobbers nz, c, r1. */
+/* battle_baitSlotToByteOffset_80E199A(r0 = raw bait slot) -> r0. Clobbers nz, c, r1. */
 Next battle_baitSlotToByteOffset_80E199A(void) {
-    R0 = record_offset_from_lr(R0);
+    R0 = record_offset_from_slot(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2345,12 +2345,12 @@ Next battle_spawnPanelObjectAndLink_80E1B1E(void) {
 }
 
 /* ── sub_80E1B3C ── */
-/* Store 8 into the word at offset +8 of the object at r0, unless r0 is NULL (0).
- * Callers pass the object pointer in r0; no result is returned. */
+/* Move the battle object to state 8, doing nothing if there is no object.
+ * The word store starting at the current-state field also sets the three bytes after it to 0. */
 static void set_object_field8_if_valid(u32 object) {
     if (object == 0)
         return;
-    ST32(object + 8, 8);
+    ST32(object + oBattleObject_CurState, 8);
 }
 
 /* sub_80E1B3C(r0 = object) -> (none); clobbers nz and r1 */
@@ -5810,35 +5810,36 @@ Next getBattleDropEntry(void) {
 }
 
 /* ── battle_clearDropEntryById ── */
-/* Clear the drop entry whose id matches, in the battle state's two-slot drop table.
+/* Clear the drop entry whose id matches, in the battle state's drop table.
  *
- * r10 holds the toolkit pointer; the drop table hangs off the battle state and
- * holds two entries: an id word at +0/+4 and a paired word at +8/+12 for the
- * first/second slot. Matching entries get both words zeroed.
+ * The drop table hangs off the battle state, reached through the toolkit. It is
+ * four words: the id words of the first and second slot, then the paired word of
+ * each slot. Matching entries get both their id word and paired word zeroed.
  *
  * Returns the id word last read from the second slot (0 if the second slot
- * matched and was cleared), which the original leaves behind in r3. */
-static u32 clear_drop_entry_by_id(u32 id, u32 toolkit) {
-    u32 drops = LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_Drop;
+ * matched and was cleared). */
+static u32 clear_drop_entry_by_id(u32 dropId) {
+    u32 dropTable = LD32(A_eToolkit + oToolkit_BattleStatePtr) + oBattleState_Drop;
     u32 lastId = 0;
 
     for (u32 slot = 0; slot < 2; slot++) {
-        u32 entryId = LD32(drops);
-        if (entryId == id) {
-            ST32(drops, 0);
-            ST32(drops + 8, 0);
+        u32 idAddr = dropTable + slot * 4;          /* id word of this slot */
+        u32 pairAddr = dropTable + (slot + 2) * 4;  /* paired word of this slot */
+        u32 entryId = LD32(idAddr);
+        if (entryId == dropId) {
+            ST32(idAddr, 0);
+            ST32(pairAddr, 0);
             entryId = 0;
         }
-        drops += 4;
         lastId = entryId;
     }
 
     return lastId;
 }
 
-/* battle_clearDropEntryById(r0 = drop id, r10 = toolkit) -> r3 */
+/* battle_clearDropEntryById(r0 = drop id) -> r3 */
 Next battle_clearDropEntryById(void) {
-    R3 = clear_drop_entry_by_id(R0, R10);
+    R3 = clear_drop_entry_by_id(R0);
     RETURN_TO_CALLER();
 }
 

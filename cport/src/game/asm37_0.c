@@ -1864,6 +1864,160 @@ Next applyNavicustPrograms_813C684(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_NCP_SuperArmor ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_SuperArmor;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_SuperArmor call_SetCurPETNaviStatsByte_navicust_NCP_SuperArmor(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_SuperArmor){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Navi stats byte that turns on Super Armor (no flinching when hit). */
+enum { NAVI_STAT_SUPER_ARMOR = 0x23 };
+
+/* NaviCust program "SuperArmor": enable Super Armor in the current PET navi's stats. */
+static void apply_super_armor_program(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_SuperArmor(0, NAVI_STAT_SUPER_ARMOR, 1);
+}
+
+Next navicust_NCP_SuperArmor(void) {
+    apply_super_armor_program();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Custom1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom1;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom1 call_GetCurPETNaviStatsByte_navicust_NCP_Custom1(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom1){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom1;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom1 call_SetCurPETNaviStatsByte_navicust_NCP_Custom1(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom1){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    CUSTOM1_STAT = 0xA,       /* navi stat raised by the Custom+1 program */
+    CUSTOM1_STAT_MAX = 8
+};
+
+/* NaviCust "Custom +1": raise the current navi's Custom stat by one, capped at 8. */
+static void apply_custom1_program(void) {
+    s32 custom = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_Custom1(0, CUSTOM1_STAT).r0 + 1);
+
+    if (custom > CUSTOM1_STAT_MAX)
+        custom = CUSTOM1_STAT_MAX;
+
+    call_SetCurPETNaviStatsByte_navicust_NCP_Custom1(0, CUSTOM1_STAT, (u32)custom);
+}
+
+/* navicust_NCP_Custom1(): r0-r3 and the flags are left as SetCurPETNaviStatsByte returns them */
+Next navicust_NCP_Custom1(void) {
+    apply_custom1_program();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_MegFldr1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1 call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr1(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1 call_SetCurPETNaviStatsByte_navicust_NCP_MegFldr1(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    MEG_FOLDER_STAT = 0xB,    /* navi stat: number of MegaChips the folder may hold */
+    MEG_FOLDER_STAT_MAX = 10
+};
+
+/* NaviCust program MegFldr1: raise the current navi's MegaChip folder limit by one,
+ * capped at 10. */
+static void apply_meg_folder_1(void) {
+    s32 limit = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr1(0, MEG_FOLDER_STAT).r0 + 1);
+
+    if (limit > MEG_FOLDER_STAT_MAX)
+        limit = MEG_FOLDER_STAT_MAX;
+
+    call_SetCurPETNaviStatsByte_navicust_NCP_MegFldr1(0, MEG_FOLDER_STAT, (u32)limit);
+}
+
+/* navicust_NCP_MegFldr1(): r0-r3 and flags are left as SetCurPETNaviStatsByte returns them */
+Next navicust_NCP_MegFldr1(void) {
+    apply_meg_folder_1();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_MegFldr2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_MegFldr2;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_MegFldr2 call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_MegFldr2){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_MegFldr2;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_MegFldr2 call_SetCurPETNaviStatsByte_navicust_NCP_MegFldr2(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_MegFldr2){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    NAVI_STAT_MEGA_FOLDER_LIMIT = 0x0B, /* stat byte raised by the MegFldr2 program */
+    MEGFLDR2_BONUS = 2,
+    MEGA_FOLDER_LIMIT_MAX = 10
+};
+
+/* NaviCust program MegFldr2: raise the current Navi's Mega Chip folder limit
+ * by 2, capped at 10. */
+static void apply_megfldr2(void) {
+    s32 limit = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr2(0, NAVI_STAT_MEGA_FOLDER_LIMIT).r0 + MEGFLDR2_BONUS);
+
+    if (limit > MEGA_FOLDER_LIMIT_MAX)
+        limit = MEGA_FOLDER_LIMIT_MAX;
+
+    call_SetCurPETNaviStatsByte_navicust_NCP_MegFldr2(0, NAVI_STAT_MEGA_FOLDER_LIMIT, (u32)limit);
+}
+
+/* navicust_NCP_MegFldr2() -> r0-r3 and flags as left by SetCurPETNaviStatsByte */
+Next navicust_NCP_MegFldr2(void) {
+    apply_megfldr2();
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_GigFldr1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_GigFldr1;
@@ -1908,6 +2062,94 @@ Next navicust_GigFldr1(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_NCP_FstBarr ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_FstBarr;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_FstBarr call_SetCurPETNaviStatsByte_navicust_NCP_FstBarr(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_FstBarr){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Arguments to SetCurPETNaviStatsByte for the First Barrier program */
+enum {
+    FSTBARR_SET_STATS_ARG0 = 0, /* first argument of the stat setter */
+    FSTBARR_STAT_OFFSET    = 6, /* navi stat byte that this program turns on */
+    FSTBARR_STAT_ENABLED   = 1
+};
+
+/* NaviCust "FstBarr" program: flag the current navi as having First Barrier. */
+static void apply_first_barrier_program(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_FstBarr(FSTBARR_SET_STATS_ARG0, FSTBARR_STAT_OFFSET, FSTBARR_STAT_ENABLED);
+}
+
+Next navicust_NCP_FstBarr(void) {
+    apply_first_barrier_program();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Shield ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Shield;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Shield call_SetCurPETNaviStatsByte_navicust_NCP_Shield(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Shield){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    SHIELD_NAVI = 0,             /* first argument of SetCurPETNaviStatsByte */
+    SHIELD_NAVI_STAT = 7,        /* navi stat field the Shield program overrides */
+    SHIELD_NAVI_STAT_VALUE = 0x3B /* value that selects the Shield ability */
+};
+
+/* NaviCust "Shield" program: store the Shield ability in the current PET navi's stats. */
+static void apply_shield_program(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_Shield(SHIELD_NAVI, SHIELD_NAVI_STAT, SHIELD_NAVI_STAT_VALUE);
+}
+
+/* navicust_NCP_Shield(): r0-r3 and flags are left as SetCurPETNaviStatsByte returns them. */
+Next navicust_NCP_Shield(void) {
+    apply_shield_program();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Reflect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Reflect;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Reflect call_SetCurPETNaviStatsByte_navicust_NCP_Reflect(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Reflect){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* NaviCust "Reflect" program: arguments it passes to SetCurPETNaviStatsByte. */
+enum {
+    REFLECT_FIRST_ARG  = 0,
+    REFLECT_STAT_FIELD = 7,    /* navi stat byte the program changes */
+    REFLECT_STAT_VALUE = 0x8B  /* value that grants Reflect */
+};
+
+/* Apply the Reflect program to the current PET navi's stats. */
+static void apply_reflect_program(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_Reflect(REFLECT_FIRST_ARG, REFLECT_STAT_FIELD, REFLECT_STAT_VALUE);
+}
+
+/* navicust_NCP_Reflect() -> r0-r3 and flags as SetCurPETNaviStatsByte leaves them */
+Next navicust_NCP_Reflect(void) {
+    apply_reflect_program();
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_NCP_AntiDmg ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_AntiDmg;
@@ -1936,6 +2178,30 @@ static void apply_anti_dmg_program(void) {
 /* navicust_NCP_AntiDmg() -> r0-r3 and flags as SetCurPETNaviStatsByte leaves them */
 Next navicust_NCP_AntiDmg(void) {
     apply_anti_dmg_program();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_FlotShoe ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* NaviCust program "FlotShoe": give the current PET navi the Float Shoes ability
+ * (its FloatShoes stat byte is set to 1). */
+static void install_float_shoes(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(0, oNaviStats_FloatShoes, 1);
+}
+
+/* navicust_NCP_FlotShoe() -> r0-r3 and flags as SetCurPETNaviStatsByte leaves them */
+Next navicust_NCP_FlotShoe(void) {
+    install_float_shoes();
     RETURN_TO_CALLER();
 }
 
@@ -1984,6 +2250,190 @@ static void set_under_shirt_navi_stat(void) {
 /* navicust_NCP_UnderSht: thin adapter, returns to the caller. */
 Next navicust_NCP_UnderSht(void) {
     set_under_shirt_navi_stat();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_ChpShufl ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_ChpShufl;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_ChpShufl call_SetCurPETNaviStatsByte_navicust_NCP_ChpShufl(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_ChpShufl){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Navi stats byte that records whether the ChpShufl NaviCust program is installed. */
+#define NAVI_STAT_CHIP_SHUFFLE 0x60
+
+/* ChpShufl NaviCust program: enable chip shuffle for the current PET navi. */
+static void apply_ncp_chip_shuffle(void) {
+    /* first argument is 0, as in the original */
+    call_SetCurPETNaviStatsByte_navicust_NCP_ChpShufl(0, NAVI_STAT_CHIP_SHUFFLE, 1);
+}
+
+/* navicust_NCP_ChpShufl() -> r0-r3 and flags as left by SetCurPETNaviStatsByte */
+Next navicust_NCP_ChpShufl(void) {
+    apply_ncp_chip_shuffle();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_NumbrOpn ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_NumbrOpn;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_NumbrOpn call_SetCurPETNaviStatsByte_navicust_NCP_NumbrOpn(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_NumbrOpn){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Navi stat byte set by the NumbrOpn (Number Open) NaviCust program. */
+#define NAVI_STAT_NUMBER_OPEN 0x61
+
+/* Install the NumbrOpn NaviCust program: switch its stat on for the current PET Navi. */
+static void apply_numbr_opn(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_NumbrOpn(0, NAVI_STAT_NUMBER_OPEN, 1);
+}
+
+/* navicust_NCP_NumbrOpn() -> r0-r3 and flags as left by SetCurPETNaviStatsByte */
+Next navicust_NCP_NumbrOpn(void) {
+    apply_numbr_opn();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_SneakRun ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_SneakRun;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_SneakRun call_SetCurPETNaviStatsByte_navicust_NCP_SneakRun(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_SneakRun){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Navi stats byte switched on by the SneakRun NaviCust program. */
+#define NAVI_STAT_SNEAK_RUN 0x1E
+
+/* NaviCust program "SneakRun": enable its flag in the current PET navi's stats. */
+static void apply_sneak_run_program(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_SneakRun(0, NAVI_STAT_SNEAK_RUN, 1);
+}
+
+/* r0-r3 and the flags are left as SetCurPETNaviStatsByte returns them. */
+Next navicust_NCP_SneakRun(void) {
+    apply_sneak_run_program();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_OilBody ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_OilBody;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_OilBody call_SetCurPETNaviStatsByte_navicust_NCP_OilBody(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_OilBody){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* NaviCust program "OilBody": sets byte 0x27 of the current PET Navi's stats to 2. */
+static void apply_oil_body(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_OilBody(0, 0x27, 2);
+}
+
+Next navicust_NCP_OilBody(void) {
+    apply_oil_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Fish ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Fish;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Fish call_SetCurPETNaviStatsByte_navicust_NCP_Fish(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Fish){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    FISH_STAT_OFFSET = 0x27,  /* navi stats byte that the Fish program sets */
+    FISH_STAT_VALUE  = 4
+};
+
+/* NaviCust "Fish" program: set its byte in the current PET navi's stats.
+ * The first argument of SetCurPETNaviStatsByte is passed as 0, as in the original. */
+static void apply_ncp_fish(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_Fish(0, FISH_STAT_OFFSET, FISH_STAT_VALUE);
+}
+
+Next navicust_NCP_Fish(void) {
+    apply_ncp_fish();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Humor ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Humor;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Humor call_SetCurPETNaviStatsByte_navicust_NCP_Humor(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Humor){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Navi stats byte switched on by the Humor program. */
+enum {
+    NCP_HUMOR_STAT_OFFSET = 0x25,
+    NCP_HUMOR_ENABLED = 1
+};
+
+/* NaviCust program "Humor": turn on its flag in the current PET Navi's stats. */
+static void apply_ncp_humor(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_Humor(0, NCP_HUMOR_STAT_OFFSET, NCP_HUMOR_ENABLED);
+}
+
+/* navicust_NCP_Humor(): r0-r3 and flags are left as SetCurPETNaviStatsByte returns them. */
+Next navicust_NCP_Humor(void) {
+    apply_ncp_humor();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Poem ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Poem;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Poem call_SetCurPETNaviStatsByte_navicust_NCP_Poem(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Poem){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Navi stat byte set by the Poem NaviCust program */
+#define NAVI_STAT_POEM 0x5F
+
+/* NaviCust program "Poem": turn on its flag in the current PET Navi's stats. */
+static void apply_ncp_poem(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_Poem(0, NAVI_STAT_POEM, 1);
+}
+
+/* navicust_NCP_Poem() -> r0-r3 and flags as left by SetCurPETNaviStatsByte */
+Next navicust_NCP_Poem(void) {
+    apply_ncp_poem();
     RETURN_TO_CALLER();
 }
 
@@ -2128,6 +2578,63 @@ Next navicust_NCP_BodyPack(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_NCP_FldrPak1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_navicust_NCP_MegFldr1_result;
+/* register form: generated wrapper: navicust_NCP_MegFldr1 has no typed C interface yet */
+static inline call_navicust_NCP_MegFldr1_result call_navicust_NCP_MegFldr1(void) {
+    GUEST_CALL(navicust_NCP_MegFldr1);
+    return (call_navicust_NCP_MegFldr1_result){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_navicust_NCP_Custom1_result;
+/* register form: generated wrapper: navicust_NCP_Custom1 has no typed C interface yet */
+static inline call_navicust_NCP_Custom1_result call_navicust_NCP_Custom1(void) {
+    GUEST_CALL(navicust_NCP_Custom1);
+    return (call_navicust_NCP_Custom1_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* NaviCust program "FldrPak1": a bundle that grants the effects of
+ * MegFldr1 followed by Custom1. */
+static void apply_fldr_pak1(void) {
+    call_navicust_NCP_MegFldr1();
+    call_navicust_NCP_Custom1();
+}
+
+/* navicust_NCP_FldrPak1(r10 = toolkit); r0-r3 and flags are left as Custom1 leaves them */
+Next navicust_NCP_FldrPak1(void) {
+    apply_fldr_pak1();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_FldrPak2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_navicust_NCP_MegFldr2_result;
+/* register form: generated wrapper: navicust_NCP_MegFldr2 has no typed C interface yet */
+static inline call_navicust_NCP_MegFldr2_result call_navicust_NCP_MegFldr2(void) {
+    GUEST_CALL(navicust_NCP_MegFldr2);
+    return (call_navicust_NCP_MegFldr2_result){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_navicust_NCP_Custom2_result;
+/* register form: generated wrapper: navicust_NCP_Custom2 has no typed C interface yet */
+static inline call_navicust_NCP_Custom2_result call_navicust_NCP_Custom2(void) {
+    GUEST_CALL(navicust_NCP_Custom2);
+    return (call_navicust_NCP_Custom2_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* NaviCust program "FldrPak2": a bundle that applies the MegaFolder 2 effect,
+ * then the Custom 2 effect. Registers and flags are left as Custom 2 leaves them. */
+static void apply_fldr_pak2(void) {
+    call_navicust_NCP_MegFldr2();
+    call_navicust_NCP_Custom2();
+}
+
+Next navicust_NCP_FldrPak2(void) {
+    apply_fldr_pak2();
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_NCP_BugStop ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_BugStop;
@@ -2152,6 +2659,48 @@ static void apply_bug_stop_program(void) {
 /* navicust_NCP_BugStop(): r0-r3 and the flags are left as SetCurPETNaviStatsByte sets them. */
 Next navicust_NCP_BugStop(void) {
     apply_bug_stop_program();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Rush ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_navicust_NCP_Rush;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_Rush call_GetCurPETNaviStatsByte_navicust_NCP_Rush(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_Rush){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Rush;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Rush call_SetCurPETNaviStatsByte_navicust_NCP_Rush(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Rush){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Navi stats byte 0x0D holds the support-program flags; bit 0 is set by the Rush NaviCust part. */
+enum {
+    NCP_STATS_NAVI = 0,
+    NCP_STAT_SUPPORT_FLAGS = 0x0D,
+    NCP_SUPPORT_RUSH = 0x01
+};
+
+/* NaviCust part "Rush": turn on Rush support in the current PET's navi stats. */
+static void enable_rush_support(void) {
+    u32 support_flags = call_GetCurPETNaviStatsByte_navicust_NCP_Rush(NCP_STATS_NAVI, NCP_STAT_SUPPORT_FLAGS).r0;
+
+    call_SetCurPETNaviStatsByte_navicust_NCP_Rush(NCP_STATS_NAVI, NCP_STAT_SUPPORT_FLAGS,
+                                support_flags | NCP_SUPPORT_RUSH);
+}
+
+/* navicust_NCP_Rush(): r0-r3 and the flags are left as SetCurPETNaviStatsByte leaves them. */
+Next navicust_NCP_Rush(void) {
+    enable_rush_support();
     RETURN_TO_CALLER();
 }
 
@@ -2192,6 +2741,44 @@ static void apply_beat_program(void) {
 /* navicust_NCP_Beat(): r0-r3 and the flags are left as SetCurPETNaviStatsByte returns them. */
 Next navicust_NCP_Beat(void) {
     apply_beat_program();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_Tango ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_navicust_NCP_Tango;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_Tango call_GetCurPETNaviStatsByte_navicust_NCP_Tango(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_Tango){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Tango;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Tango call_SetCurPETNaviStatsByte_navicust_NCP_Tango(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Tango){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Byte of the current navi's stats that holds NaviCust program flags, and Tango's bit in it. */
+#define TANGO_STATS_OFFSET 0x0D
+#define TANGO_STATS_FLAG   0x04
+
+/* NaviCust program "Tango": turn on its flag in the current PET navi's stats,
+ * keeping the other bits of that byte. */
+static void apply_tango_program(void) {
+    u32 flags = call_GetCurPETNaviStatsByte_navicust_NCP_Tango(0, TANGO_STATS_OFFSET).r0;
+    call_SetCurPETNaviStatsByte_navicust_NCP_Tango(0, TANGO_STATS_OFFSET, flags | TANGO_STATS_FLAG);
+}
+
+/* navicust_NCP_Tango() -> registers and flags as left by SetCurPETNaviStatsByte */
+Next navicust_NCP_Tango(void) {
+    apply_tango_program();
     RETURN_TO_CALLER();
 }
 
@@ -2269,6 +2856,48 @@ Next navicust_NCP_SpeedPlus1(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_NCP_ChargePlus1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_ChargePlus1;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_ChargePlus1 call_GetCurPETNaviStatsByte_navicust_NCP_ChargePlus1(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_ChargePlus1){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_ChargePlus1;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_ChargePlus1 call_SetCurPETNaviStatsByte_navicust_NCP_ChargePlus1(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_ChargePlus1){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    CHARGE_STAT_INDEX = 3,  /* navi stats byte raised by the Charge+1 program */
+    CHARGE_STAT_MAX = 4
+};
+
+/* NaviCust "Charge +1": raise the current PET navi's Charge stat by one, up to 4.
+ * The output registers and flags are whatever the final stat write leaves behind. */
+static void apply_charge_plus_one(void) {
+    s32 charge = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_ChargePlus1(0, CHARGE_STAT_INDEX).r0 + 1);
+
+    if (charge > CHARGE_STAT_MAX)
+        charge = CHARGE_STAT_MAX;
+
+    call_SetCurPETNaviStatsByte_navicust_NCP_ChargePlus1(0, CHARGE_STAT_INDEX, (u32)charge);
+}
+
+Next navicust_NCP_ChargePlus1(void) {
+    apply_charge_plus_one();
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_NCP_AttckMAX ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_AttckMAX;
@@ -2295,6 +2924,33 @@ static void apply_attack_max_program(void) {
 /* navicust_NCP_AttckMAX(): r0-r3 and flags are left as SetCurPETNaviStatsByte sets them */
 Next navicust_NCP_AttckMAX(void) {
     apply_attack_max_program();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_SpeedMAX ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_SpeedMAX;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_SpeedMAX call_SetCurPETNaviStatsByte_navicust_NCP_SpeedMAX(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_SpeedMAX){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Byte of the navi's stats that holds the Speed level, and the level SpeedMAX gives. */
+#define NAVI_STAT_SPEED 2
+#define NAVI_SPEED_MAX  4
+
+/* NaviCust program "SpeedMAX": set the current PET navi's Speed to its maximum. */
+static void apply_speed_max(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_SpeedMAX(0, NAVI_STAT_SPEED, NAVI_SPEED_MAX);
+}
+
+/* navicust_NCP_SpeedMAX() -> r0-r3 and flags as left by SetCurPETNaviStatsByte */
+Next navicust_NCP_SpeedMAX(void) {
+    apply_speed_max();
     RETURN_TO_CALLER();
 }
 
@@ -2330,6 +2986,120 @@ Next navicust_NCP_ChargMAX(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_NCP_HPPlus50 ── */
+#define HP_PLUS_50_AMOUNT 0x32
+
+typedef struct {
+    u32 statsAddr;      /* NaviCust stats block that was updated */
+    u32 oldHPBonus;     /* HP bonus before this program was applied */
+    u32 newHPBonus;     /* untruncated sum; only the low halfword is stored */
+} HPPlusResult;
+
+/* NaviCust program "HP+50": add 50 to the HP bonus, the first halfword of the
+ * block the toolkit points to. */
+static HPPlusResult apply_hp_plus_50(u32 toolkit) {
+    HPPlusResult result;
+
+    result.statsAddr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    result.oldHPBonus = LD16(result.statsAddr);
+    result.newHPBonus = result.oldHPBonus + HP_PLUS_50_AMOUNT;
+    ST16(result.statsAddr, result.newHPBonus);
+    return result;
+}
+
+/* navicust_NCP_HPPlus50(r10 = toolkit) -> r0 = stats block, r1 = new HP bonus, flags of the add */
+Next navicust_NCP_HPPlus50(void) {
+    HPPlusResult result = apply_hp_plus_50(R10);
+    R0 = result.statsAddr;
+    R1 = result.newHPBonus;
+    SET_FLAGS_ADD(result.oldHPBonus, HP_PLUS_50_AMOUNT);
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_HPPlus100 ── */
+#define HP_PLUS_100_BONUS 100
+
+/* Where the bonus was applied, and the value it held beforehand. */
+struct HPBonusResult {
+    u32 bonusAddr;
+    u32 oldBonus;
+};
+
+/* NaviCust "HP+100" program: raise the HP bonus halfword by 100. */
+static struct HPBonusResult add_hp_plus_100(u32 toolkit) {
+    struct HPBonusResult result;
+
+    result.bonusAddr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    result.oldBonus = LD16(result.bonusAddr);
+    ST16(result.bonusAddr, result.oldBonus + HP_PLUS_100_BONUS);
+    return result;
+}
+
+/* navicust_NCP_HPPlus100(r10 = toolkit) -> r0 = bonus address, r1 = new bonus (untruncated), flags of the add */
+Next navicust_NCP_HPPlus100(void) {
+    struct HPBonusResult result = add_hp_plus_100(R10);
+    R0 = result.bonusAddr;
+    R1 = result.oldBonus + HP_PLUS_100_BONUS;
+    SET_FLAGS_ADD(result.oldBonus, HP_PLUS_100_BONUS);
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_HPPlus200 ── */
+#define HP_PLUS_200_BONUS 200
+
+typedef struct {
+    u32 bonusAddr;  /* address of the HP bonus counter */
+    u32 oldBonus;   /* counter value before this program was applied */
+} HPBonusUpdate;
+
+/* NaviCust "HP+200" program: add 200 to the accumulated HP bonus. */
+static HPBonusUpdate apply_hp_plus_200(u32 toolkit) {
+    HPBonusUpdate update;
+
+    update.bonusAddr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    update.oldBonus = LD16(update.bonusAddr);
+    ST16(update.bonusAddr, update.oldBonus + HP_PLUS_200_BONUS);
+    return update;
+}
+
+/* navicust_NCP_HPPlus200(r10 = toolkit) -> r0 = bonus address, r1 = new bonus, flags of the add */
+Next navicust_NCP_HPPlus200(void) {
+    HPBonusUpdate update = apply_hp_plus_200(R10);
+    R0 = update.bonusAddr;
+    R1 = update.oldBonus + HP_PLUS_200_BONUS;
+    SET_FLAGS_ADD(update.oldBonus, HP_PLUS_200_BONUS);
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_HPPlus300 ── */
+#define NCP_HP_PLUS_300_BONUS 0x12C
+
+typedef struct {
+    u32 bonusAddr;   /* where the NaviCust HP bonus halfword lives */
+    u32 oldBonus;    /* HP bonus before this program was applied */
+} HPBonusUpdate_navicust_NCP_HPPlus300;
+
+/* NaviCust program "HP+300": add 300 to the accumulated max HP bonus. */
+static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(u32 toolkit) {
+    HPBonusUpdate_navicust_NCP_HPPlus300 update;
+
+    update.bonusAddr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    update.oldBonus = LD16(update.bonusAddr);
+    ST16(update.bonusAddr, update.oldBonus + NCP_HP_PLUS_300_BONUS);
+    return update;
+}
+
+/* navicust_NCP_HPPlus300(r10 = toolkit) -> r0 = bonus address, r1 = new bonus (untruncated),
+ * r2 = amount added; flags from the addition */
+Next navicust_NCP_HPPlus300(void) {
+    HPBonusUpdate_navicust_NCP_HPPlus300 update = add_hp_plus_300(R10);
+    R0 = update.bonusAddr;
+    R1 = update.oldBonus + NCP_HP_PLUS_300_BONUS;
+    R2 = NCP_HP_PLUS_300_BONUS;
+    SET_FLAGS_ADD(update.oldBonus, NCP_HP_PLUS_300_BONUS);
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_NCP_HPPlus400 ── */
 /* Navicust program "HP+400": add 400 to the current max-HP bonus.
  * r10 holds the toolkit pointer; the bonus lives in the halfword pointed to
@@ -2346,6 +3116,36 @@ static void ncp_add_hp_plus_400(u32 toolkit)
 /* navicust_NCP_HPPlus400(r10 = toolkit) -> nothing */
 Next navicust_NCP_HPPlus400(void) {
     ncp_add_hp_plus_400(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_HPPlus500 ── */
+#define NCP_HPPLUS500_BONUS 500
+
+typedef struct {
+    u32 statsAddr;   /* block holding the NaviCust HP bonus */
+    u32 oldBonus;    /* HP bonus before this program */
+    u32 newBonus;    /* untruncated sum; only the low 16 bits are stored */
+} HPPlusResult_navicust_NCP_HPPlus500;
+
+/* NaviCust program "HP+500": add 500 to the accumulated HP bonus. */
+static HPPlusResult_navicust_NCP_HPPlus500 apply_hp_plus_500(u32 toolkit) {
+    HPPlusResult_navicust_NCP_HPPlus500 result;
+
+    result.statsAddr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    result.oldBonus = LD16(result.statsAddr);
+    result.newBonus = result.oldBonus + NCP_HPPLUS500_BONUS;
+    ST16(result.statsAddr, result.newBonus);
+    return result;
+}
+
+/* navicust_NCP_HPPlus500(r10 = toolkit) -> r0 = stats block, r1 = new bonus, r2 = 500, flags */
+Next navicust_NCP_HPPlus500(void) {
+    HPPlusResult_navicust_NCP_HPPlus500 result = apply_hp_plus_500(R10);
+    R0 = result.statsAddr;
+    R1 = result.newBonus;
+    R2 = NCP_HPPLUS500_BONUS;
+    SET_FLAGS_ADD(result.oldBonus, NCP_HPPLUS500_BONUS);
     RETURN_TO_CALLER();
 }
 

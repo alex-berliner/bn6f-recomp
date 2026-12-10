@@ -28705,12 +28705,11 @@ Next object_spawnType55Linked(void) {
 }
 
 /* ── battle_setActionPhase8 ── */
-/* battle_setActionPhase8(r0 = battle object or NULL, r1 = passed in) -> r1
- * Sets the object's action phase to 8 when the pointer is non-null.
- * Returns 8 if the phase was set, else r1 unchanged (the original leaves r1 alone). */
-static u32 set_action_phase_8(u32 battle_object, u32 r1) {
+/* Sets the battle object's action phase to 8 (phase not yet initialized) when the pointer is non-null.
+ * Returns 8 if the phase was set, else the passed-in value unchanged. */
+static u32 set_action_phase_8(u32 battle_object, u32 passed_value) {
     if (battle_object == 0)
-        return r1;
+        return passed_value;
     ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, 8);
     return 8;
 }

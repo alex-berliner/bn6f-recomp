@@ -1912,34 +1912,51 @@ Next owPlayer_isJumptableIndex09At0x10_0809DF28(void) {
 }
 
 /* ── owPlayer_isMoving_809DFA0 ── */
-/* owPlayer_isMoving_809DFA0(r5 = overworld player object):
- * Reports whether the player object is still in motion. The player counts as
- * moving as long as any of its current X/Y/Z coordinates differs from the
- * corresponding "next" coordinate it is heading toward.
- *
- * Returns r0 = 1 if some axis still differs, r0 = 0 if the player is
- * stationary. r1/r2 are left holding the last pair of coordinates that was
- * compared, and the condition flags are exactly what the final CMP of that
- * pair left (callers branch on them right after the call). */
+/* Outcome of the axis comparison: whether the player is still moving, plus the
+ * last current/next pair that was compared (the one the condition flags reflect). */
+typedef struct {
+    bool moving;
+    u32 lastCur;
+    u32 lastNext;
+} MovingCheck;
 
-/* Compare one axis of the player object: load cur/next, leave them in r1/r2,
- * set the flags as the original's CMP does, and return whether they differ.
- * The caller short-circuits, so only the axes actually compared by the
- * original touch the flags. */
-static s32 player_axis_moved(u32 obj, u32 curOff, u32 nextOff) {
-    u32 cur = LD32(obj + curOff);
-    u32 next = LD32(obj + nextOff);
-    R1 = cur;
-    R2 = next;
-    SET_FLAGS_CMP(cur, next);
-    return cur != next;
+/* Compare one axis: moving if the current and next values differ. */
+static MovingCheck check_axis(u32 cur, u32 next) {
+    MovingCheck check;
+    check.moving = cur != next;
+    check.lastCur = cur;
+    check.lastNext = next;
+    return check;
 }
 
-Next owPlayer_isMoving_809DFA0(void) {
-    R0 = player_axis_moved(R5, oOWPlayerObject_X, oOWPlayerObject_NextX)
-      || player_axis_moved(R5, oOWPlayerObject_Y, oOWPlayerObject_NextY)
-      || player_axis_moved(R5, oOWPlayerObject_Z, oOWPlayerObject_NextZ);
+/* Reports whether the player object is still in motion. The player counts as
+ * moving while any of its X/Y/Z coordinates differs from the "next" coordinate
+ * it is heading toward. Checks stop at the first axis that differs, so later
+ * axes are not read in that case. */
+static MovingCheck owPlayer_checkMoving(u32 player) {
+    MovingCheck check = check_axis(LD32(player + oOWPlayerObject_X),
+                                   LD32(player + oOWPlayerObject_NextX));
+    if (check.moving)
+        return check;
 
+    check = check_axis(LD32(player + oOWPlayerObject_Y),
+                       LD32(player + oOWPlayerObject_NextY));
+    if (check.moving)
+        return check;
+
+    return check_axis(LD32(player + oOWPlayerObject_Z),
+                      LD32(player + oOWPlayerObject_NextZ));
+}
+
+/* Thin adapter: returns 1 if the player is still moving, 0 if stationary.
+ * The last compared pair is left in the output registers, and the condition
+ * flags are set as the final CMP of that pair. */
+Next owPlayer_isMoving_809DFA0(void) {
+    MovingCheck check = owPlayer_checkMoving(R5);
+    R0 = check.moving;
+    R1 = check.lastCur;
+    R2 = check.lastNext;
+    SET_FLAGS_CMP(check.lastCur, check.lastNext);
     RETURN_TO_CALLER();
 }
 

@@ -413,13 +413,14 @@ Next sub_811CC3A(void) {
 
 /* ── object_SetStateHandler_811CC4E ── */
 /* Set an object's state handler from its state index.
- * The state byte at +4 indexes the handler table; the handler pointer is stored at +0xC.
+ * The state byte at oBattleObject_Param1 indexes the handler table; the handler
+ * pointer is stored at the object's +0xC field (oBattleObject_DirectionAngle in bn6f).
  * Returns the handler pointer. */
 static u32 object_set_state_handler(u32 object) {
-    u32 state = LD8(object + 4);
-    u32 handler = LD32(A_off_811C9C0 + (state << 2));
-    ST32(object + 0xC, handler);
-    return handler;
+    u32 state_index = LD8(object + oBattleObject_Param1);
+    u32 handler_ptr = LD32(A_off_811C9C0 + (state_index << 2));
+    ST32(object + oBattleObject_DirectionAngle, handler_ptr);
+    return handler_ptr;
 }
 
 /* object_SetStateHandler_811CC4E(r5 = object) -> r0 = handler pointer */
@@ -1962,8 +1963,8 @@ typedef struct {
 static PetMenuFlagTest test_pet_menu_flag(u32 mask) {
     PetMenuFlagTest t;
     t.base = A_ePETMenuData;
-    /* Flags byte lives at offset 0x5 (eFlags200DF25) in the PET menu data. */
-    t.flagByte = LD8(t.base + 0x5);
+    /* The flags byte is at ePETMenuData + 5, which is the label eFlags200DF25. */
+    t.flagByte = LD8(A_eFlags200DF25);
     t.result = t.flagByte & mask;
     return t;
 }
@@ -5701,22 +5702,28 @@ Next sprite_queueTwoOamEntries_81205C0(void) {
 }
 
 /* ── battle_decodePanelTiles_8120618 ── */
-/* Decode one 0x20-byte panel: if the activity flag (bits 7+ of the u16 at +0x1C) is set
- * and the low halfword of the u32 at +0x14 is nonzero, clamp the high halfword to 0x63,
- * divide by 10 to get tens/ones, offset each by src_base, and pack into two consecutive
- * words at dst.  Otherwise store two zeros. */
+/* Store two consecutive 32-bit words at dst, first word at dst, second at dst + 4. */
+static void store_word_pair(u32 dst, u32 first_word, u32 second_word) {
+    u32 words[2] = { first_word, second_word };
+    for (u32 i = 0; i < 2; i++)
+        ST32(dst + i * 4, words[i]);
+}
+
+/* Decode one 0x20-byte panel: if the activity flag (bits 7+ of the u16 at the contact
+ * offset) is set and the low halfword of the future panel field is nonzero, clamp the
+ * high halfword to 0x63, divide by 10 to get tens/ones, offset each by src_base, and pack
+ * into two consecutive words at dst.  Otherwise store two zeros.
+ * The struct is assumed to be oBattleObject, the closest match for the panel fields. */
 static void convert_panel(u32 panel_addr, u32 src_base, u32 dst) {
-    u16 flags = LD16(panel_addr + 0x1C);
+    u16 flags = LD16(panel_addr + oBattleObject_ContactPanelOffsetX);
     if ((u32)flags >> 7 == 0) {
-        ST32(dst, 0);
-        ST32(dst + 4, 0);
+        store_word_pair(dst, 0, 0);
         return;
     }
 
-    u32 field = LD32(panel_addr + 0x14);
+    u32 field = LD32(panel_addr + oBattleObject_FuturePanelXY);
     if ((u16)field == 0) {
-        ST32(dst, 0);
-        ST32(dst + 4, 0);
+        store_word_pair(dst, 0, 0);
         return;
     }
 
@@ -5735,8 +5742,7 @@ static void convert_panel(u32 panel_addr, u32 src_base, u32 dst) {
     u32 high_bits = src_base + (remainder + 1) * 2;
 
     u32 packed = (high_bits << 16) | low_bits;
-    ST32(dst, packed);
-    ST32(dst + 4, packed + 0x10001);
+    store_word_pair(dst, packed, packed + 0x10001);
 }
 
 /* Decode `count` 0x20-byte panels starting at index `first` in the table at `table_base`.

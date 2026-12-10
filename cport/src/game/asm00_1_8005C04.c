@@ -2108,37 +2108,37 @@ Next encryption_applyPack_8006e70(void) {
 /* ── encryption_testPack_8006e84 ── */
 /* encryption_testPack_8006e84: 08006E84-08006EA4 THUMB, bn6f asm00_1.s:8406.
  * Compares the byte at table[index] (xor 0x81) with the byte at the same index
- * in the pack buffer that toolkit->Unk2004c20_Ptr points to.
- * Match: r0 is left unchanged and the flags come from the CMP (Z set).
- * Mismatch: r0 becomes 1 and the flags come from MOVS #1 (Z clear).
- * The original push/pop of r1-r7 and lr restores those registers, so they are not reproduced. */
+ * in the pack buffer that the toolkit's Unk2004c20 pointer refers to.
+ * Match: the index is returned unchanged and the flags come from the CMP (Z set).
+ * Mismatch: 1 is returned and the flags come from MOVS #1 (Z clear).
+ * The original's push/pop of the other saved registers is not reproduced. */
 
 typedef struct {
-    u32 r0;           /* value for r0 after the call */
-    u32 flag_result;  /* value whose N/Z flags the adapter sets: 0 = match, 1 = mismatch */
+    u32 return_value;  /* value returned to the caller after the call */
+    u32 flag_result;   /* value whose N/Z flags the adapter sets: 0 = match, 1 = mismatch */
 } PackByteCheck;
 
-static PackByteCheck check_pack_byte(u32 index, u32 toolkit) {
+static PackByteCheck check_pack_byte(u32 index) {
     PackByteCheck result;
-    u32 pack_ptr = LD32(toolkit + oToolkit_Unk2004c20_Ptr);
+    u32 pack_ptr = LD32(A_eToolkit + oToolkit_Unk2004c20_Ptr);
     u32 expected = LD8(A_byte_20008A0 + index) ^ 0x81;
     u32 stored = LD8(pack_ptr + index);
 
     if (expected == stored) {
-        result.r0 = index;        /* match: r0 is left as it came in */
-        result.flag_result = 0;   /* CMP of equal values: Z set, N clear */
+        result.return_value = index;   /* match: the index comes back unchanged */
+        result.flag_result = 0;        /* CMP of equal values: Z set, N clear */
     } else {
-        result.r0 = 1;            /* mismatch: MOV r0, #1 */
-        result.flag_result = 1;   /* MOVS of 1: Z clear, N clear */
+        result.return_value = 1;       /* mismatch: return 1 */
+        result.flag_result = 1;        /* MOVS of 1: Z clear, N clear */
     }
     return result;
 }
 
-/* encryption_testPack_8006e84(r0 = index, r10 = toolkit) -> r0, flags NZ.
- * r1-r7 are restored by the original's pop, so the adapter leaves them alone. */
+/* encryption_testPack_8006e84(index) -> return value, flags NZ.
+ * The other saved registers are restored by the original, so the adapter leaves them alone. */
 Next encryption_testPack_8006e84(void) {
-    PackByteCheck check = check_pack_byte(R0, R10);
-    R0 = check.r0;
+    PackByteCheck check = check_pack_byte(R0);
+    R0 = check.return_value;
     SET_FLAGS_NZ(check.flag_result);
     RETURN_TO_CALLER();
 }

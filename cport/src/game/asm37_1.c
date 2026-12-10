@@ -2666,24 +2666,24 @@ Next map_resolveTileAddress_8142DA0(void) {
 
 /* Return the tile offset used to draw the area map for the current map.
  * Map group 0x85 is the special Sky Area, which always uses entry 3;
- * every other group uses its own area id stored at GameState+5.
- * Reads: r10 = toolkit, [toolkit + oToolkit_GameStatePtr] = game state. */
-static u32 ow_getAreaMapTilesOffset_impl(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+ * every other group uses its own area number from the game state.
+ * The game state is found through the toolkit's GameStatePtr field. */
+static u32 ow_getAreaMapTilesOffset_impl(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 map_group  = LD8(game_state + oGameState_MapGroup);
 
     u32 area_id;
     if (map_group == 0x85)
-        area_id = 3;                                  /* Sky Area */
+        area_id = 3;                                       /* Sky Area */
     else
-        area_id = LD8(game_state + 5);                /* current area number */
+        area_id = LD8(game_state + oGameState_MapNumber);  /* current area number */
 
     return LD16(AREA_MAP_TILE_OFFSETS + (area_id << 1));
 }
 
-/* ow_getAreaMapTilesOffset(r10 = toolkit) -> r0 */
+/* ow_getAreaMapTilesOffset() -> r0 */
 Next ow_getAreaMapTilesOffset(void) {
-    R0 = ow_getAreaMapTilesOffset_impl(R10);
+    R0 = ow_getAreaMapTilesOffset_impl();
     RETURN_TO_CALLER();
 }
 

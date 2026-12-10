@@ -957,11 +957,14 @@ static void init_map_tiles_state(u32 map_group, u32 map_number) {
                    + map_number * oMapBGDescriptor_Size;
     ST32(state + oMapTilesState200be70_MapBGDescriptorPtr, descriptor);
 
+    /* The entry holds three consecutive 32-bit callback pointers; copy each
+     * one into its matching state field, in order. */
     u32 callbacks = LD32(callback_table + map_group * 4)
                   + map_number * MAP_CALLBACK_ENTRY_SIZE;
-    ST32(state + oMapTilesState200be70_UnkCallback_18, LD32(callbacks));
-    ST32(state + oMapTilesState200be70_UnkCallback_1c, LD32(callbacks + 4));
-    ST32(state + oMapTilesState200be70_UnkCallback_20, LD32(callbacks + 8));
+    for (u32 i = 0; i < 3; i++) {
+        ST32(state + oMapTilesState200be70_UnkCallback_18 + i * 4,
+             LD32(callbacks + i * 4));
+    }
 
     u32 tilemap = LD32(descriptor + oMapBGDescriptor_TilemapPtr);
     u32 decomp_buffer = A_eDecompBuffer2013A00;

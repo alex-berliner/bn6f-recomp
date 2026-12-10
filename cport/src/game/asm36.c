@@ -7530,6 +7530,46 @@ Next navicust_handleBoardInput(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_stepSnapshotCoordsThenInput_81358FC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_8135FDC_result;
+/* register form: generated wrapper: sub_8135FDC has no typed C interface yet */
+static inline call_sub_8135FDC_result call_sub_8135FDC(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_8135FDC);
+    return (call_sub_8135FDC_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+/* Fields of the NaviCust screen state (r5) */
+enum {
+    NAVICUST_INPUT_LOCK = 0x0D, /* u8: nonzero skips input handling */
+    NAVICUST_STEP_FLAG  = 0x13, /* u8: cleared at the end of every step */
+    NAVICUST_X          = 0x28, /* u16 */
+    NAVICUST_PREV_X     = 0x2A, /* u16 */
+    NAVICUST_Y          = 0x2C, /* u16 */
+    NAVICUST_PREV_Y     = 0x2E  /* u16 */
+};
+
+/* Remember the current coordinates as the previous ones, then handle input
+ * (unless it is locked). input_arg is passed through to the input handler. */
+static void step_snapshot_coords_then_input(u32 input_arg, u32 navicust) {
+    ST16(navicust + NAVICUST_PREV_X, LD16(navicust + NAVICUST_X));
+    ST16(navicust + NAVICUST_PREV_Y, LD16(navicust + NAVICUST_Y));
+
+    if (LD8(navicust + NAVICUST_INPUT_LOCK) == 0)
+        navicust = call_sub_8135FDC(input_arg, navicust).r5;
+
+    ST8(navicust + NAVICUST_STEP_FLAG, 0);
+}
+
+/* navicust_stepSnapshotCoordsThenInput_81358FC(r2 = input handler argument,
+ * r5 = NaviCust state); r8-r12 are left as the input handler leaves them */
+Next navicust_stepSnapshotCoordsThenInput_81358FC(void) {
+    step_snapshot_coords_then_input(R2, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8135938 ── */
 /* Clear the per-object state byte at +0x13. If the byte at +0x0D is set,
  * first store 0x14 to the byte at +0x02. Callers do not read r0 or the flags. */
@@ -8361,6 +8401,72 @@ Next chatbox_runScript_803FD9C_on_eTextScript201D280(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_exitBoardScreen ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: navicust_setObjPoseFromTable_81362F8 has no typed C interface yet */
+static inline void call_navicust_setObjPoseFromTable_81362F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(navicust_setObjPoseFromTable_81362F8);
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_navicust_getCellProgramId_result_navicust_exitBoardScreen;
+/* register form: generated wrapper: navicust_getCellProgramId has no typed C interface yet */
+static inline call_navicust_getCellProgramId_result_navicust_exitBoardScreen call_navicust_getCellProgramId_navicust_exitBoardScreen(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(navicust_getCellProgramId);
+    return (call_navicust_getCellProgramId_result_navicust_exitBoardScreen){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_battle_beastOut_uploadSprites_813660C_result;
+/* register form: generated wrapper: battle_beastOut_uploadSprites_813660C has no typed C interface yet */
+static inline call_battle_beastOut_uploadSprites_813660C_result call_battle_beastOut_uploadSprites_813660C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_beastOut_uploadSprites_813660C);
+    return (call_battle_beastOut_uploadSprites_813660C_result){ R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r5, r6, r7; } call_navicust_drawBoardTilemap_result_navicust_exitBoardScreen;
+/* register form: generated wrapper: navicust_drawBoardTilemap has no typed C interface yet */
+static inline call_navicust_drawBoardTilemap_result_navicust_exitBoardScreen call_navicust_drawBoardTilemap_navicust_exitBoardScreen(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(navicust_drawBoardTilemap);
+    return (call_navicust_drawBoardTilemap_result_navicust_exitBoardScreen){ R2, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_navicust_exitBoardScreen;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_navicust_exitBoardScreen call_PlaySoundEffect_navicust_exitBoardScreen(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_navicust_exitBoardScreen){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    NAVICUST_MENU_STATE_OFFSET = 0x2,  /* state byte in the NaviCust menu struct */
+    NAVICUST_STATE_EXIT_BOARD  = 0xC
+};
+
+/* Leave the NaviCust board screen: switch the menu to its exit state,
+ * restore the object pose and board graphics, and play the exit sound. */
+static void exit_navicust_board_screen(u32 menu) {
+    ST8(menu + NAVICUST_MENU_STATE_OFFSET, NAVICUST_STATE_EXIT_BOARD);
+
+    call_navicust_setObjPoseFromTable_81362F8(menu);
+    call_navicust_getCellProgramId_navicust_exitBoardScreen(menu);
+    call_battle_beastOut_uploadSprites_813660C(0);
+
+    /* PlaySoundEffect also takes r2, which is whatever the tilemap draw left there. */
+    call_navicust_drawBoardTilemap_result_navicust_exitBoardScreen tilemap = call_navicust_drawBoardTilemap_navicust_exitBoardScreen(0);
+    call_PlaySoundEffect_navicust_exitBoardScreen(SOUND_EXIT_SUBMENU, tilemap.r2);
+}
+
+/* navicust_exitBoardScreen(r5 = NaviCust menu struct) */
+Next navicust_exitBoardScreen(void) {
+    exit_navicust_board_screen(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_handlePlacementCursorInput ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r8, r9, r10, r11, r12; } call_navicust_confirmPartPlacement_result;
@@ -9182,8 +9288,8 @@ Next battle_beastOut_uploadSprites_813660C(void) {
 /* Write six u16 OAM attribute values for a Beast Out sprite.
  * For each entry i (0..5), read the index byte from eBattleState_TrackedObjectTags[i],
  * then fetch the corresponding u16 from the lookup table selected by mode.
- * If i >= 4 and the index byte is 0, a special "empty" entry at table offset
- * 0xE is used instead. The result is stored into unk_30019E0 at a position
+ * If i >= 4 and the index byte is 0, a special "empty" entry (u16 element 7 of the
+ * table) is used instead. The result is stored into unk_30019E0 at a position
  * given by byte_81366C8[i]. */
 static void write_beast_oam_attr0(u32 mode) {
     /* mode selects which table pointer to use from off_81366A0 */
@@ -9194,8 +9300,8 @@ static void write_beast_oam_attr0(u32 mode) {
         u16 value;
 
         if (i >= 4 && idx == 0) {
-            /* Empty-slot path: fixed offset 0xE into the table */
-            value = LD16(table_ptr + 0xE);
+            /* Empty-slot path: u16 element 7 of the table */
+            value = LD16(table_ptr + 7 * 2);
         } else {
             /* Normal path: index*2 byte offset into the table */
             value = LD16(table_ptr + (u16)idx * 2);

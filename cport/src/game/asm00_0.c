@@ -467,8 +467,8 @@ Next zeroFill_80007B2(void) {
 }
 
 /* ── sound_8000808 ── */
-/* sound_8000808: appends one 16-byte entry (r0..r3) to the sound queue at
- * A_dword_200A490. The first word is the entry count, entries start at +0x0C,
+/* sound_8000808: appends one 16-byte entry (four entry words) to the sound queue
+ * at A_dword_200A490. The first word is the entry count, entries start at +0x0C,
  * and the queue holds at most 0x20 entries (checked as a signed value).
  *
  * The flags follow the original's last flag-setting instruction, which differs
@@ -477,41 +477,45 @@ Next zeroFill_80007B2(void) {
  *   queued:     the final ADDS of (count << 4) + 0x0C and the queue base
  */
 #define SOUND_QUEUE_CAPACITY    0x20
+/* Byte offset of the first entry from the queue base. No named field has this
+ * offset: the queue header is the entry count, followed by the entries. */
 #define SOUND_QUEUE_HEADER      0x0C
-#define SOUND_QUEUE_ENTRY_SIZE  16
+#define SOUND_ENTRY_WORDS       4
 
 typedef struct {
     u32 lhs;
     u32 rhs;
 } FlagOperands;
 
-static FlagOperands sound_queue_push(u32 a0, u32 a1, u32 a2, u32 a3) {
+static FlagOperands sound_queue_push(u32 entry_word0, u32 entry_word1,
+                                     u32 entry_word2, u32 entry_word3) {
     u32 queue = A_dword_200A490;
-    u32 count = LD32(queue);
+    u32 pending_count = LD32(queue);
     FlagOperands flags;
 
-    if ((s32)count >= SOUND_QUEUE_CAPACITY) {
+    if ((s32)pending_count >= SOUND_QUEUE_CAPACITY) {
         /* Queue full: nothing is written. */
-        flags.lhs = count;
+        flags.lhs = pending_count;
         flags.rhs = (u32)-SOUND_QUEUE_CAPACITY;   /* 0xFFFFFFE0 */
         return flags;
     }
 
     /* Bump the count, then write the entry after the header. */
-    ST32(queue, count + 1);
-    u32 entry_offset = (count << 4) + SOUND_QUEUE_HEADER;
+    ST32(queue, pending_count + 1);
+    u32 entry_offset = (pending_count << 4) + SOUND_QUEUE_HEADER;
     flags.lhs = entry_offset;
     flags.rhs = queue;
 
-    u32 entry = entry_offset + queue;
-    ST32(entry, a0);
-    ST32(entry + 4, a1);
-    ST32(entry + 8, a2);
-    ST32(entry + 12, a3);
+    u32 new_entry = entry_offset + queue;
+    u32 words[SOUND_ENTRY_WORDS] = {entry_word0, entry_word1,
+                                    entry_word2, entry_word3};
+    for (u32 i = 0; i < SOUND_ENTRY_WORDS; i++)
+        ST32(new_entry + i * 4, words[i]);
     return flags;
 }
 
-/* sound_8000808(r0..r3 = entry words) -> flags only; r4..r7 are preserved. */
+/* sound_8000808: the four entry words arrive in R0..R3; only flags are produced,
+ * and R4..R7 are preserved. */
 Next sound_8000808(void) {
     FlagOperands flags = sound_queue_push(R0, R1, R2, R3);
     SET_FLAGS_ADD(flags.lhs, flags.rhs);
@@ -1290,27 +1294,30 @@ Next QueueGFXTransfersInList(void) {
 }
 
 /* ── memory_bcdConvert ── */
-/* memory_bcdConvert: packs r0 into 8 BCD nibbles, saturating at 99999999.
- * Inputs: r0 = value. r2 and r3 are passed through (the saturated path leaves them unchanged;
- * the loop path leaves them as the final digits and 0).
+/* memory_bcdConvert: packs the value into 8 BCD nibbles, saturating at 99999999.
+ * Input: the value to convert. The two extra inputs are passed through unchanged
+ * on the saturated path; the loop path leaves them as the final digits and 0.
  * Flags: the original's last flag-setting op is either CMP value, 99999999 (saturated path)
  * or ADDS digits, 0 (conversion path). Both are returned as ADDS operands, since
  * ADDS value, -99999999 yields the same NZCV as CMP value, 99999999. */
 
 typedef struct {
-    u32 r0, r1, r2, r3;   /* results written back to the registers */
-    u32 flag_a, flag_b;   /* operands for SET_FLAGS_ADD in the adapter */
+    u32 packed_digits;        /* first result: the packed BCD value */
+    u32 limit_or_divisor;     /* second result: the limit, or the last divisor used */
+    u32 digits_or_passthrough_a;  /* third result: the digits, or the first extra input */
+    u32 counter_or_passthrough_b; /* fourth result: 0, or the second extra input */
+    u32 flag_a, flag_b;       /* operands for SET_FLAGS_ADD in the adapter */
 } BcdResult;
 
-static BcdResult bcd_convert(u32 value, u32 r2_in, u32 r3_in) {
+static BcdResult bcd_convert(u32 value, u32 passthrough_a, u32 passthrough_b) {
     BcdResult res;
 
     /* Saturate when value - 99999999 is non-negative (signed N flag clear). */
     if ((s32)(value - 99999999u) >= 0) {
-        res.r0 = 0x99999999;
-        res.r1 = 99999999u;
-        res.r2 = r2_in;
-        res.r3 = r3_in;
+        res.packed_digits = 0x99999999;
+        res.limit_or_divisor = 99999999u;
+        res.digits_or_passthrough_a = passthrough_a;
+        res.counter_or_passthrough_b = passthrough_b;
         res.flag_a = value;
         res.flag_b = 0u - 99999999u;   /* -99999999: same NZCV as CMP value, 99999999 */
         return res;
@@ -1332,21 +1339,21 @@ static BcdResult bcd_convert(u32 value, u32 r2_in, u32 r3_in) {
         digits |= count;
     }
 
-    res.r0 = digits;
-    res.r1 = divisor;     /* last table entry (1) */
-    res.r2 = digits;
-    res.r3 = 0;           /* loop counter ends at zero */
+    res.packed_digits = digits;
+    res.limit_or_divisor = divisor;        /* last table entry (1) */
+    res.digits_or_passthrough_a = digits;
+    res.counter_or_passthrough_b = 0;      /* loop counter ends at zero */
     res.flag_a = digits;
-    res.flag_b = 0;       /* ADDS digits, 0: N/Z from digits, C = V = 0 */
+    res.flag_b = 0;                        /* ADDS digits, 0: N/Z from digits, C = V = 0 */
     return res;
 }
 
 Next memory_bcdConvert(void) {
     BcdResult res = bcd_convert(R0, R2, R3);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R0 = res.packed_digits;
+    R1 = res.limit_or_divisor;
+    R2 = res.digits_or_passthrough_a;
+    R3 = res.counter_or_passthrough_b;
     SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
@@ -1890,20 +1897,27 @@ Next init_saveFresh(void) {
 
 /* ── updatePlayerGameState_800107A ── */
 /* Copy the overworld player's position and facing from its object into the
- * game state. Position fields are 32-bit fixed-point values. */
-static void copy_overworld_player_to_game_state(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+ * game state. Position fields are 32-bit fixed-point values. The toolkit is
+ * always A_eToolkit. The offsets of X (0x1C) and the facing byte (0x10) on the
+ * overworld player object are written as oOWPlayerObject_X and
+ * oOWPlayerObject_FacingDirection, following the naming of oOWPlayerObject_Y
+ * and oOWPlayerObject_Z. Neither name is in the offset list supplied for this
+ * part, so both must exist in the bn6f struct headers for this to compile. */
+static void copy_overworld_player_to_game_state(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
 
-    ST32(game_state + oGameState_PlayerX, LD32(player_object + 0x1C));
-    ST32(game_state + oGameState_PlayerY, LD32(player_object + 0x20));
-    ST32(game_state + oGameState_PlayerZ, LD32(player_object + 0x24));
-    ST32(game_state + oGameState_FacingDirectionAfterWarp, LD8(player_object + 0x10));
+    ST32(game_state + oGameState_PlayerX, LD32(player_object + oOWPlayerObject_X));
+    ST32(game_state + oGameState_PlayerY, LD32(player_object + oOWPlayerObject_Y));
+    ST32(game_state + oGameState_PlayerZ, LD32(player_object + oOWPlayerObject_Z));
+    ST32(game_state + oGameState_FacingDirectionAfterWarp,
+         LD8(player_object + oOWPlayerObject_FacingDirection));
 }
 
-/* updatePlayerGameState_800107A(r10 = toolkit) -> nothing; clobbers r0 r1 r3 */
+/* Adapter: copies the overworld player's position and facing into the game
+ * state. No arguments and no results. */
 Next updatePlayerGameState_800107A(void) {
-    copy_overworld_player_to_game_state(R10);
+    copy_overworld_player_to_game_state();
     RETURN_TO_CALLER();
 }
 
@@ -2819,25 +2833,25 @@ Next copyToVRAMAndClear_iBGTileIdBlocks_Ptr(void) {
 }
 
 /* ── toolkit_applyOverlayPalette_80015FC ── */
-/* toolkit_applyOverlayPalette_80015FC: copies an 8-byte palette entry from the ROM table at
- * byte_8001618 into the toolkit render-info slot (offset +4). The
- * entry index is r0; r10 holds the toolkit pointer (the output goes
- * into the render-info write area). */
-static void apply_overlay_palette(u32 toolkit, u32 entry_index,
-                                  u32 *out_render_info_post) {
+/* Copies the 8-byte palette entry entry_index from the ROM table at byte_8001618
+ * into the toolkit's render-info write area (the block at +4 of the render-info
+ * pointer). Returns the address of that write area. */
+static u32 apply_overlay_palette(u32 entry_index) {
     u32 entry_addr = A_byte_8001618 + (entry_index << 3);
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr) + 4;
-    ST32(render_info,     LD32(entry_addr));
-    ST32(render_info + 4, LD32(entry_addr + 4));
-    *out_render_info_post = render_info;
+    u32 write_area = LD32(A_eToolkit + oToolkit_RenderInfoPtr) + 4;
+    u32 word;
+
+    /* copy the two words of the entry, in order */
+    for (word = 0; word < 2; word++)
+        ST32(write_area + word * 4, LD32(entry_addr + word * 4));
+    return write_area;
 }
 
 Next toolkit_applyOverlayPalette_80015FC(void) {
-    u32 render_info_post;
-    apply_overlay_palette(R10, R0, &render_info_post);
-    R2 = render_info_post;
-    R3 = R10;
-    SET_FLAGS_ADD(render_info_post - 4, 4);
+    u32 write_area = apply_overlay_palette(R0);
+    R2 = write_area;
+    R3 = A_eToolkit;
+    SET_FLAGS_ADD(write_area - 4, 4);
     RETURN_TO_CALLER();
 }
 

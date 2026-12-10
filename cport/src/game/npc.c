@@ -248,6 +248,34 @@ Next npc_waitAnimFrame_809ea3c(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── npc_runNativeCallback_809ea74 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r10, r11; } call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallback_809ea74;
+/* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
+static inline call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallback_809ea74 call_npc_runSecondaryScriptMaybe_809ebf8_npc_runNativeCallback_809ea74(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
+    return (call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallback_809ea74){ R5, R10, R11 };
+}
+
+/* Run an overworld NPC's native (C/ASM) callback, then its secondary script.
+ * r5, r10 and r11 are left as the secondary script runner leaves them. */
+/* register form: the callback is reached through a code address, and whatever it
+ * leaves in r2 and r5 is handed straight on to the secondary script runner. */
+static void run_npc_native_callback(u32 npc) {
+    u32 callback = LD32(npc + oOverworldNPCObject_Undetected_7c);
+
+    GUEST_CALL_ADDR(callback);                       /* r2 and r5 pass through from entry */
+    call_npc_runSecondaryScriptMaybe_809ebf8_npc_runNativeCallback_809ea74(R2, R5);
+}
+
+/* npc_runNativeCallback_809ea74(r2, r5 = NPC object) -> r5, r10, r11 */
+Next npc_runNativeCallback_809ea74(void) {
+    run_npc_native_callback(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_waitMysteryDataTaken_809eaa0 ── */
 /* register form: calls TestEventFlag outside this file, which has no typed C interface yet */
 static bool event_flag_set_npc_waitMysteryDataTaken_809eaa0(u32 flag) {

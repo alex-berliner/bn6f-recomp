@@ -195,13 +195,13 @@ Next sprite_setRenderFlushState_80027B4(void) {
 }
 
 /* ── sprite_initBattleFadeGfxState_80027C4 ── */
-/* Reset the battle fade graphics state block: clear the byte at +1, set the byte at +0
- * to 0x0C, and set the halfword at +2 to 0x032F. */
+/* Reset the battle fade graphics state block: clear the index byte, set the
+ * byte at +0 to 0x0C, and set the timer halfword to 0x032F. */
 static void init_battle_fade_gfx_state(void) {
     u32 state = A_byte_20098A8;
-    ST8(state + 0x1, 0);
+    ST8(state + oGFXAnimState_Index, 0);
     ST8(state, 0xC);
-    ST16(state + 0x2, 0x32F);
+    ST16(state + oGFXAnimState_Timer, 0x32F);
 }
 
 /* sprite_initBattleFadeGfxState_80027C4: 080027C4-080027D4 THUMB
@@ -605,17 +605,18 @@ Next sprite_decompressTemp(void) {
 }
 
 /* ── sprite_clearSlot_8002BCC ── */
-/* Reset one sprite slot. The byte at `base` is the slot index. The 16-bit entry
- * at base + 4 + 2*index is set to 0x7FFF, and the 32-bit entry at
- * base + 0x1C + 4*index is set to 0xFFFFFFFF. */
-static void sprite_clear_slot(u32 base) {
-    u32 index = LD8(base);
-    ST16(base + 4 + (index << 1), 0x7FFF);
-    ST32(base + 0x1C + (index << 2), 0xFFFFFFFF);
+/* Reset one sprite slot. The byte at `slot_base` is the slot index. The 16-bit
+ * attribute for that slot is set to 0x7FFF (hidden), and its 32-bit link field
+ * is set to 0xFFFFFFFF (free). The struct is not confirmed by the part, so the
+ * oBattleObject_* names are the closest bn6f fields at these offsets. */
+static void sprite_clear_slot(u32 slot_base) {
+    u32 slot_index = LD8(slot_base);
+    ST16(slot_base + oBattleObject_Param1 + (slot_index << 1), 0x7FFF);
+    ST32(slot_base + oBattleObject_ContactPanelOffsetX + (slot_index << 2), 0xFFFFFFFF);
 }
 
-/* r5 = slot base. r0 and r5 come back unchanged (the original pops them),
- * and the flags are clobbered, so no outputs are set. */
+/* Adapter: the slot base is passed in as the function's input. The original
+ * preserves the input and output registers, so nothing is written back. */
 Next sprite_clearSlot_8002BCC(void) {
     sprite_clear_slot(R5);
     RETURN_TO_CALLER();

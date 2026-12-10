@@ -1631,17 +1631,18 @@ Next ai_getAIModeForChipForMapGroup_808D060(void) {
 /* ── ai_getAIModeForMapGroup_808D084 ── */
 /* AI mode lookup: map group 0x85 (special area) always uses mode 3,
  * otherwise the mode is read from the game state's AI-mode byte. */
-static u32 get_ai_mode_for_map_group(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static u32 get_ai_mode_for_map_group(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
 
     if (LD8(game_state + oGameState_MapGroup) == 0x85)
         return 3;
-    return LD8(game_state + 5);
+    /* The AI-mode byte sits at this offset; the database names the field here oGameState_MapNumber. */
+    return LD8(game_state + oGameState_MapNumber);
 }
 
-/* ai_getAIModeForMapGroup_808D084(r10 = toolkit) -> r0 */
+/* ai_getAIModeForMapGroup_808D084() -> r0 */
 Next ai_getAIModeForMapGroup_808D084(void) {
-    R0 = get_ai_mode_for_map_group(R10);
+    R0 = get_ai_mode_for_map_group();
     RETURN_TO_CALLER();
 }
 

@@ -2557,7 +2557,7 @@ Next npc_clearOverworldNpcStateWord_8004702(void)
 
 /* ── SpawnOverworldMapObject ── */
 typedef struct {
-    u32 r0;           /* 0 on success, else the index argument unchanged */
+    u32 resultIndex;  /* 0 on success, else the index argument unchanged */
     u32 object;       /* spawned map object, or 0 if every slot is taken */
     u32 flagAddendA;  /* operands of an ADD that yields the final C and V */
     u32 flagAddendB;
@@ -2588,7 +2588,7 @@ static MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
             ST32(object + oOverworldMapObject_ObjectID, objectId);
             ST32(object + oOverworldMapObject_ObjectPtr, 0);
 
-            result.r0 = 0;
+            result.resultIndex = 0;
             result.object = object;
             /* carry clear; overflow as computed above */
             result.flagAddendA = overflowOut ? 0x7FFFFFFFu : 0;
@@ -2600,7 +2600,7 @@ static MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
         object += oOverworldMapObject_Size;
     }
 
-    result.r0 = index;
+    result.resultIndex = index;
     result.object = 0;
     /* carry set, overflow clear */
     result.flagAddendA = 0xFFFFFFFFu;
@@ -2611,7 +2611,7 @@ static MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
 /* SpawnOverworldMapObject(r0 = index, r1 = x, r2 = y, r3 = z, r4 = object ID) -> r5 = object */
 Next SpawnOverworldMapObject(void) {
     MapObjectSpawn spawn = spawn_overworld_map_object(R0, R1, R2, R3, R4, OVERFLOW_FLAG());
-    R0 = spawn.r0;
+    R0 = spawn.resultIndex;
     R5 = spawn.object;
     SET_FLAGS_ADD(spawn.flagAddendA, spawn.flagAddendB);  /* C and V */
     SET_FLAGS_NZ(0);                                      /* N clear, Z set on every path */

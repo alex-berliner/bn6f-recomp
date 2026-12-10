@@ -807,7 +807,6 @@
   "owPlayer_unlockPlayerAfterNonNPCDialogue_809E122": {"guest_call": 2, "regs": 2, "return": 1},
   "ow_findInteractableNPC_809E01C": {"flags": 3, "regs": 6, "return": 3},
   "ow_freeOverworldMapObject_80A4C5C": {"guest_call": 1, "return": 1},
-  "ow_player.c:player_axis_moved": {"flags": 1, "regs": 2},
   "ow_player_setCounterTalkStateAfterNpcInteract_809D7C8": {"flags": 2, "regs": 10, "return": 1},
   "ow_tryTileInteraction_809DF00": {"flags": 1, "guest_call": 1, "regs": 12, "return": 1},
   "paintMapEventTileBlock_81273F0": {"flags": 1, "guest_call": 2, "regs": 18, "return": 1},

@@ -4231,9 +4231,13 @@ Next battle_statusListClaimSlot_801DC7C(void) {
 }
 
 /* ── battle_statusListReleaseSlot_801DD34 ── */
-/* Scan the four 20-byte slots at byte_203EB50 for an active one (bit 0 of its
- * first byte set) whose word at +0xC equals target. If found, clear the slot's
- * active byte and return 0. Otherwise return 1.
+/* The status-list slot struct has no bn6f definition, so none of the named
+ * fields at this offset belongs to it. This is the id word of a slot. */
+#define STATUS_SLOT_ID 0xC
+
+/* Scan the four 20-byte status-list slots at byte_203EB50 for an active one
+ * (bit 0 of its first byte set) whose id equals target. If found, clear the
+ * slot's active byte and return 0. Otherwise return 1.
  * Either way, *slot_out gets the last slot address examined (base + 0x14 * index)
  * and *remaining_out gets the countdown (4 - index on a match, 0 otherwise). */
 static u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out) {
@@ -4241,7 +4245,7 @@ static u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out) 
     u32 remaining = 4;
 
     while (remaining != 0) {
-        if ((LD8(slot) & 1) && LD32(slot + 0xC) == target) {
+        if ((LD8(slot) & 1) && LD32(slot + STATUS_SLOT_ID) == target) {
             ST8(slot, 0);
             *slot_out = slot;
             *remaining_out = remaining;

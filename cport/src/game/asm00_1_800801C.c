@@ -727,6 +727,78 @@ Next battle_forEachAliveActor(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── npc_checkRecordFlagFinish ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_getRecordFlagBit3_result_npc_checkRecordFlagFinish;
+/* register form: generated wrapper: getRecordFlagBit3 has no typed C interface yet */
+static inline call_getRecordFlagBit3_result_npc_checkRecordFlagFinish call_getRecordFlagBit3_npc_checkRecordFlagFinish(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getRecordFlagBit3);
+    return (call_getRecordFlagBit3_result_npc_checkRecordFlagFinish){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool v; } call_PlaySoundEffect_result_npc_checkRecordFlagFinish;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_npc_checkRecordFlagFinish call_PlaySoundEffect_npc_checkRecordFlagFinish(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_npc_checkRecordFlagFinish){ R1, R2, R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_npc_checkRecordFlagFinish;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_npc_checkRecordFlagFinish call_dispatch_801DACC_npc_checkRecordFlagFinish(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_npc_checkRecordFlagFinish){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* NPC object fields */
+#define NPC_STATE_WORD    0x00
+#define NPC_RECORD_INDEX  0x05
+
+#define NPC_STATE_FINISHED   4
+#define SOUND_RECORD_FINISH  0x9F
+#define DISPATCH_801DACC_ARG 0x200
+
+typedef struct {
+    u32 r0;       /* value left in r0 */
+    u32 nz_value; /* a value whose N/Z flags match those the function leaves */
+} RecordCheckResult;
+
+/* If the NPC's record flag is set: play the sound, mark the NPC as finished
+ * and run dispatch_801DACC. Otherwise do nothing. */
+static RecordCheckResult check_record_flag_finish(u32 npc) {
+    RecordCheckResult result;
+    call_getRecordFlagBit3_result_npc_checkRecordFlagFinish record =
+        call_getRecordFlagBit3_npc_checkRecordFlagFinish(LD8(npc + NPC_RECORD_INDEX));
+
+    if (record.r0 == 0) {
+        result.r0 = record.r0;
+        result.nz_value = record.r0;
+        return result;
+    }
+
+    /* PlaySoundEffect also takes r2, as getRecordFlagBit3 left it */
+    call_PlaySoundEffect_npc_checkRecordFlagFinish(SOUND_RECORD_FINISH, record.r2);
+    ST32(npc + NPC_STATE_WORD, NPC_STATE_FINISHED);
+
+    call_dispatch_801DACC_result_npc_checkRecordFlagFinish dispatched =
+        call_dispatch_801DACC_npc_checkRecordFlagFinish(DISPATCH_801DACC_ARG);
+    result.r0 = dispatched.r0;
+    result.nz_value = dispatched.z ? 0 : dispatched.n ? 0x80000000u : 1;
+    return result;
+}
+
+/* npc_checkRecordFlagFinish(r5 = NPC object); C and V are as the last callee left them */
+Next npc_checkRecordFlagFinish(void) {
+    RecordCheckResult result = check_record_flag_finish(R5);
+    R0 = result.r0;
+    SET_FLAGS_NZ(result.nz_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchStateStep_8008A7C ── */
 /* Battle state dispatcher: reads the battle state byte and jumps to the
  * matching per-state step function, which returns straight back to our
@@ -3699,18 +3771,18 @@ static u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3) {
     u32 count_addr = A_byte_3000EA8;
     u32 count = LD32(count_addr) & 0x0FFFFFFF;
     u32 record = A_dword_3002180 + (count << 4);
+    u32 words[4] = {word0, word1, word2, word3};
+    u32 i;
 
-    ST32(record, word0);
-    ST32(record + 4, word1);
-    ST32(record + 8, word2);
-    ST32(record + 12, word3);
+    for (i = 0; i < 4; i++)
+        ST32(record + i * 4, words[i]);
 
     ST32(count_addr, count + 1);
     return count;
 }
 
-/* fifo_pushRecord16_8009FF8(r0..r3 = record words) -> flags from (count + 1).
- * r0-r4, r6, r7 are unchanged. */
+/* fifo_pushRecord16_8009FF8(record words in r0..r3) -> flags from (count + 1).
+ * The other registers are unchanged. */
 Next fifo_pushRecord16_8009FF8(void) {
     u32 count = fifo_push_record16(R0, R1, R2, R3);
     SET_FLAGS_ADD(count, 1);
