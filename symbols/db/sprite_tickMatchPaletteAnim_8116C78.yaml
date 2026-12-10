@@ -1,0 +1,179 @@
+name: sprite_tickMatchPaletteAnim_8116C78
+address: '0x08116C78'
+kind: function
+status: confirmed
+summary: 'Proposed name: sprite_tickMatchPaletteAnim_8116C78. Advance the per-frame palette animation
+  of a battle sprite when its alliance matches the caller''s, then apply the resulting sub-palette bank
+  and palette.'
+interface: 'void sprite_tickMatchPaletteAnim_8116C78(u32 r5 /*sprite_ptr*/, u32 r7 /*related_ptr*/);
+
+  /* r5 preserved on exit; clobbers r0-r3, r6, lr, NZCV */
+
+  '
+details: 'Reads alliance ID (byte 4) from both the sprite (r5) and a related object (r7).
+
+  If they are equal the sprite participates in the match animation; otherwise
+
+  default bank 0xD / palette 1 are used.
+
+
+  When animating, indexes a 4-byte-per-frame table (byte_8116CCC, two entries:
+
+  {bank 0xC, pal 0, nextFrame 1, nextTimer 8} and {bank 0xD, pal 1, nextFrame 0,
+
+  nextTimer 8}) using the sprite''s frame index at byte 0xC.  The per-frame
+
+  countdown at byte 0xD is decremented; on wrap-to-negative the next entry''s
+
+  frame index and timer are loaded.
+
+
+  Bit 6 of the sprite''s control byte 0 (the "match pending" flag) is always
+
+  cleared before returning.
+
+
+  Finally calls sprite_setSubEntryPaletteBank_800304A(bank, r5) and
+
+  sprite_setPalette(palette, r5) to push the resolved values into the OAM
+
+  / palette subsystem.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
+    sub_8116C78
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8116C78
+
+    ./wf verify --function sub_8116C78 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    245 out of domain (verify run convert-20261012-121240-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8116C78
+
+    ./wf verify --function sub_8116C78 --snapshots build-snapshots'
+  result: 18 compared, 0 differed, 78 out of domain (verify run convert-20261012-121240-verify-3)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8116C78
+
+    ./wf verify --function sub_8116C78 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121240-verify-3)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battles1, battles2, battlesweep, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9.'
+  reproduce: grep -l '^08116c78 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine compares the alliance byte of the sprite with that of a related object. On a match
+    it steps a 2-entry frame table with a countdown timer, then calls sprite_setSubEntryPaletteBank_800304A
+    and sprite_setPalette with the chosen bank and palette.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller battleObject_sprOutWindTick_8116BFC is a per-frame tick for a SprOut wind record
+    and advances the allied sprite's palette animation, which matches the alliance-based palette cycling.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116C78|sprite_tickMatchPaletteAnim_8116C78'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm32.c
+  where: recomp eaf8a66
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8116C78 -> sprite_tickMatchPaletteAnim_8116C78
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm32.c
+coverage:
+- battles1
+- battles2
+- battlesweep
+- fuzz
+- maps
+- menus2
+- menus3
+- story1
+- story2
+- story3
+- story4
+- story5
+- story6
+- story7
+- story8
+- story9
+open_questions:
+- What sets bit 6 of byte 0 (the match-pending flag) before this tick is called?
+- Is r7 always a battle-NPC pointer, or could it be another sprite or a Nav object?
+- The table only has two frames; is there a longer animation table for other palette-bank pairs, or is
+  this specific to the 'match' highlight?
+sources:
+- tools/wf run convert-20261012-121240
+- recomp eaf8a66
+signature:
+  c: void sub_8116C78(u8 *sprite_ptr, u8 *related_ptr)
+  params:
+  - reg: r5
+    type: u8 *
+    name: sprite_ptr
+  - reg: r7
+    type: u8 *
+    name: related_ptr
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5 r7; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
+  - 'r5: captures: 40 calls, ram eStructArr2008450+0x58, eStructArr2008450+0xb0, eStructArr2008450+0x108,
+    eStructArr2008450+0x160 (stride 0x58)'
+  - 'r5: readable: sub_8116C78_impl(u32 sprite_ptr) in cport/src/game/asm32.c'
+  - 'r7: captures: 40 calls, ram ePETMenuData'
+  - 'r7: readable: sub_8116C78_impl(u32 related_ptr) in cport/src/game/asm32.c'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:c2e7d57e47598dd8
+  range: 0x08116C78-0x08116CD4
+  contract: r5 r7 lr -> r5; clobbers nz c v r0 r1 r2 r3 lr
+  callees:
+    sprite_setSubEntryPaletteBank_800304A: c v r2 r3
+    sprite_setPalette: nz c v r3
+  headers: b8ac0bee8f6a
+  lifter: 70c8d832ffcf
+  prompt: 253149b2b955
+  model: hyper/qwen3.8-flash
+  run: convert-20261012-121240
+  body: fb5c803ae887940b
+  installed: eaf8a66
+  stamped: '2026-10-12'
+previous_names:
+- sub_8116C78

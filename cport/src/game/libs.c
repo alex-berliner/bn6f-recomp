@@ -2719,12 +2719,12 @@ static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note call_m4a_m
 }
 
 typedef struct { u32 r0, r4, r5, r12; } call_sub_814E7F4_result;
-/* register form: generated wrapper: sub_814E7F4 has no typed C interface yet */
+/* register form: generated wrapper: audio_interpSample_814E7F4 has no typed C interface yet */
 static inline call_sub_814E7F4_result call_sub_814E7F4(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(sub_814E7F4);
+    GUEST_CALL(audio_interpSample_814E7F4);
     return (call_sub_814E7F4_result){ R0, R4, R5, R12 };
 }
 
@@ -2959,7 +2959,7 @@ Next ply_note(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814E758 ── */
+/* ── snd_dispatchChannelNote_814E758 ── */
 /* Bit masks for the note flag byte (offset 0 in a note entry). */
 #define NOTE_QUAL_MASK  0x83  /* at least one of these bits must be set */
 #define NOTE_PLAYED     0x40  /* bit 6 – note has been dispatched */
@@ -3023,7 +3023,7 @@ static bool match_and_flag_note(u32 head, u8 key) {
 /* The original saves and restores r4/r5, leaving them unchanged. */
 struct preserved_pair { u32 r4, r5; };
 
-/* Channel note-dispatch (sub_814E758).  Advances the script stream,
+/* Channel note-dispatch (snd_dispatchChannelNote_814E758).  Advances the script stream,
  * reads the target pitch, then scans the note list to flag a matching
  * unplayed entry.  r4 and r5 pass through untouched. */
 static struct preserved_pair dispatch_channel_note(u32 chan, u32 in_r4, u32 in_r5) {
@@ -3037,8 +3037,8 @@ static struct preserved_pair dispatch_channel_note(u32 chan, u32 in_r4, u32 in_r
     return ret;
 }
 
-/* sub_814E758(r1 = channel ptr) -> r4, r5 preserved */
-Next sub_814E758(void) {
+/* snd_dispatchChannelNote_814E758(r1 = channel ptr) -> r4, r5 preserved */
+Next snd_dispatchChannelNote_814E758(void) {
     struct preserved_pair saved = dispatch_channel_note(R1, R4, R5);
     R4 = saved.r4;
     R5 = saved.r5;
@@ -3190,7 +3190,7 @@ Next battle_aiData_readNextByteIntoVersion_814E7E0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814E7F4 ── */
+/* ── audio_interpSample_814E7F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: umul3232H32 has no typed C interface yet */
 static inline u32 call_umul3232H32(u32 r0, u32 r1) {
@@ -3220,10 +3220,10 @@ static u32 interp_blend(u32 struct_ptr, u32 raw_index, u32 raw_blend) {
     }
 
     /* Decode the two adjacent samples */
-    u8  cur_byte  = LD8(A_byte_81C04A8 + idx);
+    u8  cur_byte  = LD8(A_audioInterpSampleTable_81C04A8 + idx);
     u32 base      = decode_sample(cur_byte);
 
-    u8  next_byte = LD8(A_byte_81C04A8 + idx + 1);
+    u8  next_byte = LD8(A_audioInterpSampleTable_81C04A8 + idx + 1);
     u32 next_val  = decode_sample(next_byte);
 
     /* Linear interpolation: base + (next - base) * blend >> 32 */
@@ -3236,9 +3236,9 @@ static u32 interp_blend(u32 struct_ptr, u32 raw_index, u32 raw_blend) {
     return call_umul3232H32(amplitude, blended);
 }
 
-/* sub_814E7F4(r0 = sample struct ptr, r1 = sample index byte, r2 = blend factor byte)
+/* audio_interpSample_814E7F4(r0 = sample struct ptr, r1 = sample index byte, r2 = blend factor byte)
  * -> r0 = scaled interpolated value; r12 = struct ptr */
-Next sub_814E7F4(void) {
+Next audio_interpSample_814E7F4(void) {
     u32 struct_ptr = R0;
     R0  = interp_blend(struct_ptr, R1, R2);
     R12 = struct_ptr;
@@ -3710,7 +3710,7 @@ static void init_cgb_sound(u32 sound_buf) {
     ST32(fp + 0x44, (A_battle_aiData_processStreamByte_814E7CC | 1));
     ST32(fp + 0x4C, (A_battle_aiData_readNextByteIntoVersion_814E7E0 | 1));
     ST32(fp + 0x70, (A_m4a_plyXcmdDispatch_814FD54 | 1));
-    ST32(fp + 0x74, (A_sub_814E758 | 1));
+    ST32(fp + 0x74, (A_snd_dispatchChannelNote_814E758 | 1));
     ST32(fp + 0x78, (A_SampleFreqSet_814EDC0 | 1));
     ST32(fp + 0x7C, (A_sound_stopAllChannelsInBank_814E4DC | 1));
     ST32(fp + 0x80, (A_sound_main_tickFadesAndStopBank_814F228 | 1));

@@ -1471,9 +1471,9 @@ static inline call_chatbox_runScript_803FD9C_result call_chatbox_runScript_803FD
 }
 
 typedef struct { u32 r0, r4; } call_sub_8123360_result;
-/* register form: generated wrapper: sub_8123360 has no typed C interface yet */
+/* register form: generated wrapper: isPetNaviPresent_8123360 has no typed C interface yet */
 static inline call_sub_8123360_result call_sub_8123360(void) {
-    GUEST_CALL(sub_8123360);
+    GUEST_CALL(isPetNaviPresent_8123360);
     return (call_sub_8123360_result){ R0, R4 };
 }
 

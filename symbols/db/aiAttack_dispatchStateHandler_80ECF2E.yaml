@@ -2,8 +2,8 @@ name: aiAttack_dispatchStateHandler_80ECF2E
 address: '0x080ECF2E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchStateHandler_80ECF2E. Dispatches to one of two AI attack handlers
-  based on the state byte stored in the AI attack variable block pointed to by r7.'
+summary: 'Proposed name: aiAttack_dispatchStateHandler_80ECF2E. Dispatches to one of two AI attack handlers based
+  on the state byte stored in the AI attack variable block pointed to by r7.'
 interface: 'void sub_80ECF2E(void /* r7 = AI attack vars */);
 
   // inputs: r3, r5, r6, r7 (AI attack vars pointer), r10, lr (return)
@@ -41,16 +41,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c
-    sub_80ECF2E
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_80ECF2E
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80ECF2E
 
     ./wf verify --function sub_80ECF2E --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-223115-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-223115-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -71,25 +70,24 @@ evidence:
   reproduce: grep -l '^080ecf2e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads the byte at oAIAttackVars_HitElement from the attack vars in r7, uses it to read a word
-    from the table at off_80ECF40, then does mov lr, pc and bx r1. This is a plain indirect dispatch on
-    a state value.
+  detail: Loads the byte at oAIAttackVars_HitElement from the attack vars in r7, uses it to read a word from the
+    table at off_80ECF40, then does mov lr, pc and bx r1. This is a plain indirect dispatch on a state value.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its two callees are the two attack state handlers, sub_80ECF48 (starts a temporary attack object)
-    and sub_80ECF8E (bounces a target panel). The dispatcher only picks between them, so its purpose is
-    to run the current attack step.
+  detail: Its two callees are the two attack state handlers, sub_80ECF48 (starts a temporary attack object) and
+    sub_80ECF8E (bounces a target panel). The dispatcher only picks between them, so its purpose is to run the current
+    attack step.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECF2E|aiAttack_dispatchStateHandler_80ECF2E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECF2E|aiAttack_dispatchStateHandler_80ECF2E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: nullsub_105 is listed as sitting at the start of the same AI attack jump table region, so the
-    dispatcher belongs to the AI attack state machine.
+  detail: nullsub_105 is listed as sitting at the start of the same AI attack jump table region, so the dispatcher
+    belongs to the AI attack state machine.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -109,21 +107,24 @@ changes:
   what: rename sub_80ECF2E -> aiAttack_dispatchStateHandler_80ECF2E
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - story9
 open_questions:
-- Is oAIAttackVars_Unk_00 truly the attack "state" or some other phase/ mode byte that just happens to
-  be indexed into a 2-entry table here?
+- Is oAIAttackVars_Unk_00 truly the attack "state" or some other phase/ mode byte that just happens to be indexed
+  into a 2-entry table here?
 - Where is the AI attack variable block header (structure base) defined?
-- Are additional entries added to off_80ECF40 for higher-numbered states, or is the table intentionally
-  fixed at two handlers?
+- Are additional entries added to off_80ECF40 for higher-numbered states, or is the table intentionally fixed at
+  two handlers?
 sources:
 - tools/wf run convert-20261011-223115
 - recomp dc5ab43
 signature:
-  c: void sub_80ECF2E(BattleState *battleState, T1BattleObject *attacker, AIAttackVars *aiVarsB, AIAttackVars
-    *aiVars)
+  c: void sub_80ECF2E(BattleState *battleState, T1BattleObject *attacker, AIAttackVars *aiVarsB, AIAttackVars *aiVars)
   params:
   - reg: r3
     type: BattleState *
@@ -155,10 +156,10 @@ signature:
   - 'r6: captures: 40 calls, field eAIData0+0x80'
   - 'r7: captures: 40 calls, field eAIData0+0xa0'
   - 'r7: readable: ai_attack_dispatch(u32 vars) in cport/src/game/asm31_80EBE00.c'
-  - 'model minimax/MiniMax-M3: Upper and lower bounds identical; all four registers are real arguments
-    per the 40 captured calls.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Upper and lower bounds identical; all four registers are real arguments per the 40
+    captured calls.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:dcdaf323c2d05b55

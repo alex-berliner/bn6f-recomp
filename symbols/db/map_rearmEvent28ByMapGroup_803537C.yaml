@@ -2,9 +2,8 @@ name: map_rearmEvent28ByMapGroup_803537C
 address: '0x0803537C'
 kind: function
 status: confirmed
-summary: 'Proposed name: map_rearmEvent28ByMapGroup_803537C. Re-arms event flag 0x28 when the player enters
-  a map whose group matches an entry in the built-in auto-increment table whose paired flag is currently
-  set.'
+summary: 'Proposed name: map_rearmEvent28ByMapGroup_803537C. Re-arms event flag 0x28 when the player enters a map
+  whose group matches an entry in the built-in auto-increment table whose paired flag is currently set.'
 interface: 'void sub_803537C(void); // implicit input: r10 = toolkit pointer; no outputs'
 details: 'Reads the current map group from the GameState pointed to by the toolkit (r10), then
 
@@ -32,16 +31,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout
-    fixes, m3'' --file inbox_farm_m_m3.c sub_803537C'
+  reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
+    m3'' --file inbox_farm_m_m3.c sub_803537C'
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_803537C
 
     ./wf verify --function sub_803537C --snapshots build-snapshots'
-  result: 'captured calls: 33 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-161706-verify-2)'
+  result: 'captured calls: 33 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-161706-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,23 +57,23 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261012-161706-verify-2)
 - method: coverage
   date: '2026-10-12'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
+    story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^0803537c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: map_8034B4C loads a map and is a caller, which fits a routine that runs when the player enters
-    a map. The two battle background setup routines also call it, so it runs on more than one load path.
+  detail: map_8034B4C loads a map and is a caller, which fits a routine that runs when the player enters a map.
+    The two battle background setup routines also call it, so it runs on more than one load path.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803537C|map_rearmEvent28ByMapGroup_803537C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803537C|map_rearmEvent28ByMapGroup_803537C' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm21.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine clears flag 0x28 first, reads MapGroup from the GameState, then scans the word_80353B8
-    table of {map_group, flag} pairs. It sets flag 0x28 only when a group matches and TestEventFlag reports
-    its paired flag as set.
+  detail: The routine clears flag 0x28 first, reads MapGroup from the GameState, then scans the word_80353B8 table
+    of {map_group, flag} pairs. It sets flag 0x28 only when a group matches and TestEventFlag reports its paired
+    flag as set.
   refs:
   - cport/src/game/asm03_1_0.c
 changes:
@@ -94,6 +93,10 @@ changes:
   what: rename sub_803537C -> map_rearmEvent28ByMapGroup_803537C
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_0.c
 coverage:
 - battle
@@ -116,12 +119,11 @@ coverage:
 - story9
 - wander
 open_questions:
-- Which script/scenario hooks this routine (e.g., a periodic scene update or map-enter script) to supply
-  r10 with the current toolkit pointer.
-- Whether the paired flags are intentionally cleared elsewhere, since this routine doesn't touch them
-  itself.
-- Exact meaning of "EVENT_28" in the broader event flow — likely a "first-visit" or "trigger reached"
-  flag given the map-group gating.
+- Which script/scenario hooks this routine (e.g., a periodic scene update or map-enter script) to supply r10 with
+  the current toolkit pointer.
+- Whether the paired flags are intentionally cleared elsewhere, since this routine doesn't touch them itself.
+- Exact meaning of "EVENT_28" in the broader event flow — likely a "first-visit" or "trigger reached" flag given
+  the map-group gating.
 sources:
 - tools/wf run convert-20261012-161706
 - recomp f322961
@@ -138,8 +140,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:977faa64dcb410f1

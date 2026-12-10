@@ -2,11 +2,10 @@ name: aiAttack_windupStepTick_80FE0F8
 address: '0x080FE0F8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windupStepTick_80FE0F8. Enemy AI attack windup handler , starts the
-  pre-fire animation/timer on first call, then counts it down each frame until handing off to the firing
-  state.'
-interface: void sub_80FE0F8(battle object *obj /*r5*/, AIAttackVars *atk /*r7*/); returns next-state value
-  4 in r1 (callers read r1)
+summary: 'Proposed name: aiAttack_windupStepTick_80FE0F8. Enemy AI attack windup handler , starts the pre-fire animation/timer
+  on first call, then counts it down each frame until handing off to the firing state.'
+interface: void sub_80FE0F8(battle object *obj /*r5*/, AIAttackVars *atk /*r7*/); returns next-state value 4 in
+  r1 (callers read r1)
 details: 'Per-call AI attack state machine step for one enemy battle object. r7 points at the
 
   attack''s AI attack vars block (oAIAttackVars: Unk_00 = current state/next-state,
@@ -48,8 +47,7 @@ details: 'Per-call AI attack state machine step for one enemy battle object. r7 
   preserved beyond what the callee ABI guarantees.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -65,8 +63,8 @@ evidence:
   reproduce: './wf capture --function sub_80FE0F8
 
     ./wf verify --function sub_80FE0F8 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    176 out of domain (verify run convert-20261012-121255-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 176 out
+    of domain (verify run convert-20261012-121255-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -87,18 +85,18 @@ evidence:
   reproduce: grep -l '^080fe0f8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_aiDispatchAttackPhase_80FE0D4 is a jump-table dispatcher over four attack-phase handlers,
-    so this function is one phase step of the enemy AI attack sequence.
+  detail: battle_aiDispatchAttackPhase_80FE0D4 is a jump-table dispatcher over four attack-phase handlers, so this
+    function is one phase step of the enemy AI attack sequence.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE0F8|aiAttack_windupStepTick_80FE0F8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE0F8|aiAttack_windupStepTick_80FE0F8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: On the first pass it stores 4 in AttackElement, tests and sets the 0x20 bit through GetAIDataUnk0x48Flag
-    and SetAIDataUnk0x48Flag, sets the battle object's CurAnim to 8 and the StepTimer to 0xE. Later passes
-    decrement StepTimer and write HitElement 4 when it reaches zero.
+    and SetAIDataUnk0x48Flag, sets the battle object's CurAnim to 8 and the StepTimer to 0xE. Later passes decrement
+    StepTimer and write HitElement 4 when it reaches zero.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -118,6 +116,10 @@ changes:
   what: rename sub_80FE0F8 -> aiAttack_windupStepTick_80FE0F8
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battle
@@ -127,8 +129,8 @@ open_questions:
 - exact meaning of bit 0x20 in the AIData 0x48 flag word (assumed "shot already fired")
 - what attack(s) use animation 8 and the 14-frame windup (identity of the enemy/attack)
 - whether r1's outgoing value is actually consumed by callers or just an artifact
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-121255
 - recomp 8b15962
@@ -153,8 +155,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
   - 'r5: captures: 40 calls, struct eT1BattleObject1'
   - 'r7: captures: 40 calls, field eAIData1+0xa0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:08b2d767f61fda20

@@ -2,12 +2,11 @@ name: battleObject_applyWobbleColorShader_80C0DB0
 address: '0x080C0DB0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_applyWobbleColorShader_80C0DB0. Applies a colour-shading palette
-  to the current battle-object''s sprite, selecting an entry from a packed shader table via the object''s
-  Unk_19 byte as a hashed index.'
+summary: 'Proposed name: battleObject_applyWobbleColorShader_80C0DB0. Applies a colour-shading palette to the current
+  battle-object''s sprite, selecting an entry from a packed shader table via the object''s Unk_19 byte as a hashed
+  index.'
 interface: void sub_80C0DB0(u32 battleObject* r5, lr return); clobbers nz,c/v,r0,r1,r3,lr
-details: 'Reads the single-byte field oBattleObject_Unk_19 from the battle-object struct pointed at by
-  r5
+details: 'Reads the single-byte field oBattleObject_Unk_19 from the battle-object struct pointed at by r5
 
   and folds it into the index formula (idx * 0x21) * 0x21 = idx * 0x441 (equivalently
 
@@ -26,8 +25,7 @@ details: 'Reads the single-byte field oBattleObject_Unk_19 from the battle-objec
   disambiguated here.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -43,8 +41,8 @@ evidence:
   reproduce: './wf capture --function sub_80C0DB0
 
     ./wf verify --function sub_80C0DB0 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-203743-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
+    of domain (verify run convert-20261011-203743-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -65,14 +63,14 @@ evidence:
   reproduce: grep -l '^080c0db0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads the byte oBattleObject_WobbleOrEffectTimer, multiplies it by 33 and then by 32
-    with the timer added (a multiply by 1057), and passes the result to sprite_setColorShader.
+  detail: The code reads the byte oBattleObject_WobbleOrEffectTimer, multiplies it by 33 and then by 32 with the
+    timer added (a multiply by 1057), and passes the result to sprite_setColorShader.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_80C0840 dispatches per-action updates and then refreshes the sprite, which fits
-    a per-frame color effect applied to the object's sprite.
+  detail: The caller sub_80C0840 dispatches per-action updates and then refreshes the sprite, which fits a per-frame
+    color effect applied to the object's sprite.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0DB0|battleObject_applyWobbleColorShader_80C0DB0'
@@ -95,17 +93,19 @@ changes:
   what: rename sub_80C0DB0 -> battleObject_applyWobbleColorShader_80C0DB0
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:
 - story9
 open_questions:
 - What does oBattleObject_Unk_19 encode? (state index, elemental attribute, customisation slot?)
-- Is the stride 0x21 or 0x441 exactly - i.e., is the table indexed by 33-byte entries or by some other
-  packing?
-- When in the battle object's tick lifecycle is this callback invoked (per frame, on state change, on
-  hit)?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- Is the stride 0x21 or 0x441 exactly - i.e., is the table indexed by 33-byte entries or by some other packing?
+- When in the battle object's tick lifecycle is this callback invoked (per frame, on state change, on hit)?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-203743
 - recomp f0437e6
@@ -124,8 +124,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT1BattleObject3'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:a3fad568a3bc5002

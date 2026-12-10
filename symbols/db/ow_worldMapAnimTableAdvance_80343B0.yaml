@@ -2,23 +2,21 @@ name: ow_worldMapAnimTableAdvance_80343B0
 address: '0x080343B0'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_worldMapAnimTableAdvance_80343B0. Per-frame advance of the world-map animation
-  table, queueing its row palette and restamping the 32x20 BG tile block before ticking entities and draining
-  queued GFX.'
-interface: void sub_80343B0(void);  // r5 = state (row table + frame counter); r10 passed through; clobbers
-  r0-r3, r8, r9, r11, r12, lr, NZCV; preserves r4, r5, r6, r7
-details: "Drives a small per-frame animation table rooted at off_8034400. State layout:\n  state+3  (u8)\
-  \  current row offset into the 12-byte-per-row table\n  state+6  (u16) frames remaining on the current\
-  \ row\nEach row is {tileIds pointer, palette_src pointer, frame_count, ?}. Behavior:\n  - If frames_left\
-  \ > 1: decrement and stay on the row.\n  - Else: peek row_ptr+0xC. If zero (end-of-table sentinel) wrap\
-  \ to row 0\n    but keep r3 on the row that just expired (so the queued palette still\n    comes from\
-  \ the old row). Otherwise advance by 0xC to the next row and\n    pick up its frame count from row_ptr+8.\n\
-  Then writes the new row_idx/frames_left back to state, queues the row's\npalette source (32 bytes /\
-  \ 0x20) into palette_3001960 via\nQueueWordAlignedGFXTransfer, restamps the standard 32x20 BG tile block\n\
-  from eTileIds2017A04 via CopyBackgroundTiles(j=0, i=0, block=1, ...,\nj_size=32, i_size=20), runs entity_runAllUpdateHandlers_80465BC,\
-  \ and\nfinishes via sub_80465F8 (queue-drain).\nNote: the array at off_8034400 is 7 rows; rows 4..6\
-  \ reuse\neTileIds2017A04 and the palette source cycles byte_86C22C0, byte_86C22E0,\n..., byte_86C2380\
-  \ with frame_count = 2.\n"
+summary: 'Proposed name: ow_worldMapAnimTableAdvance_80343B0. Per-frame advance of the world-map animation table,
+  queueing its row palette and restamping the 32x20 BG tile block before ticking entities and draining queued GFX.'
+interface: void sub_80343B0(void);  // r5 = state (row table + frame counter); r10 passed through; clobbers r0-r3,
+  r8, r9, r11, r12, lr, NZCV; preserves r4, r5, r6, r7
+details: "Drives a small per-frame animation table rooted at off_8034400. State layout:\n  state+3  (u8)  current\
+  \ row offset into the 12-byte-per-row table\n  state+6  (u16) frames remaining on the current row\nEach row is\
+  \ {tileIds pointer, palette_src pointer, frame_count, ?}. Behavior:\n  - If frames_left > 1: decrement and stay\
+  \ on the row.\n  - Else: peek row_ptr+0xC. If zero (end-of-table sentinel) wrap to row 0\n    but keep r3 on the\
+  \ row that just expired (so the queued palette still\n    comes from the old row). Otherwise advance by 0xC to\
+  \ the next row and\n    pick up its frame count from row_ptr+8.\nThen writes the new row_idx/frames_left back\
+  \ to state, queues the row's\npalette source (32 bytes / 0x20) into palette_3001960 via\nQueueWordAlignedGFXTransfer,\
+  \ restamps the standard 32x20 BG tile block\nfrom eTileIds2017A04 via CopyBackgroundTiles(j=0, i=0, block=1, ...,\n\
+  j_size=32, i_size=20), runs entity_runAllUpdateHandlers_80465BC, and\nfinishes via sub_80465F8 (queue-drain).\n\
+  Note: the array at off_8034400 is 7 rows; rows 4..6 reuse\neTileIds2017A04 and the palette source cycles byte_86C22C0,\
+  \ byte_86C22E0,\n..., byte_86C2380 with frame_count = 2.\n"
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -26,16 +24,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file inbox_farm_97.c
-    sub_80343B0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file inbox_farm_97.c sub_80343B0
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80343B0
 
     ./wf verify --function sub_80343B0 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-121931-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-121931-verify-3)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -56,24 +53,24 @@ evidence:
   reproduce: grep -l '^080343b0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ow_worldMapTick calls this function and its description says it advances the maps animation
-    table each frame, which matches the row counter logic seen here.
+  detail: ow_worldMapTick calls this function and its description says it advances the maps animation table each
+    frame, which matches the row counter logic seen here.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80343B0|ow_worldMapAnimTableAdvance_80343B0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80343B0|ow_worldMapAnimTableAdvance_80343B0' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads a frames-remaining counter at state+6 and a row offset at state+3, decrements
-    the counter, and advances to the next 12-byte row when it expires. It then queues a palette, copies
-    a 32x20 tile block, and calls the entity update routines.
+  detail: The code reads a frames-remaining counter at state+6 and a row offset at state+3, decrements the counter,
+    and advances to the next 12-byte row when it expires. It then queues a palette, copies a 32x20 tile block, and
+    calls the entity update routines.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees QueueWordAlignedGFXTransfer and CopyBackgroundTiles are GFX and background helpers,
-    which fit a per-frame visual refresh of the map.
+  detail: The callees QueueWordAlignedGFXTransfer and CopyBackgroundTiles are GFX and background helpers, which
+    fit a per-frame visual refresh of the map.
   refs:
   - cport/src/game/asm03_1_0.c
 changes:
@@ -93,6 +90,10 @@ changes:
   what: rename sub_80343B0 -> ow_worldMapAnimTableAdvance_80343B0
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_0.c
 coverage:
 - maps
@@ -103,11 +104,11 @@ coverage:
 - story5
 - story8
 open_questions:
-- The trailing data in the disassembly (Struct8034460 onward through the internet/world jumptables and
-  gfx_anim scripts) is appended after sub_80343B0's return; it is referenced by later code, not by this
-  function, so its scope here is uncertain.
-- The "keep r3 on the expired row" wrap behavior may be an intentional one-tick delay on the first row's
-  palette, or an assembly quirk -- gameplay impact not verified.
+- The trailing data in the disassembly (Struct8034460 onward through the internet/world jumptables and gfx_anim
+  scripts) is appended after sub_80343B0's return; it is referenced by later code, not by this function, so its
+  scope here is uncertain.
+- The "keep r3 on the expired row" wrap behavior may be an intentional one-tick delay on the first row's palette,
+  or an assembly quirk -- gameplay impact not verified.
 sources:
 - tools/wf run convert-20261012-121931
 - recomp 2d7f84a
@@ -130,8 +131,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram byte_2011A40'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:678097adc0e75f73

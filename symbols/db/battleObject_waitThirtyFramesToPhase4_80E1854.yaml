@@ -2,10 +2,10 @@ name: battleObject_waitThirtyFramesToPhase4_80E1854
 address: '0x080E1854'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_waitThirtyFramesToPhase4_80E1854. Waits 30 frames, then advances
-  a battle object to phase 4, notifying its related object once.'
-interface: void sub_80E1854(void);  // r2 r3 r4 r5 lr in; r5 out; clobbers nz c v r0 r1 r2 r3 lr; preserves
-  r4 r5 r6 r7
+summary: 'Proposed name: battleObject_waitThirtyFramesToPhase4_80E1854. Waits 30 frames, then advances a battle
+  object to phase 4, notifying its related object once.'
+interface: void sub_80E1854(void);  // r2 r3 r4 r5 lr in; r5 out; clobbers nz c v r0 r1 r2 r3 lr; preserves r4 r5
+  r6 r7
 details: 'Battle-object phase timer. On first entry (PhaseInitialized == 0): writes
 
   oBattleObject_Timer = 0x1E (30 frames), sets PhaseInitialized = 4, and unless
@@ -23,8 +23,7 @@ details: 'Battle-object phase timer. On first entry (PhaseInitialized == 0): wri
   the notification in some sub-state.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -40,8 +39,8 @@ evidence:
   reproduce: './wf capture --function sub_80E1854
 
     ./wf verify --function sub_80E1854 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-232534-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
+    of domain (verify run convert-20261011-232534-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -62,8 +61,8 @@ evidence:
   reproduce: grep -l '^080e1854 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80E1830 dispatches per-phase handlers through a table indexed by CurPhase, so this function
-    is one phase handler among several.
+  detail: sub_80E1830 dispatches per-phase handlers through a table indexed by CurPhase, so this function is one
+    phase handler among several.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1854|battleObject_waitThirtyFramesToPhase4_80E1854'
@@ -71,9 +70,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On first entry it stores 0x1E in the timer, sets PhaseInitialized to 4, and calls sub_80E1332
-    with the related object unless the wobble or effect byte is 0x17. Each call decrements the timer and
-    writes phase 4 when it underflows.
+  detail: On first entry it stores 0x1E in the timer, sets PhaseInitialized to 4, and calls sub_80E1332 with the
+    related object unless the wobble or effect byte is 0x17. Each call decrements the timer and writes phase 4 when
+    it underflows.
   refs:
   - cport/src/game/asm31_80E0F02.c
 changes:
@@ -93,6 +92,10 @@ changes:
   what: rename sub_80E1854 -> battleObject_waitThirtyFramesToPhase4_80E1854
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:
 - story9
@@ -101,10 +104,10 @@ related:
 open_questions:
 - What oBattleObject_Unk_19 (offset 0x19) represents and which object kind uses 0x17.
 - Meaning of the r1=1 argument to sub_80E1332 (event id vs flag).
-- Whether the destination "phase 4" is the same numeric value as the initialization marker (both 4) or
-  shares a packed field layout.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- Whether the destination "phase 4" is the same numeric value as the initialization marker (both 4) or shares a
+  packed field layout.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-232534
 - recomp 0ac624b
@@ -135,10 +138,10 @@ signature:
   - 'r3: captures: 40 calls, int 0x0'
   - 'r4: captures: 40 calls, int 0x19'
   - 'r5: captures: 40 calls, struct eT4BattleObject0'
-  - 'model minimax/MiniMax-M3: r2/r3/r4 are passed through to a callee only as opaque context; r5 is the
-    only register the function itself reads (the others are unseen world/default).'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: r2/r3/r4 are passed through to a callee only as opaque context; r5 is the only register
+    the function itself reads (the others are unseen world/default).'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:33c71a00e22af02a

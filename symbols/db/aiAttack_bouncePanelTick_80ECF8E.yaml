@@ -2,29 +2,27 @@ name: aiAttack_bouncePanelTick_80ECF8E
 address: '0x080ECF8E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_bouncePanelTick_80ECF8E. Per-frame AI attack state that bounces a target
-  panel across the battlefield, spawning an effect object at each bounce until an iteration counter expires.'
-interface: "void sub_80ECF8E(u32 r5 /* BattleObject* */, u32 r6 /* scratch */, u32 r7 /* AIAttackVars*\
-  \ */)\n  // r5/r6/r7/lr in; r1/r5 out; r4/r5/r6 preserved; nz/c/v/r0/r2/r3/r7/lr clobbered\n"
+summary: 'Proposed name: aiAttack_bouncePanelTick_80ECF8E. Per-frame AI attack state that bounces a target panel
+  across the battlefield, spawning an effect object at each bounce until an iteration counter expires.'
+interface: "void sub_80ECF8E(u32 r5 /* BattleObject* */, u32 r6 /* scratch */, u32 r7 /* AIAttackVars* */)\n  //\
+  \ r5/r6/r7/lr in; r1/r5 out; r4/r5/r6 preserved; nz/c/v/r0/r2/r3/r7/lr clobbered\n"
 details: "Drives a \"bouncing panel\" attack from AI attack vars attached to a BattleObject.\nr5 = BattleObject,\
-  \ r7 = AIAttackVars scratch struct.\n\nField map on AIAttackVars (r7):\n  +0x01 Unk_01  : state byte\
-  \ (0 = init, 1 = tick, 2 = re-setup)\n  +0x02 Unk_02  : side\n  +0x0c Unk_0c  : 32-bit param (low16\
-  \ OR'd with 0x10000) passed to sub_80C5F2C\n  +0x0d Unk_0d  : per-bounce timer loaded into spawned effect\
-  \ object\n  +0x0e Unk_0e  : bounce iteration counter (decremented each tick expiry)\n  +0x10 Unk_10\
-  \  : per-frame tick counter (s16, starts at 8)\n  +0x16 Unk_16  : current target column (panel x)\n\
-  \  +0x17 Unk_17  : current target row    (panel y)\n  +0x30 Unk_30  : column-direction step (signed,\
-  \ flipped on bounce)\n  +Damage        : damage value passed to sub_80C5F2C\n\nOn first entry (state\
-  \ != 1, != 2): pokes BattleObject.AIDataPtr->Unk_68[+0x10] = 1,\nplays animation 0xD via object_setAnimation,\
-  \ then on every setup pass:\n  - sets state = 1, tick = 8\n  - calls sub_80C5F2C(col, row, side, 0,\
-  \ (Unk_0c & 0xFFFF) | 0x10000, Damage)\n  - resolves panel -> pixel via object_getCoordinatesForPanels\n\
-  \  - calls spawn_t1_0x0_EffectObject(x, y, 0, 0x2F); if non-NULL writes\n    oBattleObject_Timer on\
-  \ it from Unk_0d.\n\nEvery frame: ticks Unk_10 by 1; while >= 0 nothing else. When it goes negative:\n\
-  \  - probe = row + direction\n  - if 1 <= probe <= 3, take the step (write row = probe).\n  - else flip\
-  \ direction (-dir), call sub_80ED040 for a row hint; if hint == current\n    col, write row = row -\
-  \ dir (bounce along row); otherwise nudge col by +-1\n    toward the hint.\n  - decrement Unk_0e. If\
-  \ still > 0, set state = 2 (re-enter setup).\n  - If exhausted, clear BattleObject.RelatedObject1Ptr\
-  \ and AIDataPtr->Unk_68, then\n    call object_exitAttackState.\n\nRegister form, old prompt; queued\
-  \ for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+  \ r7 = AIAttackVars scratch struct.\n\nField map on AIAttackVars (r7):\n  +0x01 Unk_01  : state byte (0 = init,\
+  \ 1 = tick, 2 = re-setup)\n  +0x02 Unk_02  : side\n  +0x0c Unk_0c  : 32-bit param (low16 OR'd with 0x10000) passed\
+  \ to sub_80C5F2C\n  +0x0d Unk_0d  : per-bounce timer loaded into spawned effect object\n  +0x0e Unk_0e  : bounce\
+  \ iteration counter (decremented each tick expiry)\n  +0x10 Unk_10  : per-frame tick counter (s16, starts at 8)\n\
+  \  +0x16 Unk_16  : current target column (panel x)\n  +0x17 Unk_17  : current target row    (panel y)\n  +0x30\
+  \ Unk_30  : column-direction step (signed, flipped on bounce)\n  +Damage        : damage value passed to sub_80C5F2C\n\
+  \nOn first entry (state != 1, != 2): pokes BattleObject.AIDataPtr->Unk_68[+0x10] = 1,\nplays animation 0xD via\
+  \ object_setAnimation, then on every setup pass:\n  - sets state = 1, tick = 8\n  - calls sub_80C5F2C(col, row,\
+  \ side, 0, (Unk_0c & 0xFFFF) | 0x10000, Damage)\n  - resolves panel -> pixel via object_getCoordinatesForPanels\n\
+  \  - calls spawn_t1_0x0_EffectObject(x, y, 0, 0x2F); if non-NULL writes\n    oBattleObject_Timer on it from Unk_0d.\n\
+  \nEvery frame: ticks Unk_10 by 1; while >= 0 nothing else. When it goes negative:\n  - probe = row + direction\n\
+  \  - if 1 <= probe <= 3, take the step (write row = probe).\n  - else flip direction (-dir), call sub_80ED040\
+  \ for a row hint; if hint == current\n    col, write row = row - dir (bounce along row); otherwise nudge col by\
+  \ +-1\n    toward the hint.\n  - decrement Unk_0e. If still > 0, set state = 2 (re-enter setup).\n  - If exhausted,\
+  \ clear BattleObject.RelatedObject1Ptr and AIDataPtr->Unk_68, then\n    call object_exitAttackState.\n\nRegister\
+  \ form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -40,8 +38,8 @@ evidence:
   reproduce: './wf capture --function sub_80ECF8E
 
     ./wf verify --function sub_80ECF8E --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    299 out of domain (verify run convert-20261011-203743-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out
+    of domain (verify run convert-20261011-203743-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -62,26 +60,26 @@ evidence:
   reproduce: grep -l '^080ecf8e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Runs a state byte with three cases. Case 2 sets up the next bounce, calls sub_80C5F2C, converts
-    the panel to screen coordinates and spawns an effect object with spawn_t1_0x0_EffectObject. Each bounce
-    ticks a step timer and then moves the target panel row or column.
+  detail: Runs a state byte with three cases. Case 2 sets up the next bounce, calls sub_80C5F2C, converts the panel
+    to screen coordinates and spawns an effect object with spawn_t1_0x0_EffectObject. Each bounce ticks a step timer
+    and then moves the target panel row or column.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Bounce logic reverses the scratch direction when the row leaves the 1 to 3 range, and uses battle_findFilteredPanelCountAhead
-    to pick the next column. The sub-step counter counts down, and when it reaches zero the function clears
-    the related object pointers and calls object_exitAttackState.
+    to pick the next column. The sub-step counter counts down, and when it reaches zero the function clears the
+    related object pointers and calls object_exitAttackState.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80ECF2E dispatches to this function as the state 1 handler, the second step after sub_80ECF48
-    sets up the attack, so it is the repeating part of the attack.
+  detail: sub_80ECF2E dispatches to this function as the state 1 handler, the second step after sub_80ECF48 sets
+    up the attack, so it is the repeating part of the attack.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECF8E|aiAttack_bouncePanelTick_80ECF8E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECF8E|aiAttack_bouncePanelTick_80ECF8E' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
@@ -100,6 +98,10 @@ changes:
   what: rename sub_80ECF8E -> aiAttack_bouncePanelTick_80ECF8E
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - story9
@@ -108,8 +110,8 @@ open_questions:
 - Exact role of AIDataPtr->Unk_68[+0x10] flag and the Unk_68 pointer itself (cleared on exit).
 - What sub_80ED040 returns and how it encodes a row hint from the current col.
 - Whether spawn_t1_0x0_EffectObject id 0x2F is a named effect (e.g. a multi-hit panel pulse).
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-203743
 - recomp f0437e6
@@ -138,12 +140,12 @@ signature:
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
   - 'r6: captures: 40 calls, field eAIData0+0x80'
   - 'r7: captures: 40 calls, field eAIData0+0xa0'
-  - 'model minimax/MiniMax-M3: Own code only reads r1 r2 r5 r7, but callees object_setAnimation, sub_80C5F2C
-    and object_exitAttackState consume r5/r6/r7, so all three are true args.'
+  - 'model minimax/MiniMax-M3: Own code only reads r1 r2 r5 r7, but callees object_setAnimation, sub_80C5F2C and
+    object_exitAttackState consume r5/r6/r7, so all three are true args.'
   - 'disagreement: r6: u32, captures saw pointers (u8 *)'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:fb0f6f9a8891be3c

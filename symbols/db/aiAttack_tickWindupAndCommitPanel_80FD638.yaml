@@ -2,9 +2,8 @@ name: aiAttack_tickWindupAndCommitPanel_80FD638
 address: '0x080FD638'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickWindupAndCommitPanel_80FD638. Battle AI attack wind-up: decrements
-  a per-attack timer, then commits the reserved target panel, snaps the attacker onto it, and arms the
-  recovery/cooldown state.'
+summary: 'Proposed name: aiAttack_tickWindupAndCommitPanel_80FD638. Battle AI attack wind-up: decrements a per-attack
+  timer, then commits the reserved target panel, snaps the attacker onto it, and arms the recovery/cooldown state.'
 interface: void sub_80FD638(battleObject* r5, aiAttackVars* r7); /* clobbers r0,r1,r2,r3,lr; NZCV */
 details: 'Reads/writes the battle-object struct (r5) and the per-attack AI vars (r7).
 
@@ -31,8 +30,7 @@ details: 'Reads/writes the battle-object struct (r5) and the per-attack AI vars 
   "phase 0 wind-up -> phase 1 swing" split used elsewhere in the series.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -48,8 +46,8 @@ evidence:
   reproduce: './wf capture --function sub_80FD638
 
     ./wf verify --function sub_80FD638 --snapshots build-snapshots'
-  result: 'captured calls: 18 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    176 out of domain (verify run convert-20261011-232534-verify-2)'
+  result: 'captured calls: 18 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 176 out
+    of domain (verify run convert-20261011-232534-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -70,8 +68,8 @@ evidence:
   reproduce: grep -l '^080fd638 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD5AE dispatches to this function as one of its attack handlers, which fits a per-frame
-    step of an attack sequence.
+  detail: sub_80FD5AE dispatches to this function as one of its attack handlers, which fits a per-frame step of
+    an attack sequence.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD638|aiAttack_tickWindupAndCommitPanel_80FD638'
@@ -79,9 +77,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It decrements StepTimer and returns while it stays positive. At zero it sets CurAnim 3, copies
-    FuturePanelX/Y into PanelX/Y, and calls object_removePanelReserve, object_setCoordinatesFromPanels,
-    and object_updateCollisionPanels. It then resets StepTimer to 4 and HitElement to 8.
+  detail: It decrements StepTimer and returns while it stays positive. At zero it sets CurAnim 3, copies FuturePanelX/Y
+    into PanelX/Y, and calls object_removePanelReserve, object_setCoordinatesFromPanels, and object_updateCollisionPanels.
+    It then resets StepTimer to 4 and HitElement to 8.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -101,17 +99,20 @@ changes:
   what: rename sub_80FD638 -> aiAttack_tickWindupAndCommitPanel_80FD638
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - story7
 open_questions:
-- Exact role of oAIAttackVars_Unk_00 (likely a phase/anim index) and why it is reset to 8 here rather
-  than 1.
-- Whether oAIAttackVars_Unk_10 is reused as the recovery timer in the following phase (set to 4 here,
-  presumably counted down elsewhere).
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- Exact role of oAIAttackVars_Unk_00 (likely a phase/anim index) and why it is reset to 8 here rather than 1.
+- Whether oAIAttackVars_Unk_10 is reused as the recovery timer in the following phase (set to 4 here, presumably
+  counted down elsewhere).
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-232534
 - recomp 0ac624b
@@ -136,8 +137,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
   - 'r5: captures: 18 calls, struct eT1BattleObject1'
   - 'r7: captures: 18 calls, field eAIData1+0xa0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:6fdb372374356fd0

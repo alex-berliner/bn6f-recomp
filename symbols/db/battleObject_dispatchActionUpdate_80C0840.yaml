@@ -2,21 +2,20 @@ name: battleObject_dispatchActionUpdate_80C0840
 address: '0x080C0840'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchActionUpdate_80C0840. Dispatches a battle object''s per-action
-  update via a jump table, then refreshes its sprite and runs shared end-of-update processing.'
+summary: 'Proposed name: battleObject_dispatchActionUpdate_80C0840. Dispatches a battle object''s per-action update
+  via a jump table, then refreshes its sprite and runs shared end-of-update processing.'
 interface: '/* arm: takes/returns the battle object in r5 */
 
   u32 sub_80C0840(u32 r5 /*battle object*/); /* returns object in r5 */
 
   '
 details: "- Indexed jump table at off_80C0858, five entries keyed by the raw byte\n  at object + oBattleObject_CurAction\
-  \ (no scaling: 'ldr r1, [r1, r0]').\n- The five targets are sub_80C0870+1, sub_80C0912+1, sub_80C0A4C+1,\n\
-  \  sub_80C0B76+1, sub_80C0C04+1: the per-action state handlers of a\n  battle object. The dispatched\
-  \ handler runs in guest register state\n  (mov lr, pc; bx r1) and may advance r5 to a different object.\n\
-  - After the handler, object_updateSprite is called for sprite refresh\n  and may further advance r5.\n\
-  - sub_80C0DB0 is then called for shared end-of-update processing on\n  whatever object r5 ends up pointing\
-  \ at.\n- The object current at the end is the one returned to the caller in r5.\n- Function saves only\
-  \ lr and returns by popping into pc.\n"
+  \ (no scaling: 'ldr r1, [r1, r0]').\n- The five targets are sub_80C0870+1, sub_80C0912+1, sub_80C0A4C+1,\n  sub_80C0B76+1,\
+  \ sub_80C0C04+1: the per-action state handlers of a\n  battle object. The dispatched handler runs in guest register\
+  \ state\n  (mov lr, pc; bx r1) and may advance r5 to a different object.\n- After the handler, object_updateSprite\
+  \ is called for sprite refresh\n  and may further advance r5.\n- sub_80C0DB0 is then called for shared end-of-update\
+  \ processing on\n  whatever object r5 ends up pointing at.\n- The object current at the end is the one returned\
+  \ to the caller in r5.\n- Function saves only lr and returns by popping into pc.\n"
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -24,16 +23,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
-    sub_80C0840
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_80C0840
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80C0840
 
     ./wf verify --function sub_80C0840 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-120932-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-120932-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,14 +52,14 @@ evidence:
   reproduce: grep -l '^080c0840 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the object's CurAction byte, jumps through the table at off_80C0858 to one
-    of five action handlers, then calls object_updateSprite and sub_80C0DB0.
+  detail: The function reads the object's CurAction byte, jumps through the table at off_80C0858 to one of five
+    action handlers, then calls object_updateSprite and sub_80C0DB0.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t1_0x2c_80C07BC is a jump-table dispatcher that calls battle-object update functions by state
-    byte, and battleObject_init_80C07DC chains into this as the first update tick after sprite setup.
+  detail: t1_0x2c_80C07BC is a jump-table dispatcher that calls battle-object update functions by state byte, and
+    battleObject_init_80C07DC chains into this as the first update tick after sprite setup.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0840|battleObject_dispatchActionUpdate_80C0840'
@@ -84,16 +82,20 @@ changes:
   what: rename sub_80C0840 -> battleObject_dispatchActionUpdate_80C0840
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:
 - story9
 related:
 - object_updateSprite
 open_questions:
-- Which of the five table entries corresponds to which action ID (idle, enter, exit, hurt, attack, etc.)
-  -- would need to attribute the per-handler subs.
-- Whether callers always pass the same object, or whether this is the standard per-tick object pump that
-  walks a chain.
+- Which of the five table entries corresponds to which action ID (idle, enter, exit, hurt, attack, etc.) -- would
+  need to attribute the per-handler subs.
+- Whether callers always pass the same object, or whether this is the standard per-tick object pump that walks a
+  chain.
 sources:
 - tools/wf run convert-20261012-120932
 - recomp 07652b1
@@ -122,10 +124,10 @@ signature:
   - 'r5: captures: 40 calls, struct eT1BattleObject3'
   - 'r5: readable: battle_object_update_sub_80C0840(u32 object) in cport/src/game/asm31.c'
   - 'r7: captures: 40 calls, ram eT1BattleObject3_LinkedList_Prev'
-  - 'model minimax/MiniMax-M3: dropped r2/r3/r4/r7 — r2/r3/r4 are callee-saved junk around the dispatch
-    and r7 is toolkit-derived (LinkedList_Prev), not an argument.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: dropped r2/r3/r4/r7 — r2/r3/r4 are callee-saved junk around the dispatch and r7 is
+    toolkit-derived (LinkedList_Prev), not an argument.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:5cf34dbe92049e3a

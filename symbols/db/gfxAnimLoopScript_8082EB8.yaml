@@ -1,0 +1,43 @@
+name: gfxAnimLoopScript_8082EB8
+address: '0x08082EB8'
+kind: data
+status: probable
+summary: 'Proposed name: gfxAnimLoopScript_8082EB8. Graphics animation frame script that repeats forever,
+  used as the loop target of other animation scripts.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8082E6C ends with gfx_anim_jump to this label, so the animation plays its opening frames
+    and then cycles back here.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082EB8|gfxAnimLoopScript_8082EB8' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from byte_8082E6C, byte_8082EB8; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Six gfx_anim_data frames with a fixed delay of 0x0F, cycling graphics data values 0x80000010
+    to 0x80000014, closed by a gfx_anim_jump back to the start. The label itself also ends with a jump
+    to itself, so it is an endless loop.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8082EB8|gfxAnimLoopScript_8082EB8)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8082EB8:: / gfx_anim_data data=0x80000014 delay=0x0000000F
+    / gfx_anim_data data=0x80000012 delay=0x0000000F / gfx_anim_data data=0x80000010 delay=0x0000000F
+    / gfx_anim_data data=0x8000000E delay=0x0000000F'
+open_questions:
+- Which sprite or effect uses this animation, since the context only shows the frame data and the loop.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8082EB8 -> gfxAnimLoopScript_8082EB8
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8082EB8

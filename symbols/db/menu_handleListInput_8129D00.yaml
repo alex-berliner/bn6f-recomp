@@ -1,0 +1,158 @@
+name: menu_handleListInput_8129D00
+address: '0x08129D00'
+kind: function
+status: confirmed
+summary: 'Proposed name: menu_handleListInput_8129D00. Handles D-pad cursor movement, A-confirm, and B-cancel
+  for a battle-side list (chip/program submenu).'
+interface: "void menu_handleListInput_8129D00(u32 listBase /*r5*/, u32 r6, u32 r7, u32 toolkitPtr /*r10*/)\n\
+  \    -> r4 (cursor), r5, r6, r10 preserved/modified;\n   flags NZ, C, V clobbered; Z, N clobbered by\
+  \ callees.\n"
+details: "Polls this-frame joypad via toolkit->joypad->Pressed (r10 -> oToolkit_JoypadPtr -> oJoypad_Pressed).\n\
+  List state struct lives at r5: [0x20] = item count, [0x13] = current cursor index.\nCursor loop is performed\
+  \ by menu_moveCursorUpDown_811FA22 with r2=1 (presumably wrap-enabled\nor step-1); returned value is\
+  \ the new cursor index.\n  - If cursor changed: stores new index and calls sub_812B3E4 (presumably redraw/refresh\
+  \ the\n    item display for the newly highlighted entry).\n  - Else if A pressed: plays SOUND_MENU_SELECT\
+  \ and calls sub_812B414 (battle_selectTarget_\n    812B414 — picks the highlighted target / executes\
+  \ the highlighted action).\n  - Else if B pressed: plays SOUND_EXIT_SUBMENU, sets state byte [0x03]\
+  \ = 0x0C (close submenu\n    phase), clears [0x1C] and [0x1E] to 0, and ORs bit 0 into flag byte [0x1B]\
+  \ (mark\n    \"changed dirty\" so the parent repaints).\nr6, r7, r10 are passed in purely to forward\
+  \ to callees.\n"
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
+    sub_8129D00
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8129D00
+
+    ./wf verify --function sub_8129D00 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261012-121240-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8129D00
+
+    ./wf verify --function sub_8129D00 --snapshots build-snapshots'
+  result: 54 compared, 0 differed, 42 out of domain (verify run convert-20261012-121240-verify-3)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8129D00
+
+    ./wf verify --function sub_8129D00 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121240-verify-3)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^08129d00 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads the pressed-this-frame joypad bits, calls menu_moveCursorUpDown_811FA22, and stores a
+    new cursor index at [r5+0x13] when it changes. It then tests JOYPAD_A and JOYPAD_B in turn, playing
+    a menu sound for each.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On A it calls battle_selectTarget_812B414. On B it writes the list state fields at offsets 3,
+    0x1c, 0x1e and 0x1b, which is the back-out path.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller, sub_8129C28, runs a per-step handler chosen by the state byte at [r5+3].
+    This fits a list-menu step routine that calls this input handler each frame.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129D00|menu_handleListInput_8129D00' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm33_81263D0.c
+  where: recomp eaf8a66
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8129D00 -> menu_handleListInput_8129D00
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm33_81263D0.c
+coverage:
+- menus3
+open_questions:
+- Exact meaning of the 0x0C "close" value at offset 0x03 and the flags at 0x1B/0x1C/0x1E (presumably the
+  standard chip-select / submenu control block).
+- Whether sub_812B3E4 also redraws an info pane for the highlighted entry.
+- Whether r2=1 to menu_moveCursorUpDown_811FA22 is a wrap flag, step size, or sound id.
+sources:
+- tools/wf run convert-20261012-121240
+- recomp eaf8a66
+signature:
+  c: void sub_8129D00(sSubmenu *self, u32 unk_r6, u32 unk_r7)
+  params:
+  - reg: r5
+    type: sSubmenu *
+    name: self
+  - reg: r6
+    type: u32
+    name: unk_r6
+  - reg: r7
+    type: u32
+    name: unk_r7
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r4
+  - r5
+  confidence: unsure
+  decided_by: '-'
+  evidence:
+  - 'contract (lifter, refined): may read r5 r6 r7; result none'
+  - 'liveness: r5, but through a callee it could not narrow'
+  - 'r5: captures: 40 calls, struct sSubmenu'
+  - 'r6: captures: 40 calls, int 0xfc00'
+  - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
+  - 'model minimax/MiniMax-M3: r6/r7 are forwarded to menu_moveCursorUpDown which uses them as arguments.'
+  - 'disagreement: r5: sSubmenu *, captures pointed at SubMenu'
+  - 'a callee may return elsewhere (lifter): calls to it go through the guest'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:6cea2d7392f74174
+  range: 0x08129D00-0x08129D58
+  contract: r5 r6 r7 r10 lr -> r4 r5 r6 r10; clobbers nz c v r0 r1 r2 r3 lr
+  callees:
+    menu_moveCursorUpDown_811FA22: r0 r1 r2 r3 r4 r5 r6 r7 r10 lr
+    sub_812B3E4: c v r2 r3 r4 r5 r6 r7 lr
+    IsButtonPressed: nz r1
+    PlaySoundEffect: nz c v r1 r2 r3 r4 r5 r6 r7 r10 lr
+    battle_selectTarget_812B414: r4 r5 r6
+  headers: d23e46b7217d
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/qwen3.8-flash
+  run: convert-20261012-121240
+  body: b6e3c9bb35b6205d
+  installed: eaf8a66
+  stamped: '2026-10-12'
+previous_names:
+- sub_8129D00

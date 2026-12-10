@@ -2,22 +2,21 @@ name: battleObject_runScreenFadeTransition_80E0684
 address: '0x080E0684'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runScreenFadeTransition_80E0684. Kicks the battle into a screen-fade
-  transition (picking fade kind from current battle state/effects), then advances the BattleObject''s
-  phase to 4 once the fade finishes.'
-interface: void sub_80E0684(void);  // r5 = BattleObject*, r10 = toolkit/BattleState ptr; // clobbers
-  r0-r3; flags NZCV trashed; lr trashed; r5 preserved.
-details: "Lives inside the per-frame BattleObject dispatcher (called with the object pointer in r5\nand\
-  \ a battle toolkit/state pointer in r10). The struct offsets oBattleObject_PhaseInitialized\nand oBattleObject_CurPhaseAndPhaseInitialized\
+summary: 'Proposed name: battleObject_runScreenFadeTransition_80E0684. Kicks the battle into a screen-fade transition
+  (picking fade kind from current battle state/effects), then advances the BattleObject''s phase to 4 once the fade
+  finishes.'
+interface: void sub_80E0684(void);  // r5 = BattleObject*, r10 = toolkit/BattleState ptr; // clobbers r0-r3; flags
+  NZCV trashed; lr trashed; r5 preserved.
+details: "Lives inside the per-frame BattleObject dispatcher (called with the object pointer in r5\nand a battle\
+  \ toolkit/state pointer in r10). The struct offsets oBattleObject_PhaseInitialized\nand oBattleObject_CurPhaseAndPhaseInitialized\
   \ are reused as a simple init / state machine:\non first entry it picks a fade kind, stores 4 into oBattleObject_PhaseInitialized\n\
-  (a \"phase-init done, polling\" sentinel distinct from the phase count), sets a global byte\n(byte_2036740)\
-  \ to 1, and waits for IsScreenFadeActive() to clear. When the fade completes\nit ORs state flags 5c\
-  \ with 0x1 (clearing the 0x10 \"fading\" bit that was set at entry) and\nwrites 4 into the low byte\
-  \ of oBattleObject_CurPhaseAndPhaseInitialized to advance phase.\n\nFade-kind selection:\n  * If GetBattleEffects()\
-  \ & 0x400:\n      - fade_kind = (state_addr->unk_1a > 1) ? 8 : 0;\n  * Else:\n      - fade_kind = (BattleSettings[5]\
-  \ >= 2) ? 8 : 0;\nFade color is fixed to 0x10. Both branches take SetScreenFade(fade_kind, 0x10), so\
-  \ the\nif/else just decides between kind 0 and kind 8. oBattleState_Unk_1a and the\noBattleState_BattleSettings+5\
-  \ byte are not yet named.\n"
+  (a \"phase-init done, polling\" sentinel distinct from the phase count), sets a global byte\n(byte_2036740) to\
+  \ 1, and waits for IsScreenFadeActive() to clear. When the fade completes\nit ORs state flags 5c with 0x1 (clearing\
+  \ the 0x10 \"fading\" bit that was set at entry) and\nwrites 4 into the low byte of oBattleObject_CurPhaseAndPhaseInitialized\
+  \ to advance phase.\n\nFade-kind selection:\n  * If GetBattleEffects() & 0x400:\n      - fade_kind = (state_addr->unk_1a\
+  \ > 1) ? 8 : 0;\n  * Else:\n      - fade_kind = (BattleSettings[5] >= 2) ? 8 : 0;\nFade color is fixed to 0x10.\
+  \ Both branches take SetScreenFade(fade_kind, 0x10), so the\nif/else just decides between kind 0 and kind 8. oBattleState_Unk_1a\
+  \ and the\noBattleState_BattleSettings+5 byte are not yet named.\n"
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -25,16 +24,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file inbox_farm_97.c
-    sub_80E0684
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file inbox_farm_97.c sub_80E0684
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80E0684
 
     ./wf verify --function sub_80E0684 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261012-121931-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
+    of domain (verify run convert-20261012-121931-verify-3)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -51,13 +49,13 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261012-121931-verify-3)
 - method: coverage
   date: '2026-10-12'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9.'
   reproduce: grep -l '^080e0684 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80E0668 dispatches to this function when the battle object's phase byte is 0, so it is the
-    phase 0 handler of that object.
+  detail: sub_80E0668 dispatches to this function when the battle object's phase byte is 0, so it is the phase 0
+    handler of that object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0684|battleObject_runScreenFadeTransition_80E0684'
@@ -65,15 +63,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On first entry it sets a fade kind from the battle effects and battle settings, calls SetScreenFade
-    with color 0x10, and stores 4 in the phase-init field. Later calls poll IsScreenFadeActive and return
-    until the fade ends.
+  detail: On first entry it sets a fade kind from the battle effects and battle settings, calls SetScreenFade with
+    color 0x10, and stores 4 in the phase-init field. Later calls poll IsScreenFadeActive and return until the fade
+    ends.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the fade is no longer active it sets the phase field to 4, which is the value the summary
-    describes as the phase-init done sentinel.
+  detail: When the fade is no longer active it sets the phase field to 4, which is the value the summary describes
+    as the phase-init done sentinel.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 changes:
@@ -93,6 +91,10 @@ changes:
   what: rename sub_80E0684 -> battleObject_runScreenFadeTransition_80E0684
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - battle
@@ -112,12 +114,12 @@ coverage:
 - story8
 - story9
 open_questions:
-- What are oBattleState_Unk_1a and the byte at oBattleState_BattleSettings+5? They look like "battle sub-mode
-  / order" flags, but their meaning is not in this routine.
-- What does byte_2036740 gate? It is unconditionally set to 1 here and lives outside the BattleObject,
-  so something else probably reads it.
-- Why is the 0x10 bit set/cleared around the fade via battle_orStateFlags5c_8001382? Are those the actual
-  "fade in progress" bits?
+- What are oBattleState_Unk_1a and the byte at oBattleState_BattleSettings+5? They look like "battle sub-mode /
+  order" flags, but their meaning is not in this routine.
+- What does byte_2036740 gate? It is unconditionally set to 1 here and lives outside the BattleObject, so something
+  else probably reads it.
+- Why is the 0x10 bit set/cleared around the fade via battle_orStateFlags5c_8001382? Are those the actual "fade
+  in progress" bits?
 - Is the special value 4 written to oBattleObject_PhaseInitialized intentional or an aliasing with oBattleObject_CurPhaseAndPhaseInitialized's
   low byte? It effectively marks "fade-init ran", and the eventual phase bump writes 4 again to the halfword.
 sources:
@@ -141,8 +143,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT4BattleObject0'
   - 'r5: readable: run_phase_init(u32 bo_addr) in cport/src/game/asm31_80C6CE4.c'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:5756c7f165a239b6

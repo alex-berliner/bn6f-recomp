@@ -1,0 +1,40 @@
+name: soundMusicSongHeader_81B884C
+address: '0x081B884C'
+kind: data
+status: probable
+summary: 'Proposed name: soundMusicSongHeader_81B884C. Song header for music entry 0x8B. It holds a flag
+  word and two pointers, one to a secondary table and one to the track data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sound_MusicTable lists dword_81B884C at 0x458 (0x8B) with the parameters 0x00020002, so this
+    is the entry the music table points to for that song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B884C|soundMusicSongHeader_81B884C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes are a 0xC00001 word followed by two pointers, one to byte_8156F1C and one to byte_81B8828,
+    which is the layout of a song header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B884C|soundMusicSongHeader_81B884C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B884C:: / .word 0xC00001 / .word byte_8156F1C / .word byte_81B8828
+    / byte_81B8858::'
+open_questions:
+- What byte_8156F1C is (instrument or voice table is a guess) and what the 0xC00001 flag word means.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81B884C -> soundMusicSongHeader_81B884C
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81B884C

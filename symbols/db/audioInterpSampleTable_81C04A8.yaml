@@ -1,0 +1,50 @@
+name: audioInterpSampleTable_81C04A8
+address: '0x081C04A8'
+kind: data
+status: probable
+summary: 'Proposed name: audioInterpSampleTable_81C04A8. Table of decoded sample values that the audio
+  code reads at an index and blends with the next entry to get a smooth in-between value.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_814E7F4 loads this table's address and reads one byte at a sample index, then blends it
+    with the adjacent sample by a fraction and scales the result by the caller's amplitude field, which
+    is the standard interpolation pattern for a sample lookup.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C04A8|audioInterpSampleTable_81C04A8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from interp_blend, sub_814E7F4;
+    line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: interp_blend reads the byte at index and index+1 from the same base, so the two callers agree
+    that the table is indexed sample data read in adjacent pairs.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 178 bytes form descending runs in steps of 0x10 (0xE0 down to 0x40 and beyond), a smooth
+    stepped shape that suits waveform or envelope sample data rather than code or text.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81C04A8|audioInterpSampleTable_81C04A8)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C04A8:: / .byte 0xE0, 0xE1, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6,
+    0xE7, 0xE8 / .byte 0xE9, 0xEA, 0xEB, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5 / .byte 0xD6, 0xD7, 0xD8,
+    0xD9, 0xDA, 0xDB, 0xC0, 0xC1, 0xC2 / .byte 0xC3, 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB'
+open_questions:
+- The exact waveform it encodes and whether it is one fixed shape or part of a larger sample set is not
+  shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81C04A8 -> audioInterpSampleTable_81C04A8
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81C04A8

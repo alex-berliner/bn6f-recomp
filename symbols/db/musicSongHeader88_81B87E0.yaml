@@ -1,0 +1,39 @@
+name: musicSongHeader88_81B87E0
+address: '0x081B87E0'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader88_81B87E0. Header for the music song at table index 0x88, pointing
+  to its instrument table and its track data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sound_MusicTable lists this block as the entry for 0x440 (0x88), followed by the 0x00010001
+    parameter word.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B87E0|musicSongHeader88_81B87E0' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It holds a 0x800001 flag word, a pointer to dword_8156EF8, and a pointer to the track byte_81B87D0.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B87E0|musicSongHeader88_81B87E0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B87E0:: / .word 0x800001 / .word dword_8156EF8 / .word
+    byte_81B87D0 / byte_81B87EC::'
+open_questions:
+- The meaning of the 0x800001 flag word and the instrument table dword_8156EF8 is not shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81B87E0 -> musicSongHeader88_81B87E0
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81B87E0

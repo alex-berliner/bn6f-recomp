@@ -2,20 +2,18 @@ name: battleObject_tickTimedLifetime_80C97B4
 address: '0x080C97B4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickTimedLifetime_80C97B4. Battle object phase: one-shot init that
-  copies an animation + timer from its extra-vars init blob, then ticks the timer down and queues the
-  object for destruction when it expires.'
+summary: 'Proposed name: battleObject_tickTimedLifetime_80C97B4. Battle object phase: one-shot init that copies
+  an animation + timer from its extra-vars init blob, then ticks the timer down and queues the object for destruction
+  when it expires.'
 interface: 'void sub_80C97B4(void); /* in: r5 = battle object, lr = return; clobbers r0, r1, NZCV */'
-details: 'Reads the battle object pointed to by r5. On first entry (oBattleObject_PhaseInitialized ==
-  0) it sets bit 1 (0x02) of the generic oObjectHeader_Flags, then reads a pointer out of oBattleObject_ExtraVars+4
-  (the init blob for this object) and copies byte[3] into oBattleObject_CurAnim and byte[4] into oBattleObject_Timer,
-  marking the phase initialized with value 4 so it only fires the init once. Every entry it decrements
-  oBattleObject_Timer; when the timer would go negative (underflow), it writes the constant CUR_STATE_DESTROY
-  into oBattleObject_CurStateActionPhaseAndPhaseInitialized so the object is scheduled for teardown on
-  the next state pass. Returns via `pop {pc}` (tail-pop).
+details: 'Reads the battle object pointed to by r5. On first entry (oBattleObject_PhaseInitialized == 0) it sets
+  bit 1 (0x02) of the generic oObjectHeader_Flags, then reads a pointer out of oBattleObject_ExtraVars+4 (the init
+  blob for this object) and copies byte[3] into oBattleObject_CurAnim and byte[4] into oBattleObject_Timer, marking
+  the phase initialized with value 4 so it only fires the init once. Every entry it decrements oBattleObject_Timer;
+  when the timer would go negative (underflow), it writes the constant CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  so the object is scheduled for teardown on the next state pass. Returns via `pop {pc}` (tail-pop).
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -31,8 +29,8 @@ evidence:
   reproduce: './wf capture --function sub_80C97B4
 
     ./wf verify --function sub_80C97B4 --snapshots build-snapshots'
-  result: 'captured calls: 15 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261012-121941-verify-2)'
+  result: 'captured calls: 15 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
+    of domain (verify run convert-20261012-121941-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -53,9 +51,8 @@ evidence:
   reproduce: grep -l '^080c97b4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first call (phase byte is zero) it sets flag 0x02, reads a pointer from ExtraVars+4,
-    copies byte 3 into the current animation and byte 4 into the timer, then sets the phase to 4 so this
-    init runs only once.
+  detail: On the first call (phase byte is zero) it sets flag 0x02, reads a pointer from ExtraVars+4, copies byte
+    3 into the current animation and byte 4 into the timer, then sets the phase to 4 so this init runs only once.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
@@ -66,12 +63,12 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80C9726 dispatches the object's current action handler through a jump table, so this routine
-    is one of the per-action handlers rather than a general update.
+  detail: sub_80C9726 dispatches the object's current action handler through a jump table, so this routine is one
+    of the per-action handlers rather than a general update.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C97B4|battleObject_tickTimedLifetime_80C97B4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C97B4|battleObject_tickTimedLifetime_80C97B4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
@@ -90,6 +87,10 @@ changes:
   what: rename sub_80C97B4 -> battleObject_tickTimedLifetime_80C97B4
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - battles1
@@ -97,12 +98,11 @@ coverage:
 - story8
 - story9
 open_questions:
-- What calls this phase and which oBattleObject kinds use it; the init blob format (3-byte offset = anim,
-  4-byte offset = timer ticks) is inferred from oBattleObject_ExtraVars+4 indirection.
-- Whether bit 1 of oObjectHeader_Flags is "visible/animation playing" or similar; only known to be set
-  here.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- What calls this phase and which oBattleObject kinds use it; the init blob format (3-byte offset = anim, 4-byte
+  offset = timer ticks) is inferred from oBattleObject_ExtraVars+4 indirection.
+- Whether bit 1 of oObjectHeader_Flags is "visible/animation playing" or similar; only known to be set here.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-121941
 - recomp efe7331
@@ -121,8 +121,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 15 calls, struct eT3BattleObject1'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:b4af83dd07ef13c6

@@ -1,0 +1,197 @@
+name: battle_naviCustScanEntriesAndCountRanks_813BC98
+address: '0x0813BC98'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_naviCustScanEntriesAndCountRanks_813BC98. NaviCust slots off the command
+  line: a program (type 0) there counts a bug of its category (unk_200431C), a plus part (type 1 or 2)
+  is listed in unk_2006C88 (slot + 1 at its index) and runs.'
+interface: void sub_813BC98(u32 r0 /* rank counter array base */); // clobbers r0,r1,r2,r3,lr and N/Z/C/V
+  flags; preserves r4,r5,r6,r7; R5 (r7) is the "outputs" the contract notes but is just the saved scratch
+details: "Builds a 7-entry reserved-id table on the stack by calling sub_813B9B4(partner, 3) and subtracting\
+  \ 1.\nFor each entry id 0..0x30, bails out if the id appears in the reserved table (covers the seven\
+  \ fixed\npartner slots). Otherwise resolves the record pointer via toolkit_getUnk2004190EntryPtr_813B9FC;\n\
+  records whose first 16-bit word is 0 (unused) are skipped. Live records are mapped through sub_813B780\n\
+  to obtain an item descriptor; the byte at offset +1 selects the branch:\n  - 0 (usable item): increment\
+  \ rank_array[ item->index_at_+4 ] (r0 is the array base supplied by caller).\n  - 2 or other (non-usable):\
+  \ write entry+1 into the marker byte array at 0x2006C88 (offset off_813BD1C).\nThe stack scratch is\
+  \ purely a reserved-id scratch buffer (size 0x1C = 7 words), never handed to callees.\nNote: R5/R7 in\
+  \ the \"outputs\" line are the restored frame values, not fresh outputs -- the function\nhas no return\
+  \ register, only side effects on the caller-supplied rank array and on A_unk_2006C88.\n"
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Read as part of the NaviCust reload (applyNaviStatsMaybe_813C458 -> battle_initState_813BBD4
+    -> applyNavicustPrograms_813C684, sub_813CBCC); the earlier summary called these structures battle
+    objects and items. The data: board unk_200414C, slots unk_2004190, entries StructArr_813944C, counters
+    unk_200431C. tools/navicust_scenarios.py predict reimplements the rebuild and matches the game''s
+    counters for four layouts (scn_nc_1..4 at game frame 65917).'
+  reproduce: python3 tools/navicust_scenarios.py show && ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python
+    -P tools/chip_probe.py watch scn_nc_1 0x0200431C 16
+  result: plan 1 counters 00 02 01 01 06 00 01 00 00 01 00 00 02, as predicted
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
+    sub_813BC98
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_813BC98
+
+    ./wf verify --function sub_813BC98 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261012-121240-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_813BC98
+
+    ./wf verify --function sub_813BC98 --snapshots build-snapshots'
+  result: 96 compared, 0 differed, 0 out of domain (verify run convert-20261012-121240-verify-3)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_813BC98
+
+    ./wf verify --function sub_813BC98 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121240-verify-3)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander.'
+  reproduce: grep -l '^0813bc98 ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form
+    wrappers it calls copied back registers/flags their callee''s contract never returns to any original
+    caller, though no readable code read them: call_sub_813B9B4 (battle_checkItemFlagFor_813B9B4: r3).
+    The fields are dropped from the wrappers'' result structs (a field still read would fail to compile).
+    Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm37_0.c
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
+  reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
+    -n 2000 sub_813BC98 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/sub_813BC98
+    sub_813BC98
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0
+    failures, 0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare,
+    sha1 7eaf5194) run against the original on every route in tools/traces/routes.tsv.
+  reproduce: make -C cport BUILD=build-lo && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+    comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
+  result: 0 of 118 routes failed (suite tag leftovers)
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_initState_813BBD4 zeroes the bug counters and run lists, then fills them from the board
+    and placed programs. This function is one of those fill steps and writes the rank counter array and
+    the marker array at 0x2006C88.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BC98|battle_naviCustScanEntriesAndCountRanks_813BC98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls battle_checkItemFlagFor_813B9B4 seven times to reserve partner ids, then loops over
+    entries 0 to 0x30. Non-empty records are mapped through battleObject_getByIndex_813B780. A type byte
+    of 0 increments a per-index counter, and any other type stores entry plus one in the marker array.
+  refs:
+  - cport/src/game/asm37_0.c
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm37_0.c
+  where: recomp eaf8a66
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_813BC98 -> battle_naviCustScanEntriesAndCountRanks_813BC98
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm37_0.c
+coverage:
+- battle
+- battles1
+- battles2
+- battlesweep
+- chips
+- fuzz
+- maps
+- menus2
+- menus3
+- story1
+- story2
+- story3
+- story4
+- story5
+- story6
+- story7
+- story8
+- story9
+- wander
+open_questions:
+- Which battle/field subsystem owns the 0x31-entry table at 0x2004190 and the marker array at 0x2006C88;
+  the toolkit helper's name implies a generic "unk2004190" but the 7 reserved IDs and per-index rank suggest
+  a partner/fight-ready screen.
+- Exact meaning of item->type_byte at +1 (0 = usable, 2 = ?) and of the rank counter (counts how many
+  entries grant each item index).
+sources:
+- tools/wf run convert-20261012-121240
+- recomp eaf8a66
+signature:
+  c: void sub_813BC98(u8 *rank_array)
+  params:
+  - reg: r0
+    type: u8 *
+    name: rank_array
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r0; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
+  - 'r0: captures: 40 calls, ram unk_200431C'
+  - 'r0: readable: scan_entries_and_count_ranks(u32 rank_array) in cport/src/game/asm37_0.c'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:379039d6d210102f
+  range: 0x0813BC98-0x0813BD0C
+  contract: r0 r10 lr -> r7; clobbers nz c v r0 r1 r2 r3 lr
+  callees:
+    sub_813B9B4: nz r0 r1 r2 r3
+    toolkit_getUnk2004190EntryPtr_813B9FC: r0 r1 r2
+    sub_813B780: r0 r2
+  headers: 179f377f9568
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/qwen3.8-flash
+  run: convert-20261012-121240
+  body: dbda1e9d8fc22925
+  installed: eaf8a66
+  stamped: '2026-10-12'
+previous_names:
+- sub_813BC98

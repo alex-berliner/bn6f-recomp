@@ -5214,10 +5214,10 @@ static bool event_flag_163_set(void) {
     return !ZERO_FLAG();
 }
 
-/* register form: calls sub_81209DC outside this file, which has no typed C interface yet */
+/* register form: calls battle_pickElementAndBias_81209DC outside this file, which has no typed C interface yet */
 static void get_byte_pair(u32 arg, u32 r6_val, u32 *lo, u32 *hi) {
     R0 = arg; R6 = r6_val;
-    GUEST_CALL(sub_81209DC);
+    GUEST_CALL(battle_pickElementAndBias_81209DC);
     *lo = R0; *hi = R1;
 }
 
@@ -5254,7 +5254,7 @@ static void fill_halfwords(u32 addr, u32 value, u32 count) {
 }
 
 /* Initialize the battle state buffer for the upcoming battle.
- * r6_input: caller's R6 at entry, used for sub_81209DC calls on non-default paths. */
+ * r6_input: caller's R6 at entry, used for battle_pickElementAndBias_81209DC calls on non-default paths. */
 static void init_battle_state(u32 toolkit_ptr, u32 r6_input) {
     u32 buf = A_dword_203CBE0;
     u32 navi_stats = buf + NAVA_STATS_OFF;
@@ -5313,7 +5313,7 @@ static void init_battle_state(u32 toolkit_ptr, u32 r6_input) {
         copy_words_sub_800B144(A_battleBestTimes, buf + 0x98, 0x28);
     }
 
-    /* Query byte pairs (sub_81209DC reads R6) */
+    /* Query byte pairs (battle_pickElementAndBias_81209DC reads R6) */
     u32 lo, hi;
     get_byte_pair(1, r6_for_pairs, &lo, &hi);
     ST8(buf + 0xC8, lo);

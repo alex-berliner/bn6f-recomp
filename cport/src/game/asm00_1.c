@@ -5414,9 +5414,9 @@ static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
 }
 
 typedef struct { u32 r4, r5; } call_sub_811F6E0_result;
-/* register form: generated wrapper: sub_811F6E0 has no typed C interface yet */
+/* register form: generated wrapper: petMenu_openSubmenuAndSaveMapGroup_811F6E0 has no typed C interface yet */
 static inline call_sub_811F6E0_result call_sub_811F6E0(void) {
-    GUEST_CALL(sub_811F6E0);
+    GUEST_CALL(petMenu_openSubmenuAndSaveMapGroup_811F6E0);
     return (call_sub_811F6E0_result){ R4, R5 };
 }
 

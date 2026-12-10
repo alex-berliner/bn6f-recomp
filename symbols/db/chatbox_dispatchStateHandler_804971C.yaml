@@ -2,13 +2,12 @@ name: chatbox_dispatchStateHandler_804971C
 address: '0x0804971C'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_dispatchStateHandler_804971C. Dispatches the chatbox state machine by
-  jumping through a per-state thumb vector table using the chatbox state''s state byte as the table index.'
-interface: "void sub_804971C(void);\n  /* in : r5 = chatbox context; r2, r4-r12, lr are passed through\
-  \ to the\n          selected handler.\n   * out: returns to caller via popped lr; leaves in the guest\
-  \ registers\n          whatever the dispatched handler returns in r3, r8-r12 and the\n          c/v\
-  \ flags (r4-r7 are preserved by the callee per ABI, nz are\n          clobbered, r0/r1/r2/lr are clobbered).\
-  \ */\n"
+summary: 'Proposed name: chatbox_dispatchStateHandler_804971C. Dispatches the chatbox state machine by jumping through
+  a per-state thumb vector table using the chatbox state''s state byte as the table index.'
+interface: "void sub_804971C(void);\n  /* in : r5 = chatbox context; r2, r4-r12, lr are passed through to the\n\
+  \          selected handler.\n   * out: returns to caller via popped lr; leaves in the guest registers\n     \
+  \     whatever the dispatched handler returns in r3, r8-r12 and the\n          c/v flags (r4-r7 are preserved\
+  \ by the callee per ABI, nz are\n          clobbered, r0/r1/r2/lr are clobbered). */\n"
 details: 'The function is a tiny dispatcher for the chatbox subsystem. r5 is the
 
   chatbox work area; the byte at offset 1 of that struct holds the current
@@ -45,16 +44,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
-    sub_804971C
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c sub_804971C
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_804971C
 
     ./wf verify --function sub_804971C --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-223249-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-223249-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -75,17 +73,17 @@ evidence:
   reproduce: grep -l '^0804971c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cb_8048FD4 is a subsystem tick callback that drives this dispatcher, so it sits in the per-frame
-    chatbox loop.
+  detail: cb_8048FD4 is a subsystem tick callback that drives this dispatcher, so it sits in the per-frame chatbox
+    loop.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804971C|chatbox_dispatchStateHandler_804971C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804971C|chatbox_dispatchStateHandler_804971C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the state byte at offset 1 of the work area in r5, indexes a 16-entry Thumb handler
-    table at off_8049730, and calls the handler with mov lr, pc and bx r0.
+  detail: It loads the state byte at offset 1 of the work area in r5, indexes a 16-entry Thumb handler table at
+    off_8049730, and calls the handler with mov lr, pc and bx r0.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
@@ -111,14 +109,18 @@ changes:
   what: rename sub_804971C -> chatbox_dispatchStateHandler_804971C
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - menus3
 open_questions:
-- Which chatbox struct field really lives at offset 1, and which offsets/state values correspond to each
-  of the 16 handlers (sub_8049770..chatbox_closeFadeHandler_80499CE) listed in off_8049730?
-- Does any caller pre-set r0/r2, or are they only meaningful to the dispatched handler rather than to
-  the dispatcher itself?
+- Which chatbox struct field really lives at offset 1, and which offsets/state values correspond to each of the
+  16 handlers (sub_8049770..chatbox_closeFadeHandler_80499CE) listed in off_8049730?
+- Does any caller pre-set r0/r2, or are they only meaningful to the dispatched handler rather than to the dispatcher
+  itself?
 sources:
 - tools/wf run convert-20261011-223249
 - recomp 230ec0c
@@ -155,10 +157,10 @@ signature:
   - 'r9: captures: 40 calls, int 0x2009ec8, 0x3005ffb'
   - 'r11: captures: 40 calls, int 0x0'
   - 'r12: captures: 40 calls, int 0x0, 0x421, 0x842, 0xc63'
-  - 'model minimax/MiniMax-M3: Captured-call registers r2/r4/r6-r12 are from a different chatbox context,
-    not read by this function; only r5 is used to index the dispatch table.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Captured-call registers r2/r4/r6-r12 are from a different chatbox context, not read
+    by this function; only r5 is used to index the dispatch table.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:6b22e309172844ce

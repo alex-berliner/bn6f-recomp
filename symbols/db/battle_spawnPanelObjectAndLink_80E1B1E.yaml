@@ -2,29 +2,26 @@ name: battle_spawnPanelObjectAndLink_80E1B1E
 address: '0x080E1B1E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnPanelObjectAndLink_80E1B1E. Spawns a type-0x12 battle object via
-  object_spawnType4, stamps in panel coordinates, links it to a hook slot, and copies the parent''s alliance/direction
-  flags.'
-interface: void sub_80E1B1E(u32 panelX, u32 panelY, u32 arg_r2, u32 arg_r3, u32 arg_r4, u32 parentObj,
-  u32 hookSlot); /* r5=parent, r7=hook in; clobbers r0-r3,r5-r6,nz,cv; new object pointer only via memory
-  */
-details: 'Calls object_spawnType4 with type id 0x12 and returns the spawned object''s pointer in r5 (per
-  contract). If non-null, writes
+summary: 'Proposed name: battle_spawnPanelObjectAndLink_80E1B1E. Spawns a type-0x12 battle object via object_spawnType4,
+  stamps in panel coordinates, links it to a hook slot, and copies the parent''s alliance/direction flags.'
+interface: void sub_80E1B1E(u32 panelX, u32 panelY, u32 arg_r2, u32 arg_r3, u32 arg_r4, u32 parentObj, u32 hookSlot);
+  /* r5=parent, r7=hook in; clobbers r0-r3,r5-r6,nz,cv; new object pointer only via memory */
+details: 'Calls object_spawnType4 with type id 0x12 and returns the spawned object''s pointer in r5 (per contract).
+  If non-null, writes
 
-  PanelX/PanelX/PanelY, stores hookSlot into the new object''s oBattleObject_ExtraVars and the object
-  pointer back into [hookSlot]
+  PanelX/PanelX/PanelY, stores hookSlot into the new object''s oBattleObject_ExtraVars and the object pointer back
+  into [hookSlot]
 
-  forming a two-way link, then copies parentObj->oBattleObject_AllianceAndDirectionFlip (uint16) to the
-  new object. r4 is preserved
+  forming a two-way link, then copies parentObj->oBattleObject_AllianceAndDirectionFlip (uint16) to the new object.
+  r4 is preserved
 
-  across the call (pushed/popped). Spawn parameters r2-r4 are forwarded to object_spawnType4 but not otherwise
-  stored here.
+  across the call (pushed/popped). Spawn parameters r2-r4 are forwarded to object_spawnType4 but not otherwise stored
+  here.
 
   On spawn failure, no fields are initialised and the hook slot is left untouched.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -40,8 +37,8 @@ evidence:
   reproduce: './wf capture --function sub_80E1B1E
 
     ./wf verify --function sub_80E1B1E --snapshots build-snapshots'
-  result: 'captured calls: 6 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-232534-verify-2)'
+  result: 'captured calls: 6 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261011-232534-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -62,24 +59,24 @@ evidence:
   reproduce: grep -l '^080e1b1e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Calls object_spawnType4 with type 0x12, then stores the panel X and Y bytes into the new object,
-    writes the hook slot into its ExtraVars, and writes the object pointer back into the hook slot.
+  detail: Calls object_spawnType4 with type 0x12, then stores the panel X and Y bytes into the new object, writes
+    the hook slot into its ExtraVars, and writes the object pointer back into the hook slot.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Copies the AllianceAndDirectionFlip halfword from the source object (r5) into the new object,
-    so the spawned object inherits the parent's alliance and facing.
+  detail: Copies the AllianceAndDirectionFlip halfword from the source object (r5) into the new object, so the spawned
+    object inherits the parent's alliance and facing.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80C832E walks panels in a battle object's facing direction and fills per-distance target
-    lists, which fits placing a panel-bound object on each panel it finds.
+  detail: sub_80C832E walks panels in a battle object's facing direction and fills per-distance target lists, which
+    fits placing a panel-bound object on each panel it finds.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1B1E|battle_spawnPanelObjectAndLink_80E1B1E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1B1E|battle_spawnPanelObjectAndLink_80E1B1E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
@@ -98,6 +95,10 @@ changes:
   what: rename sub_80E1B1E -> battle_spawnPanelObjectAndLink_80E1B1E
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:
 - battlesweep
@@ -106,14 +107,13 @@ open_questions:
 - What battle object sub-type 0x12 actually represents (chip helper, panel marker, animation dummy?).
 - Meaning of ExtraVars contents beyond holding the parent pointer.
 - Why only AllianceAndDirectionFlip (not sprite ID/team color) is inherited.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-232534
 - recomp 0ac624b
 signature:
-  c: void sub_80E1B1E(u32 ctx0, u32 ctx1, u32 ctx2, BattleState *ctx3, u32 ctx4, T3BattleObject *src,
-    void *extraVars)
+  c: void sub_80E1B1E(u32 ctx0, u32 ctx1, u32 ctx2, BattleState *ctx3, u32 ctx4, T3BattleObject *src, void *extraVars)
   params:
   - reg: r0
     type: u32
@@ -154,11 +154,11 @@ signature:
   - 'r5: captures: 6 calls, struct eT3BattleObject2, eT3BattleObject3'
   - 'r7: captures: 6 calls, ram eT3BattleObject2_ExtraVars, eT3BattleObject2_ExtraVars+0x4, eT3BattleObject2_ExtraVars+0x8,
     eT3BattleObject3_ExtraVars'
-  - 'model minimax/MiniMax-M3: R0-R4 are passed through to object_spawnType4 as its context; r5 is the
-    source battle object; r7 holds extra vars that get copied into the new object.'
+  - 'model minimax/MiniMax-M3: R0-R4 are passed through to object_spawnType4 as its context; r5 is the source battle
+    object; r7 holds extra vars that get copied into the new object.'
   - 'disagreement: r5: T3BattleObject *, captures pointed at T1BattleObject'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:5cb4f5aa912ca0e3

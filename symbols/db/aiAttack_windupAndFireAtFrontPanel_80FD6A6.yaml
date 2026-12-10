@@ -2,11 +2,10 @@ name: aiAttack_windupAndFireAtFrontPanel_80FD6A6
 address: '0x080FD6A6'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windupAndFireAtFrontPanel_80FD6A6. Battle AI attack step machine , winds
-  up the attack then launches a hit at the panel in front of the object.'
+summary: 'Proposed name: aiAttack_windupAndFireAtFrontPanel_80FD6A6. Battle AI attack step machine , winds up the
+  attack then launches a hit at the panel in front of the object.'
 interface: void sub_80FD6A6(u32 r1, u32 r3 /*ctx?*/, BattleObject* r5, AIAttackVars* r7) -> r1, r5
-details: 'Operates on a battle object''s AI attack variables (r7 -> AIAttackVars) and the object itself
-  (r5).
+details: 'Operates on a battle object''s AI attack variables (r7 -> AIAttackVars) and the object itself (r5).
 
   On first call (Unk_01 == 0): initializes windup — sets Unk_01 = 4, sets oBattleObject_CurAnim = 5,
 
@@ -36,16 +35,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
-    sub_80FD6A6
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c sub_80FD6A6
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FD6A6
 
     ./wf verify --function sub_80FD6A6 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    175 out of domain (verify run convert-20261012-121225-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 175 out
+    of domain (verify run convert-20261012-121225-verify-3)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -75,9 +73,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first tick sets animation 5 and arms a 0x18-tick timer. When the timer expires, it reads
-    the front direction, takes the panel position, and calls sub_80C81A6 to spawn the attack projectile,
-    which is described as spawning a battle projectile at a given panel.
+  detail: The first tick sets animation 5 and arms a 0x18-tick timer. When the timer expires, it reads the front
+    direction, takes the panel position, and calls sub_80C81A6 to spawn the attack projectile, which is described
+    as spawning a battle projectile at a given panel.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -97,6 +95,10 @@ changes:
   what: rename sub_80FD6A6 -> aiAttack_windupAndFireAtFrontPanel_80FD6A6
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
@@ -105,8 +107,8 @@ open_questions:
 - Meaning of r3 passed into sub_80C81A6 (likely a battle/field context pointer).
 - Exact mapping between Unk_03 index and the four facing directions the table encodes.
 - Purpose of Unk_01 = 4 (a sub-phase marker consumed by sibling state functions?).
-- Whether Unk_00 = 0x14 is "recovery duration" (ticks) or another phase tag, given the field is otherwise
-  treated as a counter elsewhere.
+- Whether Unk_00 = 0x14 is "recovery duration" (ticks) or another phase tag, given the field is otherwise treated
+  as a counter elsewhere.
 sources:
 - tools/wf run convert-20261012-121225
 - recomp e46017f
@@ -135,10 +137,10 @@ signature:
   - 'r5: captures: 40 calls, struct eT1BattleObject1'
   - 'r7: captures: 40 calls, field eAIData1+0xa0'
   - 'model minimax/MiniMax-M3: r3 is in the upper bound but only ever read by callees (object_setCounterTime/sub_80C81A6)
-    that don''t actually need it — the captured value (0x3) is the function''s own constant inline data;
-    with r5/r7 set up from RAM fields, the only real inputs are the battle object and its AI vars.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+    that don''t actually need it — the captured value (0x3) is the function''s own constant inline data; with r5/r7
+    set up from RAM fields, the only real inputs are the battle object and its AI vars.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:411f9daf177415ce

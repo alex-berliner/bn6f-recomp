@@ -1,0 +1,170 @@
+name: menu_verticalListTickInput_8129870
+address: '0x08129870'
+kind: function
+status: confirmed
+summary: 'Proposed name: menu_verticalListTickInput_8129870. Handles D-pad selection (up/down among 3
+  items), A confirm, and B cancel on a small vertical choice menu, writing the resulting sub-state into
+  the menu struct.'
+interface: void sub_8129870(u32 r5, u32 r6, u32 r7, u32 r10 /*toolkit*/); // returns r4 r5 r6 r10; clobbers
+  NZCV r0-r3 lr
+details: 'Reads the currently-pressed buttons at r10->toolkit->joypad->Pressed and the current
+
+  cursor index at r5+0x12. Calls menu_moveCursorUpDown_811FA22 with (pressed, max=3,
+
+  step=1, curIndex, curIndex, r5, r6, r7) to clamp movement. If the returned new index
+
+  differs, persists it back to r5+0x12 and calls sub_812B39C(r4=oldIndex, r5) to
+
+  refresh the menu (likely redraw / mark dirty).
+
+  On A: plays SOUND_MENU_SELECT, sets r5+3 = 0xC (a "selected" sub-state code),
+
+  zeroes r5+0x1C and r5+0x1E, and sets bit 0 of r5+0x1B (a "dirty / needs re-issue".
+
+  On B: plays SOUND_EXIT_SUBMENU, sets r5+3 = 0x10 (a "cancel/back" sub-state code),
+
+  and applies the same zero + flag-bit pattern.
+
+  Likely a menu-state handler for a 3-option vertical menu (e.g., save/load, delete,
+
+  or a confirm dialog), where 0xC and 0x10 at offset 3 are state IDs the parent state
+
+  machine dispatches on.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
+    sub_8129870
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8129870
+
+    ./wf verify --function sub_8129870 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261012-121240-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8129870
+
+    ./wf verify --function sub_8129870 --snapshots build-snapshots'
+  result: 47 compared, 0 differed, 49 out of domain (verify run convert-20261012-121240-verify-3)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8129870
+
+    ./wf verify --function sub_8129870 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121240-verify-3)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^08129870 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the pressed-button word from the joypad, calls menu_moveCursorUpDown_811FA22
+    with max 3 and step 1, and stores the new index at r5+0x12. It then checks JOYPAD_A and JOYPAD_B with
+    IsButtonPressed, plays a select or exit sound, and writes a sub-state code to r5+3.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the cursor moves, the code saves the index and calls sub_812B39C to refresh the menu. This
+    matches a list menu that redraws on cursor change.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller, sub_81297DC, is a battle-state dispatcher that reads a state byte and jumps
+    through a table. That fits this function being one of the state handlers that runs each frame.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129870|menu_verticalListTickInput_8129870'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm33_81263D0.c
+  where: recomp eaf8a66
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8129870 -> menu_verticalListTickInput_8129870
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm33_81263D0.c
+coverage:
+- menus3
+open_questions:
+- Which menu/state owns offset 3 == 0xC (A-confirm) and == 0x10 (B-cancel)?
+- What is the meaning of r5+0x1B bit 0 and the cleared counters at 0x1C / 0x1E?
+- Is the 3-item cap hard-coded, or derived from another field of the menu struct?
+sources:
+- tools/wf run convert-20261012-121240
+- recomp eaf8a66
+signature:
+  c: void sub_8129870(SubMenu *submenu)
+  params:
+  - reg: r5
+    type: SubMenu *
+    name: submenu
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r4
+  - r5
+  confidence: unsure
+  decided_by: '-'
+  evidence:
+  - 'contract (lifter, refined): may read r5 r6 r7; result none'
+  - 'liveness: r5, but through a callee it could not narrow'
+  - 'r5: captures: 40 calls, struct sSubmenu'
+  - 'r5: readable: menu_vpad_handler(u32 r5) in cport/src/game/asm33_81263D0.c'
+  - 'r6: captures: 40 calls, int 0xfc00'
+  - 'r6: readable: menu_vpad_handler(u32 r6) in cport/src/game/asm33_81263D0.c'
+  - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
+  - 'r7: readable: menu_vpad_handler(u32 r7) in cport/src/game/asm33_81263D0.c'
+  - 'model minimax/MiniMax-M3: Dropped r6 and r7 from upper bound: r10 is the toolkit (excluded), and
+    the function''s own code plus callees only ever need r5 as the menu object.'
+  - 'disagreement: drops r6, which it passes unchanged to menu_moveCursorUpDown_811FA22 (an argument there)'
+  - 'disagreement: drops r7, which it passes unchanged to menu_moveCursorUpDown_811FA22 (an argument there)'
+  - 'a callee may return elsewhere (lifter): calls to it go through the guest'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:37c2f65f1ff2e629
+  range: 0x08129870-0x081298D4
+  contract: r5 r6 r7 r10 lr -> r4 r5 r6 r10; clobbers nz c v r0 r1 r2 r3 lr
+  callees:
+    menu_moveCursorUpDown_811FA22: r0 r1 r2 r3 r4 r5 r6 r7 r10 lr
+    sub_812B39C: r4 r5 r6
+    IsButtonPressed: nz r1
+    PlaySoundEffect: nz c v r1 r2 r3 r4 r5 r6 r7 r10 lr
+  headers: d23e46b7217d
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/qwen3.8-flash
+  run: convert-20261012-121240
+  body: 07d09b79e14f9fbd
+  installed: eaf8a66
+  stamped: '2026-10-12'
+previous_names:
+- sub_8129870

@@ -1,0 +1,143 @@
+name: battleObject_releaseIfIdMatches_8134F88
+address: '0x08134F88'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_releaseIfIdMatches_8134F88. Consumes a pending battle chip ID match
+  against a battle object, marks a slot release entry, and clears the object''s chip-ID slot flag.'
+interface: void sub_8134F88(u32 chipIdOrToken /* r0 */, struct BattleObject* obj /* r5 */);
+details: "Compares r0 against the halfword stored at r5+0x1C (which the project treats as a\npending chip/object\
+  \ ID token for the battle object). If it does not match, the\nfunction returns immediately.\nOn a match:\n\
+  \  - Allocates entry #4 from the global struct pool at 0x02008450 via\n    getStructFrom2008450; if\
+  \ that returns 0 (no free slot), the call is bailed out\n    without consuming.\n  - Writes the literal\
+  \ byte 8 into the returned struct's offset 0x08 (a type/state\n    tag for that pooled object, likely\
+  \ \"chip slot release request\").\n  - Clears bit 0 of the long at r5+0x4C (an \"object flags\" word),\
+  \ presumably the\n    \"has-pending-chip-id\" flag.\n  - Writes 0xFFFF into r5+0x1C, sentinel-marking\
+  \ the slot as consumed.\nTrashes r0/r1/r2 and NZCV; preserves nothing beyond restoring PC via pop {pc}.\n\
+  Functions keyed off this entry point appear to be the consumer side of a\nchip-ID dispatched handler\
+  \ pair: a producer sets r5+0x1C and bit 0 of r5+0x4C,\nand this routine drains it.\n\nRegister form,\
+  \ old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
+    sub_8134F88
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8134F88
+
+    ./wf verify --function sub_8134F88 --snapshots build-snapshots'
+  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    177 out of domain (verify run convert-20261012-121941-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8134F88
+
+    ./wf verify --function sub_8134F88 --snapshots build-snapshots'
+  result: 45 compared, 0 differed, 51 out of domain (verify run convert-20261012-121941-verify-2)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8134F88
+
+    ./wf verify --function sub_8134F88 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121941-verify-2)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battles1, battles2, menus3, story4, story6, story8, story9.'
+  reproduce: grep -l '^08134f88 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It compares r0 with the halfword at r5+0x1C and returns early on a mismatch. On a match it calls
+    getStructFrom2008450 for a pool slot, writes 8 into that slot, clears bit 0 of the object's flags
+    at +0x4C, and sets the ID at +0x1C to 0xFFFF.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The existing entry records that it consumes a pending chip ID match against a battle object.
+    Its callers are the folder UI functions, which may be why its context looks mixed.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134F88|battleObject_releaseIfIdMatches_8134F88'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm36.c
+  where: recomp efe7331
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8134F88 -> battleObject_releaseIfIdMatches_8134F88
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm36.c
+coverage:
+- battles1
+- battles2
+- menus3
+- story4
+- story6
+- story8
+- story9
+open_questions:
+- Which battle subsystem is r5 here (player object, enemy object, chip cursor, panel)?
+- What does the pool entry at slot index 4 represent (chip-use queue, deletion queue, anim request)?
+- What does the byte value 8 written into the slot's offset 0x08 encode in that pool?
+- Why does the value 0xFFFF get stored back as a sentinel; is it a wildcard "no match" id?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261012-121941
+- recomp efe7331
+signature:
+  c: void sub_8134F88(u8 r0, SubMenu *r5)
+  params:
+  - reg: r0
+    type: u8
+    name: r0
+  - reg: r5
+    type: SubMenu *
+    name: r5
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r0 r5; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r5'
+  - 'r0: captures: 4 calls, int 0x13, 0x16, 0x17'
+  - 'r5: captures: 4 calls, struct sSubmenu'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:26bb661e717b81c2
+  range: 0x08134F88-0x08134FB0
+  contract: r0 r5 lr -> -; clobbers nz c v r0 r1 r2 lr
+  callees:
+    getStructFrom2008450: nz c v r0 r1 r2
+  headers: a08262b08fdd
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3+old
+  run: convert-20261012-121941
+  body: a5902de019c51e00
+  installed: efe7331
+  stamped: '2026-10-12'
+previous_names:
+- sub_8134F88

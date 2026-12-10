@@ -2,8 +2,8 @@ name: chatboxDispatchHandlerPtr
 address: '0x08083FBC'
 kind: data
 status: probable
-summary: 'Proposed name: chatboxDispatchHandlerPtr. Literal pool word pointing to the chatbox dispatch
-  handler sub_804C074, passed as the second argument to the scratch eStruct setup.'
+summary: 'Proposed name: chatboxDispatchHandlerPtr. Literal pool word pointing to the chatbox dispatch handler sub_804C074,
+  passed as the second argument to the scratch eStruct setup.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -18,10 +18,10 @@ evidence:
     with the chatbox dispatch table.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8083FBC|chatboxDispatchHandlerPtr' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from chatbox_startDispatchEntry, sub_8083F80;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8083FBC|chatboxDispatchHandlerPtr' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from chatbox_startDispatchEntry, sub_8083F80; line
+    1 is the definition'
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,5 +33,9 @@ changes:
   what: rename off_8083FBC -> chatboxDispatchHandlerPtr
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 previous_names:
 - off_8083FBC

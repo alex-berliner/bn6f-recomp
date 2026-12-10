@@ -1,0 +1,40 @@
+name: musicTrackData_81B8730
+address: '0x081B8730'
+kind: data
+status: probable
+summary: 'Proposed name: musicTrackData_81B8730. Music track sequence for the song whose header is dword_81B8748.
+  It sets instruments and volume and ends with a stop byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B8748 uses byte_81B8730 as its track pointer, so this is the sequence that song plays.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8730|musicTrackData_81B8730' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B8748; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The stream has the same parameter opcodes as the other tracks (0xBB, 0xBD, 0xBE, 0xBF) and ends
+    with 0xB1 followed by padding.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B8730|musicTrackData_81B8730)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B8730:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x48, 0xBF, 0x / .byte 0xD2, 0x53, 0x7F, 0x83, 0xD1, 0x4C, 0x70, 0x82, 0x4C,  / .byte 0x82, 0xB1,
+    0x0, 0x0 / dword_81B8748::'
+open_questions:
+- The sound driver's opcode names are not shown in this context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81B8730 -> musicTrackData_81B8730
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81B8730

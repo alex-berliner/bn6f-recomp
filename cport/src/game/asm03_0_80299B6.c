@@ -1294,17 +1294,17 @@ static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; } call_sub_8120B54_result;
-/* register form: generated wrapper: sub_8120B54 has no typed C interface yet */
+/* register form: generated wrapper: style_getChipOverrideCode_8120B54 has no typed C interface yet */
 static inline call_sub_8120B54_result call_sub_8120B54(u32 r2) {
     R2 = r2;
-    GUEST_CALL(sub_8120B54);
+    GUEST_CALL(style_getChipOverrideCode_8120B54);
     return (call_sub_8120B54_result){ R0, R1, R2, R3, R4, R5, R7 };
 }
 
 #define NO_ELEMENT 0xFFu
 
 /* Chooses the element for a puppeteer-style switch, or returns NO_ELEMENT.
- * query:         r2 on entry, passed to sub_8120B54 unchanged.
+ * query:         r2 on entry, passed to style_getChipOverrideCode_8120B54 unchanged.
  * battle_object: r5 on entry, the object the switch is computed for.
  * toolkit:       r10 on entry, the battle toolkit pointer. */
 static u32 compute_puppeteer_switch_element(u32 query, u32 battle_object, u32 toolkit) {
@@ -1342,7 +1342,7 @@ static u32 compute_puppeteer_switch_element(u32 query, u32 battle_object, u32 to
     if (element == 0xFF)
         return NO_ELEMENT;
 
-    /* sub_8120B54 may leave r5 and r7 changed, so the original's later reads
+    /* style_getChipOverrideCode_8120B54 may leave r5 and r7 changed, so the original's later reads
      * use the values it returns: the battle object, and the state table. */
     table = sub.r7;
     if (element == LD16(sub.r5 + 0x3A))

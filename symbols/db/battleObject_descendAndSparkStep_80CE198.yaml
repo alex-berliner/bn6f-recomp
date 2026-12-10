@@ -2,11 +2,11 @@ name: battleObject_descendAndSparkStep_80CE198
 address: '0x080CE198'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_descendAndSparkStep_80CE198. Per-tick update for a battle object
-  that is dropping toward the ground: spawns dust every 10 ticks at jittered position, lowers height by
-  3, and on landing clears the airborne flag, switches to action 4, and resets its phase.'
-interface: 'void sub_80CE198(void);  // in: r5 = battle object pointer, lr = return; out: r5 preserved,
-  r0-r4/lr clobbered; flags clobbered (NZCV)'
+summary: 'Proposed name: battleObject_descendAndSparkStep_80CE198. Per-tick update for a battle object that is dropping
+  toward the ground: spawns dust every 10 ticks at jittered position, lowers height by 3, and on landing clears
+  the airborne flag, switches to action 4, and resets its phase.'
+interface: 'void sub_80CE198(void);  // in: r5 = battle object pointer, lr = return; out: r5 preserved, r0-r4/lr
+  clobbered; flags clobbered (NZCV)'
 details: 'Reads/writes a battle object via the r5 pointer. Increments `oBattleObject_Timer` each call.
 
   Uses BIOS Div (swi 6) with divisor 10; the remainder in r1 acts as an "every 10 ticks" gate
@@ -32,8 +32,7 @@ details: 'Reads/writes a battle object via the r5 pointer. Increments `oBattleOb
   e.g. for a meteor / falling rock / item drop in battle.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -49,8 +48,8 @@ evidence:
   reproduce: './wf capture --function sub_80CE198
 
     ./wf verify --function sub_80CE198 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    187 out of domain (verify run convert-20261011-223927-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 187 out
+    of domain (verify run convert-20261011-223927-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -71,15 +70,14 @@ evidence:
   reproduce: grep -l '^080ce198 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each call increments the timer, spawns an effect every 10 frames at a randomised X and Z position,
-    and lowers Z16 by 3. When Z16 would go negative it clears flag 0x02, sets CurAction to 4 and resets
-    the phase.
+  detail: Each call increments the timer, spawns an effect every 10 frames at a randomised X and Z position, and
+    lowers Z16 by 3. When Z16 would go negative it clears flag 0x02, sets CurAction to 4 and resets the phase.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80CE178 selects this routine through the action table, so it is one of the two action handlers
-    for the object's per-frame update.
+  detail: sub_80CE178 selects this routine through the action table, so it is one of the two action handlers for
+    the object's per-frame update.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE198|battleObject_descendAndSparkStep_80CE198'
@@ -102,20 +100,22 @@ changes:
   what: rename sub_80CE198 -> battleObject_descendAndSparkStep_80CE198
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - story9
 open_questions:
-- What is effect id 0x10 (the dust/spark type) and what does the 0x26 argument to spawn_t1_0x0_EffectObject
-  select?
-- What kind of battle object uses action 4 as its "landed/post-fall" state, and which subsystem owns this
-  object?
-- Does the height comparison use signed or unsigned oBattleObject_Z16? The C source casts to s32 but the
-  field's signedness is not explicitly known.
-- Is the r5 register contract stable, or could this function also be entered with a different pointer
-  register (lifter shows only this one caller)?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- What is effect id 0x10 (the dust/spark type) and what does the 0x26 argument to spawn_t1_0x0_EffectObject select?
+- What kind of battle object uses action 4 as its "landed/post-fall" state, and which subsystem owns this object?
+- Does the height comparison use signed or unsigned oBattleObject_Z16? The C source casts to s32 but the field's
+  signedness is not explicitly known.
+- Is the r5 register contract stable, or could this function also be entered with a different pointer register (lifter
+  shows only this one caller)?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-223927
 - recomp 963ede1
@@ -137,8 +137,8 @@ signature:
   - 'model minimax/MiniMax-M3: Only r5 is read on entry; r2 mentioned in upper bound because spawn_t1_0x0_EffectObject''s
     arg2 happens to be set from self.X here, not a real separate argument.'
   - 'disagreement: r5: T3BattleObject *, captures pointed at T1BattleObject'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:9ade8a4efbb7e280

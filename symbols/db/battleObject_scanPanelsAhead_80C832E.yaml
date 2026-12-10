@@ -2,12 +2,10 @@ name: battleObject_scanPanelsAhead_80C832E
 address: '0x080C832E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_scanPanelsAhead_80C832E. Walks up to N panels in a battle object''s
-  facing direction from its own panel, populating a per-distance target list (obj+0x60) for each in-bounds
-  panel found.'
-interface: void sub_80C832E(u32 r0_panelCount, u32 r3_unused, oBattleObject* r5_obj); clobbers r0-r2,
-  lr, N Z C V; preserves r4, r5 (re-read), r6, r7; r0, r1, r2, r3, r5 out values are scratch/unchanged
-  respectively per contract
+summary: 'Proposed name: battleObject_scanPanelsAhead_80C832E. Walks up to N panels in a battle object''s facing
+  direction from its own panel, populating a per-distance target list (obj+0x60) for each in-bounds panel found.'
+interface: void sub_80C832E(u32 r0_panelCount, u32 r3_unused, oBattleObject* r5_obj); clobbers r0-r2, lr, N Z C
+  V; preserves r4, r5 (re-read), r6, r7; r0, r1, r2, r3, r5 out values are scratch/unchanged respectively per contract
 details: 'For distance = 1..r0_panelCount, computes (panelX, panelY) = obj''s own
 
   panel + (frontDirection * distance) using object_getFrontDirection and the
@@ -27,8 +25,7 @@ details: 'For distance = 1..r0_panelCount, computes (panelX, panelY) = obj''s ow
   (0x60) is per oBattleObject_TargetList.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -44,8 +41,8 @@ evidence:
   reproduce: './wf capture --function sub_80C832E
 
     ./wf verify --function sub_80C832E --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    170 out of domain (verify run convert-20261011-223927-verify-1)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 170 out of
+    domain (verify run convert-20261011-223927-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -66,21 +63,19 @@ evidence:
   reproduce: grep -l '^080c832e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop computes each panel as the object's own panel plus facing direction times the step
-    count, then calls object_isValidPanel and breaks on the first invalid panel. Valid panels are passed
-    to sub_80E1B1E, and each result is written to a 4-byte slot at obj+0x60 plus (step minus 1) times
-    4.
+  detail: The loop computes each panel as the object's own panel plus facing direction times the step count, then
+    calls object_isValidPanel and breaks on the first invalid panel. Valid panels are passed to sub_80E1B1E, and
+    each result is written to a 4-byte slot at obj+0x60 plus (step minus 1) times 4.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_runPhase4AndDestroy_80C8268 calls this function in its phase-4 handler. Its neighbour
-    sub_80C82D0 also walks the grid ahead of the object with object_getFrontDirection, so the pattern
-    is a forward panel sweep.
+  detail: battleObject_runPhase4AndDestroy_80C8268 calls this function in its phase-4 handler. Its neighbour sub_80C82D0
+    also walks the grid ahead of the object with object_getFrontDirection, so the pattern is a forward panel sweep.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C832E|battleObject_scanPanelsAhead_80C832E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C832E|battleObject_scanPanelsAhead_80C832E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
@@ -99,19 +94,23 @@ changes:
   what: rename sub_80C832E -> battleObject_scanPanelsAhead_80C832E
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - battlesweep
 - story7
 open_questions:
-- What is the meaning of r3? The contract says it's an input, but the function never reads it; possibly
-  a leftover or used by the caller as a scratch that sub_80E1B1E consumes.
-- Is object_getFrontDirection returning a signed delta or a unit vector? It is multiplied by `distance`,
-  suggesting it is a (dx,dy) vector or a per-axis step; the readable C only consumes R0 (x delta).
-- Does sub_80E1B1E itself consume the live r4/r6 set up around the call, or are they merely spill registers?
-  The contract only lists r0,r1,r2,lr as clobbered, so r4/r6 are restored but not used by the callee.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- What is the meaning of r3? The contract says it's an input, but the function never reads it; possibly a leftover
+  or used by the caller as a scratch that sub_80E1B1E consumes.
+- Is object_getFrontDirection returning a signed delta or a unit vector? It is multiplied by `distance`, suggesting
+  it is a (dx,dy) vector or a per-axis step; the readable C only consumes R0 (x delta).
+- Does sub_80E1B1E itself consume the live r4/r6 set up around the call, or are they merely spill registers? The
+  contract only lists r0,r1,r2,lr as clobbered, so r4/r6 are restored but not used by the callee.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-223927
 - recomp 963ede1
@@ -140,11 +139,11 @@ signature:
   - 'r0: captures: 2 calls, int 0x3'
   - 'r3: captures: 2 calls, struct eBattleState'
   - 'r5: captures: 2 calls, struct eT3BattleObject2, eT3BattleObject3'
-  - 'model minimax/MiniMax-M3: No drop needed; r0 is read first by this function (saved into r6 as the
-    loop bound) and r3 is needed by callee sub_80E1B1E which also reads r3.'
+  - 'model minimax/MiniMax-M3: No drop needed; r0 is read first by this function (saved into r6 as the loop bound)
+    and r3 is needed by callee sub_80E1B1E which also reads r3.'
   - 'disagreement: r5: T3BattleObject *, captures pointed at T1BattleObject'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:75047763938a086f

@@ -1,0 +1,178 @@
+name: battle_submenuTickInput_8129B34
+address: '0x08129B34'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_submenuTickInput_8129B34. Folder-style menu tick: handles cursor up/down,
+  A confirm, B exit, while screen is not fading.'
+interface: void sub_8129B34(u32 r5 /* menu state struct */, u32 r6, u32 r7, u32 r10 /* toolkit */); returns
+  nothing; clobbers r0-r3, r4, lr, nz/c/v
+details: 'Returns early if the screen fade is active. Reads joypad pressed-buttons via
+
+  [r10+oToolkit_JoypadPtr]->oJoypad_Pressed, then calls
+
+  menu_moveCursorUpDown_811FA22(pressed, 2, 1, oldCursor) where oldCursor lives at
+
+  [r5+0x12]. If the cursor index changed, writes the new value back to [r5+0x12] and
+
+  calls sub_812B3B4 (likely a cursor-move/redraw helper).
+
+  A button: plays SOUND_MENU_SELECT and calls sub_812B414 (likely "activate current
+
+  folder/entry").
+
+  B button: plays SOUND_EXIT_SUBMENU, sets [r5+3] = 0x0C (exit state), clears
+
+  [r5+0x1C] and [r5+0x1E] to 0, and ORs 0x01 into [r5+0x1B] (a flags/state-dir change).
+
+  The byte at +0x12 is a cursor index, +3 is a menu state byte, +0x1B/+0x1C/+0x1E are
+
+  state/config bytes on the same menu struct. R4/B6/B7 are unused; only R5 (struct) and
+
+  R10 (toolkit) carry meaningful input.
+
+
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).'
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-215940);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 18' --file inbox_farm_old_18.c
+    sub_8129B34
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8129B34
+
+    ./wf verify --function sub_8129B34 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    298 out of domain (verify run convert-20261011-215940-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8129B34
+
+    ./wf verify --function sub_8129B34 --snapshots build-snapshots'
+  result: 51 compared, 0 differed, 45 out of domain (verify run convert-20261011-215940-verify-2)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8129B34
+
+    ./wf verify --function sub_8129B34 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-215940-verify-2)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^08129b34 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine returns early when IsScreenFadeActive reports a fade. It reads the joypad pressed
+    mask, calls menu_moveCursorUpDown_811FA22 on the cursor at r5+0x12, and checks A and B with IsButtonPressed.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On A it plays a menu select sound and calls battle_selectTarget_812B414. On B it plays an exit
+    sound and sets the state byte at r5+3 to 0xC, clearing the two fields at +0x1C and +0x1E and setting
+    bit 0 of +0x1B.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8129A98 dispatches to this routine as the phase 2 handler in its six-entry table, so it
+    is one per-phase step of the opponent's battle menu.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129B34|battle_submenuTickInput_8129B34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm33_81263D0.c
+  where: recomp 6cefe74
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8129B34 -> battle_submenuTickInput_8129B34
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm33_81263D0.c
+coverage:
+- menus3
+open_questions:
+- Which menu screen this belongs to (folder list, etc.) — name "folderMenu" is a guess from the cursor
+  layout.
+- Exact meaning of [r5+0x1B] bits and [r5+0x1C]/[r5+0x1E] fields cleared on B.
+- What sub_812B3B4 and sub_812B414 do (cursor render vs. entry activation).
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-215940
+- recomp 6cefe74
+signature:
+  c: void sub_8129B34(sSubmenu *self, u32 unk_r6, u32 unk_r7)
+  params:
+  - reg: r5
+    type: sSubmenu *
+    name: self
+  - reg: r6
+    type: u32
+    name: unk_r6
+  - reg: r7
+    type: u32
+    name: unk_r7
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r4
+  - r5
+  confidence: unsure
+  decided_by: '-'
+  evidence:
+  - 'contract (lifter, refined): may read r5 r6 r7; result none'
+  - 'liveness: r5, but through a callee it could not narrow'
+  - 'r5: captures: 40 calls, struct sSubmenu'
+  - 'r6: captures: 40 calls, int 0xfc00, 0xfc80'
+  - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
+  - 'model minimax/MiniMax-M3: Upper and lower match; r6/r7 are passed to menu_moveCursorUpDown as part
+    of its argument set.'
+  - 'disagreement: r5: sSubmenu *, captures pointed at SubMenu'
+  - 'a callee may return elsewhere (lifter): calls to it go through the guest'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:c7fb791b3d987ae7
+  range: 0x08129B34-0x08129B90
+  contract: r5 r6 r7 r10 lr -> r4 r5 r6 r10; clobbers nz c v r0 r1 r2 r3 lr
+  callees:
+    IsScreenFadeActive: nz c v r0 r1 r3
+    menu_moveCursorUpDown_811FA22: r0 r1 r2 r3 r4 r5 r6 r7 r10 lr
+    sub_812B3B4: c v r2 r3 r4 r5 r6 lr
+    IsButtonPressed: nz r1
+    PlaySoundEffect: nz c v r1 r2 r3 r4 r5 r6 r7 r10 lr
+    battle_selectTarget_812B414: r4 r5 r6
+  headers: 6e83ed3bf458
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3
+  run: convert-20261011-215940
+  body: d8563cc81e7c3b1b
+  installed: 6cefe74
+  stamped: '2026-10-12'
+previous_names:
+- sub_8129B34

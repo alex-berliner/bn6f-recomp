@@ -42,16 +42,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/npc.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
-    sub_809F5B0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_809F5B0
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_809F5B0
 
     ./wf verify --function sub_809F5B0 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    205 out of domain (verify run convert-20261012-120932-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 205 out
+    of domain (verify run convert-20261012-120932-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -68,23 +67,22 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261012-120932-verify-1)
 - method: coverage
   date: '2026-10-12'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, fuzz, maps, menus2, menus3, story1, story2,
-    story3, story4, story5, story6, story7, story8, story9, wander.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^0809f5b0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_nonCutsceneMovementInit_809E704 and npc_nonCutsceneMovementUpdate_809E7D8 both call it while
-    an NPC walks, so it refreshes the NPC's collision area after each step.
+  detail: npc_nonCutsceneMovementInit_809E704 and npc_nonCutsceneMovementUpdate_809E7D8 both call it while an NPC
+    walks, so it refreshes the NPC's collision area after each step.
   refs:
   - cport/src/game/npc.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809F5B0|npc_rebuildInteractionArea_809F5B0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809F5B0|npc_rebuildInteractionArea_809F5B0' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/npc.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It checks the disable-collision flag, computes the NPC center from the next position plus signed
-    center offsets, calls createOWObjectInteractionArea_80037ac, and then zeroes the interaction area
-    pointer.
+  detail: It checks the disable-collision flag, computes the NPC center from the next position plus signed center
+    offsets, calls createOWObjectInteractionArea_80037ac, and then zeroes the interaction area pointer.
   refs:
   - cport/src/game/npc.c
 changes:
@@ -104,6 +102,10 @@ changes:
   what: rename sub_809F5B0 -> npc_rebuildInteractionArea_809F5B0
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/npc.c
 coverage:
 - battle
@@ -127,8 +129,8 @@ coverage:
 open_questions:
 - exact meaning of Unk_54 (interaction-area handle/hitbox pointer?) and why it is zeroed after the rebuild
 - meaning of the hardcoded size value 0x804 and the interaction-area flag combination
-- which in-game systems call this (likely generic NPC movement/talkbox setup) and whether r3/r7 outputs
-  matter to them
+- which in-game systems call this (likely generic NPC movement/talkbox setup) and whether r3/r7 outputs matter to
+  them
 sources:
 - tools/wf run convert-20261012-120932
 - recomp 07652b1
@@ -149,10 +151,9 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eOverworldNPCObject0, eOverworldNPCObject3'
-  - 'model minimax/MiniMax-M3: Only r5 is read on entry; all other callee inputs are computed from self
-    in r5.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Only r5 is read on entry; all other callee inputs are computed from self in r5.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:e02e23d33c3aaaec

@@ -4,8 +4,8 @@ kind: function
 status: confirmed
 summary: 'Proposed name: submenu_drawOverlayFrameTiles_803BC7C. Draws the left/right half-tiles of a per-element
   overlay frame and advances the column counter (wraps at 0x18).'
-interface: 'void sub_803BC7C(u32 style, void *overlayState);  // r0=style flag, r5->overlay block; out:
-  r0=new column index, NZCV from final CMP'
+interface: 'void sub_803BC7C(u32 style, void *overlayState);  // r0=style flag, r5->overlay block; out: r0=new column
+  index, NZCV from final CMP'
 details: 'r5 points to a per-element overlay state block: offset 0x08 holds the current base
 
   frame index (u8), offset 0x0A holds a column/row index (u8) used both as the lookup
@@ -40,16 +40,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
-    sub_803BC7C
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c sub_803BC7C
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_803BC7C
 
     ./wf verify --function sub_803BC7C --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    203 out of domain (verify run convert-20261012-121225-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 203 out
+    of domain (verify run convert-20261012-121225-verify-3)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -70,19 +69,19 @@ evidence:
   reproduce: grep -l '^0803bc7c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a frame index from the overlay block, looks up a 4-byte tile descriptor,
-    and calls sprite_queueOamEntryThunk_802FE28 twice, once for the left half and once at column plus
-    2 for the right half. It then advances a counter at +0x0A and wraps it at 0x18.
+  detail: The function reads a frame index from the overlay block, looks up a 4-byte tile descriptor, and calls
+    sprite_queueOamEntryThunk_802FE28 twice, once for the left half and once at column plus 2 for the right half.
+    It then advances a counter at +0x0A and wraps it at 0x18.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are chip-select and guest-library menu frame updates, which draw the overlay frame
-    after polling input and advancing the scene. This fits a per-frame menu overlay drawing step.
+  detail: Its callers are chip-select and guest-library menu frame updates, which draw the overlay frame after polling
+    input and advancing the scene. This fits a per-frame menu overlay drawing step.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BC7C|submenu_drawOverlayFrameTiles_803BC7C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BC7C|submenu_drawOverlayFrameTiles_803BC7C' bn6f
+    | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-12'
@@ -101,22 +100,25 @@ changes:
   what: rename sub_803BC7C -> submenu_drawOverlayFrameTiles_803BC7C
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battles2
 - maps
 - menus3
 open_questions:
-- What game object owns the r5 overlay block (element icon strip, battle chip select cursor, status effect
-  strip, or something else)? Without a caller listing the exact subsystem, the proposed name keeps a generic
-  overlay prefix.
-- The meaning of the r0 style flag (which variant chooses the +5 frame offset when frame >= 0x3C) is not
-  visible from this function alone.
-- sub_802FE28's typed interface is not yet known; it's only known to take (u32 tileAttr, u16 colOrDest,
-  u32 zero, u32 zero).
-- byte_803BD18's last 10 entries (0xB7,0x38 / 0x48 / 0x58 / 0x68 row group) appear to be a second descriptor
-  pattern; whether they represent a different style/phase versus the leading 0x05/0x15/0x25/0x35/0x45
-  row group is unclear from this function alone.
+- What game object owns the r5 overlay block (element icon strip, battle chip select cursor, status effect strip,
+  or something else)? Without a caller listing the exact subsystem, the proposed name keeps a generic overlay prefix.
+- The meaning of the r0 style flag (which variant chooses the +5 frame offset when frame >= 0x3C) is not visible
+  from this function alone.
+- sub_802FE28's typed interface is not yet known; it's only known to take (u32 tileAttr, u16 colOrDest, u32 zero,
+  u32 zero).
+- byte_803BD18's last 10 entries (0xB7,0x38 / 0x48 / 0x58 / 0x68 row group) appear to be a second descriptor pattern;
+  whether they represent a different style/phase versus the leading 0x05/0x15/0x25/0x35/0x45 row group is unclear
+  from this function alone.
 sources:
 - tools/wf run convert-20261012-121225
 - recomp e46017f
@@ -143,8 +145,8 @@ signature:
   - 'r0: captures: 40 calls, int 0x0'
   - 'r5: captures: 40 calls, ram eS200A290'
   - 'result: captures at exit: r0 int 0x0, 0x1, 0x2, 0x3'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:4bada1834d2590fb

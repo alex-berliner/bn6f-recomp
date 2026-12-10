@@ -2,8 +2,8 @@ name: battleObject_updateCollisionPerFrame_80C8100
 address: '0x080C8100'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_updateCollisionPerFrame_80C8100. Per-frame collision update for
-  a battle object (refresh, run action, publish hit data; tear down on battle end or pending hit).'
+summary: 'Proposed name: battleObject_updateCollisionPerFrame_80C8100. Per-frame collision update for a battle object
+  (refresh, run action, publish hit data; tear down on battle end or pending hit).'
 interface: 'void sub_80C8100(void); // in: r5 = battle object; clobbers r0-r4,r6-r7,flags; preserves r5,r8-r12'
 details: 'First strips the previous frame''s collision data via object_removeCollisionData and plays
 
@@ -26,8 +26,7 @@ details: 'First strips the previous frame''s collision data via object_removeCol
   that publishes the collision region the handler produced.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -43,8 +42,8 @@ evidence:
   reproduce: './wf capture --function sub_80C8100
 
     ./wf verify --function sub_80C8100 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-223927-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-223927-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -65,9 +64,8 @@ evidence:
   reproduce: grep -l '^080c8100 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t3_0x1f_80C8098 dispatches the battle object's current state to its handler, so this function
-    is the per-frame step for the active state. The existing entry for this address describes the same
-    per-frame collision update.
+  detail: t3_0x1f_80C8098 dispatches the battle object's current state to its handler, so this function is the per-frame
+    step for the active state. The existing entry for this address describes the same per-frame collision update.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8100|battleObject_updateCollisionPerFrame_80C8100'
@@ -75,10 +73,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It removes old collision data, spawns the collision effect, and checks battle_isBattleOver and
-    the collision flags. If either ends the object, it clears the collision region and sets the state
-    to DESTROY. Otherwise, unless time is stopped, it calls the action handler from a table indexed by
-    CurAction and then calls object_presentCollisionData.
+  detail: It removes old collision data, spawns the collision effect, and checks battle_isBattleOver and the collision
+    flags. If either ends the object, it clears the collision region and sets the state to DESTROY. Otherwise, unless
+    time is stopped, it calls the action handler from a table indexed by CurAction and then calls object_presentCollisionData.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 changes:
@@ -98,17 +95,21 @@ changes:
   what: rename sub_80C8100 -> battleObject_updateCollisionPerFrame_80C8100
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - battlesweep
 - story7
 open_questions:
-- The handler table off_80C8140 is shown with just one entry (sub_80C8144); is there truly only one action
-  slot used, or is the table truncated in this view?
-- Meaning of oCollisionData_FlagsFromCollision when set — does it represent a queued hit, a state-dirty
-  flag, or both?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- The handler table off_80C8140 is shown with just one entry (sub_80C8144); is there truly only one action slot
+  used, or is the table truncated in this view?
+- Meaning of oCollisionData_FlagsFromCollision when set — does it represent a queued hit, a state-dirty flag, or
+  both?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-223927
 - recomp 963ede1
@@ -136,13 +137,13 @@ signature:
   - 'r5: captures: 40 calls, struct eT3BattleObject2'
   - 'r7: captures: 40 calls, ram eT3BattleObject2_LinkedList_Prev'
   - 'r8: captures: 40 calls, struct eCollisionData1'
-  - 'model minimax/MiniMax-M3: r4/r7/r8 come from sibling dispatch callees'' lifeness; this function only
-    touches r5 before any write, so the rest are preserved context only.'
+  - 'model minimax/MiniMax-M3: r4/r7/r8 come from sibling dispatch callees'' lifeness; this function only touches
+    r5 before any write, so the rest are preserved context only.'
   - 'disagreement: drops r4, which it passes unchanged to object_removeCollisionData (an argument there)'
   - 'disagreement: drops r7, which it passes unchanged to object_removeCollisionData (an argument there)'
   - 'disagreement: drops r8, which it passes unchanged to object_presentCollisionData (an argument there)'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:8699b9afae19e808

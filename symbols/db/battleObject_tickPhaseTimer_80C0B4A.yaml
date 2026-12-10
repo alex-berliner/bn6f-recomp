@@ -2,9 +2,9 @@ name: battleObject_tickPhaseTimer_80C0B4A
 address: '0x080C0B4A'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickPhaseTimer_80C0B4A. Per-tick handler for a battle object: on
-  first run sets up the entry phase (clear CurAnim, clear ExtraVars+0xC, set Timer=10, mark PhaseInitialized=4),
-  then ticks Timer down and transitions CurAction to 0xC while clearing the phase bit on zero.'
+summary: 'Proposed name: battleObject_tickPhaseTimer_80C0B4A. Per-tick handler for a battle object: on first run
+  sets up the entry phase (clear CurAnim, clear ExtraVars+0xC, set Timer=10, mark PhaseInitialized=4), then ticks
+  Timer down and transitions CurAction to 0xC while clearing the phase bit on zero.'
 interface: void sub_80C0B4A(struct BattleObject* r5); // clobbers r0, NZCV
 details: 'Operates on a battle object passed in r5.
 
@@ -27,8 +27,7 @@ details: 'Operates on a battle object passed in r5.
   battle object''s action table; no explicit name is available.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -44,8 +43,8 @@ evidence:
   reproduce: './wf capture --function sub_80C0B4A
 
     ./wf verify --function sub_80C0B4A --snapshots build-snapshots'
-  result: 'captured calls: 22 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-231414-verify-1)'
+  result: 'captured calls: 22 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
+    of domain (verify run convert-20261011-231414-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -66,19 +65,19 @@ evidence:
   reproduce: grep -l '^080c0b4a ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When PhaseInitialized is zero it clears CurAnim and ExtraVars+0xC, sets Timer to 10, and sets
-    PhaseInitialized to 4. Otherwise it decrements Timer and, once it is no longer positive, writes 0x0C
-    to CurAction and clears the phase word.
+  detail: When PhaseInitialized is zero it clears CurAnim and ExtraVars+0xC, sets Timer to 10, and sets PhaseInitialized
+    to 4. Otherwise it decrements Timer and, once it is no longer positive, writes 0x0C to CurAction and clears
+    the phase word.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is one of the three handlers in the phase table used by sub_80C0A4C, and it is the only entry
-    in that table with a plain timer and no spawning or sound.
+  detail: It is one of the three handlers in the phase table used by sub_80C0A4C, and it is the only entry in that
+    table with a plain timer and no spawning or sound.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0B4A|battleObject_tickPhaseTimer_80C0B4A'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0B4A|battleObject_tickPhaseTimer_80C0B4A' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
@@ -97,15 +96,19 @@ changes:
   what: rename sub_80C0B4A -> battleObject_tickPhaseTimer_80C0B4A
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:
 - story9
 open_questions:
-- Which action 0xC represents (probably the steady/idle post-entry action), and whether this handler is
-  the canonical entry-phase vs the next phase transition for a specific object type.
+- Which action 0xC represents (probably the steady/idle post-entry action), and whether this handler is the canonical
+  entry-phase vs the next phase transition for a specific object type.
 - Why ExtraVars+0xC (offset 0x6C) is singled out rather than the whole ExtraVars block.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-231414
 - recomp dd11e9d
@@ -124,8 +127,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 22 calls, struct eT1BattleObject3, eT1BattleObject4'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:e23a34eb1abdbc2f

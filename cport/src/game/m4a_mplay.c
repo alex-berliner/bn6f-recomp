@@ -63,7 +63,7 @@ enum { CGB_VOL_CHANGED = 1, CGB_FREQ_CHANGED = 2 };
 #define Clear64byte     mplay_trackHandler_814ECB4
 #define TrkVolPitSet    m4a_plyNote_applyPitchAndVolume_814F2F0
 #define ChnVolSetAsm    sprite_crossfadeColorChannels_814E528
-#define MidiKeyToFreq   sub_814E7F4
+#define MidiKeyToFreq   audio_interpSample_814E7F4
 
 static void call1(GuestFn fn, u32 a0) { R0 = a0; GUEST_CALL(fn); }
 

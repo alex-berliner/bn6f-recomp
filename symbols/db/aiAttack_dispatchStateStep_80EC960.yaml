@@ -2,10 +2,10 @@ name: aiAttack_dispatchStateStep_80EC960
 address: '0x080EC960'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchStateStep_80EC960. Dispatches one step of an AI attack''s state
-  byte to its handler via a small jump table indexed by raw state.'
-interface: 'void sub_80EC960(void);  // in: r2 r5 r6 r7 r10 lr; out: r1 r5 r8 r9 r10 r11 r12 (from callee);
-  clobbers: nz c v r0 r2 r3 r4 r6 r7 lr'
+summary: 'Proposed name: aiAttack_dispatchStateStep_80EC960. Dispatches one step of an AI attack''s state byte to
+  its handler via a small jump table indexed by raw state.'
+interface: 'void sub_80EC960(void);  // in: r2 r5 r6 r7 r10 lr; out: r1 r5 r8 r9 r10 r11 r12 (from callee); clobbers:
+  nz c v r0 r2 r3 r4 r6 r7 lr'
 details: 'Reads byte at r7 + oAIAttackVars_Unk_00 as the current AI attack state. Uses that byte as a
 
   raw (non-scaled) byte offset into the 2-entry jump table at off_80EC974
@@ -26,16 +26,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c
-    sub_80EC960
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_80EC960
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80EC960
 
     ./wf verify --function sub_80EC960 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    296 out of domain (verify run convert-20261011-223115-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 296 out
+    of domain (verify run convert-20261011-223115-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -56,19 +55,19 @@ evidence:
   reproduce: grep -l '^080ec960 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the state byte from the attack vars block, indexes the two-entry table at
-    off_80EC974 with it, and calls the handler with the state byte in r0. This is a pure dispatcher with
-    no game logic of its own.
+  detail: The routine loads the state byte from the attack vars block, indexes the two-entry table at off_80EC974
+    with it, and calls the handler with the state byte in r0. This is a pure dispatcher with no game logic of its
+    own.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its two table targets are ai_spawnPatternObjects and aiAttack_tickTimerAndExitWhenDone_80ECA0C,
-    both AI attack steps, and nullsub_105 refers to it in the same AI attack jump table region.
+  detail: Its two table targets are ai_spawnPatternObjects and aiAttack_tickTimerAndExitWhenDone_80ECA0C, both AI
+    attack steps, and nullsub_105 refers to it in the same AI attack jump table region.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC960|aiAttack_dispatchStateStep_80EC960'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC960|aiAttack_dispatchStateStep_80EC960' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
@@ -87,6 +86,10 @@ changes:
   what: rename sub_80EC960 -> aiAttack_dispatchStateStep_80EC960
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battles1
@@ -135,10 +138,10 @@ signature:
   - 'r6: captures: 40 calls, field eAIData0+0x80'
   - 'r7: captures: 40 calls, field eAIData0+0xa0'
   - 'r7: readable: run_ai_attack_step_sub_80EC960(u32 attack_vars) in cport/src/game/asm31_80EBE00.c'
-  - 'model minimax/MiniMax-M3: r2 was in the upper bound but is never read by the code or any callee (only
-    used as a scratch register), so it is not an argument.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: r2 was in the upper bound but is never read by the code or any callee (only used
+    as a scratch register), so it is not an argument.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:006951d1088fe984

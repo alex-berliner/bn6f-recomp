@@ -1,0 +1,41 @@
+name: battleTerminateDefaultBlock_80B7A00
+address: '0x080B7A00'
+kind: data
+status: probable
+summary: 'Proposed name: battleTerminateDefaultBlock_80B7A00. Shared default data block that the third
+  battle terminate state table uses for most of its slots.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80B79C0 uses byte_80B7A00 in its last three slots, after byte_80B7B14 and byte_80B7CE8,
+    so it is the fallback block for the remaining indices.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B7A00|battleTerminateDefaultBlock_80B7A00'
+    bn6f | grep -v '// symdb:'
+  result: '15 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B79C0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The blob is a list of records with the same field layout and word pointers to sub-blocks, the
+    same shape as the other terminate tables.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B7A00|battleTerminateDefaultBlock_80B7A00)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B7A00:: / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B7DF9 / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+open_questions:
+- What the record fields mean and which end states the two non-default blocks are meant for.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_80B7A00 -> battleTerminateDefaultBlock_80B7A00
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80B7A00

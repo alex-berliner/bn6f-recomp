@@ -1,0 +1,46 @@
+name: battleObject_initBeastSpChargeFromRecord_81199A0
+address: '0x081199A0'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initBeastSpChargeFromRecord_81199A0. Resets a battle object''s Beast
+  SP charge state from a source record and runs one charge tick.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm32_8119438.c, installed by recomp 21a582d5; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: git log -1 --format=%h -S'Next sub_81199A0(' -- cport/src/game
+  result: 21a582d5
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It sets the active byte, clears the charge fields at +0x0C to +0x18, sets state 4, and loads
+    a halfword from the source record at +0x1C into the charge slot inverted. It then calls battleObject_beastSpChargeTick.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee battleObject_beastSpChargeTick is a Beast SP charge tick, so this routine is the
+    setup step before that tick. The caller submenu_dispatchState is a submenu state dispatcher.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81199A0|battleObject_initBeastSpChargeFromRecord_81199A0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+readable_c: cport/src/game/asm32_8119438.c
+open_questions:
+- The exact meaning of the source record at +0x1C and of state code 4 is not given in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_81199A0 -> battleObject_initBeastSpChargeFromRecord_81199A0
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_81199A0

@@ -2,21 +2,20 @@ name: battleObject_runIntroDelayStep_80C0956
 address: '0x080C0956'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runIntroDelayStep_80C0956. Runs a battle object''s short intro delay:
-  on first call sets anim 2, plays SFX 0xBE and arms a 5-frame timer; on expiry clears the object''s "busy"
-  flag and advances its phase to 8.'
-interface: void sub_80C0956(void);  // r5 = battle object pointer (in/out); r2, r10 preserved; r0, r1,
-  lr clobbered; NZCV clobbered
-details: "Operates on the battle object passed in r5.\n- First call (oBattleObject_PhaseInitialized ==\
-  \ 0): sets\n  oBattleObject_CurAnimAndCurAnimCopy = 2, calls PlaySoundEffect with\n  sound ID 0xBE,\
-  \ sets oBattleObject_Timer = 5, and marks the phase\n  initialized by writing 4 to oBattleObject_PhaseInitialized.\n\
-  - Subsequent calls: decrements oBattleObject_Timer; when it goes\n  non-positive, clears bit 1 of oObjectHeader_Flags\
-  \ (the \"busy\" flag)\n  and writes 8 to oBattleObject_CurPhaseAndPhaseInitialized to\n  transition\
-  \ to phase 8.\nField offsets used: oBattleObject_PhaseInitialized, oBattleObject_CurAnimAndCurAnimCopy,\n\
-  oBattleObject_Timer, oBattleObject_CurPhaseAndPhaseInitialized, oObjectHeader_Flags.\nPhaseInitialized\
-  \ value 4 is the \"already ran intro\" sentinel; the\ntransition target is hard-coded phase 8, suggesting\
-  \ this is the final\nbookkeeping/cleanup delay for a battle-object phase.\n\nRegister form, old prompt;\
-  \ queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+summary: 'Proposed name: battleObject_runIntroDelayStep_80C0956. Runs a battle object''s short intro delay: on first
+  call sets anim 2, plays SFX 0xBE and arms a 5-frame timer; on expiry clears the object''s "busy" flag and advances
+  its phase to 8.'
+interface: void sub_80C0956(void);  // r5 = battle object pointer (in/out); r2, r10 preserved; r0, r1, lr clobbered;
+  NZCV clobbered
+details: "Operates on the battle object passed in r5.\n- First call (oBattleObject_PhaseInitialized == 0): sets\n\
+  \  oBattleObject_CurAnimAndCurAnimCopy = 2, calls PlaySoundEffect with\n  sound ID 0xBE, sets oBattleObject_Timer\
+  \ = 5, and marks the phase\n  initialized by writing 4 to oBattleObject_PhaseInitialized.\n- Subsequent calls:\
+  \ decrements oBattleObject_Timer; when it goes\n  non-positive, clears bit 1 of oObjectHeader_Flags (the \"busy\"\
+  \ flag)\n  and writes 8 to oBattleObject_CurPhaseAndPhaseInitialized to\n  transition to phase 8.\nField offsets\
+  \ used: oBattleObject_PhaseInitialized, oBattleObject_CurAnimAndCurAnimCopy,\noBattleObject_Timer, oBattleObject_CurPhaseAndPhaseInitialized,\
+  \ oObjectHeader_Flags.\nPhaseInitialized value 4 is the \"already ran intro\" sentinel; the\ntransition target\
+  \ is hard-coded phase 8, suggesting this is the final\nbookkeeping/cleanup delay for a battle-object phase.\n\n\
+  Register form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -32,8 +31,8 @@ evidence:
   reproduce: './wf capture --function sub_80C0956
 
     ./wf verify --function sub_80C0956 --snapshots build-snapshots'
-  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    177 out of domain (verify run convert-20261011-223927-verify-1)'
+  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 177 out
+    of domain (verify run convert-20261011-223927-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,18 +53,17 @@ evidence:
   reproduce: grep -l '^080c0956 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80C0912 is the battle-object phase dispatcher that tail-calls this function through its
-    jump table, so it is one phase handler among several.
+  detail: sub_80C0912 is the battle-object phase dispatcher that tail-calls this function through its jump table,
+    so it is one phase handler among several.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0956|battleObject_runIntroDelayStep_80C0956'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0956|battleObject_runIntroDelayStep_80C0956' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first call it sets animation 2, plays sound 0xBE through PlaySoundEffect, and arms a
-    5-tick timer. Later calls count the timer down, clear the busy flag in the header, and set the phase
-    to 8.
+  detail: On the first call it sets animation 2, plays sound 0xBE through PlaySoundEffect, and arms a 5-tick timer.
+    Later calls count the timer down, clear the busy flag in the header, and set the phase to 8.
   refs:
   - cport/src/game/asm31.c
 changes:
@@ -85,16 +83,19 @@ changes:
   what: rename sub_80C0956 -> battleObject_runIntroDelayStep_80C0956
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:
 - story9
 open_questions:
-- Which exact phase this routine is invoked from (the hard-coded jump to phase 8 implies a specific caller
-  sequence).
+- Which exact phase this routine is invoked from (the hard-coded jump to phase 8 implies a specific caller sequence).
 - Whether the value 4 written to PhaseInitialized is itself a phase id or just a non-zero "done" marker.
 - Meaning of the bit-1 ("2") flag in oObjectHeader_Flags that gets cleared here.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-223927
 - recomp 963ede1
@@ -113,8 +114,8 @@ signature:
   - 'contract (lifter, refined): may read r2 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 12 calls, struct eT1BattleObject3, eT1BattleObject4'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:ad6aa2ca49de74e6

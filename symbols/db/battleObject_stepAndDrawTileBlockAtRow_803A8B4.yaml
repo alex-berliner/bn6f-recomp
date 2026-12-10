@@ -2,8 +2,8 @@ name: battleObject_stepAndDrawTileBlockAtRow_803A8B4
 address: '0x0803A8B4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_stepAndDrawTileBlockAtRow_803A8B4. Stamps the object''s 2x2 tile
-  graphic onto the background at (j=1, i=1+i_offset).'
+summary: 'Proposed name: battleObject_stepAndDrawTileBlockAtRow_803A8B4. Stamps the object''s 2x2 tile graphic onto
+  the background at (j=1, i=1+i_offset).'
 interface: 'void sub_803A8B4(u32 i_offset /* r0 */, void *obj /* r5 */);
 
   // returns r0-r3 and flags as CopyBackgroundTiles left them; r4-r7 preserved;
@@ -11,13 +11,13 @@ interface: 'void sub_803A8B4(u32 i_offset /* r0 */, void *obj /* r5 */);
   // r10 ignored; lr clobbered.
 
   '
-details: "- Calls objectStepTable_803A886 with step 0x1E, param 0x1C to advance object state.\n- Reads\
-  \ byte at obj+0x1E to index (×8) into one of two tile-id tables, selected by\n  the flag byte at obj+2:\
-  \ off_803A910 if obj+2 != 0, else off_803A960.\n- Each table entry is 8 bytes; the first word is a *const\
-  \ u16 pointer to tile IDs.\n- Invokes CopyBackgroundTiles( j=1, i=1+i_offset, tileBlock32x32=0,\n  tile_ids=table[obj+0x1E],\
-  \ j_size=2, i_size=2 ) to blit a 2x2 tile graphic\n  onto BG tile block 0.\n- Callee-saved registers\
-  \ r4-r7 are preserved across the call (push/pop).\n\nRegister form, old prompt; queued for retype (the\
-  \ farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+details: "- Calls objectStepTable_803A886 with step 0x1E, param 0x1C to advance object state.\n- Reads byte at obj+0x1E\
+  \ to index (×8) into one of two tile-id tables, selected by\n  the flag byte at obj+2: off_803A910 if obj+2 !=\
+  \ 0, else off_803A960.\n- Each table entry is 8 bytes; the first word is a *const u16 pointer to tile IDs.\n-\
+  \ Invokes CopyBackgroundTiles( j=1, i=1+i_offset, tileBlock32x32=0,\n  tile_ids=table[obj+0x1E], j_size=2, i_size=2\
+  \ ) to blit a 2x2 tile graphic\n  onto BG tile block 0.\n- Callee-saved registers r4-r7 are preserved across the\
+  \ call (push/pop).\n\nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form\
+  \ C allowed; tools/abi/retype_queue.tsv)."
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -33,8 +33,8 @@ evidence:
   reproduce: './wf capture --function sub_803A8B4
 
     ./wf verify --function sub_803A8B4 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    251 out of domain (verify run convert-20261012-115919-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 251 out
+    of domain (verify run convert-20261012-115919-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -55,14 +55,14 @@ evidence:
   reproduce: grep -l '^0803a8b4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls objectStepTable_803A886 with 0x1E and 0x1C, then picks a tile-ID entry from
-    obj+0x1E and passes it to CopyBackgroundTiles as a 2x2 block. The row is 1 plus the entry r0 value.
+  detail: The function calls objectStepTable_803A886 with 0x1E and 0x1C, then picks a tile-ID entry from obj+0x1E
+    and passes it to CopyBackgroundTiles as a 2x2 block. The row is 1 plus the entry r0 value.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_803A7B8 and battle_moduleInit_803A820 call it during battle scene setup, which fits a routine
-    that draws object graphics onto the background.
+  detail: sub_803A7B8 and battle_moduleInit_803A820 call it during battle scene setup, which fits a routine that
+    draws object graphics onto the background.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A8B4|battleObject_stepAndDrawTileBlockAtRow_803A8B4'
@@ -85,19 +85,21 @@ changes:
   what: rename sub_803A8B4 -> battleObject_stepAndDrawTileBlockAtRow_803A8B4
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battles2
 - maps
 - menus3
 open_questions:
-- What are the two tile-id tables at off_803A910 / off_803A960 (facing/variant pairs, or per-object-type
-  art)?
-- Which owners of struct+0x1E / +2 use this routine, and is +0x1E a frame counter, variant, or animation
-  phase?
+- What are the two tile-id tables at off_803A910 / off_803A960 (facing/variant pairs, or per-object-type art)?
+- Which owners of struct+0x1E / +2 use this routine, and is +0x1E a frame counter, variant, or animation phase?
 - Why is r10 listed in the contract but never read?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-115919
 - recomp 85ea23c
@@ -126,8 +128,8 @@ signature:
   - 'r0: captures: 40 calls, int 0x0'
   - 'r5: captures: 40 calls, ram eS200A290'
   - 'result: captures at exit: r0 int 0x1'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:02d908d03bea8029

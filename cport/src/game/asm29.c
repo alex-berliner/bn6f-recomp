@@ -12323,9 +12323,9 @@ Next object_initSpriteState3_80AA2F8(void) {
 /* ── ow_npc_updateSpriteForCutscene_80AA322 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; bool z, n; } call_sub_81279A8_result;
-/* register form: generated wrapper: sub_81279A8 has no typed C interface yet */
+/* register form: generated wrapper: story_checkEventGate_81279A8 has no typed C interface yet */
 static inline call_sub_81279A8_result call_sub_81279A8(void) {
-    GUEST_CALL(sub_81279A8);
+    GUEST_CALL(story_checkEventGate_81279A8);
     return (call_sub_81279A8_result){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -12360,7 +12360,7 @@ static inline call_sprite_update_result_sub_80AA322 call_sprite_update_sub_80AA3
     return (call_sprite_update_result_sub_80AA322){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_81279A8 leaves r4 and r5 alone on some paths, and its wrapper takes no r4 argument.
+/* story_checkEventGate_81279A8 leaves r4 and r5 alone on some paths, and its wrapper takes no r4 argument.
  * The gate's state code therefore depends on r4 being 1 when it is called, so the adapter sets it.
  * The gate also returns the sprite record in r5, which the original uses for every store. */
 static void refresh_npc_sprite(void) {

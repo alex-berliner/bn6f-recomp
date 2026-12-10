@@ -1,0 +1,40 @@
+name: soundMusicSongHeader_81B889C
+address: '0x081B889C'
+kind: data
+status: probable
+summary: 'Proposed name: soundMusicSongHeader_81B889C. Song header for music entry 0x8D. It holds a flag
+  word and two pointers, one to a secondary table and one to the track data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sound_MusicTable lists dword_81B889C at 0x468 (0x8D) with the parameters 0x001C001C, so this
+    is the header the music table uses for that song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B889C|soundMusicSongHeader_81B889C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes are a 0x800001 word followed by pointers to dword_8156F40 and byte_81B888C, the
+    same header layout as the other song entries.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B889C|soundMusicSongHeader_81B889C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B889C:: / .word 0x800001 / .word dword_8156F40 / .word
+    byte_81B888C / byte_81B88A8::'
+open_questions:
+- What dword_8156F40 points to and how the 0x001C001C parameter in the table is used.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81B889C -> soundMusicSongHeader_81B889C
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81B889C

@@ -2,8 +2,8 @@ name: object_consumeUseCounter_803BB80
 address: '0x0803BB80'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_consumeUseCounter_803BB80. Decrements a 32-bit "uses remaining" counter
-  on the object pointed to by r5; returns 0 if a use was consumed, 1 if already exhausted.'
+summary: 'Proposed name: object_consumeUseCounter_803BB80. Decrements a 32-bit "uses remaining" counter on the object
+  pointed to by r5; returns 0 if a use was consumed, 1 if already exhausted.'
 interface: '// r5 in: pointer to a struct with a u32 use counter at offset 0x28
 
   // returns r0: 0 = decremented, 1 = already <= 0 (no write)
@@ -39,16 +39,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
-    sub_803BB80
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c sub_803BB80
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_803BB80
 
     ./wf verify --function sub_803BB80 --snapshots build-snapshots'
-  result: 'captured calls: 16 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-223249-verify-1)'
+  result: 'captured calls: 16 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
+    of domain (verify run convert-20261011-223249-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -69,20 +68,20 @@ evidence:
   reproduce: grep -l '^0803bb80 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the word at r5+0x28, subtracts 1, and branches to a return of 1 if the result
-    is negative. Otherwise it stores the decremented value and returns 0. It only decrements when the
-    counter is positive, so it is a one-use gate.
+  detail: The function loads the word at r5+0x28, subtracts 1, and branches to a return of 1 if the result is negative.
+    Otherwise it stores the decremented value and returns 0. It only decrements when the counter is positive, so
+    it is a one-use gate.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_stepEventScript and object_chatboxStep both call it at the start of a per-frame step
-    and gate the rest of the step on its result. object_netScriptTriggerStep documents that it consumes
-    one use on each call. sub_80497EE branches on the non-zero result.
+  detail: battle_stepEventScript and object_chatboxStep both call it at the start of a per-frame step and gate the
+    rest of the step on its result. object_netScriptTriggerStep documents that it consumes one use on each call.
+    sub_80497EE branches on the non-zero result.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB80|object_consumeUseCounter_803BB80'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB80|object_consumeUseCounter_803BB80' bn6f |
+    grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
@@ -101,16 +100,19 @@ changes:
   what: rename sub_803BB80 -> object_consumeUseCounter_803BB80
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battles2
 - maps
 - menus3
 open_questions:
-- What owner type is r5 here? A field of 0x28 with 32 bits suggests a battle entity, chip, or panel-state
-  struct; the exact definition in this module is not visible.
-- Is the "0 = consumed / 1 = exhausted" convention the one callers expect, or are there call sites that
-  invert it?
+- What owner type is r5 here? A field of 0x28 with 32 bits suggests a battle entity, chip, or panel-state struct;
+  the exact definition in this module is not visible.
+- Is the "0 = consumed / 1 = exhausted" convention the one callers expect, or are there call sites that invert it?
 sources:
 - tools/wf run convert-20261011-223249
 - recomp 230ec0c
@@ -130,8 +132,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 16 calls, ram eS200A290'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:1c4350cbef88a4f5

@@ -2,8 +2,8 @@ name: handleExitSubmenu_803AA24
 address: '0x0803AA24'
 kind: function
 status: confirmed
-summary: 'Handles closing/exiting a submenu: confirms the close, clears a state byte, plays the exit-submenu
-  sound, and runs sub_803A84E.'
+summary: 'Handles closing/exiting a submenu: confirms the close, clears a state byte, plays the exit-submenu sound,
+  and runs sub_803A84E.'
 interface: 'void handleExitSubmenu_803AA24(void);
 
   // inputs:  r2, r5, lr
@@ -28,8 +28,7 @@ details: 'Calls sub_803C068(0x10, 0x30) as a gating/confirmation step; only proc
   sub_803C068 which are all in the same menu/object subsystem).
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -37,16 +36,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file
-    inbox_farm_old_4.c handleExitSubmenu_803AA24
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file inbox_farm_old_4.c
+    handleExitSubmenu_803AA24
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function handleExitSubmenu_803AA24
 
     ./wf verify --function handleExitSubmenu_803AA24 --snapshots build-snapshots'
-  result: 'captured calls: 9 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    246 out of domain (verify run convert-20261011-053933-verify-3)'
+  result: 'captured calls: 9 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 246 out of
+    domain (verify run convert-20261011-053933-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -78,17 +77,21 @@ changes:
   what: rename sub_803AA24 -> handleExitSubmenu_803AA24
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battles2
 - maps
 open_questions:
 - What is the object/struct referenced via r5, and which field exactly is byte 0x13?
-- What does sub_803C068(0x10, 0x30) actually check or do — the 0x10/0x30 pair likely identifies a submenu/UI
-  element being closed.
+- What does sub_803C068(0x10, 0x30) actually check or do — the 0x10/0x30 pair likely identifies a submenu/UI element
+  being closed.
 - What is sub_803A84E's role here — finalizer, free, or transition to another state?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-053933
 - recomp c87843c

@@ -1,0 +1,45 @@
+name: battleEffectPartGfx_8186CC0
+address: '0x08186CC0'
+kind: data
+status: probable
+summary: 'Proposed name: battleEffectPartGfx_8186CC0. Graphics blob for one part of a battle effect, used
+  by the part descriptors that pair it with a 0xFF00FF color key.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_8157EA0 is a 12-byte battle effect part descriptor that points to byte_8186CC0 with parameter
+    0x3C00, and dword_8157E10 points to the same blob with parameter 0x3C08, so the blob is the graphics
+    for those effect parts.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8186CC0|battleEffectPartGfx_8186CC0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157E10, dword_8157EA0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The blob is about 7100 bytes, far larger than the neighbouring descriptors, and its bytes look
+    like packed or compressed graphics data. This was not verified by decoding.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8186CC0|battleEffectPartGfx_8186CC0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8186CC0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x2, 0x5, 0xF7, 0x16, 0x24, 0 / .byte 0x9E, 0x2B, 0xEE, 0x82, 0xF, 0x20, 0x9F, 0xB1, 0x22,
+    0'
+open_questions:
+- Which battle effect owns this part graphics set, and whether the two parameter words select different
+  frames or tiles.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8186CC0 -> battleEffectPartGfx_8186CC0
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8186CC0

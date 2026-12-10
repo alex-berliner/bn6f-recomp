@@ -1,0 +1,53 @@
+name: entity_initSpriteForState_8119E60
+address: '0x08119E60'
+kind: function
+status: probable
+summary: 'Proposed name: entity_initSpriteForState_8119E60. Sets up an entity''s sprite from its type
+  and state bytes: graphics, animation, palette and priority, then marks it as initialized.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm32_8119438.c, installed by recomp 21a582d5; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: git log -1 --format=%h -S'Next sub_8119E60(' -- cport/src/game
+  result: 21a582d5
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: entity_RunStateHandler_8119E40 dispatches an entity by its state byte at +8. This function is
+    one of the state handlers it can reach, and it runs when state 0 is seen.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119E60|entity_initSpriteForState_8119E60'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the entity's bytes at +4 and +5 to index several tables. It then calls initGuiSprite_8002770,
+    sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow, sprite_setPalette and sprite_setPriority_8002E14,
+    which together build the sprite.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the byte at +4 is zero it first calls sub_8119F88 to clear the object's VRAM tile blocks.
+    At the end it writes 4 to the state byte at +8 and calls object_runTypeUpdateThenSpriteUpdate_811A0A4.
+  refs:
+  - cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/asm32_8119438.c
+open_questions:
+- The concrete entity kind and the tables it indexes are not named in the context, so the name is generic.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8119E60 -> entity_initSpriteForState_8119E60
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8119E60

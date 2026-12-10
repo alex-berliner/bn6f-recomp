@@ -2,13 +2,12 @@ name: sprite_runAnimationOpcodeStream_8046154
 address: '0x08046154'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_runAnimationOpcodeStream_8046154. Dispatches an animation opcode stream
-  against the Toolkit''s animation state, decoding commands until a finalizer is run.'
-interface: "void sub_8046154(u32 r0 /* stream ptr */,\n                 u32 r2 /* src data */,\n     \
-  \            u32 r3 /* finalizer arg */,\n                 u32 r4 /* stream ID */,\n               \
-  \  u32 r5 /* bank */,\n                 u32 r6 /* base ptr */,\n                 u32 r7 /* dest buf\
-  \ */,\n                 u32 r10 /* toolkit */);\n// preserves r4-r7; clobbers r0-r3, r8, r9, r11, r12,\
-  \ lr; flags nzcv\n"
+summary: 'Proposed name: sprite_runAnimationOpcodeStream_8046154. Dispatches an animation opcode stream against
+  the Toolkit''s animation state, decoding commands until a finalizer is run.'
+interface: "void sub_8046154(u32 r0 /* stream ptr */,\n                 u32 r2 /* src data */,\n               \
+  \  u32 r3 /* finalizer arg */,\n                 u32 r4 /* stream ID */,\n                 u32 r5 /* bank */,\n\
+  \                 u32 r6 /* base ptr */,\n                 u32 r7 /* dest buf */,\n                 u32 r10 /*\
+  \ toolkit */);\n// preserves r4-r7; clobbers r0-r3, r8, r9, r11, r12, lr; flags nzcv\n"
 details: 'Initializes the Toolkit''s per-animation state struct (byte ptr at toolkit + oToolkit_Unk200a220_Ptr):
 
   byte[0] = (stream_id<<3); byte[1] = 0; byte[2] = bank; word[0x18] = base ptr;
@@ -44,16 +43,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 92' --file inbox_farm_92.c
-    sub_8046154
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 92' --file inbox_farm_92.c sub_8046154
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8046154
 
     ./wf verify --function sub_8046154 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-115748-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-115748-verify-3)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -74,11 +72,11 @@ evidence:
   reproduce: grep -l '^08046154 ' tools/traces/coverage/*.prof
 - method: readable-c
   date: '2026-12-06'
-  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form
-    wrappers it calls copied back registers/flags their callee''s contract never returns to any original
-    caller, though no readable code read them: call_sub_80461D0 (sprite_blitTileEntryToBitBuffer: r2 r9).
-    The fields are dropped from the wrappers'' result structs (a field still read would fail to compile).
-    Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form wrappers
+    it calls copied back registers/flags their callee''s contract never returns to any original caller, though no
+    readable code read them: call_sub_80461D0 (sprite_blitTileEntryToBitBuffer: r2 r9). The fields are dropped from
+    the wrappers'' result structs (a field still read would fail to compile). Host object code (gcc -O1, the difftest''s
+    flags) is identical before and after.'
   refs:
   - cport/src/game/asm03_2.c
   reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm03_2.c
@@ -86,21 +84,20 @@ evidence:
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
   reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
-    -n 2000 sub_8046154 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/sub_8046154
-    sub_8046154
-  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0
-    failures, 0 out-of-domain)'
+    -n 2000 sub_8046154 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/sub_8046154 sub_8046154
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures,
+    0 out-of-domain)'
 - method: lockstep
   date: '2026-12-06'
-  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare,
-    sha1 7eaf5194) run against the original on every route in tools/traces/routes.tsv.
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
+    run against the original on every route in tools/traces/routes.tsv.
   reproduce: make -C cport BUILD=build-lo && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
     comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag leftovers)
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sprite_runAnimationScript selects an animation entry and passes its opcode stream straight into
-    this function, and the existing summary says it decodes commands until a finalizer runs.
+  detail: sprite_runAnimationScript selects an animation entry and passes its opcode stream straight into this function,
+    and the existing summary says it decodes commands until a finalizer runs.
   refs:
   - cport/src/game/asm03_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046154|sprite_runAnimationOpcodeStream_8046154'
@@ -108,8 +105,8 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It fills the Toolkit animation-state block from its arguments, then loops reading opcodes. Opcodes
-    at or above 0xE5 go through a jump table, 0xE4 takes a two-byte form, and other bytes call sprite_blitTileEntryToBitBuffer.
+  detail: It fills the Toolkit animation-state block from its arguments, then loops reading opcodes. Opcodes at
+    or above 0xE5 go through a jump table, 0xE4 takes a two-byte form, and other bytes call sprite_blitTileEntryToBitBuffer.
     It ends by calling sub_8046290.
   refs:
   - cport/src/game/asm03_2.c
@@ -130,6 +127,10 @@ changes:
   what: rename sub_8046154 -> sprite_runAnimationOpcodeStream_8046154
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battles2
@@ -194,14 +195,13 @@ signature:
   - 'r7: captures: 40 calls, ram unk_202CC00, byte_202D000, byte_202D400, byte_202D800'
   - 'r7: readable: parse_stream(u32 entry_r7) in cport/src/game/asm03_2.c'
   - 'result: captures at exit: r0 int 0x80, 0x180, 0x200'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:69f0659cb48af246
   range: 0x08046154-0x080461D0
-  contract: r0 r2 r3 r4 r5 r6 r7 r10 lr -> nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr; clobbers
-    -
+  contract: r0 r2 r3 r4 r5 r6 r7 r10 lr -> nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr; clobbers -
   callees:
     FillByEightWords: r1
     ZeroFillByEightWords: nz c v r0 r1 r2 r3 lr

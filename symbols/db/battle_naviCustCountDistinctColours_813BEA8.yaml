@@ -1,0 +1,182 @@
+name: battle_naviCustCountDistinctColours_813BEA8
+address: '0x0813BEA8'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_naviCustCountDistinctColours_813BEA8. NaviCust colour count: the distinct
+  colours (entry byte 3) of the placed programs; 5 colours add 1 to bug counter 0xB, more add 2 to counter
+  0xC.'
+interface: void sub_813BEA8(void /* r10 = toolkit ptr */); /* r7 preserved; clobbers r0/r2, NZCV */
+details: 'Zero-fills the 0x31-byte scratch buffer at byte_2006D30 with 0xFF (the
+
+  "not yet seen" sentinel). Iterates index 0..0x30 of the unknown-entry table
+
+  via toolkit_getUnk2004190EntryPtr_813B9FC; for each live entry (low u16
+
+  flag != 0) follows the flag to an info structure through sub_813B780 and
+
+  reads byte 3 as the ID. Each ID is appended into the scratch buffer only
+
+  if it is not already present there, until the buffer is full. After the
+
+  scan, if the number of collected unique IDs exceeds 4, it loads the
+
+  counter struct pointer (r10->field at oToolkit_Unk200431c_Ptr) and bumps
+
+  its offset 0xB byte by +1 when exactly 5 IDs were collected, otherwise
+
+  (+2) on offset 0xC — i.e. distinct-ID overflow tally. The thresholds
+
+  and asymmetric bump amounts (1 vs 2) suggest a "reward tier" trigger
+
+  keyed on how full the ID set is.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Read as part of the NaviCust reload (applyNaviStatsMaybe_813C458 -> battle_initState_813BBD4
+    -> applyNavicustPrograms_813C684, sub_813CBCC); the earlier summary called these structures battle
+    objects and items. The data: board unk_200414C, slots unk_2004190, entries StructArr_813944C, counters
+    unk_200431C. tools/navicust_scenarios.py predict reimplements the rebuild and matches the game''s
+    counters for four layouts (scn_nc_1..4 at game frame 65917).'
+  reproduce: python3 tools/navicust_scenarios.py show && ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python
+    -P tools/chip_probe.py watch scn_nc_1 0x0200431C 16
+  result: plan 1 counters 00 02 01 01 06 00 01 00 00 01 00 00 02, as predicted
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
+    sub_813BEA8
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_813BEA8
+
+    ./wf verify --function sub_813BEA8 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261012-121240-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_813BEA8
+
+    ./wf verify --function sub_813BEA8 --snapshots build-snapshots'
+  result: 96 compared, 0 differed, 0 out of domain (verify run convert-20261012-121240-verify-3)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_813BEA8
+
+    ./wf verify --function sub_813BEA8 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121240-verify-3)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander.'
+  reproduce: grep -l '^0813bea8 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_initState_813BBD4 rebuilds the NaviCust state, zeroing the bug counters and then filling
+    them from the board and placed programs. This function is one of those steps and updates the bug counters
+    at offsets 0xB and 0xC.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BEA8|battle_naviCustCountDistinctColours_813BEA8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It fills a 0x31-byte buffer with 0xFF using ByteFill, then reads byte 3 of each live entry's
+    info structure and appends each new value to the buffer. If more than four distinct values are found,
+    it adds 1 to counter 0xB for exactly five, or 2 to counter 0xC for more.
+  refs:
+  - cport/src/game/asm37_0.c
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm37_0.c
+  where: recomp eaf8a66
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_813BEA8 -> battle_naviCustCountDistinctColours_813BEA8
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm37_0.c
+coverage:
+- battle
+- battles1
+- battles2
+- battlesweep
+- chips
+- fuzz
+- maps
+- menus2
+- menus3
+- story1
+- story2
+- story3
+- story4
+- story5
+- story6
+- story7
+- story8
+- story9
+- wander
+open_questions:
+- What entries populate the table toolkit_getUnk2004190EntryPtr_813B9FC walks?
+- What game state is field oToolkit_Unk200431c_Ptr and what do offsets 0xB/0xC actually count (e.g. bonus
+  chips, library completeness, encounter kinds)?
+- Why is the bump +1 vs +2 split at "exactly 5" — are 0xB/0xC two different counters or one counter with
+  a pending state?
+- Is the 0x31 cap on collected IDs the same as the table size, or an independent cap?
+sources:
+- tools/wf run convert-20261012-121240
+- recomp eaf8a66
+signature:
+  c: void sub_813BEA8(void)
+  params: []
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:9711526b7c29a470
+  range: 0x0813BEA8-0x0813BF0C
+  contract: r10 lr -> r7; clobbers nz c v r0 r1 r2 lr
+  callees:
+    ByteFill: '-'
+    toolkit_getUnk2004190EntryPtr_813B9FC: r0 r1 r2
+    sub_813B780: r0 r2
+  headers: 3f190198cf0c
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/qwen3.8-flash
+  run: convert-20261012-121240
+  body: edcd6a2cbc0d7ca3
+  installed: eaf8a66
+  stamped: '2026-10-12'
+previous_names:
+- sub_813BEA8

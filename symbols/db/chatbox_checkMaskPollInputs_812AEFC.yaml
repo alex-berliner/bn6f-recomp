@@ -1,0 +1,141 @@
+name: chatbox_checkMaskPollInputs_812AEFC
+address: '0x0812AEFC'
+kind: function
+status: confirmed
+summary: 'Proposed name: chatbox_checkMaskPollInputs_812AEFC. Polls two chatbox eFlags (0x80 and 0x8);
+  calls sub_8132614 unless eFlag 0x80 is set and eFlag 0x8 is clear.'
+interface: void chatbox_checkMaskPollInputs_812AEFC(void)
+details: 'Pushes {lr}, tests chatbox eFlag 0x80 via chatbox_mask_eFlags2009F38. If that flag is clear,
+
+  it unconditionally calls sub_8132614. If 0x80 is set, it then tests eFlag 0x8; calls
+
+  sub_8132614 only when 0x8 is set, otherwise returns. The combined predicate is roughly
+
+  "(~0x80) | 0x8" of the chatbox eFlags, i.e. invoke the input handler whenever the
+
+  0x80 "input disabled / busy" mask is not active, or when the 0x8 mask explicitly requests
+
+  a poll anyway. No arguments or return values are passed; r5/r6/r10/r11 are reported as
+
+  outputs but reflect caller-saved state of the callees (notably sub_8132614) rather than
+
+  this trampoline itself.
+
+
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).'
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261012-004402);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 25' --file inbox_farm_old_25.c
+    sub_812AEFC
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_812AEFC
+
+    ./wf verify --function sub_812AEFC --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    220 out of domain (verify run convert-20261012-004402-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_812AEFC
+
+    ./wf verify --function sub_812AEFC --snapshots build-snapshots'
+  result: 41 compared, 0 differed, 18 out of domain (verify run convert-20261012-004402-verify-1)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_812AEFC
+
+    ./wf verify --function sub_812AEFC --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-004402-verify-1)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^0812aefc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It tests flag 0x80 with chatbox_mask_eFlags2009F38. If that flag is clear it calls sub_8132614.
+    If it is set, it tests flag 0x08 and calls sub_8132614 only when that flag is set.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_812AEE0 is its only listed caller, and the existing entry names it as a chatbox poll with
+    interface chatbox_checkMaskPollInputs_812AEFC.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AEFC|chatbox_checkMaskPollInputs_812AEFC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm33_81263D0.c
+  where: recomp d97ea11
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_812AEFC -> chatbox_checkMaskPollInputs_812AEFC
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm33_81263D0.c
+coverage:
+- menus3
+open_questions:
+- The exact semantics of eFlags 0x80 and 0x8 (likely "input accepted" and "force poll").
+- What sub_8132614 actually performs (input draining? mask reset?).
+- Why the two r5 inputs vs. outputs asymmetry in the contract — likely just caller-save bookkeeping from
+  sub_8132614 rather than meaningful values.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261012-004402
+- recomp d97ea11
+signature:
+  c: void sub_812AEFC(SubMenu *r5)
+  params:
+  - reg: r5
+    type: SubMenu *
+    name: r5
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
+  - 'r5: captures: 40 calls, struct sSubmenu'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:1a5efa6fb529254a
+  range: 0x0812AEFC-0x0812AF14
+  contract: r5 lr -> r5 r6 r10 r11; clobbers nz c v r0 r1 r2 r3 r4 r7 r8 r9 r12 lr
+  callees:
+    chatbox_mask_eFlags2009F38: nz r0 r1
+    sub_8132614: nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr
+  headers: 2b7ea8b4cc6d
+  lifter: 5faf6f159ab6
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3
+  run: convert-20261012-004402
+  body: bc5d63b694fd2738
+  installed: d97ea11
+  stamped: '2026-10-12'
+previous_names:
+- sub_812AEFC

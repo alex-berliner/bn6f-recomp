@@ -2193,16 +2193,16 @@ static inline call_battle_updateEStructSprites_80465F8_result call_battle_update
 }
 
 typedef struct { u32 r7; } call_sub_811F508_result;
-/* register form: generated wrapper: sub_811F508 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_drawAndAdvanceAnimRow_811F508 has no typed C interface yet */
 static inline call_sub_811F508_result call_sub_811F508(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_811F508);
+    GUEST_CALL(battleObject_drawAndAdvanceAnimRow_811F508);
     return (call_sub_811F508_result){ R7 };
 }
 
 /* ho_811ED1C: 0811ED1C-0811ED58 THUMB, bn6f asm32.s:35529.
  * Runs the current PET menu state's handler, then the per-frame entity
- * update, sprite update and sub_811F508. Returns sub_811F508's r7. */
+ * update, sprite update and battleObject_drawAndAdvanceAnimRow_811F508. Returns battleObject_drawAndAdvanceAnimRow_811F508's r7. */
 
 /* Jump-table lookup: the state byte is used as a byte offset into the table,
  * as the original's `ldr r0, [r0, r1]` does. */
@@ -2932,9 +2932,9 @@ Next CopyBackgroundTiles_PET_811EF70(void) {
 /* ── ow_renderMapNameHudGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4; } call_sub_8123360_result;
-/* register form: generated wrapper: sub_8123360 has no typed C interface yet */
+/* register form: generated wrapper: isPetNaviPresent_8123360 has no typed C interface yet */
 static inline call_sub_8123360_result call_sub_8123360(void) {
-    GUEST_CALL(sub_8123360);
+    GUEST_CALL(isPetNaviPresent_8123360);
     return (call_sub_8123360_result){ R0, R4 };
 }
 
@@ -2983,7 +2983,7 @@ static inline void call_sprite_repackAndQueueTiles_811F5DC(u32 r0, u32 r1, u32 r
  * What the original does, in order:
  *   1. Fetches the toolkit's "unk200a220" record and either clears its two
  *      cached stat words or refreshes them from the current PET navi
- *      (stats 0x40 and 0x42), depending on what sub_8123360 reports.
+ *      (stats 0x40 and 0x42), depending on what isPetNaviPresent_8123360 reports.
  *   2. Renders the current map's name text (9 glyphs) into the scratch tile
  *      buffer at 0x200BEA0 via renderTextGfx_8045F8C.
  *   3. Repacks that buffer and queues the tiles to VRAM at 0x06015000.
@@ -3457,7 +3457,7 @@ Next getCurrentMapBgm_811F290(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811F508 ── */
+/* ── battleObject_drawAndAdvanceAnimRow_811F508 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;
 /* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
@@ -3505,9 +3505,9 @@ static void draw_and_animate_811F508(u32 object) {
     ST8(object + OBJ_ANIM_FRAMES_811F508, duration);
 }
 
-/* sub_811F508(r5 = object); r7 is left as the OAM queueing call sets it.
+/* battleObject_drawAndAdvanceAnimRow_811F508(r5 = object); r7 is left as the OAM queueing call sets it.
  * r4 is preserved for the caller, although the OAM call takes an argument in it. */
-Next sub_811F508(void) {
+Next battleObject_drawAndAdvanceAnimRow_811F508(void) {
     u32 caller_r4 = R4;
     draw_and_animate_811F508(R5);
     R4 = caller_r4;
@@ -3702,7 +3702,7 @@ Next pet_prepareMenuOnReturn_811F6C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811F6E0 ── */
+/* ── petMenu_openSubmenuAndSaveMapGroup_811F6E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool c, v; } call_ZeroFillByWord_result_sub_811F6E0;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
@@ -3729,8 +3729,8 @@ static void init_pet_menu(u32 toolkit) {
     ST16(game_state + oGameState_LastMapGroup, LD16(game_state + oGameState_MapGroup));
 }
 
-/* sub_811F6E0(r10 = toolkit) -> nothing; r4 and r5 are restored to their entry values */
-Next sub_811F6E0(void) {
+/* petMenu_openSubmenuAndSaveMapGroup_811F6E0(r10 = toolkit) -> nothing; r4 and r5 are restored to their entry values */
+Next petMenu_openSubmenuAndSaveMapGroup_811F6E0(void) {
     init_pet_menu(R10);
     RETURN_TO_CALLER();
 }
@@ -4605,11 +4605,11 @@ static u32 map_chip_element(u8 value) {
     return R0;
 }
 
-/* register form: calls sub_811FF80 outside this file. Callee reads R0=chip_idx, R3=composite_key. */
+/* register form: calls classifyChipElement_811FF80 outside this file. Callee reads R0=chip_idx, R3=composite_key. */
 static u32 map_chip_index(u32 chip_idx, u32 key) {
     R0 = chip_idx;
     R3 = key;
-    GUEST_CALL(sub_811FF80);
+    GUEST_CALL(classifyChipElement_811FF80);
     return R0;
 }
 
@@ -4715,7 +4715,7 @@ Next zeroFill_0xA000Words_811FF6C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811FF80 ── */
+/* ── classifyChipElement_811FF80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_getChip8021DA8_result_sub_811FF80;
 /* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
@@ -4758,10 +4758,10 @@ static u32 chip_code_for(u32 which_chip) {
     return call_getChipScaleOrRaw(which_chip).r0;
 }
 
-/* sub_811FF80(r0 = which_chip) -> r0
+/* classifyChipElement_811FF80(r0 = which_chip) -> r0
  * The original pops r3 back to its entry value, but the callee clobbers r3
  * (it is caller-saved), so the adapter restores it from the entry value. */
-Next sub_811FF80(void) {
+Next classifyChipElement_811FF80(void) {
     u32 entry_r3 = R3;
     R0 = chip_code_for(R0);
     R3 = entry_r3;
@@ -4901,14 +4901,14 @@ Next battle_fieldLockDispatch_8120018(void) {
 /* ── battle_drawChipSelectFighterNames_81200EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r6; } call_sub_81202B4_result;
-/* register form: generated wrapper: sub_81202B4 has no typed C interface yet */
+/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
 static inline call_sub_81202B4_result call_sub_81202B4_battle_drawChipSelectFighterNames_81200EC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_81202B4);
+    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
     return (call_sub_81202B4_result){ R2, R3, R6 };
 }
 
@@ -4990,7 +4990,7 @@ Next battle_drawChipSelectFighterNames_81200EC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81202B4 ── */
+/* ── text_encodeStringToTileIndexPairs_81202B4 ── */
 /* Byte codes used by the string encoder. */
 #define TEXT_END_MIN    0xE6  /* a byte >= this ends the string */
 #define TEXT_SKIP_CODE  0xE5  /* ignored: produces no entry */
@@ -5046,9 +5046,9 @@ static struct EncodeResult encode_string_table(u32 text, u32 id_out, u32 next_ou
     return result;
 }
 
-/* sub_81202B4(r0 = text, r2 = id_out, r3 = next_out, r4 = base, r5 = slot_count) -> r0, r2, r3.
+/* text_encodeStringToTileIndexPairs_81202B4(r0 = text, r2 = id_out, r3 = next_out, r4 = base, r5 = slot_count) -> r0, r2, r3.
  * The original's pop restores r6, so R6 is left as the caller had it. */
-Next sub_81202B4(void) {
+Next text_encodeStringToTileIndexPairs_81202B4(void) {
     struct EncodeResult out = encode_string_table(R0, R2, R3, R4, (s32)R5);
     R0 = out.count;
     R2 = out.id_end;
@@ -5058,22 +5058,22 @@ Next sub_81202B4(void) {
 
 /* ── chatbox_initFolderNameDisplayBuffer_81202FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_81202B4 has no typed C interface yet */
+/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
 static inline void call_sub_81202B4_chatbox_initFolderNameDisplayBuffer_81202FC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_81202B4);
+    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
 }
 
 /* chatbox_initFolderNameDisplayBuffer_81202FC (081202FC-08120348, THUMB)
  * Fills two rows of the display buffer with the blank tile value
- * (palette bank << 12 | 0x200), then draws the folder name via sub_81202B4.
+ * (palette bank << 12 | 0x200), then draws the folder name via text_encodeStringToTileIndexPairs_81202B4.
  * The original's stack scratch slots become C locals. The original's pop
  * restores r4-r7 to their entry values, so the adapter saves them before
- * the call (sub_81202B4 receives r4 and r5 as arguments) and restores them after. */
+ * the call (text_encodeStringToTileIndexPairs_81202B4 receives r4 and r5 as arguments) and restores them after. */
 
 static void init_folder_name_display_buffer(u32 folderIndex, u32 bufferBase,
                                             u32 paletteBank, u32 rowWidth,
@@ -5122,7 +5122,7 @@ Next chatbox_initFolderNameDisplayBuffer_81202FC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8120348 ── */
+/* ── chatbox_fillBlankRowsAndExpandText_8120348 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r6, r7; } call_chatbox_getTextScriptPointerByIndex_804A24C_result;
 /* register form: generated wrapper: chatbox_getTextScriptPointerByIndex_804A24C has no typed C interface yet */
@@ -5132,18 +5132,18 @@ static inline call_chatbox_getTextScriptPointerByIndex_804A24C_result call_chatb
     return (call_chatbox_getTextScriptPointerByIndex_804A24C_result){ R0, R6, R7 };
 }
 
-/* register form: generated wrapper: sub_81202B4 has no typed C interface yet */
+/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
 static inline void call_sub_81202B4(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_81202B4);
+    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
 }
 
-/* sub_8120348: writes one packed tilemap word into two parallel halfword runs,
- * then calls chatbox_getTextScriptPointerByIndex_804A24C and sub_81202B4.
+/* chatbox_fillBlankRowsAndExpandText_8120348: writes one packed tilemap word into two parallel halfword runs,
+ * then calls chatbox_getTextScriptPointerByIndex_804A24C and text_encodeStringToTileIndexPairs_81202B4.
  * chatbox_index is the text index (r0), base the first destination (r1),
  * tile the tile value (r2), start the run length (r3), count the run
  * length used for the second run offset (r4). */
@@ -5171,11 +5171,11 @@ static void fill_text_rows_and_notify(u32 chatbox_index, u32 base, u32 tile,
     }
 }
 
-/* sub_8120348(r0..r4) -> r7 preserved, r4-r6 preserved.
+/* chatbox_fillBlankRowsAndExpandText_8120348(r0..r4) -> r7 preserved, r4-r6 preserved.
  * The callees clobber r4-r7, and the original restores them from its frame
  * with pop {r4-r7,pc}. C has no way to keep a callee's clobbered guest
  * registers from leaking out, so the adapter restores the entry values. */
-Next sub_8120348(void) {
+Next chatbox_fillBlankRowsAndExpandText_8120348(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     fill_text_rows_and_notify(R0, R1, R2, (s32)R3, (s32)R4);
     /* register form: restore r4-r7 after callees clobber them (original's pop) */
@@ -5652,7 +5652,7 @@ Next sprite_queueTwoOamEntries_81205C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8120618 ── */
+/* ── battle_decodePanelTiles_8120618 ── */
 /* Decode one 0x20-byte panel: if the activity flag (bits 7+ of the u16 at +0x1C) is set
  * and the low halfword of the u32 at +0x14 is nonzero, clamp the high halfword to 0x63,
  * divide by 10 to get tens/ones, offset each by src_base, and pack into two consecutive
@@ -5706,14 +5706,14 @@ static void decode_panels(u32 first, u32 table_base, u32 dst,
     } while ((s32)i < (s32)count);
 }
 
-/* sub_8120618(r0 = first panel index, r1 = table base, r2 = output buffer,
+/* battle_decodePanelTiles_8120618(r0 = first panel index, r1 = table base, r2 = output buffer,
  *             r3 = tile source base, r5 = panel count) */
-Next sub_8120618(void) {
+Next battle_decodePanelTiles_8120618(void) {
     decode_panels(R0, R1, R2, R3, R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812068C ── */
+/* ── sprite_queueTwoSpritePairs_812068C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r6; bool z, n, c, v; } call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C;
 /* register form: generated wrapper: sprite_queueTwoOamEntries_81205C0 has no typed C interface yet */
@@ -5758,13 +5758,13 @@ static void queue_two_sprite_pairs(u32 first_gfx, u32 tile, u32 position, u32 se
     call_sprite_queueTwoOamEntries_81205C0_sub_812068C(second_gfx, tile, second_position, 1);
 }
 
-/* sub_812068C(r0 = first gfx, r1 = tile, r2 = packed position, r3 = second gfx) */
-Next sub_812068C(void) {
+/* sprite_queueTwoSpritePairs_812068C(r0 = first gfx, r1 = tile, r2 = packed position, r3 = second gfx) */
+Next sprite_queueTwoSpritePairs_812068C(void) {
     queue_two_sprite_pairs(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81206C4 ── */
+/* ── chip_giveRewardEntryList_81206C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7; } call_GiveChips_result;
 /* register form: generated wrapper: GiveChips has no typed C interface yet */
@@ -5799,8 +5799,8 @@ static void give_listed_chips(u32 entries, u32 owner) {
     }
 }
 
-/* sub_81206C4(r0 = chip entry table, r5 = owner object); r5 is left unchanged */
-Next sub_81206C4(void) {
+/* chip_giveRewardEntryList_81206C4(r0 = chip entry table, r5 = owner object); r5 is left unchanged */
+Next chip_giveRewardEntryList_81206C4(void) {
     give_listed_chips(R0, R5);
     RETURN_TO_CALLER();
 }
@@ -6074,7 +6074,7 @@ Next scoreboard_buildScoreBcdTilemap_8120900(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81209DC ── */
+/* ── battle_pickElementAndBias_81209DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r7; } call_GetPositiveSignedRNGSecondary_result;
 /* register form: generated wrapper: GetPositiveSignedRNGSecondary has no typed C interface yet */
@@ -6090,7 +6090,7 @@ static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
     return (call_GetPositiveSignedRNG_result){ R0, R2, R3 };
 }
 
-/* sub_81209DC(r0 = index) -> r0, r1
+/* battle_pickElementAndBias_81209DC(r0 = index) -> r0, r1
  * Picks a range from a 3-word table by index, rolls an offset inside it, adds 0x60
  * when the index is 2 or more, and returns the offset's low byte (r0) and one byte
  * from a 21-entry table (r1). r6 and r7 are restored by the original's pop, so they
@@ -6124,7 +6124,7 @@ static RollResult roll_table_entry(u32 index) {
     return result;
 }
 
-Next sub_81209DC(void) {
+Next battle_pickElementAndBias_81209DC(void) {
     RollResult result = roll_table_entry(R0);
     R0 = result.r0;
     R1 = result.r1;
@@ -6198,7 +6198,7 @@ Next countNaviFolderChipsWithElement_8120AE8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8120B54 ── */
+/* ── style_getChipOverrideCode_8120B54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result;
 /* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
@@ -6236,7 +6236,7 @@ static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F7
 }
 
 /*
- * sub_8120B54: determine the style-override code for a chip.
+ * style_getChipOverrideCode_8120B54: determine the style-override code for a chip.
  *
  * Checks a RAM guard byte, a battle-state value, and the slot state,
  * then scans a fixed table to map the chip value (r2) to a small code
@@ -6304,9 +6304,9 @@ static style_result_t compute_style_override(u32 chip_value, u32 in_r3) {
     return res;
 }
 
-/* sub_8120B54(r2 = chip_value, r10 = toolkit ptr for GetBattleEffects, lr = caller)
+/* style_getChipOverrideCode_8120B54(r2 = chip_value, r10 = toolkit ptr for GetBattleEffects, lr = caller)
  * -> r0 = style code, r3 = column found (or unchanged), r1/r2/r4/r5/r7/lr left by callees */
-Next sub_8120B54(void) {
+Next style_getChipOverrideCode_8120B54(void) {
     style_result_t result = compute_style_override(R2, R3);
     R0 = result.r0;
     R3 = result.r3;

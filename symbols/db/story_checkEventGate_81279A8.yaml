@@ -1,0 +1,138 @@
+name: story_checkEventGate_81279A8
+address: '0x081279A8'
+kind: function
+status: confirmed
+summary: 'Proposed name: story_checkEventGate_81279A8. Returns 1 if all gated story-event flags are satisfied
+  (or none are outstanding); returns 0 as soon as an unset event with the 0x80 ''blocking'' attribute
+  is found.'
+interface: u32 story_checkEventGate(void) /* r0 = 0 or 1; nz reflect r0; r4–r7 preserved; clobbers r0–r3,
+  lr */
+details: 'Reads entry count from dword_2001140. Iterates i = 0..count-1 over byte_2006530 (story-progress
+  table).
+
+  Each byte is converted to a flag index by adding 0x1DA0 and passed to TestEventFlag.
+
+  If the flag is already set (Z clear), the entry is skipped.
+
+  If the flag is NOT set (Z set), the parallel attribute table byte_812851C is consulted at offset 4*entry_byte;
+
+  bit 0x80 in that byte marks the event as a hard gate.
+
+  Finding any such unset-but-gated event immediately returns 0.
+
+  If the loop completes with no blockers (or count == 0), returns 1.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
+    sub_81279A8
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_81279A8
+
+    ./wf verify --function sub_81279A8 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261012-121240-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_81279A8
+
+    ./wf verify --function sub_81279A8 --snapshots build-snapshots'
+  result: 96 compared, 0 differed, 0 out of domain (verify run convert-20261012-121240-verify-3)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_81279A8
+
+    ./wf verify --function sub_81279A8 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121240-verify-3)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: maps, story1, story2, story8.'
+  reproduce: grep -l '^081279a8 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller, sub_80AA322, is a per-frame update for an overworld NPC bound to a cutscene,
+    which picks a mode based on cutscene readiness. That fits a yes or no gate check on story progress.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81279A8|story_checkEventGate_81279A8' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function walks the story-progress byte table, tests each event flag with TestEventFlag,
+    and returns 0 when an unset event has attribute bit 0x80. It returns 1 otherwise.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm33_81263D0.c
+  where: recomp eaf8a66
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_81279A8 -> story_checkEventGate_81279A8
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm33_81263D0.c
+coverage:
+- maps
+- story1
+- story2
+- story8
+open_questions:
+- What game subsystem calls this and what does it do with the 0 vs 1 result (e.g., gate a cutscene trigger,
+  enable a NetSave area, allow a BossBattle transition)?
+- Are there other bits in the attribute byte besides 0x80 that carry meaning?
+sources:
+- tools/wf run convert-20261012-121240
+- recomp eaf8a66
+signature:
+  c: bool sub_81279A8(void)
+  params: []
+  ret:
+    reg: flag:z
+    type: bool
+  globals:
+  - toolkit
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result flag:z'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  - 'result: contract: callers test flag:z'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:99960b60147c2517
+  range: 0x081279A8-0x081279F8
+  contract: r10 lr -> nz r4 r5; clobbers c v r0 r1 r2 r3 lr
+  callees:
+    TestEventFlag: nz c v r0 r1 r3
+  headers: 8c94f3a058a4
+  lifter: 70c8d832ffcf
+  prompt: 253149b2b955
+  model: hyper/qwen3.8-flash
+  run: convert-20261012-121240
+  body: a38bb32ac6195cd3
+  installed: eaf8a66
+  stamped: '2026-10-12'
+previous_names:
+- sub_81279A8

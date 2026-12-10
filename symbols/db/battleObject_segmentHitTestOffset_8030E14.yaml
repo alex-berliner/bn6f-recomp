@@ -2,14 +2,13 @@ name: battleObject_segmentHitTestOffset_8030E14
 address: '0x08030E14'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_segmentHitTestOffset_8030E14. line-vs-point hit test; on hit returns
-  the segment/line crossing offset (rx,ry) relative to a reference point, on miss returns (0,0)'
-interface: "u32 sub_8030E14(u32 matrix, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 r9_in)\n    /* r0:\
-  \ matrix ptr (ref0 = +0/+4, ref1 = +0xC/+0x10) */\n    /* r2: x1, r4: y1, r3: x2, r5: y2 */\n    /*\
-  \ r6: mode (1 = one-sided, ignore ref1) */\n    /* returns: r0 = rx (crossing x relative to ref0; 0\
-  \ on miss) */\n    /*          r1 = ry (crossing y relative to ref0; 0 on miss) */\n    /*         \
-  \ r4,r6,r7,r8,r9 = per-path working values the caller may keep */\n    /* clobbers flags; lr clobbered\
-  \ via tail-pop */\n"
+summary: 'Proposed name: battleObject_segmentHitTestOffset_8030E14. line-vs-point hit test; on hit returns the segment/line
+  crossing offset (rx,ry) relative to a reference point, on miss returns (0,0)'
+interface: "u32 sub_8030E14(u32 matrix, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 r9_in)\n    /* r0: matrix\
+  \ ptr (ref0 = +0/+4, ref1 = +0xC/+0x10) */\n    /* r2: x1, r4: y1, r3: x2, r5: y2 */\n    /* r6: mode (1 = one-sided,\
+  \ ignore ref1) */\n    /* returns: r0 = rx (crossing x relative to ref0; 0 on miss) */\n    /*          r1 = ry\
+  \ (crossing y relative to ref0; 0 on miss) */\n    /*          r4,r6,r7,r8,r9 = per-path working values the caller\
+  \ may keep */\n    /* clobbers flags; lr clobbered via tail-pop */\n"
 details: 'Treats the two endpoints (x1,y1)/(x2,y2) as defining the extended line of a
 
   2D segment and tests whether the two reference points stored in `matrix`
@@ -51,20 +50,19 @@ details: 'Treats the two endpoints (x1,y1)/(x2,y2) as defining the extended line
 evidence:
 - method: readable-c
   date: '2026-10-11'
-  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
-    reviewed by Claude before the commit.
+  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
+    by Claude before the commit.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
-    sub_8030E14
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_8030E14
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8030E14
 
     ./wf verify --function sub_8030E14 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    175 out of domain (verify run convert-20261011-225351-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 175 out
+    of domain (verify run convert-20261011-225351-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -81,8 +79,8 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-225351-verify-3)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, chips, fuzz, maps, story1, story2, story3, story4,
-    story5, story6, story8, story9, wander.'
+  detail: 'Executed by: battle, battles1, battles2, chips, fuzz, maps, story1, story2, story3, story4, story5, story6,
+    story8, story9, wander.'
   reproduce: grep -l '^08030e14 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
@@ -95,9 +93,9 @@ evidence:
   result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It computes the segment's line equation, checks the signed side of two stored reference points,
-    and on a hit calls battleObject_collisionProjectRay_8031048 once per axis to solve the crossing point,
-    otherwise returning (0,0).
+  detail: It computes the segment's line equation, checks the signed side of two stored reference points, and on
+    a hit calls battleObject_collisionProjectRay_8031048 once per axis to solve the crossing point, otherwise returning
+    (0,0).
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 changes:
@@ -117,6 +115,10 @@ changes:
   what: rename sub_8030E14 -> battleObject_segmentHitTestOffset_8030E14
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle
@@ -184,8 +186,8 @@ signature:
   - 'r5: captures: 40 calls, int 0x0'
   - 'r6: captures: 40 calls, int 0x0, 0x1'
   - 'result: captures at exit: r0 int 0x0, 0xfffffff8, 0xfffffffb, 0xfffffffc'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:f07507bc29965ba3

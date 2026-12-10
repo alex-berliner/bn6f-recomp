@@ -1,0 +1,47 @@
+name: libInfoTextRecord_8157E70
+address: '0x08157E70'
+kind: data
+status: probable
+summary: 'Proposed name: libInfoTextRecord_8157E70. One record of the library info text table: a flag
+  byte and a list of pointers to the info text data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_81565C5 lists this label as its first pointer after a flag-like byte pair, so it is a record
+    in the info text table rather than free data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157E70|libInfoTextRecord_8157E70' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565C5, dword_81BC370; line 1
+    is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81BC370 uses it as the second word after a 0x800001 header, next to byte_81BC35C and byte_81BC37C,
+    which suggests a table of text records with a per-entry header.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes start with 0x09 and 0x3C and end with 0x0F, a small fixed-size block that fits
+    a record layout.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157E70|libInfoTextRecord_8157E70)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157E70:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_8157E7C:: / .word 0x3C08 / .word byte_818887C'
+open_questions:
+- Exact field meanings of the bytes (the 0x3C value and the 0x02 byte) are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8157E70 -> libInfoTextRecord_8157E70
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8157E70

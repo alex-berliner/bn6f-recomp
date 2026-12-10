@@ -492,10 +492,10 @@ static void call_sub_813BC1C(u32 p) {
     GUEST_CALL(battle_categorizeRandomIds_813BC1C);
 }
 
-/* register form: calls sub_813BC98 outside this file, which has no typed C interface yet */
+/* register form: calls battle_naviCustScanEntriesAndCountRanks_813BC98 outside this file, which has no typed C interface yet */
 static void call_sub_813BC98(u32 p) {
     R0 = p;
-    GUEST_CALL(sub_813BC98);
+    GUEST_CALL(battle_naviCustScanEntriesAndCountRanks_813BC98);
 }
 
 /* register form: calls battle_updateTargetPanelsAllRows_813BD24 outside this file, which has no typed C interface yet */
@@ -508,9 +508,9 @@ static void call_sub_813BE8C(void) {
     GUEST_CALL(battle_resetIOPadScratchEntries_813BE8C);
 }
 
-/* register form: calls sub_813BEA8 outside this file, which has no typed C interface yet */
+/* register form: calls battle_naviCustCountDistinctColours_813BEA8 outside this file, which has no typed C interface yet */
 static void call_sub_813BEA8(void) {
-    GUEST_CALL(sub_813BEA8);
+    GUEST_CALL(battle_naviCustCountDistinctColours_813BEA8);
 }
 
 /* register form: calls battleItems_countByType_813C584 outside this file, which has no typed C interface yet */
@@ -626,7 +626,7 @@ Next battle_categorizeRandomIds_813BC1C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813BC98 ── */
+/* ── battle_naviCustScanEntriesAndCountRanks_813BC98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_sub_813B9B4_result;
 /* register form: generated wrapper: battle_checkItemFlagFor_813B9B4 has no typed C interface yet */
@@ -701,8 +701,8 @@ static void scan_entries_and_count_ranks(u32 rank_array) {
     }
 }
 
-/* sub_813BC98(r0 = rank counter array) -> (memory only) */
-Next sub_813BC98(void) {
+/* battle_naviCustScanEntriesAndCountRanks_813BC98(r0 = rank counter array) -> (memory only) */
+Next battle_naviCustScanEntriesAndCountRanks_813BC98(void) {
     scan_entries_and_count_ranks(R0);
     RETURN_TO_CALLER();
 }
@@ -907,7 +907,7 @@ Next battle_resetIOPadScratchEntries_813BE8C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813BEA8 ── */
+/* ── battle_naviCustCountDistinctColours_813BEA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ByteFill has no typed C interface yet */
 static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
@@ -982,8 +982,8 @@ static void scan_unknown_entries(u32 toolkit, u32 id_buf) {
     }
 }
 
-/* sub_813BEA8(r10 = toolkit) -> r7 (preserved, no change) */
-Next sub_813BEA8(void) {
+/* battle_naviCustCountDistinctColours_813BEA8(r10 = toolkit) -> r7 (preserved, no change) */
+Next battle_naviCustCountDistinctColours_813BEA8(void) {
     scan_unknown_entries(R10, A_byte_2006D30);
     RETURN_TO_CALLER();
 }
@@ -1487,7 +1487,7 @@ Next applyNaviStatsMaybe_813C458(void) {
     R4 = naviId;
     GUEST_CALL(applyNavicustPrograms_813C684);
 
-    GUEST_CALL(sub_813CBCC); /* post-application fixups */
+    GUEST_CALL(pet_processPETNaviStatSlots_813CBCC); /* post-application fixups */
 
     /* Put the player's actual navi back and refresh its display */
     R0 = naviId;
@@ -2027,8 +2027,8 @@ Next navicust_NCP_HPPlus400(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813CBCC ── */
-/* sub_813CBCC: Process PETNavi stat slots 1..0xF by dispatching each slot's
+/* ── pet_processPETNaviStatSlots_813CBCC ── */
+/* pet_processPETNaviStatSlots_813CBCC: Process PETNavi stat slots 1..0xF by dispatching each slot's
  * registered handler from a computed function-pointer table.
  *
  * First clears the "processed" event flag (page 0x17, bit 0x20 = EVENT_1720).
@@ -2048,7 +2048,7 @@ Next navicust_NCP_HPPlus400(void) {
 #define EVENT_1720_PAGE  0x17u
 #define EVENT_1720_BIT   0x20u
 
-Next sub_813CBCC(void) {
+Next pet_processPETNaviStatSlots_813CBCC(void) {
     /* Save r4-r7 and lr (original: push {r4-r7,lr} / pop {r4-r7,pc}). */
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
 

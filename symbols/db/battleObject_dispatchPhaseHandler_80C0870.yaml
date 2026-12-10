@@ -2,8 +2,8 @@ name: battleObject_dispatchPhaseHandler_80C0870
 address: '0x080C0870'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchPhaseHandler_80C0870. Dispatches to the phase-specific handler
-  for a battle object based on its current phase byte.'
+summary: 'Proposed name: battleObject_dispatchPhaseHandler_80C0870. Dispatches to the phase-specific handler for
+  a battle object based on its current phase byte.'
 interface: void sub_80C0870(u32 r5 = battleObject); // r5, r8-r12 preserved by handler; r0/r1/flags clobbered
 details: 'Reads the battle object''s `oBattleObject_CurPhase` byte (r5 + that offset) and
 
@@ -33,16 +33,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
-    sub_80C0870
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c sub_80C0870
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80C0870
 
     ./wf verify --function sub_80C0870 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    297 out of domain (verify run convert-20261011-223249-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 297 out
+    of domain (verify run convert-20261011-223249-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -63,8 +62,8 @@ evidence:
   reproduce: grep -l '^080c0870 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads oBattleObject_CurPhase as a byte index into the handler table at off_80C0884, then calls
-    the selected handler with mov lr, pc and bx r1.
+  detail: Reads oBattleObject_CurPhase as a byte index into the handler table at off_80C0884, then calls the selected
+    handler with mov lr, pc and bx r1.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -78,8 +77,7 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80C0840 dispatches a battle object's per-action update and calls this routine as one step
-    of it.
+  detail: sub_80C0840 dispatches a battle object's per-action update and calls this routine as one step of it.
   refs:
   - cport/src/game/asm31.c
 changes:
@@ -99,12 +97,16 @@ changes:
   what: rename sub_80C0870 -> battleObject_dispatchPhaseHandler_80C0870
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:
 - story9
 open_questions:
-- What other phase values (1, 2, 3, 5+) map to, if any — the current table at off_80C0884 only lists phases
-  0 and 4.
+- What other phase values (1, 2, 3, 5+) map to, if any — the current table at off_80C0884 only lists phases 0 and
+  4.
 - Whether phases beyond the table can occur at runtime or are reserved / never set on oBattleObject_CurPhase.
 sources:
 - tools/wf run convert-20261011-223249
@@ -130,8 +132,8 @@ signature:
   - 'r5: readable: run_battle_object_phase(u32 object) in cport/src/game/asm31.c'
   - 'model minimax/MiniMax-M3: Only r5 is used; r0/r1 are scratch for the jump-table dispatch.'
   - 'disagreement: r5: BattleObject *, captures pointed at T1BattleObject'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:e1e4284c183bf2e1

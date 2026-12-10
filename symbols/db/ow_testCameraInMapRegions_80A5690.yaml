@@ -2,10 +2,10 @@ name: ow_testCameraInMapRegions_80A5690
 address: '0x080A5690'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_testCameraInMapRegions_80A5690. Tests whether the field camera lies within
-  any rectangular hotspot region defined for the current map group.'
-interface: "void sub_80A5690(u32 /*r5*/ camera, u32 /*r6*/ param,\n                 u32 /*r10*/ toolkit)\
-  \ -> u32 r0 /*1=inside,0=outside*/, u32 r2 /*last scaled X threshold*/;\nflags clobbered: nzcv\n"
+summary: 'Proposed name: ow_testCameraInMapRegions_80A5690. Tests whether the field camera lies within any rectangular
+  hotspot region defined for the current map group.'
+interface: "void sub_80A5690(u32 /*r5*/ camera, u32 /*r6*/ param,\n                 u32 /*r10*/ toolkit) -> u32\
+  \ r0 /*1=inside,0=outside*/, u32 r2 /*last scaled X threshold*/;\nflags clobbered: nzcv\n"
 details: 'Looks up the current map via the global Toolkit (r10 -> oToolkit_GameStatePtr ->
 
   oGameState_MapGroup byte). If MapGroup == 0x85 it forces region index 2, otherwise
@@ -46,16 +46,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm29.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 92' --file inbox_farm_92.c
-    sub_80A5690
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 92' --file inbox_farm_92.c sub_80A5690
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80A5690
 
     ./wf verify --function sub_80A5690 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-115748-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-115748-verify-3)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -76,25 +75,24 @@ evidence:
   reproduce: grep -l '^080a5690 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads the map group byte from the game state, picks one of three region tables, loops
-    over the entries, and returns 1 when the camera distances are within the per-axis thresholds, otherwise
-    0.
+  detail: The code reads the map group byte from the game state, picks one of three region tables, loops over the
+    entries, and returns 1 when the camera distances are within the per-axis thresholds, otherwise 0.
   refs:
   - cport/src/game/asm29.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls owMap_getHotspotBoundaryForMapGroup_80A5724 for each region to get the axis thresholds,
-    which matches a hotspot containment test.
+  detail: It calls owMap_getHotspotBoundaryForMapGroup_80A5724 for each region to get the axis thresholds, which
+    matches a hotspot containment test.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_updateBobbingCameraAndPlayChime_80A55D4 is a BBS overworld per-frame step that drifts
-    the camera, which suggests this test decides whether the camera is over a request hotspot.
+  detail: reqBBS_updateBobbingCameraAndPlayChime_80A55D4 is a BBS overworld per-frame step that drifts the camera,
+    which suggests this test decides whether the camera is over a request hotspot.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5690|ow_testCameraInMapRegions_80A5690'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5690|ow_testCameraInMapRegions_80A5690' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-12'
@@ -113,15 +111,19 @@ changes:
   what: rename sub_80A5690 -> ow_testCameraInMapRegions_80A5690
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm29.c
 coverage:
 - story5
 - story6
 open_questions:
-- What does sub_80A5724 actually compute? (per-axis radius from r6 and the region index/entry?) The "0x80B0B"
-  packed dword_80A5720 looks like it could also encode per-map-group flags.
-- Why is region index hard-coded to 2 when MapGroup == 0x85? 0x85 is unusual for a normal area; could
-  be a special overlay (e.g. title/transition).
+- What does sub_80A5724 actually compute? (per-axis radius from r6 and the region index/entry?) The "0x80B0B" packed
+  dword_80A5720 looks like it could also encode per-map-group flags.
+- Why is region index hard-coded to 2 when MapGroup == 0x85? 0x85 is unusual for a normal area; could be a special
+  overlay (e.g. title/transition).
 - Meaning of the +8/-8 offset baked into the box center before scaling.
 - Why r2 (last X threshold) is exposed in the contract and how callers use it.
 sources:
@@ -148,12 +150,11 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read r5 r6; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r6'
-  - 'r5: captures: 40 calls, struct eOverworldMapObject12, eOverworldMapObject14, eOverworldMapObject15,
-    eOverworldMapObject16'
+  - 'r5: captures: 40 calls, struct eOverworldMapObject12, eOverworldMapObject14, eOverworldMapObject15, eOverworldMapObject16'
   - 'r6: captures: 40 calls, ram unk_2013960'
   - 'result: captures at exit: r0 int 0x0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:16aa74b8a56ad212
