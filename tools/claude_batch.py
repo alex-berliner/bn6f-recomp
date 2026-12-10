@@ -529,6 +529,7 @@ def apply_renames() -> None:
              if o not in seen and (ROOT / "symbols/db" / f"{o}.yaml").exists()][:RENAME_CHUNK]
     if not pairs:
         return
+    commit_new_entries()
     applied: list[tuple[str, str]] = []
     failed: list[tuple[str, str, str]] = []
     _apply(pairs, applied, failed)
@@ -538,6 +539,26 @@ def apply_renames() -> None:
         f.writelines(f"{o}\t{n}\t{why}\n" for o, n, why in failed)
     after_renames(applied)
     say("names:", len(applied), "renamed,", len(failed), "failed")
+
+
+def commit_new_entries() -> None:
+    """Commit the symbols/db entries tools/name_data.py wrote (probable ones queued, hypotheses for comments) before
+    the record run: it leaves out of its commit whatever was uncommitted when it began."""
+    done = {l.split("\t")[0] for l in (NAMES_DIR / "processed.tsv").read_text().splitlines() if l} \
+        if (NAMES_DIR / "processed.tsv").exists() else set()
+    paths = [f for f in (l[3:].strip() for l in sh("git status --porcelain --untracked-files=all -- symbols/db").stdout.splitlines())
+             if f.endswith(".yaml") and Path(f).stem in done]
+    if not paths:
+        return
+    mf = NAMES_DIR / "msg.txt"
+    mf.write_text(f"symbols/db: {len(paths)} data-label entries from tools/name_data.py (Claude Haiku proposals with "
+                  f"evidence and a grep repro; probable ones are queued for renaming, hypotheses get comments only)"
+                  f"\n\n{ATTRIBUTION}")
+    sh(["git", "add", "--"] + paths)
+    r = sh(["git", "commit", "-q", "-F", str(mf), "--"] + paths, 3600)
+    if r.returncode:
+        raise Stop("committing the new symbols/db entries failed:\n" + (r.stdout + r.stderr)[-1500:])
+    say("names: committed", len(paths), "new entries")
 
 
 def after_renames(applied: list[tuple[str, str]]) -> None:
