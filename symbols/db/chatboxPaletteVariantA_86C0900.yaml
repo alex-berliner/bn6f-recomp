@@ -2,30 +2,29 @@ name: chatboxPaletteVariantA_86C0900
 address: '0x086C0900'
 kind: data
 status: probable
-summary: 'Proposed name: chatboxPaletteVariantA_86C0900. A 16-colour palette (32 bytes of BGR555 words)
-  copied into the chatbox palette buffer when the script flag is set. Its twin byte_86C0920 is the other
-  choice.'
+summary: 'Proposed name: chatboxPaletteVariantA_86C0900. A 16-colour palette (32 bytes of BGR555 words) copied into
+  the chatbox palette buffer when the script flag is set. Its twin byte_86C0920 is the other choice.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: chatbox_runScript_803FE10 loads this label as the source for a 0x20-byte copy into unk_3001B40
-    when v0 is nonzero, and loads byte_86C0920 in the else branch.
+  detail: chatbox_runScript_803FE10 loads this label as the source for a 0x20-byte copy into unk_3001B40 when v0
+    is nonzero, and loads byte_86C0920 in the else branch.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0900|chatboxPaletteVariantA_86C0900'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0900|chatboxPaletteVariantA_86C0900' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_runScript_803FE10;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes form 16 halfword values such as 0x0000, 0x7BDE, 0x13D0 and 0x6AF4, which fit 15-bit
-    colour entries, so this is palette data.
+  detail: The 32 bytes form 16 halfword values such as 0x0000, 0x7BDE, 0x13D0 and 0x6AF4, which fit 15-bit colour
+    entries, so this is palette data.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C0900|chatboxPaletteVariantA_86C0900)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C0900:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xD0, 0x13, 0x15,
-    0x15, 0xF4, 0x / .byte 0xC, 0x4A, 0x99, 0x7F, 0x15, 0x6F, 0x2E, 0x4A, 0x2D, 0 / .byte 0xFD, 0x1E,
-    0x42, 0x35, 0x9F, 0x1F, 0x39, 0x67, 0x3C,  / .byte 0x30, 0x19'
+  result: 'definition and first lines: byte_86C0900:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xD0, 0x13, 0x15, 0x15, 0xF4,
+    0x / .byte 0xC, 0x4A, 0x99, 0x7F, 0x15, 0x6F, 0x2E, 0x4A, 0x2D, 0 / .byte 0xFD, 0x1E, 0x42, 0x35, 0x9F, 0x1F,
+    0x39, 0x67, 0x3C,  / .byte 0x30, 0x19'
 open_questions:
 - Which palette slot unk_3001B40 is, and what the v0 flag selects in game.
 sources:
@@ -39,5 +38,9 @@ changes:
   what: rename byte_86C0900 -> chatboxPaletteVariantA_86C0900
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 34e00bd9
+  tool: tools/symdoc.py
 previous_names:
 - byte_86C0900

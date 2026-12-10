@@ -1,0 +1,43 @@
+name: chipPaletteVariantB_8724A54
+address: '0x08724A54'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteVariantB_8724A54. 16-color GBA palette for a chip (32 bytes, 15-bit
+  colors, first entry transparent), a recolor of the nearby chipPaletteVariantA with the same leading
+  colors.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as chip_palette_ptr for a chip whose image pointer is byte_8711F34,
+    so it is the palette of that chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724A54|chipPaletteVariantB_8724A54' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The first 11 colors match byte_8724A34 exactly, and the later colors differ, which points to
+    a recolored variant.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8724A54|chipPaletteVariantB_8724A54)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8724A54:: / .byte 0x5F, 0x3, 0x1, 0x21, 0x84, 0x35, 0xC6,
+    0x56, 0x8F, 0x / .byte 0x54, 0x2E, 0x3A, 0x37, 0x86, 0x4F, 0xEF, 0x67, 0xBD,  / .byte 0x9E, 0x7A,
+    0x9F, 0x7F, 0x1, 0x61, 0xC2, 0x79, 0x8C, 0 / .byte 0xFF, 0x7F'
+open_questions:
+- Whether the later colors are an intentional alternate color scheme for the same chip.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8724A54 -> chipPaletteVariantB_8724A54
+  where: bn6f a1d7124e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8724A54

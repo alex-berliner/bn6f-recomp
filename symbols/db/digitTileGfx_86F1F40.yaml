@@ -1,0 +1,42 @@
+name: digitTileGfx_86F1F40
+address: '0x086F1F40'
+kind: data
+status: probable
+summary: 'Proposed name: digitTileGfx_86F1F40. Tile graphic for one decimal digit, referenced as an entry
+  of digitTileGfxTable that is used to draw numbers. The exact digit value is not fixed by the context.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: digitTileGfxTable lists this label as one of its ten consecutive digit tile pointers, placed
+    directly after dword_86F1F00 in that list.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1F40|digitTileGfx_86F1F40' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from digitTileGfxTable;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 64 bytes are 16 words of 6 and 9 nibble patterns forming a glyph shape, the same layout
+    as the other digit tiles in this block.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86F1F40|digitTileGfx_86F1F40)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86F1F40:: / .word 0x6666660, 0x6999966, 0x6999996, 0x6666996,
+    0x6996 / .word 0x6666996, 0x66999996, 0x69999996, 0x69966996, 0x69966 / .word 0x69966996, 0x69966996,
+    0x69966996, 0x69999996, 0x6699 / .word 0x6666660'
+open_questions:
+- Which digit (0 to 9) this glyph is, and its exact bit depth and tile size, are not shown by the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_86F1F40 -> digitTileGfx_86F1F40
+  where: bn6f a1d7124e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86F1F40

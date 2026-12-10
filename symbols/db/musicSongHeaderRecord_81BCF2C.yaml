@@ -2,30 +2,29 @@ name: musicSongHeaderRecord_81BCF2C
 address: '0x081BCF2C'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeaderRecord_81BCF2C. Twelve-byte music song record: a 0x800001 flag
-  word, a pointer to a word table at dword_8158158, and a pointer to the song''s track data at byte_81BCF1C.'
+summary: 'Proposed name: musicSongHeaderRecord_81BCF2C. Twelve-byte music song record: a 0x800001 flag word, a pointer
+  to a word table at dword_8158158, and a pointer to the song''s track data at byte_81BCF1C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists this label as the entry for song index 0x1D3, with a 0x001C001C value
-    next to it, so it is one row of the music table.
+  detail: sound_MusicTable lists this label as the entry for song index 0x1D3, with a 0x001C001C value next to it,
+    so it is one row of the music table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCF2C|musicSongHeaderRecord_81BCF2C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCF2C|musicSongHeaderRecord_81BCF2C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The record is three words: a fixed flag, a pointer to another word table, and a pointer to
-    a byte block, which fits a song header that points at its data.'
+  detail: 'The record is three words: a fixed flag, a pointer to another word table, and a pointer to a byte block,
+    which fits a song header that points at its data.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BCF2C|musicSongHeaderRecord_81BCF2C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BCF2C:: / .word 0x800001 / .word dword_8158158 / .word
-    byte_81BCF1C / byte_81BCF38::'
+  result: 'definition and first lines: dword_81BCF2C:: / .word 0x800001 / .word dword_8158158 / .word byte_81BCF1C
+    / byte_81BCF38::'
 open_questions:
-- The exact meaning of the 0x800001 flag word and of the pointed-to word table at dword_8158158 is not
-  known.
+- The exact meaning of the 0x800001 flag word and of the pointed-to word table at dword_8158158 is not known.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -37,5 +36,9 @@ changes:
   what: rename dword_81BCF2C -> musicSongHeaderRecord_81BCF2C
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 34e00bd9
+  tool: tools/symdoc.py
 previous_names:
 - dword_81BCF2C

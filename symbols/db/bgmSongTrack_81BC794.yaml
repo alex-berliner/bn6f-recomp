@@ -2,29 +2,28 @@ name: bgmSongTrack_81BC794
 address: '0x081BC794'
 kind: data
 status: probable
-summary: 'Proposed name: bgmSongTrack_81BC794. Sequenced music track data for one background song. It
-  starts with setup commands and ends with a 0xB1 end marker, and is pointed to by the song header dword_81BC7CC.'
+summary: 'Proposed name: bgmSongTrack_81BC794. Sequenced music track data for one background song. It starts with
+  setup commands and ends with a 0xB1 end marker, and is pointed to by the song header dword_81BC7CC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BC7CC holds a pointer to this label as its third word, next to a pointer to byte_8157F84,
-    so this block is the track that the song entry plays.
+  detail: dword_81BC7CC holds a pointer to this label as its third word, next to a pointer to byte_8157F84, so this
+    block is the track that the song entry plays.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BC794|bgmSongTrack_81BC794' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BC794|bgmSongTrack_81BC794' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BC7CC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The bytes are a command stream: a run of setup opcodes (0xBB to 0xC1) followed by note-like
-    values and 0xD0 to 0xD2 commands, closed by 0xB1 and padding. This matches sound sequence data.'
+  detail: 'The bytes are a command stream: a run of setup opcodes (0xBB to 0xC1) followed by note-like values and
+    0xD0 to 0xD2 commands, closed by 0xB1 and padding. This matches sound sequence data.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BC794|bgmSongTrack_81BC794)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BC794:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xC1, 0x / .byte 0xBE, 0x50, 0xC0, 0x40, 0xD2, 0x46, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x4F,
-    0x81, 0x40, 0xD2, 0x4A, 0x40, 0x81, 0xC0,  / .byte 0x81, 0x4F, 0x81, 0x40, 0xD2, 0x4D, 0x20, 0x81,
-    0xC0, '
+  result: 'definition and first lines: byte_81BC794:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xC1,
+    0x / .byte 0xBE, 0x50, 0xC0, 0x40, 0xD2, 0x46, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x4F, 0x81, 0x40, 0xD2, 0x4A,
+    0x40, 0x81, 0xC0,  / .byte 0x81, 0x4F, 0x81, 0x40, 0xD2, 0x4D, 0x20, 0x81, 0xC0, '
 open_questions:
 - Exact meaning of each opcode, and which instrument table byte_8157F84 supplies.
 sources:
@@ -38,5 +37,9 @@ changes:
   what: rename byte_81BC794 -> bgmSongTrack_81BC794
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 34e00bd9
+  tool: tools/symdoc.py
 previous_names:
 - byte_81BC794

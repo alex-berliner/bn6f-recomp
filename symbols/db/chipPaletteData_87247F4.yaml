@@ -1,0 +1,42 @@
+name: chipPaletteData_87247F4
+address: '0x087247F4'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteData_87247F4. Colour palette for one chip, stored as 11 little-endian
+  16-bit colour values, read through the chip palette pointer of the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as chip_palette_ptr in a chip_data_struct entry, alongside
+    the chip icon and chip image pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87247F4|chipPaletteData_87247F4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 22 bytes form 11 halfwords, all below 0x8000, which fits 15-bit BGR555 colours, the same
+    layout as its neighbours byte_87247D4 and byte_8724814.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_87247F4|chipPaletteData_87247F4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_87247F4:: / .byte 0x63, 0xC, 0x40, 0xE, 0xA9, 0xE, 0xD, 0x23,
+    0xF8, 0x23 / .byte 0x70, 0x23, 0x13, 0x26, 0xD7, 0x17, 0xFC, 0x27, 0xBB,  / .byte 0xFD, 0x32, 0x7F,
+    0x3B, 0x9F, 0x3F, 0x35, 0x1D, 0xB9,  / .byte 0xE0, 0x1'
+open_questions:
+- Whether the first entry is a transparent colour, and whether the palette is loaded as a whole block.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_87247F4 -> chipPaletteData_87247F4
+  where: bn6f a1d7124e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_87247F4

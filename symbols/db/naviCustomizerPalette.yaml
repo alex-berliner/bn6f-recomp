@@ -1,0 +1,42 @@
+name: naviCustomizerPalette
+address: '0x086CDBC4'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustomizerPalette. A 16-colour palette (32 bytes of BGR555 entries) copied
+  to IWRAM for the Navi Customizer screen.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_loadNaviCustomizerGfx copies this block as a 0x20 byte source to byte_3001610 in IWRAM,
+    and its description says it copies the palette to IWRAM.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86CDBC4|naviCustomizerPalette' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_70.s; referenced from battle_loadNaviCustomizerGfx;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes hold halfword colour values such as 0x0000, 0x6BDB, 0x24E0 and 0x1CE8, which fits
+    16 BGR555 palette entries.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -n -A8 -E '^(dword_86CDBC4|naviCustomizerPalette)::' bn6f/data/dat38_70.s
+  result: 'definition and first lines: dword_86CDBC4:: / .word 0x6BDB0000, 0x1CE824E0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0 / dword_86CDBE4:: / .word 0x7BFE0000, 0xC633120, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .word
+    0x39810000, 0xC635EEC, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0'
+open_questions:
+- The exact palette index use is not known from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_86CDBC4 -> naviCustomizerPalette
+  where: bn6f a1d7124e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86CDBC4

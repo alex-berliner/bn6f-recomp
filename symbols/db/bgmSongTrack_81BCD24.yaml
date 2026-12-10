@@ -2,29 +2,27 @@ name: bgmSongTrack_81BCD24
 address: '0x081BCD24'
 kind: data
 status: probable
-summary: 'Proposed name: bgmSongTrack_81BCD24. Second music track command stream for a BGM song. It is
-  read through the song header dword_81BCD50 and ends with a 0xB1 0x00 terminator.'
+summary: 'Proposed name: bgmSongTrack_81BCD24. Second music track command stream for a BGM song. It is read through
+  the song header dword_81BCD50 and ends with a 0xB1 0x00 terminator.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BCD50 holds a pointer to this label as its third word, and that header is listed in
-    sound_MusicTable.
+  detail: dword_81BCD50 holds a pointer to this label as its third word, and that header is listed in sound_MusicTable.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BCD24|bgmSongTrack_81BCD24' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BCD24|bgmSongTrack_81BCD24' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BCD50; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are a sequencer-style mix of 0xBx, 0xCx, 0xEx and 0x7F-style opcodes ending in 0xB1
-    0x00, the same pattern as byte_81BCCF4.
+  detail: The bytes are a sequencer-style mix of 0xBx, 0xCx, 0xEx and 0x7F-style opcodes ending in 0xB1 0x00, the
+    same pattern as byte_81BCCF4.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BCD24|bgmSongTrack_81BCD24)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BCD24:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xC1, 0x30, 0xC0, 0x40, 0xED, 0x3C, 0x7F, 0x82, 0xBE,  / .byte 0x82, 0xC0,
-    0x38, 0x82, 0xBE, 0x7F, 0x82, 0xC0, 0x30,  / .byte 0x28, 0x85, 0x20, 0x85, 0x18, 0x85, 0x11, 0x85,
-    0x9, 0'
+  result: 'definition and first lines: byte_81BCD24:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xC1, 0x30, 0xC0, 0x40, 0xED, 0x3C, 0x7F, 0x82, 0xBE,  / .byte 0x82, 0xC0, 0x38, 0x82, 0xBE, 0x7F,
+    0x82, 0xC0, 0x30,  / .byte 0x28, 0x85, 0x20, 0x85, 0x18, 0x85, 0x11, 0x85, 0x9, 0'
 open_questions:
 - Which song and channel this track belongs to, and the meaning of the 0x7F and 0xED opcodes.
 sources:
@@ -38,5 +36,9 @@ changes:
   what: rename byte_81BCD24 -> bgmSongTrack_81BCD24
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 34e00bd9
+  tool: tools/symdoc.py
 previous_names:
 - byte_81BCD24

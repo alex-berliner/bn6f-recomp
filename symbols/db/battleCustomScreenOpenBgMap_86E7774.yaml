@@ -1,0 +1,45 @@
+name: battleCustomScreenOpenBgMap_86E7774
+address: '0x086E7774'
+kind: data
+status: probable
+summary: 'Proposed name: battleCustomScreenOpenBgMap_86E7774. Background tilemap for the custom screen
+  opening animation. Each 16-bit entry is a tile index with flag bits, and the frame step redraws these
+  tiles.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_customScreen_playOpenAnimStep_8027834 plays the select sound, redraws the background
+    tiles from this table, then hands off to the sprite step, so the table is a background map for the
+    opening animation.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E7774|battleCustomScreenOpenBgMap_86E7774'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s; referenced from battle_customScreen_playOpenAnimStep_8027834;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes come in pairs such as 0x58,0x90 and 0x59,0x90, which read as little-endian halfwords
+    0x9058, 0x9059. Sequential tile indices and repeated runs of 0x1A are typical of a tilemap.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86E7774|battleCustomScreenOpenBgMap_86E7774)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86E7774:: / .byte 0x58, 0x90, 0x59, 0x90, 0x5A, 0x90, 0x5B,
+    0x90, 0x5C / .byte 0x90, 0x5D, 0x90, 0x5E, 0x90, 0x5F, 0x90, 0x60, 0x90 / .byte 0x61, 0x90, 0x62,
+    0x90, 0xC, 0x90, 0xD, 0x90, 0xD / .byte 0x94, 0xE, 0x90, 0x63, 0x90, 0x1A, 0x90, 0x1A, 0x90'
+open_questions:
+- Which of the neighbouring map tables (byte_86E72C4, byte_86E751C) belongs to which animation phase,
+  and what the 0x90 high byte encodes (palette bank or flip flags).
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_86E7774 -> battleCustomScreenOpenBgMap_86E7774
+  where: bn6f a1d7124e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86E7774

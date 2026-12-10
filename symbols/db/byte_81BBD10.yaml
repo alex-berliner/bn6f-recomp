@@ -42,6 +42,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 34e00bd9
+  tool: tools/symdoc.py
 open_questions:
 - Whether this is a separate track or a continuation of the previous one is not clear from the context.
 sources:

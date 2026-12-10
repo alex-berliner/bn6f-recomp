@@ -1,0 +1,43 @@
+name: chipPaletteData_8723974
+address: '0x08723974'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteData_8723974. Palette data block for one chip, read through the chip_palette_ptr
+  field of the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label as chip_palette_ptr in a chip data struct, next to the
+    chip icon and chip image pointers for the same chip entry.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8723974|chipPaletteData_8723974' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 23 bytes of raw values with no header visible, which fits a small palette, though
+    the odd length makes the exact colour format unclear.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8723974|chipPaletteData_8723974)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8723974:: / .byte 0xA7, 0x27, 0xDC, 0x18, 0xB5, 0xC, 0xA7,
+    0x24, 0xA / .byte 0x39, 0xE, 0x4E, 0x14, 0x6B, 0xAC, 0x7B, 0xAC, 0x72 / .byte 0x51, 0x6D, 0xBB, 0x7B,
+    0x8, 0x2D, 0x94, 0x55, 0x30 / .byte 0x45, 0xCC, 0x34, 0x88, 0x20'
+open_questions:
+- The 23-byte length is odd for a plain 16-bit colour palette, so the exact colour format and entry count
+  are not yet known.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8723974 -> chipPaletteData_8723974
+  where: bn6f a1d7124e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8723974

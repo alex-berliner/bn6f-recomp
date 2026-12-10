@@ -1,0 +1,42 @@
+name: chipImageGfx_8712EF4
+address: '0x08712EF4'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageGfx_8712EF4. Pixel graphics for one chip image, used as the chip_image_ptr
+  entry of the chip data array.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced once as chip_image_ptr in ChipDataArr_8021DA8, paired with its own icon and palette
+    pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8712EF4|chipImageGfx_8712EF4' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: About 21 bytes of nibble-style pixel values (mostly 0x6, 0x7, 0x5), matching the other chip
+    image blocks in the same region.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8712EF4|chipImageGfx_8712EF4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8712EF4:: / .byte 0xBB, 0xBB, 0xBB, 0xBB, 0x77, 0xA7, 0x77,
+    0x77, 0x77 / .byte 0xA7, 0x77, 0xCD, 0xBB, 0xBB, 0xDB, 0xCC, 0x7A, 0x77 / .byte 0xCA, 0xCC, 0x7A,
+    0x77, 0xCD, 0xCC, 0xBB, 0xBB, 0xCC / .byte 0xCC, 0xA8, 0x88, 0xCC, 0xCC, 0xBB, 0xBB, 0xBB, 0xBB'
+open_questions:
+- The full size of this chip's graphics is unknown, since 21 bytes does not fill a whole tile block.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8712EF4 -> chipImageGfx_8712EF4
+  where: bn6f a1d7124e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8712EF4

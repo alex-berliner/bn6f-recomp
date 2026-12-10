@@ -1,0 +1,42 @@
+name: battleCustomScreenOpenFrameMap_86E751C
+address: '0x086E751C'
+kind: data
+status: probable
+summary: 'Proposed name: battleCustomScreenOpenFrameMap_86E751C. Another background tilemap frame of the
+  custom screen opening animation, drawn in sequence by the opening step.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_customScreen_playOpenAnimStep_8027834 uses this label as one entry of its consecutive
+    frame pointer table, next to byte_86E72C4 and byte_86E7774, so it is a step of the opening animation.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E751C|battleCustomScreenOpenFrameMap_86E751C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s; referenced from battle_customScreen_playOpenAnimStep_8027834;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: About 600 bytes of 16-bit tilemap entries with the same tile and 0x90 or 0x94 flag pattern as
+    the neighbouring frames, which points to background tile data.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86E751C|battleCustomScreenOpenFrameMap_86E751C)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86E751C:: / .byte 0x58, 0x90, 0x59, 0x90, 0x5A, 0x90, 0x5B,
+    0x90, 0x5C / .byte 0x90, 0x5D, 0x90, 0x5E, 0x90, 0x5F, 0x90, 0x60, 0x90 / .byte 0x61, 0x90, 0x62,
+    0x90, 0xC, 0x90, 0xD, 0x90, 0xD / .byte 0x94, 0xE, 0x90, 0x63, 0x90, 0x1A, 0x90, 0x1A, 0x90'
+open_questions:
+- The exact frame order and which screen region each frame covers are not confirmed from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_86E751C -> battleCustomScreenOpenFrameMap_86E751C
+  where: bn6f a1d7124e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86E751C
