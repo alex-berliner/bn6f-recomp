@@ -265,8 +265,10 @@ def check_preserves(hook: bool, changed: list[str]) -> Result:
             paths = [f"{work}/{GAME}"]
         else:
             paths = []
-        only = ["--files", *sorted(mine)] if hook and not tool_changed else []
-        done = subprocess.run([sys.executable, os.path.join(ROOT, PRESERVES), "--quiet", *paths, *only],
+        # every file is read, so a call into an unchanged file uses that function's readable C and not its lifted
+        # header (with --files, call_m4aSoundMain failed on sp through SoundMain in an unchanged libs.c); only
+        # the changed files' violations fail the commit (below)
+        done = subprocess.run([sys.executable, os.path.join(ROOT, PRESERVES), "--quiet", *paths],
                               capture_output=True, text=True)
         try:
             report = json.loads(done.stdout)
