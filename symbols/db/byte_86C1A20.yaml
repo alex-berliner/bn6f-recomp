@@ -1,9 +1,9 @@
 name: byte_86C1A20
 address: '0x086C1A20'
 kind: data
-status: hypothesis
-summary: 'Proposed name: petNaviTilesetGfxSetB_86C1A20. Second PET navi tileset source chunk, 64 bytes
-  of tile data close to petNaviTilesetGfxSetA, queued for DMA into VRAM staging.'
+status: probable
+summary: 'Proposed name: petNaviTilesetGfxSetB_86C1A20. Second PET navi tileset source block of 64 bytes,
+  of which 32-byte pieces are queued for DMA into VRAM staging, similar in layout to the first set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -26,6 +26,27 @@ evidence:
     0x5D, 0x7, 0x4 / .byte 0xE7, 0x1C, 0x7F, 0x13, 0xDF, 0x9, 0x9D, 0x8, 0xBE, 0x / .byte 0xD4, 0x6A,
     0xD8, 0x24, 0x91, 0x1D, 0xE8, 0x3E, 0x5F,  / .byte 0x9C, 0x26, 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
     0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: gfxTransfer_8033DA0 lists byte_86C1A20 among its pointer words beside petNaviTileset_86C1A60
+    and petNaviTilesetFrame_86C19E0. Its queued DMA uses a 32-byte copy length, which matches the piece
+    size.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C1A20' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The definition is 64 bytes in two 32-byte halves. Bytes within each half differ from the first
+    set in the middle of each tile, which matches the open question about variant data.
+  refs:
+  - bn6f/data/dat38_60.s
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - Which PET navi variant or frame this is, and why the bytes differ from the first set in the middle of
   each tile.

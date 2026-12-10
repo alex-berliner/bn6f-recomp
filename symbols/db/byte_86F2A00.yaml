@@ -1,9 +1,9 @@
 name: byte_86F2A00
 address: '0x086F2A00'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chatboxNaviCustSpriteTilesB_86F2A00. Second sprite tile block (4bpp, 128 bytes)
-  for the NaviCust side of the chatbox. Loaded right after the first block.'
+status: probable
+summary: 'Proposed name: chatboxNaviCustSpriteTilesB_86F2A00. Second 128-byte block of sprite tile graphics,
+  copied to OBJ VRAM at 0x6010280, directly after the first block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,6 +25,21 @@ evidence:
   result: 'definition and first lines: byte_86F2A00:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x66,
     0x0, 0x0, 0x6 / .byte 0x44, 0x64, 0x0, 0x46, 0x44, 0x55, 0x60, 0x44, 0x44, 0 / .byte 0x56, 0x65, 0x55,
     0x66, 0x66, 0x0, 0x0, 0x0, 0x64, 0x0 / .byte 0x0, 0x0, 0x44, 0x66, 0x0, 0x0, 0x44, 0x44, 0x6, 0x0, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The transfer entry at byte_8045E10 used by chatbox_8043A5C pairs this label as the source with
+    destination 0x6010280 and length 0x80. The destination begins exactly 0x80 bytes after the first block
+    at 0x6010200, so the two blocks are placed contiguously in VRAM.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2A00' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - Whether this block is a second animation frame or a different part of the same sprite is not shown.
 sources:

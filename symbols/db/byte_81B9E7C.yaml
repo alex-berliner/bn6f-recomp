@@ -1,9 +1,9 @@
 name: byte_81B9E7C
 address: '0x081B9E7C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicSongTrack_81B9E7C. Sequenced music track data for a song: a stream of command
-  and note bytes ending in a zero pad.'
+status: probable
+summary: 'Proposed name: musicSongTrack_81B9E7C. Sequenced music track data for one song, read through
+  the track pointer in its song header at dword_81B9EBC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -26,6 +26,21 @@ evidence:
     0x40, 0xBE, 0x / .byte 0xD1, 0x37, 0x60, 0x82, 0x3C, 0x64, 0x82, 0xBD, 0x1, 0 / .byte 0x40, 0x68,
     0x82, 0x44, 0x70, 0x82, 0x46, 0x78, 0x82,  / .byte 0x7F, 0x82, 0x4A, 0x82, 0x48, 0x82, 0x44, 0x68,
     0x82, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81B9EBC stores byte_81B9E7C as the track pointer of a song header, after a 0x800001 word
+    and a pointer to byte_8157564. The function only passes the address and does not read elements, so
+    no element size or count is shown.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9E7C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - Whether this is a single track or one of several tracks of the same song, and what each command byte
   does, is not confirmed.

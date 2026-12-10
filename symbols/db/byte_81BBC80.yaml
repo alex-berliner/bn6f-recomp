@@ -1,9 +1,9 @@
 name: byte_81BBC80
 address: '0x081BBC80'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Sound driver track command stream for one music track. It holds note-like
-  command bytes for tempo, voice, volume, pan, and an end marker.'
+status: probable
+summary: 'Proposed name: musicTrackStream_81BBC80. Track command stream for a one-track song. dword_81BBC94
+  stores its address as the track pointer in the song header.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -26,6 +26,21 @@ evidence:
     ends with 0xB1. Only dword_81BBC94 points to it, and that is a data label, not a function.
   refs:
   - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BBC94 holds 0x800001, then a pointer to the voice group byte_8157C90, then a pointer
+    to byte_81BBC80 as the track data. The label is only stored as an address, with no indexing, loop
+    or copy length shown, so the record size and element size are not known from the context.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBC80' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - The exact command meanings and the name of the music piece this belongs to are not shown in the context.
 - What dword_81BBC94 do with it (element size and count, what each field means); reading their loops would

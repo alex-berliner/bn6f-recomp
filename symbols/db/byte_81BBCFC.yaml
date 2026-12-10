@@ -1,9 +1,9 @@
 name: byte_81BBCFC
 address: '0x081BBCFC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackSequence_81BBCFC. Sound sequence track bytecode for a song: a stream
-  of music commands (volume, tempo, instrument and pan style bytes) ending with 0xB1.'
+status: probable
+summary: 'Proposed name: musicTrackSequence_81BBCFC. First track command stream of a two-track song, stored
+  as the track pointer in its song header. The stream ends with 0xB1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -24,6 +24,21 @@ evidence:
   result: 'definition and first lines: byte_81BBCFC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
     0x60, 0xBF, 0x / .byte 0xD2, 0x3C, 0x7F, 0x83, 0xBD, 0x1, 0xD2, 0x48, 0x86, 0 / byte_81BBD10:: / .byte
     0xBC, 0x0, 0xBD, 0x2, 0xBE, 0x60, 0xBF, 0x40, 0xD8, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BBD20 holds 0x800002, a pointer to the voice table byte_8157CCC, then byte_81BBCFC as
+    the first track pointer and byte_81BBD10 as the second. The 20-byte gap to byte_81BBD10 matches the
+    label size, and the data ends with 0xB1 as the entry says.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBCFC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - The exact command set is not confirmed from the context, so the command meanings above are guesses from
   the byte patterns.

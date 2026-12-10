@@ -1,9 +1,8 @@
 name: byte_87F40F4
 address: '0x087F40F4'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 160 byte block of start screen data that is copied into a 160 byte work
-  RAM buffer during title screen setup. Its layout is not clear from the bytes shown.'
+status: probable
+summary: A 160 byte block of start-screen data, copied into a 160 byte work RAM buffer during title setup.
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -32,6 +31,21 @@ evidence:
     may be a tile, map or packed record block rather than palette data.
   refs:
   - bn6f/data/dat38_98.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: startScreen_initGfx_802FCC0 passes the label as the source argument, with destination byte_3001610
+    and length 0xA0. The copy length matches the 160 bytes in the definition. The context shows no loop
+    or index scaling that would reveal the element layout.
+  refs:
+  - bn6f/data/dat38_98.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F40F4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_98.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - Whether this is tile graphics, a tilemap, or a record table, and what the copied buffer feeds into,
   is not known from the context.

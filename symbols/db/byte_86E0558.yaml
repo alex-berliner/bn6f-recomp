@@ -1,9 +1,9 @@
 name: byte_86E0558
 address: '0x086E0558'
 kind: data
-status: hypothesis
-summary: 'Proposed name: panelTileAnimFrameSetTwo_86E0558. Sixteen-byte animated panel tile frame data,
-  copied into IWRAM as a source block by the panel animation step.'
+status: probable
+summary: 'Proposed name: panelTileAnimFrameSetTwo_86E0558. Sixteen-unit source block that the panel animation
+  step copies into IWRAM for each due frame.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -26,6 +26,21 @@ evidence:
   result: 'definition and first lines: byte_86E0558:: / .byte 0x0, 0x0, 0x3F, 0x32, 0x5F, 0x19, 0x1B,
     0xD, 0x98, 0x4 / .byte 0x0, 0xCC, 0x8, 0x5F, 0x47, 0xFC, 0x36, 0x78, 0x1E, 0x / .byte 0x6E, 0x1, 0xDE,
     0x78, 0x9B, 0x70, 0x56, 0x64, 0x52, 0 / byte_86E0578::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: stepPanelTileAnimations_800C192 references byte_86E0558 as a source with a copy length of 0x10,
+    paired with panelTileAnimFrame_86E0538 at the same length. This matches a sixteen-unit block copied
+    into IWRAM.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0558' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - Whether the sixteen-byte frame copies are direct tile data or a delay and frame-count record is not
   shown by the context.

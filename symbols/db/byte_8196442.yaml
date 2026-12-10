@@ -1,9 +1,9 @@
 name: byte_8196442
 address: '0x08196442'
 kind: data
-status: hypothesis
-summary: 'Proposed name: bgmSongTrack2_8196442. Second music track sequence of a song, with its own voice and volume
-  setup, listed in the song''s track table.'
+status: probable
+summary: 'Proposed name: bgmSongTrack2_8196442. Second track of song 0x0E, with its own voice, volume
+  and pan setup and no tempo command at its start.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,6 +23,21 @@ evidence:
   result: 'definition and first lines: byte_8196442:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x7, 0x81, 0xBE, 0x44, 0x81,
     0x / .byte 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81, 0xC3,  / .byte 0x81, 0xC5, 0x0, 0x81, 0xC4, 0x5,
     0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0xA0, 0xBF, 0x7F, 0x81, 0xFF, 0x3F, 0x3C, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In musicSongTrackPointers_819693C, byte_8196442 sits between byte_8196240 and byte_8196532,
+    so it is the second track pointer of song 0x0E.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8196442' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The definition opens with 0xBC 0x0, then 0xBD 0x7 (voice), 0xBE 0x44 (volume) and 0xBF 0x40
+    (pan). This matches a second track with its own voice and volume setup, and the absence of a tempo
+    command at the start is consistent with tempo being set on the first track only.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - The song name and the musical role of this track are not shown.
 sources:
@@ -32,3 +47,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

@@ -1,9 +1,9 @@
 name: byte_86F2980
 address: '0x086F2980'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chatboxNaviCustSpriteTilesA_86F2980. Sprite tile graphics (4bpp, 128 bytes) sent
-  to OBJ VRAM for the NaviCust side of the chatbox. Paired with the next block.'
+status: probable
+summary: 'Proposed name: chatboxNaviCustSpriteTilesA_86F2980. 128 bytes of 4bpp sprite tile graphics,
+  copied to OBJ VRAM at 0x6010200 for the NaviCust side of the chatbox.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,6 +25,21 @@ evidence:
   result: 'definition and first lines: byte_86F2980:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xCC, 0x0,
     0x0, 0xC0, 0x / .byte 0xC, 0xC, 0xC0, 0xCA, 0xB, 0xB, 0xA0, 0xCC, 0xBB, 0xA, / .byte 0xCC, 0xCC, 0xBC,
     0xAA, 0x0, 0x0, 0x0, 0x0, 0x0, 0xCC, / .byte 0xC, 0x0, 0xC0, 0xC0, 0xCA, 0x0, 0xB0, 0xB0, 0xAC, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_8043A5C uses a transfer entry at off_8045DF8 that pairs this label as the source with
+    destination 0x6010200 and length 0x80. The label is copied as a 128-byte block into OBJ VRAM, which
+    matches the proposed meaning.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2980' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - The exact sprite shown and whether it is an icon or a cursor is not confirmed by the context.
 sources:

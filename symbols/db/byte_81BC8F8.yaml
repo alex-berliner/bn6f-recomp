@@ -1,9 +1,9 @@
 name: byte_81BC8F8
 address: '0x081BC8F8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackData_81BC8F8. Sequenced music track data for a second track of the
-  same song, with sound driver commands for voice, volume, pan and end of track.'
+status: probable
+summary: 'Proposed name: musicTrackData_81BC8F8. Sequenced music track data for the second track of the
+  same song, pointed to by the song header dword_81BC908.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -23,6 +23,27 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_81BC8F8|musicTrackData_81BC8F8)::' bn6f/data/dat37.s
   result: 'definition and first lines: byte_81BC8F8:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBE, 0x7F, 0xBF,
     0x40, 0xE8, 0x / .byte 0x70, 0x99, 0xB1, 0x0, 0x0, 0x0 / dword_81BC908:: / .word 0x800002'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BC908 stores byte_81BC8F8 as the second track pointer, after byte_81BC8E0. This matches
+    the header's track count of 2 in its packed first word (0x800002).
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BC8F8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The definition is 16 bytes of voice, volume and pan commands ending in 0xB1, followed by three
+    zero bytes. The context does not explain the trailing zeros, and does not show how dword_81BC908 reads
+    the stream.
+  refs:
+  - bn6f/data/dat37.s
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - The exact command meanings and the track's role in the song are not confirmed by the context.
 sources:

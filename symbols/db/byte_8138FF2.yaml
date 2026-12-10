@@ -1,9 +1,9 @@
 name: byte_8138FF2
 address: '0x08138FF2'
 kind: data
-status: hypothesis
-summary: 'Proposed name: overworldNpcGroupScript_8138FF2. NPC group script bytecode for one entry of the overworld
-  NPC script pointer table, run for that overworld NPC group.'
+status: probable
+summary: 'Proposed name: overworldNpcGroupScript_8138FF2. Overworld NPC group script bytecode for the
+  third entry of the NPC group script table owNpcGroupScriptTable_8138F10, run for that NPC group.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +24,20 @@ evidence:
   result: 'definition and first lines: byte_8138FF2:: / .byte 0x9, 0x17, 0x4D, 0x14, 0x0, 0x0, 0xD8, 0xFF, 0x0,
     0x0, / .byte 0x1C, 0x10, 0x64, 0x8, 0x2E, 0x1C, 0x2A, 0xC0, 0x16, 0 / .byte 0x14, 0x22, 0x11, 0x60, 0xDC, 0x21,
     0x16, 0x3, 0x36, 0 / .byte 0x9, 0x8'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owNpcGroupScriptTable_8138F10 holds this label as the third .word entry, between overworldNpcGroupScript_8138FCD
+    and owNpcGroupScript_8139015. That places the block as one of the table's script pointers.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138FF2' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The block is byte data ending in 0x36 0xCC 0xF6 0x9 0x8, the same tail as the other script blocks.
+    No loop bound or index scaling into this label is shown.
+  refs:
+  - bn6f/data/dat36.s
 open_questions:
 - The opcode meanings and the NPC or group this script drives are not shown in the context. The caller's proposed
   table name is not confirmed.
@@ -34,3 +48,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

@@ -393,8 +393,9 @@ def clean(s: str) -> str:
 
 def final_name(label: str, p: dict) -> str:
     base = str(p.get("name") or "").strip()
-    if p.get("keep_suffix"):
-        base += "_" + PLACEHOLDER.match(label)[2].upper()
+    suffix = PLACEHOLDER.match(label)[2].upper()
+    if p.get("keep_suffix") and not base.upper().endswith("_" + suffix):   # the model sometimes writes the suffix itself
+        base += "_" + suffix
     return base
 
 
@@ -1195,8 +1196,7 @@ def promote_context(l, where, refs, summ, stat, ccom, cache, e) -> tuple[str, se
 
 def promote_checks(l, e, p, funcs, good_funcs, stat, summ, size) -> str | None:
     """None when every mechanical check agrees with the model, else the reason not to promote."""
-    unnamed = not re.match(r"Proposed name:", clean(e.get("summary")))
-    if p.get("holds") != "yes" and not (p.get("holds") == "partly" and unnamed):   # "partly": the model's corrected meaning replaces a nameless guess
+    if p.get("holds") != "yes":
         return f"model says {p.get('holds')}"
     cited = [c for c in (p.get("cited_functions") or []) if isinstance(c, str)]
     if not cited or any(c not in funcs for c in cited):

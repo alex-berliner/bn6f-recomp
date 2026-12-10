@@ -1,9 +1,9 @@
 name: byte_81B8D84
 address: '0x081B8D84'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackData_81B8D84. Sequence of music track commands for one song, ending with a 0xB1
-  end byte.'
+status: probable
+summary: 'Proposed name: musicTrackData_81B8D84. Track command stream of the music track for music ID
+  0xAC, ending with the 0xB1 end byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,6 +21,15 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_81B8D84|musicTrackData_81B8D84)::' bn6f/data/dat37.s
   result: 'definition and first lines: byte_81B8D84:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
     0x / .byte 0xDC, 0x3C, 0x7F, 0x8D, 0x38, 0x8D, 0xE7, 0x37, 0x98,  / .byte 0xB1, 0x0, 0x0, 0x0 / dword_81B8D9C::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The track header stores byte_81B8D84 as the pointer to the tracks command stream, next to a
+    flag word 0x800001 and an instrument set pointer dword_81570E4. The data ends with 0xB1 0x00 0x00
+    0x00, which matches the end byte in the current entry.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8D84' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
 - The song that uses it and the opcode meanings are not confirmed by the context.
 sources:
@@ -30,3 +39,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

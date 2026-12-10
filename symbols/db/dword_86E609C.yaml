@@ -1,10 +1,8 @@
 name: dword_86E609C
 address: '0x086E609C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Tile graphics of 4bpp data, mostly one solid palette index (2) per pixel,
-  with some zero tiles. Copied as a 0x80-byte block to a VRAM address. Probably a flat fill or background
-  tile set for the battle scene.'
+status: probable
+summary: A 128-byte block of 4bpp tile graphics (four 8x8 tiles), copied to VRAM 0x600BAC0 by battleSceneGfxTransferList.
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -34,6 +32,21 @@ evidence:
     followed by a short run of zero words.
   refs:
   - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The transfer list entry pairs this label with a 0x80 length and VRAM destination 0x600BAC0,
+    so the label is copied as a 128-byte block to VRAM. The data is mostly 0x22 bytes, which means two
+    pixels of palette index 2 per byte, matching the solid-tile description.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E609C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - What the solid tiles are for (fill, border, or a placeholder background) and which screen element uses
   VRAM 0x600BAC0.

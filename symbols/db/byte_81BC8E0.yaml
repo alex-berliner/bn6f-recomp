@@ -1,9 +1,9 @@
 name: byte_81BC8E0
 address: '0x081BC8E0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackData_81BC8E0. Sequenced music track data for one song track, made of
-  sound driver commands for voice, volume, pan and tempo.'
+status: probable
+summary: 'Proposed name: musicTrackData_81BC8E0. Sequenced music track data for one song track, pointed
+  to by the song header dword_81BC908 as its first track sequence.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,6 +25,26 @@ evidence:
   result: 'definition and first lines: byte_81BC8E0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
     0x7F, 0xBF, 0x / .byte 0xD5, 0x30, 0x7F, 0x86, 0x3C, 0x86, 0x3C, 0x30, 0x86,  / .byte 0x3C, 0x4, 0x8A,
     0xB1 / byte_81BC8F8::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BC908 stores byte_81BC8E0 as a .word pointer, followed by the second track pointer (byte_81BC8F8)
+    and the voice table pointer (dword_8157FB4). The label is one of the two track sequences of the song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BC8E0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The definition is 24 bytes and contains tempo, voice, volume and pan style commands, which fits
+    a track stream. The context does not show how dword_81BC908 reads the stream.
+  refs:
+  - bn6f/data/dat37.s
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - The exact driver command set and which instrument or song this track plays are not confirmed by the
   context.

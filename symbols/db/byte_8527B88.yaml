@@ -1,9 +1,9 @@
 name: byte_8527B88
 address: '0x08527B88'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cyberAcademyMapTileset_8527B88. Background tile graphics data for a Cyber Academy
-  map, referenced as the tileset pointer of that map''s background descriptor.'
+status: probable
+summary: 'Proposed name: cyberAcademyMapTileset_8527B88. Background tile graphics (tileset) for a Cyber
+  Academy map, stored as the tileset_ptr of that map''s background descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -26,6 +26,21 @@ evidence:
   result: 'definition and first lines: byte_8527B88:: / .byte 0xA0, 0x1B, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
     0x0, 0x0, 0 / .byte 0xC, 0x0, 0x0, 0x28, 0x27, 0x0, 0x0, 0x80, 0x6E, 0x0,  / .byte 0x6E, 0x0, 0x3F,
     0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0x70, 0x1, 0x24, 0xE, 0xE, 0x30, 0x5, 0xB, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The table places this label in the tileset_ptr slot of a map background descriptor, which matches
+    the tileset meaning. No function in the context reads the data, so bit depth and compression stay
+    unknown.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8527B88' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - Whether the data is compressed, its bit depth, and which Cyber Academy maps use it are not in the context.
 sources:

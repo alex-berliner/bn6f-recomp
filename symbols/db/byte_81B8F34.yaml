@@ -1,9 +1,9 @@
 name: byte_81B8F34
 address: '0x081B8F34'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackSeqA_81B8F34. Music track command stream (tempo, volume, pan and note bytes)
-  ending in 0xB1, used by the song header at dword_81B8F44.'
+status: probable
+summary: 'Proposed name: musicTrackSeqA_81B8F34. Music track command stream of about 16 bytes (tempo,
+  volume, pan and note bytes) ending in 0xB1, used as the track data of the song header dword_81B8F44.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -24,6 +24,14 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_81B8F34|musicTrackSeqA_81B8F34)::' bn6f/data/dat37.s
   result: 'definition and first lines: byte_81B8F34:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
     0x / .byte 0xDA, 0x3C, 0x7F, 0x8B, 0xB1, 0x0 / dword_81B8F44:: / .word 0x800001'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81B8F44 holds a pointer to this label as its track data, after the voice group pointer.
+    That matches a track stream used by a song header. The context shows no loop bounds or index scaling.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8F34' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
 - Which song this is in game, and whether the 0xB1 terminator really ends the track.
 sources:
@@ -33,3 +41,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

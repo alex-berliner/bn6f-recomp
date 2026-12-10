@@ -1,9 +1,9 @@
 name: byte_81B85B8
 address: '0x081B85B8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundSongTrackData_81B85B8. Music track command stream of a song whose header is dword_81B85D4,
-  referenced by that header.'
+status: probable
+summary: 'Proposed name: soundSongTrackData_81B85B8. Music track command stream for the song whose header
+  is musicSongHeader_81B85D4, read as the track pointer of that header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,6 +23,14 @@ evidence:
   result: 'definition and first lines: byte_81B85B8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x60, 0xBF,
     0x / .byte 0xD2, 0x48, 0x7F, 0x83, 0xC8, 0x60, 0xD1, 0x4C, 0x82,  / .byte 0x82, 0xD2, 0x5C, 0x83, 0xC8, 0x40,
     0xB1, 0x0 / dword_81B85D4::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSongHeader_81B85D4 stores byte_81B85B8 as its third word, after 0x700001 and byte_8156E44.
+    That places the label in the track-stream slot of the song header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B85B8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
 - Which song index this belongs to in sound_MusicTable and which channel it drives.
 sources:
@@ -36,3 +44,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

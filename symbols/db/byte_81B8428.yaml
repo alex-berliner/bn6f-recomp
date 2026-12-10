@@ -1,9 +1,9 @@
 name: byte_81B8428
 address: '0x081B8428'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundSongTrackSeq_81B8428. Music track command stream for song entry 0x6F, read by the
-  sound driver. Its byte pairs look like volume, pan and instrument settings, ending with 0xB1.'
+status: probable
+summary: 'Proposed name: soundSongTrackSeq_81B8428. The track command stream of music song entry 0x6F,
+  pointed to by the third word of its song header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,6 +23,21 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_81B8428|soundSongTrackSeq_81B8428)::' bn6f/data/dat37.s
   result: 'definition and first lines: byte_81B8428:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
     0x / .byte 0xDC, 0x3C, 0x7F, 0x8D, 0xB1, 0x0 / dword_81B8438:: / .word 0x800001'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: soundSongHeader_81B8438 includes .word byte_81B8428 as its track data pointer, matching the
+    header's role of holding a pointer to the track data for entry 0x6F.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8428' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The label's definition ends with 0xB1, 0x0, which fits the stated command stream ending. No
+    using function here reads the individual command bytes, so the volume, pan and instrument reading
+    is unconfirmed.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - The exact meaning of each command byte is not known from this context, and the driver's command set is not documented
   here.
@@ -33,3 +48,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

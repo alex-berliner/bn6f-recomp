@@ -1,9 +1,9 @@
 name: byte_86A4CC0
 address: '0x086A4CC0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Small 128-byte block of 4bpp object tile graphics (about four tiles) that
-  the batch stage/battle loader copies into object VRAM at 0x60101C0, 0x80 bytes long.'
+status: probable
+summary: 'Proposed name: objTileGraphicsBatch_86A4CC0. 128 bytes of 4bpp object tile graphics, copied
+  raw into object VRAM at 0x60101C0 by the batch stage/battle loader.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -35,6 +35,28 @@ evidence:
     pixels.
   refs:
   - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: copyData_804747C has a table entry that passes byte_86A4CC0 as the source pointer, with destination
+    0x60101C0 (object VRAM) and length 0x80. The length equals the label's 128-byte size, which suggests
+    a raw copy rather than a decompression.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A4CC0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The entry's first word, 0x180, is not explained by the context, so its role (flag, size, or
+    type code) is unknown. The byte values are 4bpp-style nibble pairs, which fits tile data, but the
+    32-byte tile size is an assumption, not something the copy loop shows.
+  refs:
+  - bn6f/data/dat38_60.s
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
 open_questions:
 - Which object or sprite this tile set belongs to, and what the loader's table entry means, is not known
   from this context.
