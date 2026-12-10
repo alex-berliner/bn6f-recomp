@@ -22508,6 +22508,46 @@ Next battle_initObjAE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectWait3FramesThenEndPhase ── */
+#define WAIT_FRAMES 3
+#define PHASE_INITIALIZED 4
+#define NEXT_ACTION 4
+
+/* Wait 3 frames, then end the current phase by switching the object to action 4.
+ * Returns what the original leaves in r0: the remaining frames while waiting,
+ * or 0 once the phase has ended. *timerBeforeTick receives the timer value
+ * before this frame's countdown (the flags come from that subtraction). */
+static u32 wait_3_frames_then_end_phase(u32 obj, u32 *timerBeforeTick) {
+    u32 timer;
+
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        ST16(obj + oBattleObject_Timer, WAIT_FRAMES);
+        ST8(obj + oBattleObject_PhaseInitialized, PHASE_INITIALIZED);
+    }
+
+    timer = LD16(obj + oBattleObject_Timer);
+    *timerBeforeTick = timer;
+    timer--;
+    ST16(obj + oBattleObject_Timer, timer);
+    if ((s32)timer > 0)
+        return timer;
+
+    /* time is up: change action and reset the phase state */
+    ST8(obj + oBattleObject_CurAction, NEXT_ACTION);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    return 0;
+}
+
+/* battle_objectWait3FramesThenEndPhase(r5 = battle object) -> r0, flags */
+Next battle_objectWait3FramesThenEndPhase(void) {
+    u32 timerBeforeTick;
+
+    R0 = wait_3_frames_then_end_phase(R5, &timerBeforeTick);
+    SET_FLAGS_CMP(timerBeforeTick, 1); /* C and V from the countdown */
+    SET_FLAGS_NZ(R0);                  /* N and Z follow the final r0 */
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_breakPanelSpawnRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_object_spawnDimmingCollisionRegion_result_battle_breakPanelSpawnRegion;
