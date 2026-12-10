@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One conversion batch, end to end (the `batch` command of tools/claude_convert.py; docs/PROCESS.md §4).
 
-  tools/claude_convert.py batch [--retype N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [-j 8]
+  tools/claude_convert.py batch [--retype N] [--idiomatic N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [-j 8]
                                 [--stock N] [--names NAME... | --names-file FILE] [--batches K]
 
 What one batch does, in order (each step is restartable; state is build-claude-convert/_batch/state.json):
@@ -10,7 +10,9 @@ What one batch does, in order (each step is restartable; state is build-claude-c
   2. picks and converts: --retype N executed register-form bodies, --new N executed lifted-only functions from
      --source (a bn6f assembly file, a comma list, or `auto`: the sources with the most candidates first),
      --stock N results that passed an earlier run and were never installed, --names / --names-file named
-     functions (a result with a passing attempt is reused: a function taken out before is put back);
+     functions (a result with a passing attempt is reused: a function taken out before is put back),
+     --idiomatic N executed typed parts that fail north_star.idiomatic(), rewritten (results in
+     build-claude-convert/_idiomatic/NAME, never in the stock; the part is replaced, the old one kept there);
   3. installs by name (retype names and new names in separate install calls; a wrapper-name clash is
      renamed or the function dropped by claude_convert's install);
   4. tools/gate.py --all, and takes out the functions its checks (preserves, lint) fail, until it is ok;
@@ -87,14 +89,21 @@ def ssh(cmd: str, timeout: int = 120) -> subprocess.CompletedProcess:
                           capture_output=True, text=True, timeout=timeout)
 
 
+IDIOM: set[str] = set()     # this batch's idiomatic rewrites: their results are in OUT/_idiomatic/NAME
+
+
+def rfile(name: str) -> Path:
+    return (OUT / "_idiomatic" if name in IDIOM else OUT) / name / "result.json"
+
+
 def res(name: str) -> dict[str, Any]:
-    return json.loads((OUT / name / "result.json").read_text())
+    return json.loads(rfile(name).read_text())
 
 
 def put(name: str, **kw: Any) -> None:
     r = res(name)
     r.update(kw)
-    (OUT / name / "result.json").write_text(json.dumps(r, indent=1) + "\n")
+    rfile(name).write_text(json.dumps(r, indent=1) + "\n")
 
 
 def load_state() -> dict[str, Any]:
@@ -176,19 +185,20 @@ def pick(args: list[str], blocked: str) -> list[tuple[str, int, str]]:
 
 def convert(names: list[str], retype: bool, a: Any) -> None:
     """Convert NAMES (not yet converted) in runs of at most 40 (one run's calls are one process)."""
-    todo = [n for n in names if not (OUT / n / "result.json").exists()]
+    todo = [n for n in names if not rfile(n).exists()]
     for i in range(0, len(todo), 40):
         chunk = todo[i:i + 40]
-        extra = ["--retype"] if retype else []
+        idiom = bool(chunk) and chunk[0] in IDIOM
+        extra = ["--idiomatic"] if idiom else ["--retype"] if retype else []
         r = cc("run", *chunk, *extra, "-j", str(a.jobs), "--models", a.models, timeout=4000, blocked=a.blocked)
-        say(f"run {len(chunk)} {'retype' if retype else 'new'}:", r.stdout.strip().splitlines()[-1:] or r.stderr[-200:])
+        say(f"run {len(chunk)} {'idiomatic' if idiom else 'retype' if retype else 'new'}:", r.stdout.strip().splitlines()[-1:] or r.stderr[-200:])
 
 
 def reuse(names: list[str]) -> list[str]:
     """For named functions: a result with a passing attempt that was taken out is put back as passed."""
     out = []
     for n in names:
-        if not (OUT / n / "result.json").exists():
+        if not rfile(n).exists():
             out.append(n)
             continue
         r = res(n)
@@ -220,6 +230,15 @@ def reconcile() -> list[str]:
         if r.get("installed") and ((r.get("retype") and r["name"] in parts) or (not r.get("retype") and r["name"] not in readable)):
             stale.append(r["name"])
             put(r["name"], installed=False)
+    idiom = [p.parent.name for p in (OUT / "_idiomatic").glob("*/result.json")
+             if json.loads(p.read_text()).get("installed")]
+    if idiom:   # an idiomatic rewrite that is marked installed but whose part still fails the check is not in the tree
+        import north_star
+        for n in idiom:
+            if not north_star.idiomatic(n):
+                f = OUT / "_idiomatic" / n / "result.json"
+                f.write_text(json.dumps({**json.loads(f.read_text()), "installed": False}, indent=1) + "\n")
+                stale.append(n)
     if stale:
         say(f"{len(stale)} results were marked installed but are not in the tree; marked not installed")
     return stale
@@ -250,11 +269,13 @@ def preserves_prefilter(names: list[str]) -> list[str]:
 # ── install, gate ─────────────────────────────────────────────────────────────────────────────────────────
 
 def install(names: list[str], blocked: str) -> None:
-    """Retype names and new names in separate install calls."""
-    todo = [n for n in names if (OUT / n / "result.json").exists() and res(n).get("passed") and not res(n)["installed"]]
-    for group in ([n for n in todo if res(n).get("retype")], [n for n in todo if not res(n).get("retype")]):
+    """Retype names, idiomatic names and new names in separate install calls."""
+    todo = [n for n in names if rfile(n).exists() and res(n).get("passed") and not res(n)["installed"]]
+    idiom = [n for n in todo if n in IDIOM]
+    for group in ([n for n in todo if n not in IDIOM and res(n).get("retype")], idiom,
+                  [n for n in todo if n not in IDIOM and not res(n).get("retype")]):
         if group:
-            r = cc("install", *group, timeout=3600, blocked=blocked)
+            r = cc("install", *(["--idiomatic"] if group == idiom and idiom else []), *group, timeout=3600, blocked=blocked)
             say("install", len(group), (r.stdout[-200:] + r.stderr[-300:]).replace("\n", " | "))
             for line in r.stdout.splitlines():   # every left-out result with the layout's reason
                 if line.startswith("not installed "):
@@ -263,8 +284,9 @@ def install(names: list[str], blocked: str) -> None:
 
 def uninstall(names: list[str], why: str, blocked: str = "") -> None:
     names = [n for n in names if res(n)["installed"]]
-    if names:
-        cc("uninstall", *names, blocked=blocked)
+    for group, flag in (([n for n in names if n not in IDIOM], []), ([n for n in names if n in IDIOM], ["--idiomatic"])):
+        if group:
+            cc("uninstall", *flag, *group, blocked=blocked)
     for n in names:
         put(n, passed=False, installed=False, taken_out=why)
 
@@ -450,7 +472,7 @@ def tokens_text(n: int) -> str:
 
 def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str:
     batch = p["names"]
-    rows = [res(n) for n in batch if (OUT / n / "result.json").exists()]
+    rows = [res(n) for n in batch if rfile(n).exists()]
     att, pas = len(rows), sum(1 for r in rows if r.get("winner"))
     ins = [n for n in batch if res(n)["installed"]]
     tok = sum(r.get("tokens", 0) for r in rows)
@@ -458,7 +480,9 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
     s, w, _ = usage()
     after = stats_line()
     n_rt = sum(1 for n in ins if res(n).get("retype"))
-    kind = "convert+retype" if 0 < n_rt < len(ins) else ("retype" if n_rt else "convert")
+    n_id = sum(1 for n in ins if n in IDIOM)
+    kind = ("idiomatic" if n_id == len(ins) else "convert+idiomatic") if n_id else \
+        "convert+retype" if 0 < n_rt < len(ins) else ("retype" if n_rt else "convert")
     row = (f"| {time.strftime('%Y-%m-%d')} | {p['desc']} | {att} | {pas} | {len(ins)} | {tokens_text(tok)} | "
            f"{p['quota_before']} -> {s}% / {w}% | {tag}: 123 of 123 | PENDING-{p['N']} |\n")
     txt = CONV_LOG.read_text()
@@ -471,7 +495,9 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
             paths.append(f)
     paths += ["tools/abi/retype_queue.tsv", "tools/abi/lint_baseline.json", str(CONV_LOG.relative_to(ROOT))]
     paths = [f for f in dict.fromkeys(paths) if (ROOT / f).exists()]
-    msg = (f"{kind.capitalize()} batch {p['N']}: {len(ins)} more functions are typed C with thin adapters "
+    what = (f"{n_id} typed parts rewritten as idiomatic C (north_star.idiomatic() passes; {len(ins) - n_id} more "
+            f"are typed C with thin adapters)" if n_id else f"{len(ins)} more functions are typed C with thin adapters")
+    msg = (f"{kind.capitalize()} batch {p['N']}: {what} "
            f"({pas} of {att} passed farm.py's test; haiku first, sonnet if it failed); route suite on the spare, "
            f"clean build, tools/verify/suite.sh -j 14 --tag {tag}: 123 of 123 routes passed; {after}\n\n{ATTRIBUTION}")
     mf = STATE_DIR / "msg.txt"
@@ -611,7 +637,8 @@ def rewrite_results(new: dict[str, str]) -> None:
     A_OLD/L_OLD constants, the call_OLD wrappers and their call_OLD_result types included."""
     word = re.compile(r"\b(call_|[AL]_)?(" + "|".join(re.escape(o) for o in sorted(new, key=len, reverse=True))
                       + r")(_result)?\b")
-    for f in [*OUT.glob("*/result.json"), *OUT.glob("*/*.attempt*.c")]:
+    for f in [*OUT.glob("*/result.json"), *OUT.glob("*/*.attempt*.c"),
+              *OUT.glob("_idiomatic/*/result.json"), *OUT.glob("_idiomatic/*/*.attempt*.c")]:
         text = f.read_text()
         changed = word.sub(lambda m: (m[1] or "") + new[m[2]] + (m[3] or ""), text)
         if changed != text:
@@ -623,6 +650,8 @@ def after_renames(applied: list[tuple[str, str]]) -> None:
     for o, n in applied:   # a function's results follow its name (install looks results up by name)
         if (OUT / o).is_dir() and not (OUT / n).exists():
             (OUT / o).rename(OUT / n)
+        if (OUT / "_idiomatic" / o).is_dir() and not (OUT / "_idiomatic" / n).exists():
+            (OUT / "_idiomatic" / o).rename(OUT / "_idiomatic" / n)
     if applied:
         rewrite_results(dict(applied))
     if not applied:
@@ -667,7 +696,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
     """Choose the batch's functions (new picks are converted later; stock and named ones may already be)."""
     s, w = wait_quota()
     p: dict[str, Any] = {"N": st["next_batch"], "quota_before": f"{s}% / {w}%", "names": [], "retype_n": 0, "new_n": 0,
-                         "convert_retype": [], "convert_new": [], "parts": []}
+                         "convert_retype": [], "convert_new": [], "convert_idiomatic": [], "parts": []}
     if a.names or a.names_file:
         names = list(a.names)
         if a.names_file:
@@ -692,6 +721,13 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["convert_retype"] = [n for n, _, _ in rows]
         p["names"] += p["convert_retype"]
         p["parts"].append(f"retype {len(rows)}")
+    if getattr(a, "idiomatic", 0):
+        rows = [r for r in pick(["--idiomatic", "--limit", str(a.idiomatic), "--max-bytes", str(a.max_bytes)], a.blocked)
+                if r[0] not in p["names"]]
+        p["convert_idiomatic"] = [n for n, _, _ in rows]
+        IDIOM.update(p["convert_idiomatic"])
+        p["names"] += p["convert_idiomatic"]
+        p["parts"].append(f"idiomatic {len(rows)}")
     if a.new:
         sources = [x for x in (a.source or "auto").split(",") if x]
         rows = []
@@ -715,7 +751,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["parts"].append("new " + ", ".join(f"{s} {sum(1 for _, x in rows if x == s)}" for s in dict.fromkeys(x for _, x in rows)))
     p["names"] = list(dict.fromkeys(p["names"]))
     p["retype_n"] = len(p["convert_retype"])
-    p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if (OUT / n / "result.json").exists() and not res(n).get("retype"))
+    p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if n not in IDIOM and rfile(n).exists() and not res(n).get("retype"))
     p["desc"] = "; ".join(p["parts"]) or "nothing picked"
     return p
 
@@ -735,18 +771,21 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
         st["pending"] = p
         save_state(st)
     p = st["pending"]
+    IDIOM.clear()
+    IDIOM.update(p.get("convert_idiomatic", []))
     say(f"batch {p['N']}: {p['desc']} ({len(p['names'])} functions)")
     blocked = a.blocked
     if not p.get("converted"):
         convert(p["convert_retype"], True, a)
-        convert([n for n in p["names"] if n not in p["convert_retype"] and not (OUT / n / "result.json").exists()], False, a)
-        p["names"] = [n for n in p["names"] if (OUT / n / "result.json").exists()]
+        convert(p.get("convert_idiomatic", []), False, a)
+        convert([n for n in p["names"] if n not in p["convert_retype"] and n not in IDIOM and not rfile(n).exists()], False, a)
+        p["names"] = [n for n in p["names"] if rfile(n).exists()]
         p["converted"] = True
         save_state(st)
     batch = [n for n in p["names"] if res(n).get("winner") and not res(n).get("taken_out", None) or res(n).get("installed")]
     if not p.get("prefiltered"):
         stock = [n for n in batch if res(n)["passed"] and not res(n)["installed"] and n not in p["convert_retype"]
-                 and n not in p["convert_new"]]
+                 and n not in p["convert_new"] and n not in IDIOM]
         keep = set(preserves_prefilter(stock)) | (set(batch) - set(stock))
         batch = [n for n in batch if n in keep]
         p["prefiltered"] = True

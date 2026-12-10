@@ -661,6 +661,21 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   farm.test does not), 1 that hangs beastsp_r1 at game frame 62720 (`chatbox_80416F0`) and 4 that failed the
   batch-2 suite. Run suites on a clean build (`rm -rf cport/build` first): incremental builds on the spare kept
   stale objects and misled a bisect.
+- **Idiomatic rewrite** (2026-12-10): `python3 tools/claude_convert.py pick --idiomatic --reasons` lists typed parts
+  that fail `tools/north_star.py` `idiomatic()` and that a route executes (captured calls, one function in the
+  part, at most 400 bytes): register-names-only first, then offsets-only, then the rest, smallest first.
+  `run --idiomatic [--limit N]` gives the model the installed part, the places that fail (`north_star.snippets`),
+  the symbols/db summaries of the function and its callees, and the `o<Struct>_<Field>` names that have each bare
+  offset's value (`cport/include/bn6f_syms.h`). It renames register-named values, replaces a bare offset by a named
+  one only when the struct is known (else the number stays and the result fails), and renames the `.r0` fields of a
+  generated `call_X_result` typedef. A result passes only when `farm.test` passes (as for a typed conversion) AND
+  `idiomatic_text()` accepts the code as it would be installed; a repair round gets the list of places left.
+  Results live in `build-claude-convert/_idiomatic/NAME` (a typed part keeps its own conversion result, and the
+  stock of new conversions never sees these). `install --idiomatic NAMES` replaces the whole part like retype
+  (old part in `_idiomatic/NAME/old_part.c`); `uninstall --idiomatic NAMES` puts it back. `batch --idiomatic N`
+  takes N candidates into a batch (a restart of a running batch loop is needed to pick the option up; the commit
+  message says "idiomatic batch"). Pilot, 20 parts (10 register-names-only stubs, 10 offsets-only), nothing
+  installed: 20 of 20 passed both checks.
 - **Batch** (2026-12-08; `tools/claude_batch.py`, called as `python3 tools/claude_convert.py batch`): one batch end
   to end, so a batch is one command and not a set of scratch scripts. Steps: wait while `tools/claude_usage.sh` shows the
   5-hour or weekly meter at 80% or more (the weekly one ends the run); pick and convert; install by name (retype
@@ -678,6 +693,7 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   | Option | Meaning |
   |---|---|
   | `--retype N` | convert N executed register-form bodies (queue rows first) |
+  | `--idiomatic N` | rewrite N executed typed parts that fail `idiomatic()` (see Idiomatic rewrite) |
   | `--new N`, `--source A.s,B.s` or `auto`, `--max-bytes 400` | convert N executed lifted-only functions; `auto` takes the sources with the most candidates first |
   | `--stock N` | install N results that passed an earlier run and were never installed (new functions first); they get farm.test's preserves check again before install |
   | `--names NAME...`, `--names-file FILE` | named functions: a passing result is reused, a taken-out one is put back |

@@ -112,6 +112,12 @@ def first_argument(text: str, start: int) -> str:
     return text[start:j]
 
 
+def judged(fn) -> bool:
+    """Whether idiomatic() judges this function: a typed one that is not a generated call_ wrapper and has no
+    `register form: why` exception."""
+    return fn.kind == "typed" and not fn.name.startswith("call_") and not fn.exception
+
+
 def typed_parts() -> dict[str, list]:
     """Part NAME -> its typed functions (lint.py's Function: static or not, not the generated call_ wrappers),
     from one scan of each cport/src/game file."""
@@ -127,7 +133,7 @@ def typed_parts() -> dict[str, list]:
                 continue
             lines = [h[0] for h in heads]
             for fn in lint.scan_file(path.name, text):
-                if fn.kind != "typed" or fn.name.startswith("call_") or fn.exception:
+                if not judged(fn):
                     continue
                 i = bisect.bisect_right(lines, fn.line) - 1
                 if i >= 0:
@@ -149,6 +155,49 @@ def failures(fn) -> list[str]:
     if REGISTER_NAME.search(fn.text):
         out.append(CRITERIA[4])
     return out
+
+
+def snippets(fn) -> list[str]:
+    """Where a typed function breaks the criteria of failures(), one `criterion: code (line N)` entry per place
+    (at most 4 per criterion), N counted from the function's first line. For prompts and reports."""
+    lines = fn.text.splitlines()
+
+    def at(offset: int) -> int:
+        return fn.text.count("\n", 0, offset) + 1
+
+    def shown(n: int) -> str:
+        return lines[n - 1].strip()[:110] if 0 < n <= len(lines) else ""
+
+    out = []
+    for criterion, hit in (
+            (CRITERIA[2], [at(m.start()) for m in MEMORY_ACCESS.finditer(fn.text)
+                           if BARE_OFFSET.search(first_argument(fn.text, m.end()))]),
+            (CRITERIA[3], [at(m.start()) for m in re.finditer(r"\bgoto\b", fn.text)]),
+            (CRITERIA[4], sorted({at(m.start()) for m in REGISTER_NAME.finditer(fn.text)}))):
+        out += [f"{criterion}: `{shown(n)}` (line {n})" for n in dict.fromkeys(hit)][:4]
+    for criterion in failures(fn):
+        if criterion in (CRITERIA[0], CRITERIA[1]):
+            out.append(f"{criterion}: in {fn.name}")
+    return out
+
+
+def idiomatic_text(code: str) -> tuple[bool, list[str]]:
+    """idiomatic() for C text that is not in the tree (a candidate part): (whether it has a typed function and
+    none breaks a criterion, `function: reason` entries for the ones that do)."""
+    sys.path.insert(0, str(ROOT / "tools" / "abi"))
+    import lint
+    fns = [fn for fn in lint.scan_file("candidate.c", code) if judged(fn)]
+    why = [f"{fn.name}: {s}" for fn in fns for s in snippets(fn)]
+    if not fns:
+        why = ["no typed function in the part"]
+    return bool(fns) and not why and not any(failures(fn) for fn in fns), why
+
+
+def part_failures(name: str) -> list[str]:
+    """The criteria (CRITERIA names, in order, each once) that NAME's typed functions break; empty for an
+    idiomatic part, and for a part without a typed function (use idiomatic() to tell the two apart)."""
+    found = {c for fn in typed_parts().get(name, []) for c in failures(fn)}
+    return [c for c in CRITERIA if c in found]
 
 
 def idiomatic(name: str) -> bool:

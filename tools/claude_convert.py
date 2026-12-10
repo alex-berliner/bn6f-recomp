@@ -10,7 +10,7 @@ prompts, the acceptance test and the installed form are tools/convert/farm.py's,
   tools/claude_convert.py install [NAME...]                      install the passed functions (all of them)
   tools/claude_convert.py uninstall NAME...                      take functions out again (a failed route)
   tools/claude_convert.py report                                 tokens, by model and size band; failures
-  tools/claude_convert.py batch [--retype N] [--new N] [--stock N] [--names NAME...] [--batches K]
+  tools/claude_convert.py batch [--retype N] [--idiomatic N] [--new N] [--stock N] [--names NAME...] [--batches K]
                                  one whole batch: convert, install, gate, suite on the spare, bisect, commit,
                                  log row (tools/claude_batch.py has the steps; PROCESS.md §4 the options)
 
@@ -23,6 +23,16 @@ function and the assembly are converted; --show-existing adds the register body 
 function's whole part (its body and its static helpers) in its laid-out file, keeps the old part in
 build-claude-convert/NAME/old_part.c, and `uninstall` puts it back; `finish` takes the installed functions out of
 the retype queue and writes the lint baseline down (the gate lets it only go down).
+
+Idiomatic mode (north star level 1: typed parts that fail tools/north_star.py idiomatic() are rewritten): `pick
+--idiomatic [--reasons]`, `run --idiomatic [--limit N] [--install]`, `install|uninstall --idiomatic NAME...`,
+`batch --idiomatic N`. Candidates are typed parts (one `Next` function) that fail idiomatic(), that a route executes,
+with captured calls, up to --max-bytes; register-names-only first, then offsets-only, then the rest, smallest first.
+The prompt is the installed part plus the places that fail, the symbols/db summaries, and the o<Struct>_<Field> names
+that have the bare offsets' values. A rewrite passes only if farm.test passes AND north_star.idiomatic_text() accepts
+the code as it would be installed (the repair round gets the places left). Results are in
+build-claude-convert/_idiomatic/NAME (apart from a conversion's own results, and out of the stock of new conversions);
+install replaces the typed part and keeps the old one in _idiomatic/NAME/old_part.c, uninstall restores it.
 
 Candidates: lifted functions that a route executes (build/intervene/exec-maps-spare), that are not readable
 yet, have captured calls in build-snapshots, and are at most --max-bytes long; --source picks one bn6f
@@ -194,6 +204,48 @@ def candidates(source: str | None = None, prefix: str | None = None, max_bytes: 
     return sorted(out, key=lambda c: c.address)
 
 
+@functools.cache
+def typed_file_parts() -> dict[str, tuple[str, layout.Part]]:
+    """Function -> (laid-out file, part) for every part of a laid-out file that holds one `Next` function."""
+    found: dict[str, tuple[str, layout.Part]] = {}
+    for file, text in layout.read_game(game_dir=str(GAME)).items():
+        if not layout.PART.search(text):
+            continue
+        for part in layout.parts_of(file, text)[1]:
+            if part.functions == (part.owner,):
+                found[part.owner] = (file, part)
+    return found
+
+
+def idiomatic_candidates(source: str | None = None, prefix: str | None = None, max_bytes: int = 400) -> list[Candidate]:
+    """Typed parts that fail north_star.idiomatic() and that a route executes (execution maps), with captured calls,
+    at most MAX_BYTES long, and the only function of their part. Order: those that fail on register names only,
+    then on bare offsets only, then the rest; smallest first (lifted bytes), then bn6f order."""
+    import coverage
+    import north_star
+    parts = typed_file_parts()
+    units = funcindex.lifted_units(funcindex.LIFTED_DIR)
+    find = funcindex.unit_finder(funcindex.unit_ranges(funcindex.LIFTED_DIR))
+    pcs = set().union(*coverage.load_maps(str(MAPS)).values())
+    executed = {find(pc) for pc in pcs} - {None}
+    have_snapshots = set(os.listdir(SNAPSHOTS))
+    rank: dict[str, int] = {}
+    out = []
+    for name in executed:
+        unit = units[name]
+        src = (unit.asm or "?").split(":")[0]
+        if name not in parts or name not in have_snapshots or unit.hi - unit.lo > max_bytes or parts[name][0] in BLOCKED_FILES:
+            continue
+        fails = north_star.part_failures(name)
+        if not fails:
+            continue
+        if (source and src != source) or (prefix and not name.startswith(prefix)):
+            continue
+        rank[name] = {("register-named value",): 0, ("bare numeric offset in LD/ST",): 1}.get(tuple(fails), 2)
+        out.append(Candidate(name, unit.hi - unit.lo, src, unit.lo))
+    return sorted(out, key=lambda c: (rank[c.name], c.size, c.source, c.address))
+
+
 # ── the model: `claude -p` with no tools ──────────────────────────────────────────────────────────────────
 
 @dataclasses.dataclass
@@ -241,6 +293,8 @@ def extra_entries(name: str) -> list[str]:
 
 
 RETYPE = False          # run --retype: results are marked, install replaces the register-form part
+IDIOMATIC = False       # run --idiomatic: results live in build-claude-convert/_idiomatic/NAME (the stock of
+                        # new conversions never sees them), install replaces the typed part
 SHOW_EXISTING = False   # run --show-existing: the register body is added to the prompt as context
 
 EXISTING = """
@@ -251,7 +305,123 @@ Existing readable-port version (register form, correct but untyped; for referenc
 """
 
 
+IDIOMATIC_TASK = """
+## Task: rewrite {name} as idiomatic C
+{name} (at {addr:#010x}) is already typed C: the part below is what is installed, and it passes the automatic
+behaviour test. Rewrite it so it ALSO passes the idiomatic check, and keep the behaviour identical: the same
+memory writes in the same order, the same results, the same registers and flags at the end.
+Register contract of the original:
+{contract}
+
+{callees}Current part (the generated wrappers first, then the typed functions and the adapter):
+```c
+{part}
+```
+{about}The idiomatic check found these places in the typed functions (each one must go):
+{reasons}
+
+Rules:
+1. Behaviour stays exactly the same. Do not simplify away a load, a store, a call or a branch.
+2. No value, parameter, local or comment in a typed function is named like a guest register: r0 to r12,
+   entry_r0 ..., lr, sp, pc (not even in a comment: write "the object" and not "r5"). Give each a name that says
+   what it holds in game terms; take the meaning from the function's summary and its callees' summaries below, the
+   callees' names, the oStruct_Field names it uses, and the surrounding code. Keep the types.
+3. A bare number in the address of LD8/LD16/LD32/LDS*/ST8/ST16/ST32 (`p + 0x1C`, `base + 4`) must become the named
+   offset of the struct the pointer points to: `p + oBattleObject_X`. The names that have the offsets found in
+   this part are listed below. Use a name only when the struct is known from the part, its callees or the summary;
+   when two structs have a field at that offset, pick the one the pointer is. Never invent a constant and never
+   define one with #define. Do not hide a number behind sizeof() or other arithmetic. A scaled index (`i * 4`,
+   `i << 2`) and an offset of 0 are fine as they are.
+4. The generated wrappers at the top: a `call_X_result` struct names its fields r0, r1, ...; reading `.r0` is a
+   register name. Rename the fields in the typedef to meaningful names (the typedef only: its wrapper builds the
+   struct in order, so the function body stays as it is, and so does its `/* register form: ... */` note) and use
+   the new names. A wrapper that returns a plain u32 or void needs nothing.
+5. The adapter `Next {name}(void)` stays thin and keeps its interface: it reads R0.. into typed arguments, makes
+   one call and writes the result back. Its own code is not judged; the typed functions are.
+6. No goto, no GUEST_CALL, no register macros (R0..R12, SP, LR, flag macros) in the typed functions, as before.
+7. Where a typed function has a `/* register form: why */` note, leave that function as it is.
+{offsets}
+Reply with one ```c code block holding the complete rewritten part: every wrapper, helper, typed function and the
+adapter, in the order of the current part. No #include lines, nothing outside the block.
+"""
+
+_OFFSETS: dict[int, list[str]] | None = None
+
+
+def offset_names() -> dict[int, list[str]]:
+    """Offset value -> the o<Struct>_<Field> names that have it (cport/include/bn6f_syms.h, generated from
+    bn6f/include/structs/*.inc)."""
+    global _OFFSETS
+    if _OFFSETS is None:
+        _OFFSETS = {}
+        text = (ROOT / "cport" / "include" / "bn6f_syms.h").read_text()
+        for m in re.finditer(r"^#define (o[A-Za-z0-9]+_\w+) (0[xX][0-9A-Fa-f]+|\d+)[uU]?\s*$", text, re.M):
+            _OFFSETS.setdefault(int(m[2], 0), []).append(m[1])
+    return _OFFSETS
+
+
+def symbol_note(name: str, limit: int) -> str:
+    """The summary (and interface, for the function itself) of symbols/db/NAME.yaml, cut to LIMIT characters."""
+    path = ROOT / "symbols" / "db" / f"{name}.yaml"
+    if not path.exists():
+        return ""
+    import yaml
+    try:
+        entry = yaml.safe_load(path.read_text())
+    except yaml.YAMLError:
+        return ""
+    text = " ".join(str(entry.get("summary", "")).split())
+    return text[:limit]
+
+
+def idiomatic_hints(name: str, lifted: str, part: str, fns: list[Any]) -> tuple[str, str]:
+    """(the about block, the offsets block) of an idiomatic prompt."""
+    import north_star
+    about = []
+    own = symbol_note(name, 700)
+    if own:
+        about.append(f"{name}: {own}")
+    for callee in farm.callees(name, lifted):
+        note = symbol_note(callee, 220)
+        about.append(f"{callee}: {note}" if note else callee)
+    about_text = ("What the symbols database says (summaries; the names are the evidence):\n"
+                  + "\n".join(f"- {a}" for a in about[:14]) + "\n\n") if about else ""
+    wanted: dict[int, None] = {}
+    for fn in fns:
+        for m in north_star.MEMORY_ACCESS.finditer(fn.text):
+            for b in north_star.BARE_OFFSET.finditer(north_star.first_argument(fn.text, m.end())):
+                wanted[int(b[1], 0)] = None
+    mentioned = set(re.findall(r"\bo([A-Za-z0-9]+)_", part + " " + " ".join(about)))
+    lines = []
+    for value in wanted:
+        names = offset_names().get(value, [])
+        names = sorted(names, key=lambda n: (n.split("_")[0][1:] not in mentioned, n))[:12]
+        lines.append(f"- {value:#x} ({value}): " + (", ".join(names) if names else "no named field has this offset: "
+                                                  "leave the number and add a short comment"))
+    offsets = ("Named offsets with the values found in the bare offsets (structs this part mentions first; "
+               "bn6f/include/structs):\n" + "\n".join(lines) + "\n") if lines else ""
+    return about_text, offsets
+
+
+def idiomatic_prompt(name: str) -> str:
+    import north_star
+    lifted, address = farm.find_lifted(name)
+    if lifted is None:
+        raise LookupError(f"{name}: no lifted C")
+    file, part = typed_file_parts()[name]
+    body = part.text.split("\n", 1)[1] if part.text.startswith("/* ──") else part.text
+    fns = north_star.typed_parts().get(name, [])
+    reasons = [f"{fn.name}: {s}" for fn in fns for s in north_star.snippets(fn)]
+    contract = "\n".join(f"  {k}: {' '.join(v) or '-'}" for k, v in farm.contract_of(lifted).items())
+    about, offsets = idiomatic_hints(name, lifted, body, fns)
+    return farm.CONVENTIONS + IDIOMATIC_TASK.format(
+        name=name, addr=address, contract=contract, callees=farm.callees_section(name, lifted), part=body,
+        about=about, reasons="\n".join(f"- {r}" for r in reasons[:30]), offsets=offsets)
+
+
 def first_prompt(name: str) -> str:
+    if IDIOMATIC:
+        return idiomatic_prompt(name)
     text = _first_prompt(name)
     if SHOW_EXISTING:
         _, part = register_parts()[name]
@@ -275,13 +445,26 @@ def repair_prompt(first: str, report: str, code: str) -> str:
 
 
 def check(name: str, code: str) -> tuple[bool, str]:
+    """farm.test; in idiomatic mode also north_star's idiomatic check of the code as it would be installed."""
     with tempfile.TemporaryDirectory() as workdir:
         lifted, _ = farm.find_lifted(name)
-        return farm.test(name, code, str(SNAPSHOTS), farm.contract_of(lifted), workdir, leftovers=True)
+        ok, report = farm.test(name, code, str(SNAPSHOTS), farm.contract_of(lifted), workdir, leftovers=True)
+    if ok and IDIOMATIC:
+        import north_star
+        idiom, why = north_star.idiomatic_text(farm.finished(name, code))
+        if not idiom:
+            return False, NOT_IDIOMATIC + "\n".join(f"- {w}" for w in why[:12])
+    return ok, report
+
+
+NOT_IDIOMATIC = ("the code behaves as the original but is not idiomatic yet (tools/north_star.py idiomatic(); the "
+                 "adapter and the generated call_ wrappers are not judged; every one of these places must go):\n")
 
 
 def failure_kind(report: str) -> str:
     """The first failing check of a report, as a word; 'nothing compared' when every captured call was out of domain."""
+    if report.startswith(NOT_IDIOMATIC[:40]):
+        return "not idiomatic"
     if "every captured call was out of domain" in report:
         return "nothing compared"
     kind, _ = farm.first_failure(report)
@@ -291,11 +474,11 @@ def failure_kind(report: str) -> str:
 def convert(name: str, models: tuple[str, ...]) -> dict[str, Any]:
     """Convert one function, trying MODELS in order (each: first prompt, then one repair round); the result
     record is written to build-claude-convert/NAME/result.json."""
-    directory = OUT / name
+    directory = rdir(name)
     directory.mkdir(parents=True, exist_ok=True)
     others = extra_entries(name)
     if others:
-        result = {"name": name, "passed": False, "winner": None, "installed": False, "tokens": 0, "attempts": [], "retype": RETYPE,
+        result = {"name": name, "passed": False, "winner": None, "installed": False, "tokens": 0, "attempts": [], "retype": RETYPE, "idiomatic": IDIOMATIC,
                   "skipped": f"the unit has other entries ({' '.join(others)}): an override must define them all"}
         (directory / "result.json").write_text(json.dumps(result, indent=1) + "\n")
         return result
@@ -327,13 +510,19 @@ def convert(name: str, models: tuple[str, ...]) -> dict[str, Any]:
         if passed:
             break
     result = {"name": name, "passed": passed, "winner": winner, "attempts": attempts,
-              "tokens": sum(a["tokens"] for a in attempts), "installed": False, "retype": RETYPE}
+              "tokens": sum(a["tokens"] for a in attempts), "installed": False, "retype": RETYPE, "idiomatic": IDIOMATIC}
     (directory / "result.json").write_text(json.dumps(result, indent=1) + "\n")
     return result
 
 
+def rdir(name: str) -> Path:
+    """Where NAME's files of this run are: build-claude-convert/NAME, or with --idiomatic _idiomatic/NAME (a typed
+    part may have both: its conversion and its idiomatic rewrite)."""
+    return OUT / "_idiomatic" / name if IDIOMATIC else OUT / name
+
+
 def load_result(name: str) -> dict[str, Any] | None:
-    path = OUT / name / "result.json"
+    path = rdir(name) / "result.json"
     return json.loads(path.read_text()) if path.exists() else None
 
 
@@ -343,7 +532,7 @@ def passed_code(name: str) -> str | None:
     if not result or not result["passed"]:
         return None
     model, number = result["winner"]
-    return farm.finished(name, (OUT / name / f"{model}.attempt{number}.c").read_text()).strip()
+    return farm.finished(name, (rdir(name) / f"{model}.attempt{number}.c").read_text()).strip()
 
 
 # ── install ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -443,7 +632,7 @@ def install(names: list[str]) -> list[str]:
         result = load_result(n)
         assert result is not None
         result["installed"] = True
-        (OUT / n / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+        (rdir(n) / "result.json").write_text(json.dumps(result, indent=1) + "\n")
     return installed
 
 
@@ -451,9 +640,18 @@ def install_retype(names: list[str]) -> list[str]:
     """Replace the register-form part of each passed retype among NAMES by the typed one (the whole part: the
     old body and its static helpers). The old part is kept in build-claude-convert/NAME/old_part.c. A part that
     clashes with its file or does not lay out is left out; returns the installed names."""
-    todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"] and r.get("retype")
+    return replace_parts(names, register_parts(), "retype")
+
+
+def install_idiomatic(names: list[str]) -> list[str]:
+    """The same for the passed idiomatic rewrites among NAMES (results in _idiomatic/NAME): the typed part is
+    replaced, the old one kept in _idiomatic/NAME/old_part.c."""
+    return replace_parts(names, typed_file_parts(), "idiomatic")
+
+
+def replace_parts(names: list[str], where: dict[str, tuple[str, layout.Part]], mark: str) -> list[str]:
+    todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"] and r.get(mark)
             and not extra_entries(n)]
-    where = register_parts()
     todo = [n for n in todo if n in where]
     files = layout.read_game(game_dir=str(GAME))
     for name in sorted(todo):
@@ -476,11 +674,11 @@ def install_retype(names: list[str]) -> list[str]:
             print(f"not installed {name}: {'; '.join(plan.problems)[:300] or 'the layout would move parts'}")
             continue
         files = trial
-        (OUT / name / "old_part.c").write_text(old.text + "\n")
+        (rdir(name) / "old_part.c").write_text(old.text + "\n")
         result = load_result(name)
         assert result is not None
         result["installed"] = True
-        (OUT / name / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+        (rdir(name) / "result.json").write_text(json.dumps(result, indent=1) + "\n")
         (GAME / file).write_text(trial[file])
     return [n for n in todo if (r := load_result(n)) and r["installed"]]
 
@@ -494,8 +692,8 @@ def uninstall(names: list[str]) -> list[str]:
         texts = []
         for p in parts:
             result = load_result(p.owner) if p.owner in names else None
-            if result and result.get("retype") and (OUT / p.owner / "old_part.c").exists():
-                texts.append((OUT / p.owner / "old_part.c").read_text().rstrip())   # the register-form part again
+            if result and (result.get("retype") or result.get("idiomatic")) and (rdir(p.owner) / "old_part.c").exists():
+                texts.append((rdir(p.owner) / "old_part.c").read_text().rstrip())   # the part as it was again
                 gone.append(p.owner)
             elif p.owner in names:
                 gone.append(p.owner)
@@ -506,7 +704,7 @@ def uninstall(names: list[str]) -> list[str]:
     for n in gone:
         if (result := load_result(n)) is not None:
             result.update(installed=False, passed=False, taken_out="the route suite failed with it installed")
-            (OUT / n / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+            (rdir(n) / "result.json").write_text(json.dumps(result, indent=1) + "\n")
     return gone
 
 
@@ -517,10 +715,15 @@ def band(size: int) -> str:
 
 
 def pick(args: argparse.Namespace) -> list[Candidate]:
+    global IDIOMATIC
+    IDIOMATIC = args.idiomatic
     if args.names:
         units = funcindex.lifted_units(funcindex.LIFTED_DIR)
         return [Candidate(n, units[n].hi - units[n].lo, (units[n].asm or "?").split(":")[0], units[n].lo) for n in args.names]
-    found = [c for c in candidates(args.source, args.prefix, args.max_bytes, args.retype) if not extra_entries(c.name)]
+    if args.idiomatic:
+        found = [c for c in idiomatic_candidates(args.source, args.prefix, args.max_bytes) if not extra_entries(c.name)]
+    else:
+        found = [c for c in candidates(args.source, args.prefix, args.max_bytes, args.retype) if not extra_entries(c.name)]
     if not args.redo:
         found = [c for c in found if not (r := load_result(c.name)) or not r["passed"] and args.retry_failed]
     return found[: args.limit] if args.limit else found
@@ -528,13 +731,15 @@ def pick(args: argparse.Namespace) -> list[Candidate]:
 
 def cmd_pick(args: argparse.Namespace) -> None:
     index_sources()
+    import north_star
     for c in pick(args):
-        print(f"{c.name}\t{c.size}\t{c.source}")
+        why = f"\t{','.join(north_star.part_failures(c.name))}" if args.reasons else ""
+        print(f"{c.name}\t{c.size}\t{c.source}{why}")
 
 
 def cmd_run(args: argparse.Namespace) -> None:
-    global RETYPE, SHOW_EXISTING
-    RETYPE, SHOW_EXISTING = args.retype, args.show_existing
+    global RETYPE, SHOW_EXISTING, IDIOMATIC
+    RETYPE, SHOW_EXISTING, IDIOMATIC = args.retype, args.show_existing, args.idiomatic
     index_sources()
     farm._units()    # warm farm's caches before the workers start
     models = tuple(args.models.split(","))
@@ -557,14 +762,19 @@ def cmd_run(args: argparse.Namespace) -> None:
     print(f"passed {sum(r['passed'] for r in results.values())} of {len(results)}")
     if args.install:
         names = [n for n, r in results.items() if r["passed"]]
-        done = install_retype(names) if args.retype else install(names)
+        done = install_idiomatic(names) if args.idiomatic else install_retype(names) if args.retype else install(names)
         print(f"installed {len(done)}: {' '.join(done)}")
 
 
 def cmd_install(args: argparse.Namespace) -> None:
+    global IDIOMATIC
+    IDIOMATIC = args.idiomatic
     index_sources()
     farm._units()
-    names = args.names or [p.parent.name for p in OUT.glob("*/result.json")]
+    names = args.names or [p.parent.name for p in (OUT / "_idiomatic" if IDIOMATIC else OUT).glob("*/result.json")]
+    if IDIOMATIC:
+        print("installed:", " ".join(install_idiomatic(names)))
+        return
     done = install_retype(names)
     print("installed:", " ".join(done + install(names)))
 
@@ -585,6 +795,8 @@ def cmd_finish(args: argparse.Namespace) -> None:
 
 
 def cmd_uninstall(args: argparse.Namespace) -> None:
+    global IDIOMATIC
+    IDIOMATIC = args.idiomatic
     print("taken out:", " ".join(uninstall(args.names)))
 
 
@@ -683,8 +895,11 @@ def main() -> None:
         p.add_argument("--limit", type=int, default=0)
         p.add_argument("--redo", action="store_true", help="also functions that already have a passing result")
         p.add_argument("--retype", action="store_true", help="the executed register-form bodies, not lifted functions")
+        p.add_argument("--idiomatic", action="store_true", help="the executed typed parts that fail idiomatic(), rewritten")
         p.add_argument("--retry-failed", action="store_true", help="also functions that failed before")
         p.set_defaults(fn=fn)
+        if name == "pick":
+            p.add_argument("--reasons", action="store_true", help="idiomatic: a column with the criteria each part breaks")
         if name == "run":
             p.add_argument("--models", default=",".join(DEFAULT_MODELS))
             p.add_argument("-j", "--jobs", type=int, default=4)
@@ -692,16 +907,19 @@ def main() -> None:
             p.add_argument("--show-existing", action="store_true", help="retype: the register body goes in the prompt")
     p = sub.add_parser("install")
     p.add_argument("names", nargs="*")
+    p.add_argument("--idiomatic", action="store_true", help="the idiomatic rewrites (build-claude-convert/_idiomatic)")
     p.set_defaults(fn=cmd_install)
     p = sub.add_parser("finish")
     p.set_defaults(fn=cmd_finish)
     p = sub.add_parser("uninstall")
     p.add_argument("names", nargs="+")
+    p.add_argument("--idiomatic", action="store_true", help="the idiomatic rewrites (build-claude-convert/_idiomatic)")
     p.set_defaults(fn=cmd_uninstall)
     p = sub.add_parser("report")
     p.set_defaults(fn=cmd_report)
     p = sub.add_parser("batch", help="one batch end to end: convert, install, gate, suite, bisect, commit, log row")
     p.add_argument("--retype", type=int, default=0, help="convert this many executed register-form bodies")
+    p.add_argument("--idiomatic", type=int, default=0, help="rewrite this many executed typed parts that fail idiomatic()")
     p.add_argument("--new", type=int, default=0, help="convert this many executed lifted-only functions")
     p.add_argument("--source", default="auto", help="for --new: a bn6f .s file, a comma list, or auto (most candidates first)")
     p.add_argument("--stock", type=int, default=0, help="install up to this many results that passed earlier and were never installed")
