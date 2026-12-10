@@ -1,0 +1,61 @@
+name: aiDifficultySfxIdTable_810D3DE
+address: '0x0810D3DE'
+kind: data
+status: probable
+summary: 'Proposed name: aiDifficultySfxIdTable_810D3DE. A per-difficulty sound effect ID table of six
+  halfword IDs (0xA8 to 0xAC, then 0xA8), indexed by the AI difficulty tier.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_810D3DE sits at 0x0810D3DE in bn6f/data/dat31.s, 12 bytes up to sub_810D3EA; 2 x .byte,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: byte_810D3D8 before, sub_810D3EA
+    after.'
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^byte_810D3DE::' bn6f/data/dat31.s
+  result: 'definition and first lines: byte_810D3DE:: / .byte 0xA8, 0x0, 0xA9, 0x0, 0xAA, 0x0, 0xAB, 0x0,
+    0xAC, 0x0, / .byte 0x0 / thumb_func_end sub_810D378 / '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from aiDifficultySfxTablePtr_810D3D4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D3DE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The caller loads AiDifficultyTier, doubles it with add r0, r0, r0, then does ldrh from the table
+    pointer and passes the result to PlaySoundEffect. So each entry is a halfword indexed by tier * 2.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D3DE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The 12 bytes hold six halfword values, which matches a six-entry table, but the context does
+    not show a loop bound or count for the table.
+  refs:
+  - bn6f/data/dat31.s
+open_questions:
+- What aiDifficultySfxTablePtr_810D3D4 do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_810D3DE -> aiDifficultySfxIdTable_810D3DE
+  where: bn6f e841c1a9
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_810D3DE

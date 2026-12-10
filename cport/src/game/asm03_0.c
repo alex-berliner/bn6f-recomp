@@ -4580,7 +4580,7 @@ Next gfx_queueIndexedRecordTiles_802812C(void) {
  * Returns the address in r0. */
 Next getIndexed80hRecordPtr_8028164(void) {
     u8 entry = LD8(A_byte_802819C + R0);
-    R0 = A_byte_86F5834 + entry * 0x80;
+    R0 = A_battleTileRecordTable_86F5834 + entry * 0x80;
     RETURN_TO_CALLER();
 }
 

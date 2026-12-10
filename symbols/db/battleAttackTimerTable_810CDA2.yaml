@@ -1,0 +1,60 @@
+name: battleAttackTimerTable_810CDA2
+address: '0x0810CDA2'
+kind: data
+status: probable
+summary: 'Proposed name: battleAttackTimerTable_810CDA2. A byte table of timer or cycle counts for an
+  attack, read through aiTimerOrCyclesTablePtr and stored to oAIAttackVars_TimerOrCycles.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_810CFFC indexes this table and stores the value to TimerOrCycles, which is the field the
+    name refers to. The same pointer table also reads byte_810CD96 into AttackBoost2, so the table grouping
+    is only partly clear.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810CDA2|battleAttackTimerTable_810CDA2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s; referenced from off_810CFFC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The six bytes are 0x12, then 0x6 five times, so only the first entry differs from the repeated
+    pattern used by the other tables.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^(byte_810CDA2|battleAttackTimerTable_810CDA2)::' bn6f/data/dat31.s
+  result: 'definition and first lines: byte_810CDA2:: / .byte 0x12, 0x6, 0x6, 0x6, 0x6, 0x6 / byte_810CDA8::
+    / .byte 0x1E, 0x12, 0x12, 0xC, 0x12, 0x6 / byte_810CDAE::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The code loads the table pointer with ldr r1, aiTimerOrCyclesTablePtr, then reads ldrb r1, [r1,r0]
+    and stores the result with strb r1, [r7,#oAIAttackVars_TimerOrCycles]. This matches the proposed use
+    as a timer or cycle source, and the byte load gives an element size of 1.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810CDA2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- Whether the table is indexed by difficulty tier like the neighbouring tables, and what the timer or
+  cycle unit is.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_810CDA2 -> battleAttackTimerTable_810CDA2
+  where: bn6f e841c1a9
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_810CDA2

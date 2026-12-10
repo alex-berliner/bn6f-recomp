@@ -3075,7 +3075,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit) {
     u32 script = A_CutsceneScriptOnMapEnterAfterJackIn_809895C;
     call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 ev127 = call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(1, 0x27);
     if (!ev127.z)
-        script = A_byte_80989C1;
+        script = A_cutsceneAfterJackInAltScript_80989C1;
 
     call_StartCutscene(script, ev127.r1);
     call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3);                         /* EVENT_1703 */
