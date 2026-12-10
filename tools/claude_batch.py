@@ -5,6 +5,7 @@
                                 [--stock N] [--names NAME... | --names-file FILE] [--batches K]
 
 What one batch does, in order (each step is restartable; state is build-claude-convert/_batch/state.json):
+To stop between batches: touch build-claude-convert/_batch/stop (the loop removes it and exits before the next batch).
   1. waits while tools/claude_usage.sh shows the 5-hour or weekly meter at 80% or more (the weekly meter at
      80% ends the run instead: the next reset is days away);
   2. picks and converts: --retype N executed register-form bodies, --new N executed lifted-only functions from
@@ -831,6 +832,10 @@ def main(a: Any) -> None:
     done = 0
     try:
         while done < a.batches or st["pending"] is not None:
+            if st["pending"] is None and (STATE_DIR / "stop").exists():   # touch it to stop between batches
+                (STATE_DIR / "stop").unlink()
+                say("stop file: stopping between batches")
+                break
             if not one_batch(a, st):
                 break
             done += 1
