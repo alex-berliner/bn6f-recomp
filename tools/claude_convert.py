@@ -401,8 +401,10 @@ def install(names: list[str]) -> list[str]:
     homes = layout.where([n for n, _ in bodies])
     renamed = []
     for n, b in bodies:
-        for clash in sorted(defined_names(b) & existing.get(homes.get(n) or "", set())):
+        home = homes.get(n) or ""
+        for clash in sorted(defined_names(b) & existing.get(home, set())):
             b = re.sub(rf"\b{re.escape(clash)}\b", f"{clash}_{n}", b)
+        existing.setdefault(home, set()).update(defined_names(b))   # and against the batch's earlier bodies
         renamed.append((n, b))
     bodies = renamed
     while bodies:
