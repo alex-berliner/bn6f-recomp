@@ -504,8 +504,12 @@ def _record(pairs: list[tuple[str, str]]) -> tuple[bool, str]:
 
 def _apply(pairs: list[tuple[str, str]], applied: list[tuple[str, str]], failed: list[tuple[str, str, str]]) -> None:
     """Record PAIRS; when the run fails, halve and retry, so one bad name does not hold back the rest."""
+    if not pairs:
+        return
     ok, what = _record(pairs)
     say("record", len(pairs), "renames:", "ok" if ok else "FAILED", what)
+    if not ok and sh("git diff --cached --quiet").returncode:
+        raise Stop("a record run failed after staging its renames (bn6f may already have its commit): " + what)
     if ok:
         applied += pairs
     elif len(pairs) == 1:
@@ -532,6 +536,15 @@ def apply_renames() -> None:
     commit_new_entries()
     applied: list[tuple[str, str]] = []
     failed: list[tuple[str, str, str]] = []
+    # a renamed entry is a changed file, which the commit gate checks in full: an old entry whose repro names a
+    # path that is gone (tools/vidsync, archived) would stop the record run after bn6f's commit
+    sys.path.insert(0, str(ROOT / "tools"))
+    import symdb
+    es = symdb.load_full([f"symbols/db/{o}.yaml" for o, _ in pairs])
+    gone = symdb.missing_paths([{**e, "_reproduce_paths": symdb.reproduce_paths(e)} for e in es])
+    for o, n in [(o, n) for o, n in pairs if f"symbols/db/{o}.yaml" in gone]:
+        failed.append((o, n, "entry repro names missing paths: " + ", ".join(gone[f"symbols/db/{o}.yaml"])))
+    pairs = [(o, n) for o, n in pairs if f"symbols/db/{o}.yaml" not in gone]
     _apply(pairs, applied, failed)
     with (NAMES_DIR / "applied.tsv").open("a") as f:
         f.writelines(f"{o}\t{n}\n" for o, n in applied)
