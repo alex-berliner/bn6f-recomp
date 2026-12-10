@@ -1,0 +1,30 @@
+name: byte_807FF80
+address: '0x0807FF80'
+kind: data
+status: probable
+summary: 'Proposed name: animTileFrameMapA_807FF80. Copy of the first frame map of 16-bit tile indices,
+  used by the second animation table with buffer 6.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_807FE88 uses this block as a gfx_anim_data_ptr frame, alternating with byte_807FFC8, after
+    a gfx_anim_4bit_tile_copy into unk_6000040 with buffer_index 6.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FF80|animTileFrameMapA_807FF80' bn6f
+    | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/data/dat20.s; referenced from off_807FE88; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 72 bytes hold the same zero-padded 16-bit index sequence as byte_807FC90, so it is a duplicate
+    of the A map.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_807FF80|animTileFrameMapA_807FF80)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_807FF80:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0,
+    0x4, 0x0, 0x0, / .byte 0x0, 0x8, 0x0, 0x9, 0x0, 0xA, 0x0, 0xB, 0x0, 0xC, 0x0, / .byte 0x10, 0x0, 0x11,
+    0x0, 0x12, 0x0, 0xE, 0x0, 0x13, 0x0,  / .byte 0x0, 0x18, 0x0, 0x19, 0x0, 0x1A, 0x0, 0x1B, 0x0, 0x0, '
+open_questions:
+- Whether the duplicate exists for a separate buffer or a different palette is not shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

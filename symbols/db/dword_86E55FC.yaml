@@ -1,0 +1,33 @@
+name: dword_86E55FC
+address: '0x086E55FC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSharedEffectGfx_86E55FC. A 256 byte block of shared effect tiles used by
+  several battle object effects, such as the panel marker, haze cover and Beast SP dialog.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_panelMarkerEffect, object_setHazeCoverGfx and battleObject_runBeastSpFunction_8136DE0
+    each queue this label as a 0x100 byte tile transfer into object VRAM, so it is shared by unrelated
+    effects.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E55FC|battleSharedEffectGfx_86E55FC'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 4 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm36.s, bn6f/data/dat38_85.s;
+    referenced from battleObject_runBeastSpFunction_8136DE0, battle_panelMarkerEffect, expireBattleFlag_802A646,
+    object_setHazeCoverGfx, sub_80E4470; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The words hold diagonal shapes built from the nibbles 0xA, 0xB, 0x1 and 0xD with empty rows,
+    which looks like small effect sprite tiles.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86E55FC|battleSharedEffectGfx_86E55FC)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E55FC:: / .word 0xBB, 0xBBBAB, 0xBBBAAAB0, 0xAAAAAAB0,
+    0xAAAAAAB0 / .word 0xAAAAAB00, 0xAAAAAB00, 0xAAAAAB00, 0x0, 0x0 / .word 0x0 / .word 0xBBB, 0xBBBAAA,
+    0xBAAAA, 0xBAAA, 0xBAA, 0xAAAAB000'
+open_questions:
+- Which single effect each of the three users actually needs from the block.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

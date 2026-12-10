@@ -1,0 +1,34 @@
+name: byte_81ADAEC
+address: '0x081ADAEC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: compressedSmallGfx_81ADAEC. Small binary block of about 224 bytes with no readable
+  structure, probably a small compressed graphics or data chunk used by the byte tables that reference
+  it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Three byte tables (byte_81569A5, byte_8156C21, byte_8156CA9) reference this label as a pointer
+    inside entries that also carry 0xFF and 0x3C00 style words, so it is used as an asset pointer in those
+    entries.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81ADAEC|compressedSmallGfx_81ADAEC' bn6f
+    | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5, byte_8156C21, byte_8156CA9;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is only about 224 bytes, far smaller than the other blocks, and has the common 0x40
+    0xA4 header near the start, but its content is not readable as text or as a clear table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81ADAEC|compressedSmallGfx_81ADAEC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81ADAEC:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
+    0x59, 0x0,  / .byte 0x15, 0x0, 0x0, 0xDD, 0x88, 0x9F, 0x87, 0x80, 0x91, 0x / .byte 0xA, 0x13, 0x18,
+    0x2A, 0x51, 0x49, 0x34, 0xF9, 0x48, 0 / .byte 0xE9, 0xE3, 0xD0, 0x31, 0xE4, 0xED, 0xF3, 0xFB, 0x2E, '
+open_questions:
+- The meaning is weak evidence. The asset type, whether it is graphics at all, and the compression format
+  are unknown, and the byte tables that use it are not explained in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: off_80B71D4
+address: '0x080B71D4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateStateTable_80B71D4. Pointer table of byte blobs listed with the
+  other BattleTerminate01-related tables, probably selected by battle end state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The table appears in the .word lists at asm01.s:627 and 651, grouped with off_80B66A8, off_80B6C20
+    and off_80B79C0 under eStruct2038160_getBattleTerminate01.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B71D4|battleTerminateStateTable_80B71D4'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Entries are .word pointers to byte_ blobs, with a few distinct targets among mostly repeated
+    ones.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(off_80B71D4|battleTerminateStateTable_80B71D4)::' bn6f/data/dat30.s
+  result: 'definition and first lines: off_80B71D4:: / .word byte_80B7214 / .word byte_80B72F8 / .word
+    byte_80B73FC / .word byte_80B7520'
+open_questions:
+- The exact index source and what the byte blobs hold.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

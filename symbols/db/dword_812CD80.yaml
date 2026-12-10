@@ -1,0 +1,30 @@
+name: dword_812CD80
+address: '0x0812CD80'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEmptyIdSentinel_812CD80. Word constant 0xFEDC used as an empty or unset
+  ID marker, written into battle slot fields and compared against them.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: In loc_812CBFA and loc_812CD24 the constant is compared against the halfword at offset 0xa.
+    In loc_812CBFA and loc_812CCFE it is stored into fields at offsets 0x2a, 0x26, 0x8 and 0xa, the same
+    pattern as byte_812C4DC.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812CD80|battleEmptyIdSentinel_812CD80'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812CBFA, loc_812CCFE, loc_812CD24;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word is 0x0000FEDC, the same value as the first word of byte_812C4DC.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -A8 -E '^(dword_812CD80|battleEmptyIdSentinel_812CD80)::' bn6f/data/dat33.s
+  result: 'definition and first lines: dword_812CD80:: / .word 0xFEDC / dword_812CD84:: / .word 0xFEDB
+    / thumb_func_end sub_812CC44'
+open_questions:
+- Which struct and ID this marks, and whether the 0xFEDB value in byte_812C4DC has a separate role.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

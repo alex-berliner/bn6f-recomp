@@ -1,0 +1,39 @@
+name: off_8610B04
+address: '0x08610B04'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleBgTileGfxA_8610B04. Tile graphics for one battle background set, loaded
+  into VRAM character memory by the BG anim loader.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets passes this label as the gfx source with VRAM destination 0x6000020
+    and the other loaders use 0x6008020. The loader treats it as the graphics block for the background.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8610B04|battleBgTileGfxA_8610B04' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/loader.s,
+    bn6f/maps/RobotControlComp/loader.s; referenced from PavilionComp_LoadBGAnim, RobotControlComp_LoadBGAnim,
+    battle_setupBackgroundAssets; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is paired with byte_8610C18 as the tilemap source and byte_8610D64 as the palette source,
+    so it forms one background asset set.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a table of 32-bit words starting with a 0x108 header and small offset words, not
+    raw pixel rows. It may be a compressed or structured tile block.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_8610B04|battleBgTileGfxA_8610B04)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_8610B04:: / .word 0x108 / .word 0x18, 0x0 / .word 0x8, 0x108,
+    0x420, 0x42010, 0xFFFFFF0C, 0x3003F01F, 0x / .word 0x1111, 0x1100110, 0xF0C30400, 0x33003, 0x70111100,
+    0x'
+open_questions:
+- The exact compression or header format is unknown, and it is not clear which battle background id uses
+  this set.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

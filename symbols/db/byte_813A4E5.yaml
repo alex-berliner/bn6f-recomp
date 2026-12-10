@@ -1,0 +1,30 @@
+name: byte_813A4E5
+address: '0x0813A4E4'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgShape_813A4E5. 7x7 shape bitmap of a NaviCust program part, where
+  1 marks an occupied cell. Pointed to from the program entries in StructArr_813944C.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C uses this label as the +8 shape pointer in several NaviCust program entries,
+    matching the 7x7 shape field described in the context.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813A4E5|naviCustProgShape_813A4E5' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are only 0 and 1 values, which fits a cell occupancy grid.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813A4E5|naviCustProgShape_813A4E5)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813A4E5:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813A516::'
+open_questions:
+- The definition excerpt shows 32 bytes, not the 49 listed, so the full 7x7 layout is not confirmed. Which
+  program each shape belongs to is not stated.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

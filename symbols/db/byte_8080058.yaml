@@ -1,0 +1,30 @@
+name: byte_8080058
+address: '0x08080058'
+kind: data
+status: hypothesis
+summary: 'Proposed name: gfxAnimTileFramesA_8080058. Frame list of tile indices for a graphics animation,
+  referenced with an 8 frame delay by the first animation table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed as the ptr of gfx_anim_data_ptr entries in off_807FE88 at lines 232 and 239, always with
+    delay 0x8 in the second group, so it is a per-frame animation sequence in that table.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080058|gfxAnimTileFramesA_8080058' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat20.s; referenced from off_807FE88; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 36 halfword entries of small tile indices with 0x0 padding, the same shape as the other
+    byte_ frame lists in this file.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_8080058|gfxAnimTileFramesA_8080058)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_8080058:: / .byte 0x0, 0x0, 0x47, 0x0, 0x48, 0x0, 0x49, 0x0,
+    0x4A, 0x0,  / .byte 0x0, 0x4C, 0x0, 0x4D, 0x0, 0x4E, 0x0, 0x4F, 0x0, 0x50, / .byte 0x52, 0x0, 0x53,
+    0x0, 0x35, 0x0, 0xF, 0x0, 0x54, 0x0,  / .byte 0x0, 0x38, 0x0, 0x56, 0x0, 0x57, 0x0, 0x58, 0x0, 0x59,'
+open_questions:
+- Which sprite or effect this animation drives, and what the tile indices map to in the graphics set.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

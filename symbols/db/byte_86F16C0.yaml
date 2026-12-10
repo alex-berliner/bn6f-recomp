@@ -1,0 +1,31 @@
+name: byte_86F16C0
+address: '0x086F16C0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTileGraphicsSet_86F16C0. Small block of 4bpp tile pixel data that appears
+  as a shared entry in several battle graphics pointer tables.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: This label appears in the same third slot of seven 5-entry pointer tables, always next to other
+    dword_86F... tile blocks, which suggests a fixed graphics slot used in several battle layouts.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F16C0|battleTileGraphicsSet_86F16C0'
+    bn6f | grep -v '// symdb:'
+  result: '16 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F1C4,
+    dword_801F1FC, dword_801F44C, dword_801F4A4, dword_801F82C, dword_801F87C, ...; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 64 bytes are nibble patterns such as 0x66, 0x88, 0x76 and 0x67, typical of 4bpp tile pixels,
+    with zero padding at the end.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86F16C0|battleTileGraphicsSet_86F16C0)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86F16C0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x60, 0x66, 0x66, 0x6,
+    0x66, 0x88, / .byte 0x66, 0x86, 0x88, 0x88, 0x68, 0x76, 0x67, 0x76, 0x67,  / .byte 0x76, 0x67, 0x16,
+    0x61, 0x16, 0x61, 0x16, 0x61, 0x16,  / .byte 0x61, 0x16, 0x61, 0x76, 0x67, 0x76, 0x67, 0x76, 0x67, '
+open_questions:
+- Which sprite or background the tiles depict, since the pixel values alone do not show the image.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

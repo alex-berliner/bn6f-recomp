@@ -1,0 +1,31 @@
+name: byte_817D37C
+address: '0x0817D37C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: effectWaveOffsetTable_817D37C. Table of small signed offsets, likely used to
+  shift or wobble a visual effect, referenced by three effect entries.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_8157D44 and dword_8157FCC reference it with a 0xFF, 0x0, 0xFF, 0x0 record and a following
+    0x3C value, the same record shape used by other effect tables.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817D37C|effectWaveOffsetTable_817D37C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157D44, dword_8157F54, dword_8157FCC;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The leading bytes are small signed values that step gradually (1, 3, 4, 5, 8, 10), and the block
+    contains an EWRAM pointer (unk_2020200) in its header area.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_817D37C|effectWaveOffsetTable_817D37C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_817D37C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0 / .word unk_2020200'
+open_questions:
+- Exactly which effect consumes these offsets and how the 0x3C value scales them.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

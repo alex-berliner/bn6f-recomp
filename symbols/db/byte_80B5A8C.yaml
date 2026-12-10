@@ -1,0 +1,31 @@
+name: byte_80B5A8C
+address: '0x080B5A8C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: objRecordSetA_80B5A8C. Repeating 12-byte-plus-pointer records describing object
+  entries, grouped in tables.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its address is listed as the first entry in off_80B5A0C and as filler in off_80B5A4C, alongside
+    sibling blobs byte_80B5B80 and byte_80B5C64, so it is one of several record sets.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5A8C|objRecordSetA_80B5A8C' bn6f |
+    grep -v '// symdb:'
+  result: '25 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B5A0C, off_80B5A4C; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Each record repeats the same fixed header bytes (0x30, 0x15, 0xFF, 0x38, 0xE2, 0x49) and then
+    a word pointer to a further byte block, which suggests a structured record table.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B5A8C|objRecordSetA_80B5A8C)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B5A8C:: / .byte 0x0, 0x30, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B5ED1 / .byte 0x0, 0x30, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+open_questions:
+- What the header bytes mean and what the object or state these records describe is.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

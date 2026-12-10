@@ -1,0 +1,32 @@
+name: byte_86C13A0
+address: '0x086C13A0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: transitionMaskTilesF_86C13A0. Last block of the set in the visible range, mostly
+  empty, used by sub_8033CF0 as the final pointer entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8033CF0 uses this block as the last entry in the pointer rows at asm03_1_0.s lines 764 and
+    765, followed by dword_8033D74, so it closes the sequence used by that function.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C13A0|transitionMaskTilesF_86C13A0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The visible rows of this 256 byte block are all zero, so the tile content is not clear from
+    the shown part, although the block is grouped with the others in the same table.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86C13A0|transitionMaskTilesF_86C13A0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C13A0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0,'
+open_questions:
+- Whether the unseen rows contain pixel data, and what role this final entry plays in the sequence.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

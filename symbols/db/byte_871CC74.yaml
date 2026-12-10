@@ -1,0 +1,30 @@
+name: byte_871CC74
+address: '0x0871CC74'
+kind: data
+status: probable
+summary: 'Proposed name: battleChipImageGfx_871CC74. Pixel graphics for one battle chip image, loaded
+  through the chip table entry'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as chip_image_ptr in two entries of ChipDataArr_8021DA8, alongside a palette pointer and
+    the shared icon pointer byte_872BE14.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_871CC74|battleChipImageGfx_871CC74' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 1344 bytes of packed nibble pairs, consistent with 4bpp image data.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_871CC74|battleChipImageGfx_871CC74)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_871CC74:: / .byte 0xDD, 0xDD, 0xFD, 0x4F, 0xDD, 0xDD, 0xFD,
+    0xF5, 0xDD / .byte 0xDD, 0x6F, 0xF5, 0xDD, 0xDD, 0x5F, 0xCF, 0xDD, 0xFD / .byte 0x56, 0xDF, 0xDD,
+    0xFD, 0xF5, 0xEE, 0xDD, 0xFF, 0xF5 / .byte 0xFF, 0xDD, 0x6F, 0xF5, 0xFF, 0xFF, 0xDF, 0xCD, 0xCC'
+open_questions:
+- Which chip(s) this image belongs to, and its exact pixel dimensions.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,33 @@
+name: dword_86E7DCC
+address: '0x086E7DCC'
+kind: data
+status: probable
+summary: 'Proposed name: beastSpImageGfx_86E7DCC. Graphics data for the beast SP images, read as 0x240-byte
+  bands and uploaded to VRAM to show a beast''s picture.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: beastsp_uploadBeastImageAndTiles queues r1 bands of 0x240 bytes from dword_86E7DCC into VRAM
+    at 0x600A720, then writes the matching 9x2 tile map.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E7DCC|beastSpImageGfx_86E7DCC' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced
+    from beastsp_uploadBeastImageAndTiles, off_801ECB4, upload_beast_image_and_tiles; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: upload_beast_image_and_tiles computes the source as dword_86E7DCC plus image index times BEAST_IMAGE_BYTES,
+    described as showing a beast's image in a slot.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_801ECB4 in dat00.s lists dword_86E7DCC as a transfer source, with 0x80 bytes going to VRAM
+    at 0x600A720.
+  refs:
+  - bn6f/data/dat38_85.s
+open_questions:
+- The exact per-image size and whether the 0x240 band size and BEAST_IMAGE_BYTES match.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

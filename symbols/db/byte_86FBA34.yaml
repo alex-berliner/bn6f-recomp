@@ -1,0 +1,30 @@
+name: byte_86FBA34
+address: '0x086FBA34'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageGfx_86FBA34. Picture pixel data for one battle chip, shared by two chip
+  entries.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses this label as chip_image_ptr in two entries (lines 1457 and 1488),
+    each with its own icon and palette pointer.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86FBA34|chipImageGfx_86FBA34' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 1344 bytes of packed nibble pairs with the same layout as the other chip pictures in dat38_86.s.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_86FBA34|chipImageGfx_86FBA34)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_86FBA34:: / .byte 0xFF, 0xEF, 0xED, 0xFE, 0xFF, 0xFF, 0xDD,
+    0xFE, 0xFF / .byte 0xFF, 0xDE, 0xEE, 0xFE, 0xFF, 0xEF, 0xED, 0xEE, 0xFF / .byte 0xFF, 0xDD, 0xEE,
+    0xFE, 0xFF, 0xDE, 0xEE, 0xEE, 0xFF / .byte 0xEF, 0xED, 0xEE, 0xFF, 0xEF, 0xFF, 0xEF, 0xDE, 0xDD'
+open_questions:
+- Which chip this is, the exact picture size, and the reason for the two shared entries.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: off_80B5A0C
+address: '0x080B5A0C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: centralAreaPointerTable_80B5A0C. Table of pointers to per-entry data blocks for
+  the Central Area, with most entries sharing one default block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed among other off_ pointer tables under a Central Area comment, next to the BattleTerminate01
+    flag reader, so it is a per-area lookup table.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B5A0C|centralAreaPointerTable_80B5A0C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its entries are .word pointers to byte blocks, and most entries repeat byte_80B5A8C, which looks
+    like a shared default block.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(off_80B5A0C|centralAreaPointerTable_80B5A0C)::' bn6f/data/dat30.s
+  result: 'definition and first lines: off_80B5A0C:: / .word byte_80B5A8C / .word byte_80B5B80 / .word
+    byte_80B5C64 / .word byte_80B5D48'
+open_questions:
+- What each pointed-to block contains and what index selects an entry is not shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

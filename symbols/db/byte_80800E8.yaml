@@ -1,0 +1,29 @@
+name: byte_80800E8
+address: '0x080800E8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: gfxAnimTileFramesC_80800E8. Short frame list of tile indices for a graphics animation
+  in the first animation table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as gfx_anim_data_ptr in off_807FE88 at lines 234 and 241, both times with delay 0x8, so
+    it is one frame in the animation sequence.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80800E8|gfxAnimTileFramesC_80800E8' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat20.s; referenced from off_807FE88; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 45 bytes of small tile indices with 0x0 padding, a shorter list than its neighbours.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_80800E8|gfxAnimTileFramesC_80800E8)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_80800E8:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0,
+    0x4, 0x0, 0x0, / .byte 0x21, 0x0, 0x80, 0x0, 0x81, 0x0, 0xA, 0x0, 0xB, 0x0, 0 / .byte 0x82, 0x0, 0x10,
+    0x0, 0x11, 0x0, 0x83, 0x0, 0x74, 0x0, / byte_8080115::'
+open_questions:
+- Which animation it belongs to and what the indices draw.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

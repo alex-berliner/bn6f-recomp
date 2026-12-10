@@ -1,0 +1,30 @@
+name: byte_80B2408
+address: '0x080B2408'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsDefaultListE_80B2408. Battle settings record list used as the default
+  entry in a fifth 16-slot table of battle settings lists.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80B23C8 is a 16-pointer table of BattleSettings lists. This label is repeated in slots 2
+    to 4, with byte_80B24EC and byte_80B25F0 in slots 0 and 1, which matches a default entry.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2408|battleSettingsDefaultListE_80B2408'
+    bn6f | grep -v '// symdb:'
+  result: '15 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B23C8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is about 228 bytes of the same 11-byte record layout, chained by pointers to the next
+    record.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B2408|battleSettingsDefaultListE_80B2408)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B2408:: / .byte 0x0, 0x60, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B26D1 / .byte 0x0, 0x60, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+open_questions:
+- What the settings in this table do and which battle encounters load it.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

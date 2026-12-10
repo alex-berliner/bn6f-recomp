@@ -1,0 +1,33 @@
+name: byte_86C10A0
+address: '0x086C10A0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: transitionMaskTilesC_86C10A0. Third tile graphics block with denser sparse pixel
+  data, used by sub_8033CF0 in the same pointer tables.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8033CF0 references this block in the pointer rows at asm03_1_0.s lines 755 and 756, next
+    to byte_86C0FA0 and byte_86C11A0.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C10A0|transitionMaskTilesC_86C10A0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is 256 bytes with more nonzero pixel-like values spread across many rows than the
+    two blocks before it, which suggests a denser stage in a sequence.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86C10A0|transitionMaskTilesC_86C10A0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C10A0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x7, 0x0,
+    0x0,'
+open_questions:
+- Whether this block is a true step in a progression or a separate variant, and what the selecting code
+  does with it.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

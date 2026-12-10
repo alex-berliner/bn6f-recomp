@@ -1,0 +1,30 @@
+name: byte_813AC5C
+address: '0x0813AC5C'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgShape_813AC5C. Occupancy grid for one NaviCust program''s 7x7 block
+  shape, here a two-cell vertical pair in column 4 of rows 3 and 4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C stores this label as the +8 shape pointer of several NaviCust program entries,
+    and the struct comment describes that field as the 7x7 shape bytes.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813AC5C|naviCustProgShape_813AC5C' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 49 bytes are 0 or 1 flags. Only two entries are set, at flat indices 17 and 24, which are
+    the same column in consecutive rows, so the shape is a vertical domino.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813AC5C|naviCustProgShape_813AC5C)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813AC5C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813AC8D::'
+open_questions:
+- Whether a 1 means an occupied cell in the program footprint, and which program this shape belongs to.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

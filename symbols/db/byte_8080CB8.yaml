@@ -1,0 +1,30 @@
+name: byte_8080CB8
+address: '0x08080CB8'
+kind: data
+status: probable
+summary: 'Proposed name: battleGfxAnimFramesE_8080CB8. Frame list of tile indices for a battle graphics
+  animation in the second animation table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed in off_8080AA0 in the same run of entries as byte_8080C28, byte_8080C70 and byte_8080D00,
+    sharing their delay values.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080CB8|battleGfxAnimFramesE_8080CB8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat20.s; referenced from off_8080AA0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Halfword tile numbers from 0x22 to 0x7F with 0x0 padding, the same format as the other frame
+    lists.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_8080CB8|battleGfxAnimFramesE_8080CB8)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_8080CB8:: / .byte 0x27, 0x0, 0x63, 0x0, 0x64, 0x0, 0x65, 0x0,
+    0x66, 0x0, / .byte 0x0, 0x67, 0x0, 0x68, 0x0, 0x69, 0x0, 0x6A, 0x0, 0x6B, / .byte 0x6C, 0x0, 0x6D,
+    0x0, 0x22, 0x0, 0x6E, 0x0, 0x53, 0x0, / .byte 0x0, 0x70, 0x0, 0x71, 0x0, 0x72, 0x0, 0x73, 0x0, 0x74,'
+open_questions:
+- Which animation this is and which character or attack uses it.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

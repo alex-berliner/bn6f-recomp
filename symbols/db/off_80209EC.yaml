@@ -1,0 +1,35 @@
+name: off_80209EC
+address: '0x080209EC'
+kind: data
+status: probable
+summary: 'Proposed name: battleStatusEffectTable_80209EC. Table of six pointers to status effect sub-tables,
+  indexed by the status effect''s high nibble, used to apply and check panel status effects on battle
+  objects.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'battleObject_applyStatusEffect_801A554 documents off_80209EC as the status effect table: the
+    high nibble of the object''s status byte picks a sub-table and the low nibble picks an 8-byte entry,
+    and each entry patches collision data and sets an object flag.'
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80209EC|battleStatusEffectTable_80209EC'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s; referenced from battleObject_applyStatusEffect_801A554,
+    battle_ai_markWindBoxReady_801A506, battle_applyPanelEventF6Status; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_applyPanelEventF6Status indexes the same table with r1 shifted by 2 to load a pointer,
+    and it starts a status and a blind timer when a battle object stands on the 0xF6 panel type.
+  refs:
+  - bn6f/data/dat01.s
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_ai_markWindBoxReady_801A506 refers to the same table as the status effect table when
+    it reads collision damage data for the AI.
+  refs:
+  - bn6f/data/dat01.s
+open_questions:
+- The exact contents of the six sub-tables are not shown, so the precise set of effects is unknown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,37 @@
+name: byte_8086D5C
+address: '0x08086D5C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: beastStartScreenAltCutscene_8086D5C. Alternate start-screen Giga Beast cutscene
+  script, chosen over byte_8086D74 in one case.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: beast_cutscene_transition picks between byte_8086D74 and byte_8086D5C with a zero-flag test,
+    so byte_8086D5C is one of two start-screen beast scripts.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086D5C|beastStartScreenAltCutscene_8086D5C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm22.s, bn6f/data/dat21.s; referenced from beast_cutscene_transition,
+    startScreen_runBeastCutscene_8086FD8; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: startScreen_runBeastCutscene_8086FD8 loads byte_8086D5C as a script pointer alongside byte_8086D74,
+    which confirms the pairing.
+  refs:
+  - bn6f/data/dat21.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script includes a text script reference, which suggests it plays a dialogue or text part
+    of the start-screen sequence.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8086D5C|beastStartScreenAltCutscene_8086D5C)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8086D5C:: / .byte 0x3F, 0x0, 0x6, 0x29, 0xFF, 0x31, 0x17,
+    0x3E / .word TextScriptWhoAmI / .byte 0x3A, 0xFF, 0x23, 0x4, 0x80, 0x3B, 0x3F, 0x4, 0x0, 0x0 / .byte
+    0x0'
+open_questions:
+- The exact condition for choosing it is only partly inferred.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

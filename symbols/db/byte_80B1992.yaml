@@ -1,0 +1,29 @@
+name: byte_80B1992
+address: '0x080B1992'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsSeqB_80B1992. Longer byte sequence that a battle settings record
+  points to, ending with 0xF0, probably a second per-battle list of values.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: BattleSettingsList1 points to this label from two records, next to the sibling sequence byte_80B1989,
+    so it is used in the same way.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B1992|battleSettingsSeqB_80B1992' bn6f
+    | grep -v '// symdb:'
+  result: '53 lines in 1 files: bn6f/data/BattleSettings.s; referenced from BattleSettingsList1; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 27 bytes are small values ending with 0xF0, the same layout as byte_80B1989.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B1992|battleSettingsSeqB_80B1992)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B1992:: / .byte 0x1, 0x25, 0x0, 0x0, 0x0, 0x22, 0x0, 0x0,
+    0xF0, 0x0, 0 / .byte 0x1, 0x15, 0x0, 0x0, 0xF0, 0x1, 0x15, 0x0, 0x0, 0x0, 0 / .byte 0xF0 / byte_80B19AD::'
+open_questions:
+- The meaning of the byte values and what the sequence drives are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)

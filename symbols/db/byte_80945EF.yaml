@@ -1,0 +1,30 @@
+name: byte_80945EF
+address: '0x080945EE'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneFinishUnlockScript_80945EF. Shared cutscene exit routine that sets event
+  flag EVENT_E1B, warps the player, and gives control back to the player after the dialogue.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8094624, cutscenescript_809462C and cutscenescript_809464B all jump to byte_80945EF,
+    so it is the shared ending for these scripts.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80945EF|cutsceneFinishUnlockScript_80945EF'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8094624, cutscenescript_809462C,
+    cutscenescript_809464B; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script sets EVENT_E1B, runs a warp command to unk_80946B4, enables overworld player wall
+    collision, and unlocks the player after non-NPC dialogue.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^(byte_80945EF|cutsceneFinishUnlockScript_80945EF)::' bn6f/data/dat26.s
+  result: 'definition and first lines: byte_80945EF:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x5A'
+open_questions:
+- The specific scene that uses EVENT_E1B is not identified.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

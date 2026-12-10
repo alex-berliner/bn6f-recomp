@@ -1,0 +1,33 @@
+name: off_8612A28
+address: '0x08612A28'
+kind: data
+status: probable
+summary: 'Proposed name: battleBgAnimTileGraphics_8612A28. Tile graphics block copied to VRAM as the first
+  data source of a battle background animation set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets, JudgeTreeComp_LoadBGAnim and PavilionComp_LoadBGAnim each pass
+    it as the first pointer of the BG anim loader, followed by a VRAM destination (0x6000020 or 0x6008020),
+    then dword_8612CF0 and dword_8612E84.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8612A28|battleBgAnimTileGraphics_8612A28'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/loader.s,
+    bn6f/maps/PavilionComp/loader.s; referenced from JudgeTreeComp_LoadBGAnim, PavilionComp_LoadBGAnim,
+    battle_setupBackgroundAssets; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is 4bpp tile pattern nibbles (values like 0x22, 0x33, 0xAAAAAA, 0xF0FFFF) after a 0x1E0
+    header word, which matches tile graphics.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_8612A28|battleBgAnimTileGraphics_8612A28)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_8612A28:: / .word 0x1E0 / .word 0x18, 0x0 / .word 0x8, 0x2BC,
+    0x780, 0x78010, 0xAAAAAA03, 0xF0FFFFAA, 0x / .word 0x100000EF, 0x22001, 0x8703F004, 0x330, 0xF702222,
+    0xD'
+open_questions:
+- Exact tile count and which background set this block belongs to are not confirmed.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

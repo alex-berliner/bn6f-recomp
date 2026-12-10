@@ -1,0 +1,32 @@
+name: dword_86F5BB4
+address: '0x086F5BB4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipPlaceholderGfx_86F5BB4. Shared image and palette data used by chip table
+  entries, including a dark chip entry with no icon, so it likely serves as a placeholder graphic.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses this label as both chip_image_ptr and chip_palette_ptr in two entries,
+    one of which has dark_chip_id 0xFF, so it is not tied to one chip's art.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F5BB4|chipPlaceholderGfx_86F5BB4' bn6f
+    | grep -v '// symdb:'
+  result: '217 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is 4bpp tile-style graphics with repeated 0xCC and similar patterns, which fits image
+    data but does not show a clear palette.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(dword_86F5BB4|chipPlaceholderGfx_86F5BB4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_86F5BB4:: / .word 0xCCCCCCCC / .word 0xCCCCCCCC / .word 0xCCCCCCCC,
+    0xCCCCCCCC, 0xCCCCCCCC, 0xCCCCCCCC, 0xCCCC / .word 0xCCCCCCCC, 0xCCCCCCCC, 0xCCCCCCCC, 0xCCCCCCCC,
+    0xCCCC'
+open_questions:
+- Whether this is really a fallback image, or a general tile block that happens to be shared by several
+  chips. Its 216 references were not all visible.
+sources:
+- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)

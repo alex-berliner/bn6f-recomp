@@ -1,0 +1,36 @@
+name: word_801EE58
+address: '0x0801EE58'
+kind: data
+status: probable
+summary: 'Proposed name: windowBackdropNarrowTileIds_801EE58. Tile id table for the narrow two-row window
+  backdrop strip, 8 tiles from column 11.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: draw_window_backdrop uses it as tile_ids when the state byte at +0xC equals 2, which draws the
+    narrow strip.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'word_801EE58|windowBackdropNarrowTileIds_801EE58'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat00.s; referenced from draw_window_backdrop,
+    set_flag_bits_sub_801E1E4, sub_801E1E4; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_801E1E4 selects it on the narrow path, the other choice being word_801EE14.
+  refs:
+  - bn6f/data/dat00.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It holds 16 half-words in the same 0xD0xx tile id range as word_801EE14, so it is a short sibling
+    list.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -n -A8 -E '^(word_801EE58|windowBackdropNarrowTileIds_801EE58)::' bn6f/data/dat00.s
+  result: 'definition and first lines: word_801EE58:: / .hword 0xD0AB, 0xD0AD, 0xD0AF, 0xD0B1, 0xD0B3
+    / .hword 0xD0B5, 0xD0B7, 0xD0B9, 0xD0AC, 0xD0AE / .hword 0xD0B0, 0xD0B2, 0xD0B4, 0xD0B6, 0xD0B8 /
+    .hword 0xD0BA'
+open_questions:
+- The window kind that sets state 2 is not shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: byte_80212D4
+address: '0x080212D4'
+kind: data
+status: probable
+summary: 'Proposed name: beastPwrAtkScaledBaseTable_80212D4. Two-byte table of values for Beast power
+  attack scaling, read per index and passed to the base-scaling routine.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: add_scaled_base_from_index reads the two bytes at byte_80212D4 + index * 2 and passes them to
+    battle_beastPwrAtk_addScaledBase, so each entry is a scaling pair used by the Beast power attack.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80212D4|beastPwrAtkScaledBaseTable_80212D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s; referenced from add_scaled_base_from_index,
+    call_battle_beastPwrAtk_addScaledBase_8012642_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04, stub_alwaysReturnsFalse_8010D20;
+    line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The wrapper call_battle_beastPwrAtk_addScaledBase_8012642 documents the same two-byte entry
+    layout, which supports the name.
+  refs:
+  - bn6f/data/dat01.s
+open_questions:
+- The exact meaning of each of the two bytes (base value, multiplier, or threshold) is not shown in the
+  context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

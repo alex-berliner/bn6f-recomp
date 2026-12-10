@@ -1,0 +1,31 @@
+name: byte_8723574
+address: '0x08723574'
+kind: data
+status: probable
+summary: 'Proposed name: chipPaletteColors_8723574. 16-colour palette (32 bytes, BGR555) used for a chip
+  image.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as chip_palette_ptr in ChipDataArr_8021DA8 at two entries, next to the matching chip_icon_ptr
+    and chip_image_ptr, so it is the colour data of a chip record.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8723574|chipPaletteColors_8723574' bn6f
+    | grep -v '// symdb:'
+  result: '20 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 32 bytes are 16 little-endian 15-bit colour words (such as 0x127F, 0x0000 and 0x7FFF), the
+    usual size and form of a GBA palette.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8723574|chipPaletteColors_8723574)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8723574:: / .byte 0x0, 0x0, 0x7F, 0x12, 0x1F, 0x0, 0xDA, 0x5,
+    0xD0, 0x7F / .byte 0x5, 0x2E, 0x17, 0xAC, 0x35, 0x4B, 0xE, 0xC8, 0x9, 0xC / .byte 0x45, 0x9, 0xA0,
+    0x7E, 0xE2, 0x65, 0xE2, 0x0, 0xBE, 0x / byte_8723594::'
+open_questions:
+- Which chip this palette belongs to, since the exact chip is not known from the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

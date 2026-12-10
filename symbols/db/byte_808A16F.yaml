@@ -1,0 +1,29 @@
+name: byte_808A16F
+address: '0x0808A16E'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneEarlyExitTailScript_808A16F. Short end-of-cutscene tail. It unlocks the
+  player after non-NPC dialogue and ends the script for a map reload.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_808A128 jumps here twice, after the text and chatbox wait, when script variable 4 equals
+    5 or 6. This looks like an early exit path.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A16F|cutsceneEarlyExitTailScript_808A16F'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808A128; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The label is only two commands: cs_unlock_player_after_non_npc_dialogue and cs_end_for_map_reload_maybe,
+    so it is a cleanup tail.'
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(byte_808A16F|cutsceneEarlyExitTailScript_808A16F)::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_808A16F:: / cs_unlock_player_after_non_npc_dialogue_809e122
+    / cs_end_for_map_reload_maybe_8037c64 /  / end_cutscenescript_808A172:'
+open_questions:
+- What the variable 4 values 5 and 6 mean in game terms, and whether the map reload is always intended.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

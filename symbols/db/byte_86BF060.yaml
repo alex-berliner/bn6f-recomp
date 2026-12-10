@@ -1,0 +1,31 @@
+name: byte_86BF060
+address: '0x086BF060'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chatboxBorderTileSetC_86BF060. Border tile index table for the chatbox, a variant
+  whose tile indices shift from flat edge tiles into a gradient sequence.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_8043A5C references this label in both of its pointer lists, next to the other chatbox
+    border tables, so it is a chatbox border variant.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86BF060|chatboxBorderTileSetC_86BF060'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: After a flat run, the bytes step through 0xE6, 0xE7, 0xE8, 0xE9, 0xEA, 0xEC and 0xED, which
+    looks like a gradient or corner sequence.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86BF060|chatboxBorderTileSetC_86BF060)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86BF060:: / .byte 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4,
+    0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2 / .byte 0xE4, 0xF2, 0xE4,
+    0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2'
+open_questions:
+- Whether this variant is used for a corner, a fade, or a different chatbox shape is not clear.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

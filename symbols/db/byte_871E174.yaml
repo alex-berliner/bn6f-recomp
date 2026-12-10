@@ -1,0 +1,31 @@
+name: byte_871E174
+address: '0x0871E174'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTilesBlockB_871E174. Tile graphics for a second chip icon image set,
+  referenced as the chip image source in the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses this label as chip_image_ptr in two chip entries that share chip_icon_ptr
+    byte_872BE14, the same pattern as byte_871DC34.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_871E174|chipImageTilesBlockB_871E174'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The contents are 4bpp style nibble pixel data of the same size as byte_871DC34, so it is a sibling
+    image block.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_871E174|chipImageTilesBlockB_871E174)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_871E174:: / .byte 0xDE, 0xDD, 0xFE, 0xED, 0xED, 0xDD, 0xED,
+    0xFE, 0xEE / .byte 0xDE, 0xDE, 0xEF, 0xED, 0xDD, 0xED, 0xFF, 0xDE, 0xEE / .byte 0x8F, 0x18, 0xFE,
+    0x8F, 0x88, 0x11, 0x8F, 0x88, 0x88 / .byte 0x11, 0x98, 0x89, 0x89, 0x21, 0xED, 0xFE, 0x11, 0x11'
+open_questions:
+- The exact chips it covers are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

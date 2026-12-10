@@ -1,0 +1,34 @@
+name: dword_86A5500
+address: '0x086A5500'
+kind: data
+status: hypothesis
+summary: 'Proposed name: defaultFillTileGFX_86A5500. A 32-byte 4bpp tile used as a fill source; several
+  loaders copy it into scratch buffers to clear or fill tile areas.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is 32 bytes (0x20), which is exactly one 4bpp 8x8 tile, and its words are repeated
+    nibble patterns typical of a solid or fill tile.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_86A5500|defaultFillTileGFX_86A5500)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_86A5500:: / .word 0x7BFE0000, 0x1CE82928, 0x1CE87BFE, 0x6F9B7BFE,
+    0x28E6 / .word 0x128409E0, 0x3E70326, 0x7BFE27EE / dword_86A5520:: / .word 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: copy_8002668 copies 0x20 bytes from it into chatboxTileRowScratchBuf, and the copyData and title-screen
+    init functions copy it into byte_3001550 or byte_3001570 with a 0x20 size, so it is a repeated source
+    tile used to fill buffers.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86A5500|defaultFillTileGFX_86A5500' bn6f
+    | grep -v '// symdb:'
+  result: '12 lines in 6 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s,
+    and 2 more; referenced from battle_loadNaviCustomizerGfx, copyData_803B216, copyData_803B2E4, copyData_803B3C8,
+    copyData_803B45C, copyData_8049A18, ...; line 1 is the definition'
+open_questions:
+- Whether it is a blank tile, a solid color tile, or a specific frame; the exact visual is not shown in
+  the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

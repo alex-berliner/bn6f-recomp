@@ -1,0 +1,33 @@
+name: byte_801FDC0
+address: '0x0801FDC0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: blankTileGraphics_801FDC0. A 64-byte block of zeros used as an empty tile graphic
+  and as a sentinel pointer in battle object graphic tables.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 64 bytes are all zero, which is what an empty or transparent tile block looks like. It is
+    listed as the third pointer in every entry of the dword_801F040 to dword_801F234 tables, next to shared
+    graphic pointers.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -n -A8 -E '^(byte_801FDC0|blankTileGraphics_801FDC0)::' bn6f/data/dat00.s
+  result: 'definition and first lines: byte_801FDC0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0,'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_801E914 loads the pointer from [r7] and compares it with byte_801FDC0 before branching,
+    so the address works as a marker value rather than as graphics it draws.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_801FDC0|blankTileGraphics_801FDC0' bn6f
+    | grep -v '// symdb:'
+  result: '46 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat00.s; referenced from dword_801F040,
+    dword_801F08C, dword_801F0D8, dword_801F12C, dword_801F180, dword_801F1C4, ...; line 1 is the definition'
+open_questions:
+- Whether the comparison marks a blank graphic slot or a specific object state is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)

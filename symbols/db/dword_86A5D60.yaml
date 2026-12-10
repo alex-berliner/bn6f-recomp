@@ -1,0 +1,37 @@
+name: dword_86A5D60
+address: '0x086A5D60'
+kind: data
+status: probable
+summary: 'Proposed name: textFontGlyphTiles_86A5D60. Shared font glyph tile table that the text renderer
+  and the battle counter digits read from when drawing text and numbers.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_queueDigitTileGfx queues single 32-byte tiles from this table to draw digits of the battle
+    counter.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86A5D60|textFontGlyphTiles_86A5D60' bn6f
+    | grep -v '// symdb:'
+  result: '73 lines in 10 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm28_0.s,
+    and 6 more; referenced from battle_queueDigitTileGfx, chatbox_renderGlyph_8127580, chatbox_uploadWindowTileGfx_804754C,
+    drawBlankChipRow_8047760, drawChipListRowGfx, drawCodedChipRow_8047664, ...; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Several chat box and chip list row functions load this table as the source for renderTextGfx_8045F8C,
+    so it is the text drawing source for the menus.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The words are packed 4bpp pixel rows in 32-byte tiles, typical of a font.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_86A5D60|textFontGlyphTiles_86A5D60)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_86A5D60:: / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .word 0x0 / .word 0x11100, 0x122010, 0x1000201, 0x21000021, 0x21000021 / .word 0x21000021,
+    0x21000021, 0x21000021, 0x21000021, 0x2100'
+open_questions:
+- Whether the table holds one font for all text or only some glyph sets is not known.
+sources:
+- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)

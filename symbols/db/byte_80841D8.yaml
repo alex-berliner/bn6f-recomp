@@ -1,0 +1,27 @@
+name: byte_80841D8
+address: '0x080841D8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: objStateSelectTableA_80841D8. Byte lookup table for an object, used when the
+  object''s state byte is 0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: lookup_object_table_byte picks this table when the state byte is 0, and sub_8084180 returns
+    the table entry for the object using it, so it is one of three per-state lookup tables.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841D8|objStateSelectTableA_80841D8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from lookup_object_table_byte, sub_8084180,
+    unk_80841CC; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80841B0 loads its address and reads the state field at object offset 0x3c, which ties the
+    table to the object state.
+  refs:
+  - bn6f/data/dat21.s
+open_questions:
+- What the byte values (2, 1, 3, 0) mean in game terms and what the object is.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

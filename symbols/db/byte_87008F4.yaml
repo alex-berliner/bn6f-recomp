@@ -1,0 +1,32 @@
+name: byte_87008F4
+address: '0x087008F4'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_87008F4. Large 4bpp pixel data for the full chip picture, used
+  as the image pointer of each chip record.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 stores byte_87008F4 in the chip_image_ptr field of two chip entries, next
+    to a separate chip_icon_ptr and chip_palette_ptr.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87008F4|chipImageTiles_87008F4' bn6f |
+    grep -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are packed 4bpp pixel pairs (0xEE, 0xDD, 0xAA, 0xBB), and the block is about 1344
+    bytes, which fits a larger picture than the icon.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_87008F4|chipImageTiles_87008F4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_87008F4:: / .byte 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE,
+    0xEE, 0xEE / .byte 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE / .byte 0xEE, 0xDE, 0xEE,
+    0xDD, 0xDD, 0xDD, 0x9B, 0xA9, 0xAA / .byte 0xAA, 0xBB, 0xBB, 0xBB, 0x9B, 0xEE, 0xEE, 0xEE, 0xEE'
+open_questions:
+- Exact pixel size of the picture and whether the chip record uses it only for the chip image in the folder
+  or in battle.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

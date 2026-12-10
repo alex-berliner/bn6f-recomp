@@ -1,0 +1,29 @@
+name: byte_8020CE4
+address: '0x08020CE4'
+kind: data
+status: probable
+summary: 'Proposed name: overworldEncounterClassTable. Byte table indexed by area and map number that
+  gives the encounter class for an overworld random battle.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_tryEncounter_80AA4C0 is documented as selecting and starting an overworld random encounter,
+    and try_encounter reads the table at (area << 4) + map_number, so each entry is an encounter class
+    for a map.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8020CE4|overworldEncounterClassTable'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/data/dat01.s; referenced from battle_tryEncounter_80AA4C0,
+    sub_80AA86E, try_encounter; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80AA86E indexes the same table with r3 + r2 and loads a second table next to it, which fits
+    a lookup done inside the encounter selection path.
+  refs:
+  - bn6f/data/dat01.s
+open_questions:
+- What the individual class values select (battle type, enemy group, or encounter rate) is not shown in
+  the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

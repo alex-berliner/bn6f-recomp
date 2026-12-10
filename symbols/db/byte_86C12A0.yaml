@@ -1,0 +1,33 @@
+name: byte_86C12A0
+address: '0x086C12A0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: transitionMaskTilesE_86C12A0. Tile graphics block with dense pixels in the lower
+  rows, used by sub_8033CF0 in its pointer tables.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8033CF0 references this block at asm03_1_0.s lines 761 and 762, between byte_86C11A0 and
+    byte_86C13A0 in the pointer rows.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C12A0|transitionMaskTilesE_86C12A0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is 256 bytes with a dense band of pixel-like values in the lower rows and a similar
+    pattern to byte_86C11A0 shifted in position, consistent with a related tile set.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86C12A0|transitionMaskTilesE_86C12A0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C12A0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x70, 0x0,
+    0x0'
+open_questions:
+- Whether this block is a shifted variant of byte_86C11A0 and how the selection index chooses between
+  them.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

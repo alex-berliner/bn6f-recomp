@@ -1,0 +1,27 @@
+name: off_8086ED4
+address: '0x08086ED4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: beastSpStateBlockPtr_8086ED4. Pointer slot that holds the address of the beast-form
+  (SP) state block, which the beast AI functions read fields from.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Five functions in the same file each load off_8086ED4, then load the word it points to (off_8086D18)
+    and use it as a base for field offsets such as [r5,#0x5] and [r5,#9].
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8086ED4|beastSpStateBlockPtr_8086ED4' bn6f
+    | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/data/dat21.s; referenced from battle_beastSpUpdateStep_8086EA8, sub_8086D9C,
+    sub_8086DBC, sub_8086DF8, sub_8086E70; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8086E70 has a comment saying r5 is the state block after loading this pointer, and battle_beastSpUpdateStep_8086EA8
+    uses it for the beast-out Navi update step.
+  refs:
+  - bn6f/data/dat21.s
+open_questions:
+- What the fields of the state block at off_8086D18 mean is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: off_85B5D28
+address: '0x085B5D28'
+kind: data
+status: probable
+summary: 'Proposed name: mapBgPaletteData_85B5D28. Background palette block for map tilesets: a size word
+  of 0x1A0 followed by 16-color BGR palettes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both off_8032C48 and off_8032C6C use this label as palette_ptr in map_bg_descriptor_struct,
+    next to a shared tileset_ptr, so it is the palette half of a map background descriptor.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85B5D28|mapBgPaletteData_85B5D28' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032C48,
+    off_8032C6C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block opens with a size word (.word 0x1A0) and then holds many BGR555 color words, including
+    the repeated 0x7C1F transparency-style entries, which is typical of a palette block.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_85B5D28|mapBgPaletteData_85B5D28)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_85B5D28:: / .word 0x1A0 / .word 0x47DB3840, 0x7FCC63D5, 0x63FF47DF,
+    0x4B8C7FFF, 0x7C1F / .word 0x1A7F359F, 0x235F1AFF, 0x17DF2F9F, 0x4C007ED1 / .word 0x7EA57D40'
+open_questions:
+- Which map areas use each of the palette sets in this block.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

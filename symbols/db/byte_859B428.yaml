@@ -1,0 +1,32 @@
+name: byte_859B428
+address: '0x0859B428'
+kind: data
+status: hypothesis
+summary: 'Proposed name: mapBgPalette_859B428. BGR555 colour palette for a map background, shared by several
+  map background descriptors that use the same tileset.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is the palette_ptr of three map_bg_descriptor_struct entries in off_8032C00 and off_8032C6C,
+    each paired with the same tileset dword_8598328 and different tilemaps.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_859B428|mapBgPalette_859B428' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032C00,
+    off_8032C6C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are 16-bit colour words such as 0x7FFF, 0x5A65 and 0x0018, which is the palette layout
+    the GBA uses.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_859B428|mapBgPalette_859B428)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_859B428:: / .byte 0xA0, 0x1, 0x0, 0x0, 0x65, 0x5A, 0xC2, 0x6C,
+    0xA2, 0x7 / .byte 0x1F, 0x78, 0xF8, 0x5C, 0x98, 0x32, 0x28, 0x7E, 0x40,  / .byte 0x75, 0x59, 0x1D,
+    0x3E, 0x1E, 0x43, 0xDF, 0x47, 0x1F,  / .byte 0xAA, 0x74, 0x89, 0x70, 0x88, 0x64, 0x65, 0x5A, 0x0,
+    0'
+open_questions:
+- Which map or area this palette belongs to is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,35 @@
+name: byte_86A48C0
+address: '0x086A48C0'
+kind: data
+status: probable
+summary: 'Proposed name: chatboxEdSelectTileGFX_86A48C0. Animation tile rows of 128 bytes each, streamed
+  into VRAM one row per frame for the ED-select animation. The title screen and a tile copy also use it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_ED_select_8040944 and chatbox_ed_select_load_frame compute source = byte_86A48C0 + (index
+    << 7) and DMA it to 0x6017F80, one row per frame. startScreen_initGfx_802FCC0 and copyData_804747C
+    also copy 0x180 bytes from it, to 0x6012800 and 0x6010040.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A48C0|chatboxEdSelectTileGFX_86A48C0'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 4 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_2.s, bn6f/asm/chatbox.s, bn6f/data/dat38_60.s;
+    referenced from chatbox_ED_select_8040944, chatbox_ed_select_load_frame, copyData_804747C, startScreen_initGfx_802FCC0;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table holds 3 rows of 128-byte tile data with nibble-based 4bpp patterns, which matches
+    the 0x180 copy size.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86A48C0|chatboxEdSelectTileGFX_86A48C0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86A48C0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xB0, 0xB,
+    0x0, 0x0, 0xB / .byte 0xB0, 0xEF, 0x0, 0x0, 0xB0, 0xDF, 0x0, 0x0, 0xB0, 0xDE / .byte 0x0, 0x0, 0xB0,
+    0xDE, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xB, 0x0, 0x0, 0x0, 0xBE, 0x0, 0x0, 0x0,
+    0xE'
+open_questions:
+- The title screen and copyData uses suggest the data may be shared art, so the chatbox name may be too
+  narrow.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

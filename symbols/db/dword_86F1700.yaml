@@ -1,0 +1,31 @@
+name: dword_86F1700
+address: '0x086F1700'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTileSetC_86F1700. Larger 128-byte tile graphics block of 4bpp pixel data
+  used by the battle tile-pointer tables.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is listed in six tables in the same slot as the other tile sets, which indicates it is one
+    of the battle tile graphics picked per state.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1700|battleTileSetC_86F1700' bn6f
+    | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F514,
+    dword_801F558, dword_801F82C, dword_801F9CC, dword_801FB94, dword_801FD18; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is twice the size of the other tile sets and contains 4bpp pixel rows with a repeating
+    frame pattern.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86F1700|battleTileSetC_86F1700)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86F1700:: / .word 0x0 / .word 0x6666666, 0x66888886, 0x68888886,
+    0x67766776, 0x67766 / .word 0x61166116, 0x61166116, 0x61111116, 0x66111116, 0x6666 / .word 0x44446776,
+    0x55556886, 0x6886, 0x6666, 0x0'
+open_questions:
+- What the four 8x8 tiles in the block depict and which state selects it.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,38 @@
+name: dword_86C9B94
+address: '0x086C9B94'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleBackgroundDefaultData_86C9B94. Small fixed data block used as an entry
+  in background asset lists. It starts with a 0x7FF00000 word and is followed by zeros.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_81252C0 and battle_loadNaviBackground both pass it with the same count of 0x2 and a 0x20
+    value, so it is loaded as a background source in the same way in two places.
+  refs:
+  - bn6f/data/dat38_69.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C9B94|battleBackgroundDefaultData_86C9B94'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 4 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat38_69.s;
+    referenced from battle_loadNaviBackground, getKeyedTableEntry_811FB84, sub_81252C0; line 1 is the
+    definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: getKeyedTableEntry_811FB84 returns it as one of several keyed pointer entries, so it is a pointer
+    target in a lookup table.
+  refs:
+  - bn6f/data/dat38_69.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The first word 0x7FF00000 and the zero-filled tail do not look like tilemap or tile pixel data,
+    which suggests a placeholder or default entry.
+  refs:
+  - bn6f/data/dat38_69.s
+  reproduce: grep -n -A8 -E '^(dword_86C9B94|battleBackgroundDefaultData_86C9B94)::' bn6f/data/dat38_69.s
+  result: 'definition and first lines: dword_86C9B94:: / .word 0x7FF00000, 0x398A, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0 / dword_86C9BB4:: / .word 0x16E10000, 0x777B, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / /*For debugging
+    purposes, connect comment at any range!*/'
+open_questions:
+- Whether it is a real default background or a sentinel, and what the 0x398A word means.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

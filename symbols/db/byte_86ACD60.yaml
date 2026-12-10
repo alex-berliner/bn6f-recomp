@@ -1,0 +1,29 @@
+name: byte_86ACD60
+address: '0x086ACD60'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chatboxFontGlyphTiles_86ACD60. Dialog font glyph tile data, indexed in 0x60-byte
+  steps, that the chatbox uses to draw text.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_blitGlyph reads glyphs from this label at idx times 0x60 with a 12-wide glyph width,
+    and chatbox_renderLineSubtitleGfx_03007038 copies 12-tile text line strips from per-line templates.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86ACD60|chatboxFontGlyphTiles_86ACD60'
+    bn6f | grep -v '// symdb:'
+  result: '17 lines in 5 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm36.s, bn6f/asm/asm38.s, bn6f/asm/reqBBS.s,
+    and 1 more; referenced from chatbox_blitGlyph, chatbox_renderLineSubtitleGfx_03007038, queue_sprite_frames_and_gfx,
+    reqBBS_changeChatboxHeader, run_script_entry, sprite_queueSheetGfxUpload, ...; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Other users include tutorial step selection, sprite animation and VRAM upload helpers, so the
+    label is probably shared data rather than only a font.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The other uses (tutorial descriptors, sprite animation) suggest this block is not only font data. The
+  exact contents of the 418 bytes are not confirmed.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

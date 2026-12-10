@@ -1,0 +1,40 @@
+name: dword_86C9B54
+address: '0x086C9B54'
+kind: data
+status: probable
+summary: 'Proposed name: gfxDecompressInitRefs_86C9B54. Table of two 32-byte graphics decompression descriptors
+  used to set up tiles and palettes for menu and title screens.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chipFolder_initGfx_812386C and subchip_initGfx_81243B0 pass it with a count of 0x2 and a 0x20
+    size next to palette and buffer addresses, and subchip_initGfx_81243B0 describes building a decompression
+    init refs table.
+  refs:
+  - bn6f/data/dat38_69.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C9B54|gfxDecompressInitRefs_86C9B54'
+    bn6f | grep -v '// symdb:'
+  result: '17 lines in 5 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s,
+    and 1 more; referenced from battle_loadNaviBackground, battle_loadNaviCustomizerGfx, chipFolder_initGfx_812386C,
+    e_renderBgTilemapLayers, getKeyedTableEntry_811FB84, initTitleScreens_81270D0, ...; line 1 is the
+    definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_81252C0, initTitleScreens_81270D0 and sub_804A61C use the same call shape, and getKeyedTableEntry_811FB84
+    lists it as one of the key-linked pointers.
+  refs:
+  - bn6f/data/dat38_69.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It is two 32-byte records, each starting with a flagged value (0x7BFE0000 and 0x4D5F0000) followed
+    by 0x398A and zeros.
+  refs:
+  - bn6f/data/dat38_69.s
+  reproduce: grep -n -A8 -E '^(dword_86C9B54|gfxDecompressInitRefs_86C9B54)::' bn6f/data/dat38_69.s
+  result: 'definition and first lines: dword_86C9B54:: / .word 0x7BFE0000, 0x398A, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0 / .word 0x4D5F0000, 0x398A, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / dword_86C9B94:: / .word 0x7FF00000,
+    0x398A, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0'
+open_questions:
+- The exact field layout of each record and which screen each entry targets are not fully shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

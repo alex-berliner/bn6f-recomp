@@ -1,0 +1,32 @@
+name: dword_86F1A40
+address: '0x086F1A40'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleShadowTileGraphicsA_86F1A40. One half of a 4bpp tile graphic set with a
+  rounded shading pattern, probably a shadow or ground effect for battle objects.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The words hold nibbles 3, 4 and 5 in a stepped diagonal, like edge shading on a round shape.
+    This is the layout of 4bpp tile pixels.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86F1A40|battleShadowTileGraphicsA_86F1A40)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86F1A40:: / .word 0x0, 0x0, 0x0 / .word 0x30000000, 0x30000000,
+    0x30000000, 0x43000000, 0x4430 / .word 0x44430000, 0x44443000, 0x44444300, 0x44444430, 0x5555 / .word
+    0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Each entry in the dword_801F040 to dword_801F234 tables pairs this block with dword_86F19C0
+    and a size or flag word, so it is one of several graphic sources selected per battle object.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1A40|battleShadowTileGraphicsA_86F1A40'
+    bn6f | grep -v '// symdb:'
+  result: '44 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376,
+    dword_801F040, dword_801F08C, dword_801F0D8, dword_801F12C, dword_801F180, ...; line 1 is the definition'
+open_questions:
+- The exact object it shades is not visible from the data alone. The shape guess comes only from the nibble
+  pattern.
+sources:
+- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)

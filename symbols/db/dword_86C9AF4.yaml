@@ -1,0 +1,30 @@
+name: dword_86C9AF4
+address: '0x086C9AF4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: menuKeyedGfxTable_86C9AF4. Small shared word table used as a keyed GFX pointer
+  list and as a source block for menu screen tile loads.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: getKeyedTableEntry_811FB84 uses it as one of five key and pointer-list pairs, returning the
+    slot picked by a toolkit byte, which points to a keyed lookup table.
+  refs:
+  - bn6f/data/dat38_69.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C9AF4|menuKeyedGfxTable_86C9AF4' bn6f
+    | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/data/dat38_69.s; referenced from
+    battle_setupSceneTiles_8127CB8, getKeyedTableEntry_811FB84, queueGFXTransfersFromTable_811EC68, screens3_loadBackgroundTiles,
+    subchip_initGfx_81243B0; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: subchip_initGfx_81243B0, battle_setupSceneTiles_8127CB8 and screens3_loadBackgroundTiles pass
+    it as a 0x2 or 0x20 sized source with a palette or tilemap destination, and queueGFXTransfersFromTable_811EC68
+    streams it as a 0x20 transfer.
+  refs:
+  - bn6f/data/dat38_69.s
+open_questions:
+- Which screens or keys the entries correspond to, since the shared use across battle and menu code is
+  unclear.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

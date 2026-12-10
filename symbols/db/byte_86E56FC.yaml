@@ -1,0 +1,41 @@
+name: byte_86E56FC
+address: '0x086E56FC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battlePaletteRecordTable_86E56FC. Table of 32-byte palette records (16 colors
+  each) used by battle effects such as haze and cover graphics, panel markers and the Beast SP dialog.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: getPermutedRecord32_8028172 indexes this table in 0x20-byte steps, which matches a 16-color
+    palette record size.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E56FC|battlePaletteRecordTable_86E56FC'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 4 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm36.s, bn6f/data/dat38_85.s;
+    referenced from battleObject_runBeastSpFunction_8136DE0, battle_panelMarkerEffect, getIndexed80hRecordPtr_8028164,
+    getPermutedRecord32_8028172, object_setHazeCoverGfx, sub_80E4470; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: object_setHazeCoverGfx, sub_80E4470 and battle_panelMarkerEffect all copy 0x20 bytes from this
+    table as a graphics or effect load, and battleObject_runBeastSpFunction_8136DE0 uses it in the same
+    way.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a run of 15-bit BGR color values (for example 0x7FFF and 0x7C1F) grouped in 32-byte
+    chunks.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86E56FC|battlePaletteRecordTable_86E56FC)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86E56FC:: / .byte 0x0, 0x0, 0xFF, 0x7F, 0x94, 0x52, 0x3C,
+    0x16, 0x36, 0x / .byte 0x1F, 0x7C, 0xBE, 0x53, 0x5A, 0x6B, 0x1F, 0x7C, 0xA5,  / .byte 0x5E, 0xE, 0x3D,
+    0x1, 0x5F, 0x17, 0x9F, 0x1F, 0xDF, 0x / .byte 0xD7, 0x24, 0x0, 0x0, 0xFF, 0x7F, 0x1F, 0x7C, 0xEF,
+    0x'
+open_questions:
+- Whether every record is used as a palette or some are tile data, and which of the records belong to
+  haze, cover or the Beast SP effect.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

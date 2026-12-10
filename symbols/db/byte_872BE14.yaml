@@ -1,0 +1,31 @@
+name: byte_872BE14
+address: '0x0872BE14'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconTiles_872BE14. The 16x16 icon graphics for one chip, shown in the chip
+  list or chip select.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr in two chip entries, each with a chip_gate_usage_limit
+    of 1 and a dark_chip_id of 0xFF.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872BE14|chipIconTiles_872BE14' bn6f |
+    grep -v '// symdb:'
+  result: '61 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 128 bytes equal a 16x16 four-bit image, which matches the size of a chip icon.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872BE14|chipIconTiles_872BE14)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872BE14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x48, 0x59, 0x88 / .byte 0x88, 0x68, 0x59,
+    0x88, 0x88, 0x64, 0x59, 0x48, 0x66 / .byte 0x66, 0x59, 0x88, 0x68, 0x66, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- Which chip this icon belongs to, since the name is only generic. The label gets a suffix because it
+  is one of many icons.
+sources:
+- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)

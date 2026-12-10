@@ -1,0 +1,30 @@
+name: dword_812FC24
+address: '0x0812FC24'
+kind: data
+status: hypothesis
+summary: 'Proposed name: unsetIdSentinelWord_812FC24. A 0xFEDC halfword sentinel used as the unset value
+  for an ID-like field at offset 0xA, in the dat35 copy of the same routines.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loc_812FA9A compares [r4,#0xA] with this word and writes it into offsets 0x26, 0x8, 0xA and
+    0x2A. loc_812FB7E writes it to 0x26, 0x8 and 0xA, and loc_812FBA2 compares against it. Same role as
+    dword_812E57C.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812FC24|unsetIdSentinelWord_812FC24'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812FA9A, loc_812FB7E, loc_812FBA2;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The single word is 0xFEDC, matching the first half of the pair at byte_812F2A0.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -A8 -E '^(dword_812FC24|unsetIdSentinelWord_812FC24)::' bn6f/data/dat35.s
+  result: 'definition and first lines: dword_812FC24:: / .word 0xFEDC / dword_812FC28:: / .word 0xFEDB
+    / thumb_func_end sub_812FAE4'
+open_questions:
+- The owning object type is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

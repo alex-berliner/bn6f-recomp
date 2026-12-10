@@ -1,0 +1,34 @@
+name: byte_8021300
+address: '0x08021300'
+kind: data
+status: hypothesis
+summary: 'Proposed name: naviCustStyleBoostTable_8021300. Boost amount table for Navi customizer style
+  stats, indexed by team and stat slot, with values from 0 to 50.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: navi_cust_style_stat_boost reads out.boost from this table using team and (slot - FIRST_STAT_SLOT)
+    * stride. find_charge_slot compares team against the first word of the table as a limit.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021300|naviCustStyleBoostTable_8021300'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/data/dat01.s; referenced from
+    battle_EndRelatedObject2Anim_80F06CE, battle_addBarrierHitAdjust_800F1DC, find_charge_slot, navi_cust_style_stat_boost;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 105 bytes are grouped runs of 0, 0x0A, 0x14, 0x1E, 0x28, and 0x32, which looks like stat
+    boost amounts that step up by team or style.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A8 -E '^(byte_8021300|naviCustStyleBoostTable_8021300)::' bn6f/data/dat01.s
+  result: 'definition and first lines: byte_8021300:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1E,
+    0x1E, 0x1E, 0 / .byte 0x28, 0x28, 0x32, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x1E, 0x1E, 0x28,
+    0x28, 0x28, 0x32, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x1E, 0x1E, 0x1E, 0x1E, 0x28, 0x28, 0x28, 0x32,
+    0'
+open_questions:
+- The barrier and related-object uses are only word reads or add-ons in the context, so their link to
+  the boost meaning is unclear. The stride and team layout are not shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

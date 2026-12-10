@@ -1,0 +1,31 @@
+name: byte_86BF240
+address: '0x086BF240'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chatboxBorderTileSetD_86BF240. Border tile index table for the chatbox, the variant
+  with the longest run of the high-index edge tiles.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_8043A5C references this label several times in its pointer lists alongside the other
+    chatbox border tables, so it is one of the same family.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86BF240|chatboxBorderTileSetD_86BF240'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes start with 0xEB and 0xE6, then move into long runs of 0xED and 0xFA, which is a different
+    tile range from the flat variants.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86BF240|chatboxBorderTileSetD_86BF240)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86BF240:: / .byte 0xEB, 0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6,
+    0xF2, 0xE6 / .byte 0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6, 0xF2 / .byte 0xE6, 0xF2, 0xE6,
+    0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6 / .byte 0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6, 0xF2'
+open_questions:
+- The exact meaning of the state index that selects this table is unknown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

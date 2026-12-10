@@ -1,0 +1,29 @@
+name: byte_8081B34
+address: '0x08081B34'
+kind: data
+status: probable
+summary: 'Proposed name: fixedBattleCutsceneEnd_8081B34. Shared cutscene ending that unlocks the player,
+  pauses briefly, and ends the script for a map reload after a fixed battle (second copy).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Four cutscene branches start fixed battles (cs_start_fixed_battle with ids 0x3C and 0x3D) and
+    then jump to this label as their common exit.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8081B34|fixedBattleCutsceneEnd_8081B34'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081AE2, cutscenescript_8081AF2,
+    cutscenescript_8081B14, dword_8081B2C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The body matches byte_8081A68: cs_unlock_player_after_non_npc_dialogue, cs_pause, and cs_end_for_map_reload.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8081B34|fixedBattleCutsceneEnd_8081B34)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8081B34:: / cs_unlock_player_after_non_npc_dialogue_809e122
+    / cs_pause byte1=0xFF byte2=0x01 / cs_end_for_map_reload_maybe_8037c64 / '
+open_questions:
+- The two copies differ only by address. Whether they are used for different maps is not shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

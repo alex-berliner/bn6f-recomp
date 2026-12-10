@@ -1,0 +1,32 @@
+name: off_8617068
+address: '0x08617068'
+kind: data
+status: probable
+summary: 'Proposed name: bgAnimData_8617068. Background animation data block passed to the BG animation
+  loader, with its GFX animation script set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets and four map loaders (CentralArea, GreenArea, SeasideArea, SkyACDCArea)
+    pass off_8617068 as the BG anim data argument, followed by a VRAM destination and dword_8617190, the
+    GFX animation script set.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8617068|bgAnimData_8617068' bn6f | grep
+    -v '// symdb:'
+  result: '11 lines in 6 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/CentralArea/loader.s,
+    bn6f/maps/GreenArea/loader.s, and 2 more; referenced from CentralArea_LoadBGAnim, GreenArea_LoadBGAnim,
+    SeasideArea_LoadBGAnim, battle_setupBackgroundAssets, sub_807A9FE; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block starts with a 0x128 header word and then holds small fields and 16-bit values, which
+    fits a descriptor for background animation rather than pixel data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_8617068|bgAnimData_8617068)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_8617068:: / .word 0x128 / .word 0x18, 0x0 / .word 0x8, 0x11C,
+    0x4A0, 0x4A010, 0xF0FFFF32, 0x19001, 0x100 / .word 0x4000170, 0x33003F0, 0x11110000, 0x100F70FF, 0x300D50'
+open_questions:
+- The exact layout of the fields after the header.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

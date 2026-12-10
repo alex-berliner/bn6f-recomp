@@ -1,0 +1,33 @@
+name: byte_808D9F8
+address: '0x0808D9F8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: mapGfxPaletteShimmerAnim_808D9F8. Looping map graphics animation that cycles
+  a palette transform and eight frames of tile data back and forth.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_808DB30 loads byte_808D9F8 with cs_load_gfx_anim just before a screen fade, and
+    the GreenTown and SkyTown map scripts load it with ms_load_gfx_anim, gated by EVENT_A9C.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808D9F8|mapGfxPaletteShimmerAnim_808D9F8'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/data/dat24.s, bn6f/maps/GreenTown/data.s, bn6f/maps/SkyTown/data.s;
+    referenced from cutscenescript_808DB30; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It opens with a palette transform on iPalette3001B60, then steps through frame data values 0x80002108
+    to 0x8000318C and back in equal steps of 0x421, ending in gfx_anim_loop. That is a ping-pong animation
+    with a palette component.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^(byte_808D9F8|mapGfxPaletteShimmerAnim_808D9F8)::' bn6f/data/dat24.s
+  result: 'definition and first lines: byte_808D9F8:: / gfx_anim_manual_pal_transform transform_type=0x00000004
+    ptr5 / gfx_anim_data data=0x80002108 delay=0x0000001E / gfx_anim_data data=0x80002529 delay=0x0000001E
+    / gfx_anim_data data=0x8000294A delay=0x0000001E'
+open_questions:
+- Which map objects or tiles this animation covers, and whether the palette change is a glow, water, or
+  light effect.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

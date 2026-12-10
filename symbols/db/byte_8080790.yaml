@@ -1,0 +1,30 @@
+name: byte_8080790
+address: '0x08080790'
+kind: data
+status: hypothesis
+summary: 'Proposed name: gfxAnimTileIndexSetF_8080790. Halfword tile index list for a graphics animation
+  frame, used in the same five-frame animation table as its neighbours.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced twice in off_80805C0 as a gfx_anim_data_ptr entry, with delays 0x4 and 0x8, next
+    to byte_8080748 and byte_80807D8, so it is a frame in the same animation sequence.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080790|gfxAnimTileIndexSetF_8080790'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat20.s; referenced from off_80805C0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Stored as 16-bit tile numbers with small values and zero high bytes, matching the other lists
+    in the table.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_8080790|gfxAnimTileIndexSetF_8080790)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_8080790:: / .byte 0x0, 0x0, 0x47, 0x0, 0x48, 0x0, 0x49, 0x0,
+    0x4A, 0x0,  / .byte 0x0, 0x4C, 0x0, 0x4D, 0x0, 0x4E, 0x0, 0x4F, 0x0, 0x50, / .byte 0x52, 0x0, 0x53,
+    0x0, 0x35, 0x0, 0xF, 0x0, 0x54, 0x0,  / .byte 0x0, 0x38, 0x0, 0x56, 0x0, 0x57, 0x0, 0x58, 0x0, 0x59,'
+open_questions:
+- The game-level purpose of the animation is not shown by the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: byte_813AD82
+address: '0x0813AD82'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgramShapeTwoCell_813AD82. 7x7 shape mask for a NaviCust program, with
+  two filled cells in a vertical pair near the centre column.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C uses byte_813AD82 as the +8 shape pointer of NaviCust program entries, and
+    the comment says each entry holds a 7x7 shape in this field.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813AD82|naviCustProgramShapeTwoCell_813AD82'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 49 bytes have only two nonzero entries, at flat indices 17 and 24, which read as a vertical
+    pair when laid out as 7 columns.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813AD82|naviCustProgramShapeTwoCell_813AD82)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813AD82:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813ADB3::'
+open_questions:
+- The 7-column layout is assumed from the 49-byte size, since the source lines are split at 17 and 15
+  bytes. Which specific program uses this shape is not shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

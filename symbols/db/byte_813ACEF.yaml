@@ -1,0 +1,30 @@
+name: byte_813ACEF
+address: '0x0813ACEE'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgShape_813ACEF. Occupancy grid for one NaviCust program''s 7x7 block
+  shape, an eight-cell shape with a wide top row, a narrow stem and a wide bottom row.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C uses this label as the +8 shape pointer of NaviCust program entries, according
+    to the struct comment.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813ACEF|naviCustProgShape_813ACEF' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Eight bytes are set, at flat indices 9, 10, 11, 17, 24, 30, 31 and 32. That gives a row of three
+    at the top, a stem in column 3 and a row of three in row 4.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813ACEF|naviCustProgShape_813ACEF)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813ACEF:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x1, 0x1, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813AD20::'
+open_questions:
+- Whether a 1 means an occupied cell, and which program uses this footprint.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

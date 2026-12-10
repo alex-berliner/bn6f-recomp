@@ -1,0 +1,33 @@
+name: dword_86D9068
+address: '0x086D9068'
+kind: data
+status: hypothesis
+summary: 'Proposed name: naviBackgroundAssets_86D9068. Per-navi background asset block that battle_loadNaviBackground
+  decompresses into VRAM to build a navi''s battle background.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_loadNaviBackground references this label in an asset list next to CompText86D8FA4, and
+    the function is described as resolving an asset list by navi key and decompressing tiles and palettes
+    into VRAM.
+  refs:
+  - bn6f/data/dat38_76.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86D9068|naviBackgroundAssets_86D9068'
+    bn6f | grep -v '// symdb:'
+  result: '12 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_76.s; referenced from battle_loadNaviBackground;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 156 bytes are packed data without obvious structure beyond 32-bit words, so this is a block
+    of background assets.
+  refs:
+  - bn6f/data/dat38_76.s
+  reproduce: grep -n -A8 -E '^(dword_86D9068|naviBackgroundAssets_86D9068)::' bn6f/data/dat38_76.s
+  result: 'definition and first lines: dword_86D9068:: / .word 0x00013c10, 0x013c0000, 0x42000800, 0x00780000,
+    0x05ef / .word 0x060000f7, 0x1e00e800, 0x002a2d00, 0x00353439, 0x282a / .word 0x10fa9b01, 0x1002c203,
+    0x00e70304, 0x00ff7dee, 0xf035 / .word 0x07f7e939, 0x0000eb0c, 0x00ec0011, 0x2a1c0001, 0x373a'
+open_questions:
+- Whether the block holds tiles, palettes or a tilemap, and why it repeats in the same list, is not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

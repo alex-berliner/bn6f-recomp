@@ -1,0 +1,30 @@
+name: byte_861184C
+address: '0x0861184C'
+kind: data
+status: probable
+summary: 'Proposed name: battleBgTilemapB_861184C. Tilemap data for the second battle background set,
+  placed in the BG screen base.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: All three loaders pass this label as tilemap_src with destination offsets 0x800 or 0x1800.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_861184C|battleBgTilemapB_861184C' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/loader.s,
+    bn6f/maps/PavilionComp/loader.s; referenced from AquariumComp_LoadBGAnim, PavilionComp_LoadBGAnim,
+    battle_setupBackgroundAssets; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It opens with 0x20, 0x20 and then packed 16-bit tile entries, the same layout as byte_8610C18.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_861184C|battleBgTilemapB_861184C)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_861184C:: / .byte 0x20, 0x20, 0x0, 0x0, 0xC, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x / .byte 0x8, 0x0, 0x3C, 0x1, 0x0, 0xF0, 0x1, 0xF0, 0x1, 0xF0,  / .byte 0x0, 0x78, 0x15,
+    0xF0, 0x3, 0xF0, 0x3, 0xF0, 0x3, 0x40 / .byte 0xF0, 0xF0, 0x3, 0xF0, 0x3, 0xF0, 0x3, 0x40, 0x3, 0x2,'
+open_questions:
+- The background id that selects this set is not given in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

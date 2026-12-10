@@ -1,0 +1,31 @@
+name: byte_86BECA0
+address: '0x086BECA0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chatboxBorderTileSetA_86BECA0. Border tile index table for the chatbox, one of
+  four variants chosen by the script state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_8043A5C uses this label in a five-entry pointer list (spritePtrArr8045CEC) indexed by
+    a value read from the chatbox state, so it is one of several chatbox border or frame variants.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86BECA0|chatboxBorderTileSetA_86BECA0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes alternate 0xE4 and 0xF2 in a long repeating pattern, which looks like a flat run of
+    edge tile indices.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86BECA0|chatboxBorderTileSetA_86BECA0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86BECA0:: / .byte 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4,
+    0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2 / .byte 0xE4, 0xF2, 0xE4,
+    0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2'
+open_questions:
+- The exact on-screen role of each variant is not visible from the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

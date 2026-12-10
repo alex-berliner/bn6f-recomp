@@ -1,0 +1,34 @@
+name: byte_8618E40
+address: '0x08618E40'
+kind: data
+status: probable
+summary: 'Proposed name: battleBackgroundTileGFX_8618E40. Tile graphics for the battle and map background,
+  copied into BG VRAM at 0x6000020 or 0x6008020 by the background loaders.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets, Underground_LoadBGAnim and Undernet_LoadBGAnim pass this label
+    as the source of a copy to BG VRAM (0x6000020 or 0x6008020), with a size of 0x800 or 0x1800 and then
+    a script pointer.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8618E40|battleBackgroundTileGFX_8618E40'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/Underground/loader.s,
+    bn6f/maps/Undernet/loader.s; referenced from Underground_LoadBGAnim, Undernet_LoadBGAnim, battle_setupBackgroundAssets;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are dense nibble patterns such as 0x3, 0xF0 and 0x7F, typical of 4bpp tile pixel data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_8618E40|battleBackgroundTileGFX_8618E40)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8618E40:: / .byte 0x20, 0x20, 0x0, 0x0, 0xC, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x / .byte 0x8, 0x0, 0xF, 0x1, 0x0, 0x2, 0x0, 0xF0, 0x3, 0xF0, 0x / .byte 0x3, 0xF, 0x2,
+    0x4, 0x1, 0x4, 0xF0, 0x3, 0xF0, 0x3, 0x / .byte 0xFF, 0xF0, 0x53, 0xF0, 0x3, 0xF0, 0x3, 0xF0, 0x7F,
+    0x'
+open_questions:
+- Whether this is one background tile set or a shared set for several backgrounds is not clear from the
+  uses.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

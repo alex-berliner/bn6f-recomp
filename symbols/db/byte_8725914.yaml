@@ -1,0 +1,31 @@
+name: byte_8725914
+address: '0x08725914'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconTiles. 4bpp tile graphics for a chip icon, used as the chip_icon_ptr
+  of a chip data entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both entries in ChipDataArr_8021DA8 store this label as chip_icon_ptr, next to chip_image_ptr
+    and chip_palette_ptr, so it is the icon graphic of a chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725914|chipIconTiles' bn6f | grep -v
+    '// symdb:'
+  result: '20 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 128 bytes are nibble-pair patterns of 4bpp 8x8 tiles (repeated 0x8 and 0x5 blocks), consistent
+    with a small tile set for an icon.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8725914|chipIconTiles)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8725914:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x58, 0x85, 0x59,
+    0x88, 0x35, 0x53, 0x59, 0x88, 0x35 / .byte 0x53, 0x59, 0x88, 0x58, 0x65, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- Which icon size and frame layout the 128 bytes use.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

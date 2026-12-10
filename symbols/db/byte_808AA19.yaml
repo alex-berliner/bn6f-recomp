@@ -1,0 +1,30 @@
+name: byte_808AA19
+address: '0x0808AA18'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipChatboxScript_808AA19. Skip script for a cutscene: it sets the chatbox
+  flags and then hands off to the shared text continuation at cutscenescript_808A9E4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_808A824 registers this label with cs_set_cutscene_skip_script before a camera
+    wait and a text run, so it runs when the player skips the cutscene.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808AA19|cutsceneSkipChatboxScript_808AA19'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808A824; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body is only cs_set_chatbox_flags 0x40 followed by a jump to cutscenescript_808A9E4, a text-handling
+    script, so it prepares the chatbox for skipping.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(byte_808AA19|cutsceneSkipChatboxScript_808AA19)::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_808AA19:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=cutscenescript_808A9E4
+    /  / cutscenescript_808AA21:'
+open_questions:
+- The exact text or chatbox state being set is not clear from the context alone.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

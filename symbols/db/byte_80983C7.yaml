@@ -1,0 +1,30 @@
+name: byte_80983C7
+address: '0x080983C6'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutscenePollTriggerLoop_80983C7. Loop point in a cutscene script where the player
+  is moved and then checked against coordinate triggers, branching back here until one fires.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its own definition starts with cs_move_player_in_facing_direction, and every cs_coordinate_trigger_equals_cmd_8035afa
+    line uses byte_80983C7 as its destination, so the script jumps back here after each check.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80983C7|cutscenePollTriggerLoop_80983C7'
+    bn6f | grep -v '// symdb:'
+  result: '16 lines in 1 files: bn6f/data/dat27.s; referenced from byte_80983C7; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label sits directly after cutscenescript_80983B8 and cutscenescript_80983BF and before sub_8098440,
+    so it is a script-internal branch target rather than data.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_80983C7|cutscenePollTriggerLoop_80983C7)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_80983C7:: / cs_move_player_in_facing_direction byte1=0x07
+    byte2=0xFF sig / cs_coordinate_trigger_equals_cmd_8035afa byte1=0x01 signedby / cs_coordinate_trigger_equals_cmd_8035afa
+    byte1=0x02 signedby / cs_coordinate_trigger_equals_cmd_8035afa byte1=0x03 signedby'
+open_questions:
+- The exact game event that this loop waits for is not shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

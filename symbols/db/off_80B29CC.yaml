@@ -1,0 +1,34 @@
+name: off_80B29CC
+address: '0x080B29CC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateStateTable_80B29CC. Pointer table of data blocks that the battle
+  terminate code indexes, with most slots sharing one default block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: eStruct2038160_getBattleTerminate01 has this table in its reference lists, in a row of five
+    table pointers alongside off_80B1ED8, off_80B23C8, off_80B1B7C and off_80B2EDC. The row layout suggests
+    a per-state selection.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B29CC|battleTerminateStateTable_80B29CC'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table is about 64 bytes of .word pointers to byte_ blocks. The first two entries differ
+    and most of the rest repeat byte_80B2A0C, so it looks like a sparse dispatch table with a default
+    entry.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(off_80B29CC|battleTerminateStateTable_80B29CC)::' bn6f/data/dat30.s
+  result: 'definition and first lines: off_80B29CC:: / .word byte_80B2A0C / .word byte_80B2AE0 / .word
+    byte_80B2BA4 / .word byte_80B2A0C'
+open_questions:
+- The using function's stated meaning (returning the BattleTerminate01 flag) does not explain why this
+  table is referenced there. The indexing logic and what the pointed-to blocks contain are not in the
+  context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

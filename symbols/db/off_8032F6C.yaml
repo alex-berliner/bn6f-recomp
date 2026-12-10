@@ -1,0 +1,38 @@
+name: off_8032F6C
+address: '0x08032F6C'
+kind: data
+status: probable
+summary: 'Proposed name: realWorldMapCallbackTable. Per-group table of three per-map callback function
+  pointers for the real-world maps, indexed by map group.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: initMapTilesState_803037c loads this table as the real-world branch (.isRealWorldMap) and passes
+    it on to the shared lookup, which is the source of the three per-map callbacks stored in eMapTilesState200be70.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8032F6C|realWorldMapCallbackTable' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/SpritePointersList.s; referenced from initMapTilesState_803037c,
+    init_map_tiles_state, render_ClearScrollOffsets_8030336; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: init_map_tiles_state names the same table as REAL_WORLD_CALLBACK_TABLE and reads the callback
+    entries from it for the current map group and number.
+  refs:
+  - bn6f/data/SpritePointersList.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Seven pointers, one per real-world group (ACDC Town, Central Town, Cyber Academy, Seaside Town,
+    Green Town, Sky Town, Expo Site), each pointing to a [[*const Fn; 3]] list of per-map callbacks.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_8032F6C|realWorldMapCallbackTable)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_8032F6C:: // [*const [[*const Fn; 3]]; REAL_WORLD_NUM_GR /
+    .word off_8032FE4 // [[*const Fn; 3]; ACDC_TOWN_NUM_MAPS] / .word off_8032FFC // [[*const Fn; 3];
+    CENTRAL_TOWN_NUM_MAPS] / .word off_8033038 // [[*const Fn; 3]; CYBER_ACADEMY_NUM_MAPS / .word off_80330BC
+    // [[*const Fn; 3]; SEASIDE_TOWN_NUM_MAPS]'
+open_questions:
+- The exact layout of the callback triplets inside each group's list is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

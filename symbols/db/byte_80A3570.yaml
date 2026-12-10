@@ -1,0 +1,30 @@
+name: byte_80A3570
+address: '0x080A3570'
+kind: data
+status: hypothesis
+summary: 'Proposed name: goldMysteryEntryData_80A3570. A 12-byte data record referenced by the Gold Mystery
+  data table entries, holding small flag and parameter values.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80A3430 stores this label as a word pointer inside its 8-byte-header entries, alternating
+    with another record pointer, so it is a per-entry payload of that table.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3570|goldMysteryEntryData_80A3570'
+    bn6f | grep -v '// symdb:'
+  result: '10 lines in 1 files: bn6f/data/dat28.s; referenced from byte_80A3430; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It sits right after GoldMysteryDataEntries in dat28.s, and its bytes (0x05, 0x20, 0xFF, 0xFF,
+    0x01) look like a small parameter block rather than text or graphics.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A3570|goldMysteryEntryData_80A3570)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A3570:: / .byte 0x5, 0x20, 0xFF, 0xFF, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0 / byte_80A357C:: / .byte 0x5, 0x20, 0xFF, 0xFF, 0xA, 0x0, 0x0, 0x0, 0x3, 0x20,  / .byte
+    0x10, 0x27, 0x0, 0x0, 0x5, 0x20, 0xFF, 0xFF, 0xA, 0x0,'
+open_questions:
+- The exact meaning of each byte; the context does not show the code that reads these fields.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

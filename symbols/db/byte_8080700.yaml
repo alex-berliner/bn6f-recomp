@@ -1,0 +1,30 @@
+name: byte_8080700
+address: '0x08080700'
+kind: data
+status: probable
+summary: 'Proposed name: gfxAnimTileSequenceB_8080700. Short alternate frame sequence of 16-bit tile indices
+  for the same tile animation at off_80805C0, switched with byte_80806B8.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80805C0 alternates this label with byte_80806B8 in every gfx_anim_data_ptr entry, each with
+    delay 4.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080700|gfxAnimTileSequenceB_8080700'
+    bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/data/dat20.s; referenced from off_80805C0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 21-byte table holds 16-bit tile indices that include 0x20 and 0x21, which lie inside the
+    0x24 tile range copied by gfx_anim_4bit_tile_copy.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_8080700|gfxAnimTileSequenceB_8080700)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_8080700:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0,
+    0x4, 0x0, 0x0, / .byte 0x21, 0x0, 0x8, 0x0, 0x9 / byte_8080715:: / .byte 0x0, 0xA, 0x0, 0xB, 0x0,
+    0x22, 0x0, 0xE, 0x0, 0xE, 0x0'
+open_questions:
+- The effect this sequence drives is not identified in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,36 @@
+name: byte_8098490
+address: '0x08098490'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneGfxAnimPalTransform_8098490. Cutscene graphics animation that runs a
+  palette transform and then five frame steps, loaded right after the byte_8098458 animation in several
+  story cutscenes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Every use is a cs_load_gfx_anim right after a cs_wait_chatbox and before a cs_wait_var_equal
+    and cs_free_ow_map_object, in the same pattern across at least eight cutscene scripts. This is a timed
+    scripted effect on an overworld object.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8098490|cutsceneGfxAnimPalTransform_8098490'
+    bn6f | grep -v '// symdb:'
+  result: '12 lines in 4 files: bn6f/data/dat21.s, bn6f/data/dat23.s, bn6f/data/dat24.s, bn6f/data/dat27.s;
+    referenced from CutsceneScriptStory20BotsBlastingFireOnTeachers_8082BD0, CutsceneScriptStory3IrisAttackedByRoboDog,
+    cutscenescript_8085AA0, cutscenescript_808B8B0, cutscenescript_808E930, cutscenescript_8094EBC, ...;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The definition is a palette transform (transform_type 4, 11 palettes from index 0x0F) followed
+    by five gfx_anim_data steps with a fixed delay of 2, so it is a short colour-change effect.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_8098490|cutsceneGfxAnimPalTransform_8098490)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_8098490:: / gfx_anim_manual_pal_transform transform_type=0x00000004
+    ptr5 / gfx_anim_data data=0x80000842 delay=0x00000002 / gfx_anim_data data=0x80000C63 delay=0x00000002
+    / gfx_anim_data data=0x80001084 delay=0x00000002'
+open_questions:
+- The exact visual effect (flash, fade, or colour shift) and which object it targets are not shown in
+  the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

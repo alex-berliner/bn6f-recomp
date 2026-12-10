@@ -1,0 +1,28 @@
+name: off_801ECB4
+address: '0x0801ECB4'
+kind: data
+status: probable
+summary: 'Proposed name: battleSceneGfxTransferList. The list of graphics transfer entries (destination,
+  source, size) for the battle scene, queued every frame.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_sceneFrameSetup_801DA24 loads this label as the data list and passes it to QueueGFXTransfersInList,
+    which is the typical use of a transfer list.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_801ECB4|battleSceneGfxTransferList' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat00.s; referenced from battle_sceneFrameSetup_801DA24,
+    battle_shouldUseSimpleAnimMode_801D814; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The entries are word triples of palette, tile and size values, such as ChatboxPalette, 0x20
+    and 0x40 sized blocks, which match a transfer list.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -n -A8 -E '^(off_801ECB4|battleSceneGfxTransferList)::' bn6f/data/dat00.s
+  result: 'definition and first lines: off_801ECB4:: / // <endfile> / .word ChatboxPalette / .word chatboxTileRowScratchBuf
+    / .word 0x20'
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

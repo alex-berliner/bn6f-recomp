@@ -1,0 +1,30 @@
+name: dword_8664F04
+address: '0x08664F04'
+kind: data
+status: hypothesis
+summary: 'Proposed name: homepageCompsMapData_8664F04. LZ77 compressed map data shared by the homepage
+  and comps map lists.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8033684 (homepage list), off_80336A0 and off_80336E0 (comps lists) all reference dword_8664F04
+    in their LZ77Compressed entries, so it is used by both the homepage and comps map sets.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8664F04|homepageCompsMapData_8664F04'
+    bn6f | grep -v '// symdb:'
+  result: '11 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from
+    off_8033684, off_80336A0, off_80336E0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The start is a run of small offset-like words (0x4CC, 0x4D0, 0x4D4), followed by packed byte
+    data. This suggests a compressed block with an index at its start.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_8664F04|homepageCompsMapData_8664F04)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_8664F04:: / .word 0x0 / .word 0x4CC / .word 0x4D0 / .word
+    0x4D4'
+open_questions:
+- Whether the offset words index separate map entries, and what those maps show.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

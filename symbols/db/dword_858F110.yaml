@@ -1,0 +1,31 @@
+name: dword_858F110
+address: '0x0858F110'
+kind: data
+status: probable
+summary: 'Proposed name: robotControlMapTileGraphics_858F110. 4bpp tile graphics used as the background
+  tileset for the robot control map backgrounds.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8032BE8 and off_8032C6C both list this label as the tileset_ptr field of map_bg_descriptor_struct
+    entries for ROBOT_CONTROL_COMP_NUM_MAPS maps.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_858F110|robotControlMapTileGraphics_858F110'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032BE8,
+    off_8032C6C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data contains repeated 4bpp tile patterns such as 0xEEEE0000, 0x66FFFFFF and 0xFF010001,
+    which are typical tile pixel data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_858F110|robotControlMapTileGraphics_858F110)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_858F110:: / .word 0x1810, 0x18, 0x0, 0x0 / .word 0x31F0,
+    0x6040, 0x604010, 0xF000003D, 0xF001F001, 0xFF / .word 0x33400200, 0xFF0015F0, 0x64FF33FF, 0x660200AC,
+    0xD066 / .word 0x88220045, 0x22466688, 0xD56688, 0x65474004, 0xE60200'
+open_questions:
+- Which specific map or screen each tileset serves beyond the robot control maps is not shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

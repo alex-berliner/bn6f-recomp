@@ -1,0 +1,32 @@
+name: byte_871DC34
+address: '0x0871DC34'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTilesBlockA_871DC34. Tile graphics for one chip icon image set, referenced
+  as the chip image source in the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 stores this label as chip_image_ptr in two chip entries, each paired with
+    the shared chip_icon_ptr byte_872BE14 and a different chip_palette_ptr, so it is the image half of
+    a chip's graphics.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_871DC34|chipImageTilesBlockA_871DC34'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are nibble pairs such as 0x33 and 0x23, which fits 4bpp tile pixel data rather than
+    a table of structures.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_871DC34|chipImageTilesBlockA_871DC34)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_871DC34:: / .byte 0x33, 0x23, 0xD2, 0xCD, 0x33, 0x33, 0x23,
+    0xD2, 0x33 / .byte 0x33, 0x33, 0x23, 0x34, 0x33, 0x33, 0x33, 0x43, 0x34 / .byte 0x33, 0x33, 0x33,
+    0x43, 0x34, 0x33, 0x33, 0x33, 0x43 / .byte 0x33, 0x33, 0x33, 0x33, 0x44, 0xDC, 0xDC, 0xED, 0x55'
+open_questions:
+- Which chips use this block and why it is split from byte_871E174 is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

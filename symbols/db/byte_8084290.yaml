@@ -1,0 +1,31 @@
+name: byte_8084290
+address: '0x08084290'
+kind: data
+status: probable
+summary: 'Proposed name: objAdjacentPixelOffsets. Signed pixel offsets used to place a point next to a
+  battle object, indexed by orientation.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: object_offset_point reads a signed 16-bit value at byte_8084290 plus index times two and adds
+    it to Y when orientation is 0 or 2, otherwise to X. The comment in sub_8084214 describes it as computing
+    a point next to the object.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8084290|objAdjacentPixelOffsets' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat21.s; referenced from object_offset_point, off_808428C, sub_8084214;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The three words are signed 16-bit values (for example 0xFF9C, 0xFFCE, 0x0032, 0x0064), which
+    fit small pixel offsets in both directions.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8084290|objAdjacentPixelOffsets)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8084290:: / .word 0xFFCEFF9C, 0x00320000, 0x00000064 /  /
+    thumb_local_start / sub_808429C:'
+open_questions:
+- Exact pixel meaning of each index, and which object types use this table.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

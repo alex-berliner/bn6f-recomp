@@ -1,0 +1,31 @@
+name: off_80B2EDC
+address: '0x080B2EDC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateStateTable_80B2EDC. Pointer table of data blocks that the battle
+  terminate code indexes, with most slots sharing one default block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: eStruct2038160_getBattleTerminate01 references this table twice, in the same five-pointer rows
+    as off_80B29CC and off_80B1B7C.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B2EDC|battleTerminateStateTable_80B2EDC'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table is about 64 bytes of .word pointers to byte_ blocks. The first five entries are distinct
+    and the rest repeat byte_80B2F1C, which looks like a default entry.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(off_80B2EDC|battleTerminateStateTable_80B2EDC)::' bn6f/data/dat30.s
+  result: 'definition and first lines: off_80B2EDC:: / .word byte_80B2F1C / .word byte_80B2FE0 / .word
+    byte_80B30A4 / .word byte_80B31A8'
+open_questions:
+- The using function's stated meaning does not explain the table use. The meaning of the first five entries
+  and the index source are unknown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

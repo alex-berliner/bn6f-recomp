@@ -1,0 +1,30 @@
+name: byte_8096E27
+address: '0x08096E26'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneShakeSoundLoop_8096E27. Looping cutscene process with a stronger camera
+  shake and sound effect 0xE3 that repeats until killed.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8096B5C spawns this script twice with cs_spawn_cutscene_process, once as a parallel
+    process during a text and variable wait.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8096E27|cutsceneShakeSoundLoop_8096E27'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat27.s; referenced from byte_8096E27, cutscenescript_8096B5C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script is a camera shake with shake argument 0x01, a sound effect 0xE3, a pause, and a cs_jump
+    to its own start, so it loops.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_8096E27|cutsceneShakeSoundLoop_8096E27)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_8096E27:: / cs_do_camera_shake byte1=0x01 byte2=0x20 byte3=0x00
+    / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=byte_8096E27'
+open_questions:
+- The exact visual effect and the cutscene that uses it are not clear from the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

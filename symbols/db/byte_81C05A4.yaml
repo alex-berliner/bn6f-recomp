@@ -1,0 +1,38 @@
+name: byte_81C05A4
+address: '0x081C05A4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: mplayNotePackedScaleTable_81C05A4. Packed lookup table of per-note entries used
+  when scaling a track''s note pitch and volume, where each byte holds two indexes (low nibble into a
+  16-bit value pool, high nibble into a second pool).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: m4a_plyNote_applyPitchAndVolume_814F2F0 defines TABLE_PACKED as this label and says its entries
+    have a low nibble and high nibble, so each byte packs two indexes into the value pools.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C05A4|mplayNotePackedScaleTable_81C05A4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from battle_calcPanelScreenCoord_814F3A4,
+    m4a_plyNote_applyPitchAndVolume_814F2F0; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_calcPanelScreenCoord_814F3A4 loads this label and reads one byte per row index, but its
+    damage-table comment does not match the sound-driver code that uses the same bytes, so that caller's
+    description is unreliable.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The definition shown is a single zero byte, so the full contents were not captured in the context.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81C05A4|mplayNotePackedScaleTable_81C05A4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C05A4:: / .byte 0x0 / byte_81C05A5:: / .byte 0x1, 0x2, 0x3,
+    0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xA, 0xB, / .byte 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, '
+open_questions:
+- The full table contents are not shown, and the battle_calcPanelScreenCoord_814F3A4 caller seems to be
+  mislabeled, so the damage meaning is doubtful.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
