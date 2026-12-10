@@ -42,6 +42,8 @@ the hook with tools/install_hooks.sh; skip it once with `git commit --no-verify`
 """
 from __future__ import annotations
 
+import ast
+from pathlib import Path
 import json
 import os
 import re
@@ -97,6 +99,26 @@ def staged_paths() -> list[str]:
         git("hash-object", "-t", "tree", "/dev/null").strip()
     out = git("diff", "--cached", "--name-only", "-z", "--no-renames", head)
     return [p for p in out.split("\0") if p]
+
+
+def check_python(hook: bool, changed: list[str]) -> Result:
+    """Every staged (hook) or tracked (--all) tools/ Python file parses, read from the index in hook mode: a
+    commit of half-staged hunks once left tools/claude_convert.py unparsable on master for an hour."""
+    res = Result("python")
+    paths = [p for p in (changed if hook else git("ls-files", "-z", "--", "tools").split("\0"))
+             if p.startswith("tools/") and p.endswith(".py")]
+    for path in paths:
+        if hook:
+            text = git("show", f":{path}", check=False)
+            if not text and not git("ls-files", "--", path).strip():
+                continue    # deleted by this commit
+        else:
+            text = Path(ROOT, path).read_text(errors="replace")
+        try:
+            ast.parse(text, path)
+        except SyntaxError as e:
+            res.failures.append(f"{path}:{e.lineno}: {e.msg} (the staged copy does not parse)")
+    return res
 
 
 # ── lint ──
@@ -460,6 +482,8 @@ def main() -> int:
         jobs.append(("symdb", lambda: check_symdb(hook, changed)))
     if touches(GAME, "symbols/db/", "bn6f", *LAYOUT):
         jobs.append(("layout", lambda: check_layout(hook, changed)))
+    if any(p.startswith("tools/") and p.endswith(".py") for p in changed) or not hook:
+        jobs.append(("python", lambda: check_python(hook, changed)))
     if touches(WF):
         jobs.append(("wf", lambda: check_wf(hook)))
     if touches("symbols/db/", "bn6f", "tools/snapshot_names.py"):
