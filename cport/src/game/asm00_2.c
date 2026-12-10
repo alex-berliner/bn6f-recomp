@@ -4697,6 +4697,82 @@ Next battle_spawnObject56IntoRelatedObject2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnObject56AsOwnerRelated2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AsOwnerRelated2;
+/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
+static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AsOwnerRelated2 call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AsOwnerRelated2(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
+    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AsOwnerRelated2){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn battle object 56 linked to `owner` and remember it as the owner's
+ * second related object. `kind` goes in bits 16 and up of the spawn parameter
+ * word, on top of a fixed 0x0D top byte. r1 and r3 pass through to the spawner.
+ * Returns the new object, as returned by the spawner. */
+static u32 spawn_object56_as_related2(u32 r1, u32 kind, u32 r3, u32 owner) {
+    u32 type_bits = 0x0Du << 24;
+    u32 spawn_params = (kind << 16) + type_bits;
+
+    u32 object = call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AsOwnerRelated2(r1, type_bits, r3, spawn_params, owner).r0;
+    ST32(owner + oBattleObject_RelatedObject2Ptr, object);
+    return object;
+}
+
+/* battle_spawnObject56AsOwnerRelated2(r1, r2 = kind, r3, r5 = owner) -> r0 = new object */
+Next battle_spawnObject56AsOwnerRelated2(void) {
+    u32 saved_r4 = R4; /* the spawner takes an argument in r4; the caller's value must survive */
+    R0 = spawn_object56_as_related2(R1, R2, R3, R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnObject56AtYOffset ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AtYOffset;
+/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
+static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AtYOffset call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AtYOffset(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
+    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AtYOffset){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Parts of the r4 parameter word handed to the type 0x56 spawner. */
+#define OBJECT56_PARAM_BASE 0x10
+#define OBJECT56_PARAM_TOP  (0x14u << 24)
+
+/* Spawn a type 0x56 battle object linked to its owner, with the given Y offset
+ * placed in the upper halfword of the parameter word, and remember it as the
+ * owner's second related object. Returns the spawner's result (the new object). */
+static u32 spawn_object56_at_y_offset(u32 r1, u32 y_offset, u32 r3, u32 owner) {
+    u32 params = OBJECT56_PARAM_BASE + (y_offset << 16) + OBJECT56_PARAM_TOP;
+
+    /* The original still has OBJECT56_PARAM_TOP in r2 when it makes the call. */
+    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AtYOffset spawned =
+        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AtYOffset(r1, OBJECT56_PARAM_TOP, r3, params, owner);
+
+    ST32(spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+    return spawned.r0;
+}
+
+/* battle_spawnObject56AtYOffset(r1, r2 = Y offset, r3, r5 = owner object) -> r0 = new object;
+ * r4 is returned as it was on entry. */
+Next battle_spawnObject56AtYOffset(void) {
+    u32 saved_r4 = R4;
+    R0 = spawn_object56_at_y_offset(R1, R2, R3, R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnOwnerHelperPair_8010FD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result;

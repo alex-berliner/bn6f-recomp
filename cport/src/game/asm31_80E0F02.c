@@ -5478,6 +5478,78 @@ Next battle_releaseParam2SlotForObject_80E5BA2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnObj74InitFromRelated ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnObj74InitFromRelated;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_spawnObj74InitFromRelated call_object_spawnType4_battle_spawnObj74InitFromRelated(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_spawnObj74InitFromRelated){ R4, R5, R6, R7 };
+}
+
+/* Type-4 battle object spawned by this function. */
+#define OBJ74_TYPE_ID 0x4A
+
+typedef struct {
+    u32 object;          /* spawned object, 0 if none was free */
+    u32 allianceOrPanelX;/* left in r1: the copied alliance/flip halfword, or panelX */
+    u32 panelY;          /* left in r2 */
+    u32 element;         /* left in r3 */
+    u32 related;         /* left in r5 */
+} Obj74Spawn;
+
+/* Spawn type-4 object #0x4A on a panel, linked to the `related` object and
+ * facing/allied the same way. spawnArg3 and spawnArg4 are only forwarded to
+ * the spawner. */
+static Obj74Spawn spawn_obj74_from_related(u32 panelX, u32 panelY, u32 element,
+                                           u32 spawnArg3, u32 spawnArg4,
+                                           u32 related, u32 damage, u32 chipId) {
+    Obj74Spawn result;
+    u32 object = call_object_spawnType4_battle_spawnObj74InitFromRelated(OBJ74_TYPE_ID, panelY, element,
+                                        spawnArg3, spawnArg4).r5;
+
+    result.object = object;
+    result.allianceOrPanelX = panelX;
+    result.panelY = panelY;
+    result.element = element;
+    result.related = related;
+
+    if (object != 0) {
+        u32 allianceAndFlip;
+
+        ST8(object + oBattleObject_PanelX, panelX);
+        ST8(object + oBattleObject_PanelY, panelY);
+        ST8(object + oBattleObject_Element, element);
+        ST32(object + oBattleObject_RelatedObject1Ptr, related);
+
+        allianceAndFlip = LD16(related + oBattleObject_AllianceAndDirectionFlip);
+        ST16(object + oBattleObject_AllianceAndDirectionFlip, allianceAndFlip);
+        result.allianceOrPanelX = allianceAndFlip;
+
+        ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, damage);
+        ST32(object + oBattleObject_ChipID, chipId);
+    }
+    return result;
+}
+
+/* battle_spawnObj74InitFromRelated(r0 = panel X, r1 = panel Y, r2 = element,
+ * r5 = related object, r6 = damage, r7 = chip ID) -> r0 = object, Z set if none */
+Next battle_spawnObj74InitFromRelated(void) {
+    Obj74Spawn spawn = spawn_obj74_from_related(R0, R1, R2, R3, R4, R5, R6, R7);
+    R0 = spawn.object;
+    R1 = spawn.allianceOrPanelX;
+    R2 = spawn.panelY;
+    R3 = spawn.element;
+    R5 = spawn.related;
+    SET_FLAGS_ADD(spawn.object, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_panelMarkerEffectDispatchPhase ── */
 /* Call one phase handler through its code address, with r0 = phase offset and
  * r1 = handler address as the original dispatcher leaves them. Whatever the
@@ -5862,6 +5934,74 @@ static u32 mark_object_at(u32 obj, u32 r1) {
 /* battle_markObjectDead_80E71B8(r0 = object pointer, r1 = incoming r1) -> r1 */
 Next battle_markObjectDead_80E71B8(void) {
     R1 = mark_object_at(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnObj5bWithChipFields ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnObj5bWithChipFields;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_spawnObj5bWithChipFields call_object_spawnType4_battle_spawnObj5bWithChipFields(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_spawnObj5bWithChipFields){ R4, R5, R6, R7 };
+}
+
+#define OBJ5B_SPAWN_ID 0x5B
+
+typedef struct {
+    u32 object;   /* spawned object, 0 if none was free */
+    u32 r1;       /* alliance copied to the object, or panelX if nothing spawned */
+    u32 panelY;
+    u32 element;
+    u32 owner;    /* the spawner overwrites r5, so the owner is handed back */
+} SpawnObj5bResult;
+
+/* Spawn type-4 object 0x5B for a battle chip and fill in its panel, element,
+ * owner, damage and chip ID. The object inherits its owner's alliance.
+ * spawnArg3 and spawnArg4 are passed through to the spawner untouched. */
+static SpawnObj5bResult spawn_obj5b_with_chip_fields(u32 panelX, u32 panelY, u32 element,
+                                                     u32 spawnArg3, u32 spawnArg4,
+                                                     u32 owner, u32 damage, u32 chipId) {
+    SpawnObj5bResult result;
+    u32 object = call_object_spawnType4_battle_spawnObj5bWithChipFields(OBJ5B_SPAWN_ID, panelY, element, spawnArg3, spawnArg4).r5;
+
+    result.object = object;
+    result.r1 = panelX;
+    result.panelY = panelY;
+    result.element = element;
+    result.owner = owner;
+
+    if (object != 0) {
+        u8 alliance;
+
+        ST8(object + oBattleObject_PanelX, panelX);
+        ST8(object + oBattleObject_PanelY, panelY);
+        ST8(object + oBattleObject_Element, element);
+        ST32(object + oBattleObject_RelatedObject1Ptr, owner);
+        alliance = LD8(owner + oBattleObject_Alliance);
+        ST8(object + oBattleObject_Alliance, alliance);
+        ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, damage);
+        ST32(object + oBattleObject_ChipID, chipId);
+        result.r1 = alliance;
+    }
+    return result;
+}
+
+/* battle_spawnObj5bWithChipFields(r0 = panel X, r1 = panel Y, r2 = element, r3, r4,
+ * r5 = owner, r6 = damage, r7 = chip ID) -> r0 = object, N/Z set from it */
+Next battle_spawnObj5bWithChipFields(void) {
+    SpawnObj5bResult result = spawn_obj5b_with_chip_fields(R0, R1, R2, R3, R4, R5, R6, R7);
+    R0 = result.object;
+    R1 = result.r1;
+    R2 = result.panelY;
+    R3 = result.element;
+    R5 = result.owner;
+    SET_FLAGS_ADD(result.object, 0);
     RETURN_TO_CALLER();
 }
 
@@ -6280,6 +6420,51 @@ Next ai_clearRelatedFlagAndEndAction(void) {
     R0 = clear_related_flag_and_end_action(obj);
     R5 = obj; /* the callee wrapper pointed r5 at the related object */
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnLinkedType4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnLinkedType4;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_spawnLinkedType4 call_object_spawnType4_battle_spawnLinkedType4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_spawnLinkedType4){ R3, R4, R5, R6, R7 };
+}
+
+#define LINKED_TYPE4_OBJECT_INDEX 0x89
+#define LINKED_OBJECT_HEADER_FLAGS 0x14
+
+/* Spawn the type-4 battle object 0x89 and link it to `parent`: it takes the parent's
+ * alliance and facing, remembers the parent and the caller's slot, and is stored in that slot.
+ * r1-r4 are passed through to the spawner. Returns `parent`, which stays the current object. */
+static u32 spawn_linked_type4(u32 r1, u32 r2, u32 r3, u32 r4, u32 parent) {
+    call_object_spawnType4_result_battle_spawnLinkedType4 spawned =
+        call_object_spawnType4_battle_spawnLinkedType4(LINKED_TYPE4_OBJECT_INDEX, r1, r2, r3, r4);
+    u32 child = spawned.r5;
+    u32 slot = spawned.r7;   /* the caller's r7, as the spawner leaves it */
+
+    if (child != 0) {
+        ST16(child + oBattleObject_AllianceAndDirectionFlip,
+             LD16(parent + oBattleObject_AllianceAndDirectionFlip));
+        ST32(child + oBattleObject_RelatedObject1Ptr, parent);
+        ST32(child + oBattleObject_ExtraVars, slot);
+        ST32(slot, child);
+        ST8(child + oObjectHeader_Flags,
+            LD8(child + oObjectHeader_Flags) | LINKED_OBJECT_HEADER_FLAGS);
+    }
+
+    return parent;
+}
+
+/* battle_spawnLinkedType4(r1-r4 = spawn arguments, r5 = parent object, r7 = slot for the child) */
+Next battle_spawnLinkedType4(void) {
+    R5 = spawn_linked_type4(R1, R2, R3, R4, R5);
     RETURN_TO_CALLER();
 }
 

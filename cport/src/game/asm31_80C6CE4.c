@@ -6240,6 +6240,52 @@ Next battle_queuePartyObjectSprites(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnObject31 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_object_spawnType3_result_battle_spawnObject31;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_spawnObject31 call_object_spawnType3_battle_spawnObject31(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_spawnObject31){ R5, R6, R7 };
+}
+
+#define SPAWNED_OBJECT31_INDEX 0x31
+
+/* Spawn battle object #0x31 (a type 3 object) at a panel, on the same side as its parent. */
+static void spawn_object31(u32 panelX, u32 panelY, u32 element, u32 spawnArg3,
+                           u32 spawnArg4, u32 parent) {
+    /* The spawner sees the caller's r1-r4 unchanged; only r0 is replaced by the object index. */
+    call_object_spawnType3_result_battle_spawnObject31 spawned =
+        call_object_spawnType3_battle_spawnObject31(SPAWNED_OBJECT31_INDEX, panelY, element, spawnArg3, spawnArg4);
+    u32 object = spawned.r5;
+
+    if (object == 0)    /* no free object slot */
+        return;
+
+    ST8(object + oBattleObject_Element, element);
+    ST8(object + oBattleObject_PanelX, panelX);
+    ST8(object + oBattleObject_PanelY, panelY);
+    ST16(object + oBattleObject_Timer, LD16(object + oBattleObject_Param3));
+    ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawned.r6);
+    ST8(object + oBattleObject_Alliance, LD8(parent + oBattleObject_Alliance));
+}
+
+/* battle_spawnObject31(r0 = panel X, r1 = panel Y, r2 = element, r3, r4, r5 = parent object,
+ * r6 = damage) -> r2 = panel Y, r3 = element, r5 = parent object */
+Next battle_spawnObject31(void) {
+    u32 panelX = R0, panelY = R1, element = R2, parent = R5;
+    spawn_object31(panelX, panelY, element, R3, R4, parent);
+    R2 = panelY;
+    R3 = element;
+    R5 = parent;
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x32_80CA2A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0x32_80CA2A8;
@@ -9486,6 +9532,63 @@ static void spawn_flipped_illusion_on_timer(u32 object) {
 /* ai_spawnFlippedIllusionOnTimer(r5 = battle object) */
 Next ai_spawnFlippedIllusionOnTimer(void) {
     spawn_flipped_illusion_on_timer(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnObject3COnPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_object_spawnType3_result_battle_spawnObject3COnPanel;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_spawnObject3COnPanel call_object_spawnType3_battle_spawnObject3COnPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_spawnObject3COnPanel){ R5, R6, R7 };
+}
+
+/* Type 3 object index spawned by this function. */
+#define SPAWNED_TYPE3_INDEX 0x3C
+
+/* Register values the function leaves behind for its caller. */
+typedef struct {
+    u32 r1;     /* panel X */
+    u32 r2;     /* panel Y */
+    u32 r3;     /* element, or the parent's alliance/flip if the spawn succeeded */
+    u32 parent; /* back in r5 */
+} SpawnOnPanelResult;
+
+/* Spawn type 3 object 0x3C on panel (panelX, panelY) with the given element and
+ * damage, on the same side and facing the same way as the parent object.
+ * Nothing is written if the spawn fails. */
+static SpawnOnPanelResult spawn_object3C_on_panel(u32 panelX, u32 panelY, u32 element, u32 spawnR3,
+                                                  u32 spawnR4, u32 parent, u32 damage) {
+    SpawnOnPanelResult result = { panelX, panelY, element, parent };
+
+    /* The spawner receives r1-r4 exactly as they came in (r1 = panel Y, r2 = element). */
+    u32 object = call_object_spawnType3_battle_spawnObject3COnPanel(SPAWNED_TYPE3_INDEX, panelY, element, spawnR3, spawnR4).r5;
+    if (object != 0) {
+        ST8(object + oBattleObject_PanelX, panelX);
+        ST8(object + oBattleObject_PanelY, panelY);
+        ST8(object + oBattleObject_Element, element);
+        ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, damage);
+
+        result.r3 = LD16(parent + oBattleObject_AllianceAndDirectionFlip);
+        ST16(object + oBattleObject_AllianceAndDirectionFlip, result.r3);
+    }
+    return result;
+}
+
+/* battle_spawnObject3COnPanel(r0 = panel X, r1 = panel Y, r2 = element, r3, r4 = spawner arguments,
+ *                             r5 = parent object, r6 = damage) -> r1, r2, r3, r5 */
+Next battle_spawnObject3COnPanel(void) {
+    SpawnOnPanelResult result = spawn_object3C_on_panel(R0, R1, R2, R3, R4, R5, R6);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
+    R5 = result.parent;
     RETURN_TO_CALLER();
 }
 
@@ -20570,6 +20673,65 @@ Next battle_objectIsOnStoredPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnLinkedType3 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnLinkedType3;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_spawnLinkedType3 call_object_spawnType3_battle_spawnLinkedType3(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_spawnLinkedType3){ R4, R5, R6, R7 };
+}
+
+/* What the original leaves in r1, r2, r3 and r5. */
+typedef struct {
+    u32 r1;
+    u32 r2;
+    u32 r3;
+    u32 r5;
+} LinkedSpawnRegs;
+
+/* Spawn type 3 object #0x95 on the given panel and link it to its parent.
+ * `slot` receives the new object's pointer, and the object remembers the slot
+ * in its ExtraVars. Nothing is written if the spawn fails. */
+static LinkedSpawnRegs spawn_linked_object_battle_spawnLinkedType3(u32 panel_x, u32 panel_y, u32 element,
+                                           u32 spawn_r3, u32 spawn_r4,
+                                           u32 parent, u32 slot) {
+    LinkedSpawnRegs regs = { panel_x, panel_y, element, parent };
+    u32 object = call_object_spawnType3_battle_spawnLinkedType3(0x95, panel_y, element, spawn_r3, spawn_r4).r5;
+
+    if (object != 0) {
+        ST8(object + oBattleObject_PanelX, panel_x);
+        ST8(object + oBattleObject_PanelY, panel_y);
+        ST8(object + oBattleObject_Element, element);
+
+        /* face the same way and fight on the same side as the parent */
+        u32 alliance_and_flip = LD16(parent + oBattleObject_AllianceAndDirectionFlip);
+        ST16(object + oBattleObject_AllianceAndDirectionFlip, alliance_and_flip);
+        regs.r3 = alliance_and_flip;
+
+        ST32(object + oBattleObject_RelatedObject1Ptr, parent);
+        ST32(slot, object);
+        ST32(object + oBattleObject_ExtraVars, slot);
+    }
+    return regs;
+}
+
+/* battle_spawnLinkedType3(r0 = panel X, r1 = panel Y, r2 = element, r3, r4 = spawn arguments,
+ *                         r5 = parent object, r7 = slot for the new object) */
+Next battle_spawnLinkedType3(void) {
+    LinkedSpawnRegs regs = spawn_linked_object_battle_spawnLinkedType3(R0, R1, R2, R3, R4, R5, R7);
+    R1 = regs.r1;
+    R2 = regs.r2;
+    R3 = regs.r3;
+    R5 = regs.r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objectWait5FramesThenAction4 ── */
 /* Hold the object for 5 frames, then switch it to action 4.
  * Returns 4 on the frame the wait is set up (the original leaves it in r1),
@@ -23285,6 +23447,51 @@ Next battle_setObjectFlag10AtPanel(void) {
     R0 = result.object;
     R1 = result.r1;
     R2 = result.r2;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnObject200AtPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_object_spawnType3_result_battle_spawnObject200AtPanel;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_spawnObject200AtPanel call_object_spawnType3_battle_spawnObject200AtPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_spawnObject200AtPanel){ R5, R6, R7 };
+}
+
+enum {
+    SPAWN_OBJECT_INDEX_200 = 0xC8,
+    SPAWNED_PARAM_OFFSET = 0x60
+};
+
+/* Spawn type-3 object 200 on panel (panelX, panelY), on the parent's side and facing
+ * the same way. `param` is stored as a byte in the new object at offset 0x60.
+ * spawnArg2 and spawnArg4 are only passed through to the spawner.
+ * Returns the parent, which stays the current object (r5) for the caller. */
+static u32 spawn_object200_at_panel(u32 panelX, u32 panelY, u32 spawnArg2, u32 param,
+                                    u32 spawnArg4, u32 parent) {
+    u32 object = call_object_spawnType3_battle_spawnObject200AtPanel(SPAWN_OBJECT_INDEX_200, panelY, spawnArg2,
+                                        param, spawnArg4).r5;
+
+    if (object != 0) {
+        ST8(object + oBattleObject_PanelX, panelX);
+        ST8(object + oBattleObject_PanelY, panelY);
+        ST8(object + SPAWNED_PARAM_OFFSET, param);
+        ST16(object + oBattleObject_AllianceAndDirectionFlip,
+             LD16(parent + oBattleObject_AllianceAndDirectionFlip));
+    }
+    return parent;
+}
+
+/* battle_spawnObject200AtPanel(r0 = panel X, r1 = panel Y, r2, r3 = param, r4,
+ * r5 = parent object) -> r5 = parent object */
+Next battle_spawnObject200AtPanel(void) {
+    R5 = spawn_object200_at_panel(R0, R1, R2, R3, R4, R5);
     RETURN_TO_CALLER();
 }
 
