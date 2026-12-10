@@ -116,7 +116,7 @@ static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C
     return (call_reqBBS_clearFlag_8140A0C_result){ R1, R3 };
 }
 
-/* Offsets into the bus-ride state block (the struct pointed at by off_808F5D4). */
+/* Offsets into the bus-ride state block (the struct pointed at by owPlayerStatePtr_808F5D4). */
 #define BUS_STATE       (A_byte_2000312 - 0x2000310)  /* byte: current sequence step   */
 #define BUS_ANIM_SELECT (A_byte_200031F - 0x2000310)  /* byte: arrival animation       */
 #define BUS_FACING      (A_byte_2000320 - 0x2000310)  /* byte: arrival facing          */
@@ -141,7 +141,7 @@ static BusRideResult run_bus_ride_sequence(u32 r4, u32 r5, u32 r6, u32 r7) {
     out.r6 = r6;
     out.r7 = r7;
 
-    u32 bus   = LD32(A_off_808F5D4);
+    u32 bus   = LD32(A_owPlayerStatePtr_808F5D4);
     u32 state = LD8(bus + BUS_STATE);
 
     /* Step 0: the ride has not started yet - mark it started, clear the
@@ -407,12 +407,12 @@ static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
     return pos - OW_STEP_UNIT;
 }
 
-/* Steps the player's coordinates toward the target record at A_off_808F5D4, then
+/* Steps the player's coordinates toward the target record at A_owPlayerStatePtr_808F5D4, then
  * writes them back. Returns 1 if either axis moved, else 0. */
 static u32 ow_player_step_toward_target(void) {
     /* The turn routine's r4/r5 results are not used: the original keeps its own
      * moved flag (starting at 0) and the object pointer loaded before the call. */
-    u32 obj = LD32(A_off_808F5D4);
+    u32 obj = LD32(A_owPlayerStatePtr_808F5D4);
     bool stepped = false;
 
     call_owPlayer_turnTowardTarget_808FA38();
@@ -489,7 +489,7 @@ static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_
 #define OWPLAYERTargetY   (A_dword_2000324  - 0x2000310)
 
 static void player_turn_toward_target(void) {
-    u32 player = LD32(A_off_808F5D4);   /* overworld player object pointer */
+    u32 player = LD32(A_owPlayerStatePtr_808F5D4);   /* overworld player object pointer */
 
     call_ReadOWPlayerObjectCoords_result coords = call_ReadOWPlayerObjectCoords();
 
@@ -599,7 +599,7 @@ static inline call_PlaySoundEffect_result_ow_startBeastOutHit call_PlaySoundEffe
 /* ow_startBeastOutHit -- overworld "Beast Out seized by a hit" kickoff.
  *
  * Writes two bytes into the overworld player object (the pointer at
- * off_808F5D4, object base 0x2000310): the hit direction, looked up from the
+ * owPlayerStatePtr_808F5D4, object base 0x2000310): the hit direction, looked up from the
  * direction the player is facing, and a 15-frame timer.  Then plays the hit
  * sound effect.  r2 is untouched by the original before the sound call, so it
  * goes straight through as PlaySoundEffect's second argument; r5 is saved and
@@ -610,7 +610,7 @@ static inline call_PlaySoundEffect_result_ow_startBeastOutHit call_PlaySoundEffe
 #define PLAYER_HIT_TIMER   0x17   /* dword_2000324+3: countdown, 15 frames */
 
 static u32 start_beast_out_hit(u32 soundArg2, u32 savedR5) {
-    u32 player = LD32(A_off_808F5D4);
+    u32 player = LD32(A_owPlayerStatePtr_808F5D4);
 
     /* byte_808FD14 maps facing direction -> hit direction (5,5,7,7,1,1,3,3). */
     u32 facing = call_GetOWPlayerFacingDirection();
@@ -674,7 +674,7 @@ static struct OWMoveResult ow_player_step(u32 r2_in, u32 r3_in, u32 r7_in) {
     struct OWMoveResult res = { 0, r2_in, r3_in, r7_in };
 
     /* Load the state-block pointer from the global indirection. */
-    u32 state = LD32(A_off_808F5D4);
+    u32 state = LD32(A_owPlayerStatePtr_808F5D4);
 
     /* Decrement the remaining-move counter; stop when it hits zero. */
     u8 counter = LD8(state + OW_COUNTER_OFF);

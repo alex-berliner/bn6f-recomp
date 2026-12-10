@@ -2,29 +2,32 @@ name: byte_80B1F18
 address: '0x080B1F18'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSettingsDefaultListD_80B1F18. Battle settings record list used as the default
-  entry in a fourth 16-slot table of battle settings lists.'
+summary: 'Proposed name: battleSettingsDefaultListD_80B1F18. Battle settings record list used as the default entry
+  in a fourth 16-slot table of battle settings lists.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B1ED8 is a 16-pointer table of BattleSettings lists. This label fills slots 2 to 4, while
-    byte_80B1FDC and byte_80B20A0 fill the earlier slots, so it is the common fallback.
+  detail: off_80B1ED8 is a 16-pointer table of BattleSettings lists. This label fills slots 2 to 4, while byte_80B1FDC
+    and byte_80B20A0 fill the earlier slots, so it is the common fallback.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B1F18|battleSettingsDefaultListD_80B1F18'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B1F18|battleSettingsDefaultListD_80B1F18' bn6f
+    | grep -v '// symdb:'
   result: '15 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B1ED8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The records share the 11-byte header used by the other settings lists, with a different first
-    byte value.
+  detail: The records share the 11-byte header used by the other settings lists, with a different first byte value.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B1F18|battleSettingsDefaultListD_80B1F18)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B1F18:: / .byte 0x0, 0x36, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B2181 / .byte 0x0, 0x36, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B1F18:: / .byte 0x0, 0x36, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B2181 / .byte 0x0, 0x36, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 open_questions:
 - Which slots and battle types map to this table.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

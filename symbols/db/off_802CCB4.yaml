@@ -36,8 +36,8 @@ evidence:
     no off_80117D4 handler and no constant setAttack call yields action 0x15. Excluded `unreachable`.
   reproduce: python3 -c "import sys; sys.path[:0]=['tools']; import never_run_roots as n; print(sorted(hex(c[3])
     for c in n.chip_table() if c[2]==0x15))"; grep -n -A30 '^somethingWriteChipParams_80126E4:' bn6f/asm/asm00_2.s;
-    python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py build/repro/lt_kill.json
-    build/repro/never.tsv
+    python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py
+    build/repro/lt_kill.json build/repro/never.tsv
   result: 'family 0x15 subfamilies 0, 1, 3-0x1E, 0x20, 0x22-0x26; chip15_tiers: 21 functions dead'
 related:
 - battle_aiPlayerUseChipAction_8017AB4
@@ -45,3 +45,8 @@ related:
 open_questions: []
 sources:
 - Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

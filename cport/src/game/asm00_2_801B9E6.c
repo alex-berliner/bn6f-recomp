@@ -3591,7 +3591,7 @@ Next battle_shouldUseSimpleAnimMode_801D814(void) {
 /* ── battle_sceneFrameSetup_801DA24 ── */
 /* battle_sceneFrameSetup_801DA24: battle-scene per-frame setup.
  * - stores 0x1F09 into the render info block's Unk_0a halfword,
- * - queues the GFX transfers for the battle scene's data list (off_801ECB4),
+ * - queues the GFX transfers for the battle scene's data list (battleSceneGfxTransferList),
  * - runs the player object pre-update and records the returned object
  *   pointer into the battle state at dword_20352C8 (eStruct2035280 + 0x48). */
 Next battle_sceneFrameSetup_801DA24(void) {
@@ -3601,8 +3601,8 @@ Next battle_sceneFrameSetup_801DA24(void) {
 
     ST16(renderInfo + oRenderInfo_DisplayControlBits, 0x1F09);
 
-    /* dataList (off_801ECB4) */
-    R0 = A_off_801ECB4;
+    /* dataList (battleSceneGfxTransferList) */
+    R0 = A_battleSceneGfxTransferList;
     GUEST_CALL(QueueGFXTransfersInList);
 
     GUEST_CALL(battle_preUpdateAndGetPlayerObject_80103EC);
@@ -4768,7 +4768,7 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_background_applyFix
 }
 
 /* background_applyFixedTilePatch_801E03E: 0801E03E-0801E060 THUMB, bn6f asm00_2.s:32455
- * Copies the 6x2 tile block at (j, i) of eStruct2035280 from byte_801EDFC, then sets
+ * Copies the 6x2 tile block at (j, i) of eStruct2035280 from hudFixedTileBlock_801EDFC, then sets
  * flag bit 0x80 via flagSetBits. The caller's r4 and r5 are restored on return. */
 
 typedef struct {
@@ -4781,8 +4781,8 @@ static SavedTilePatchRegs apply_fixed_tile_patch(u32 saved_r4, u32 saved_r5) {
     u32 j = LD8(A_eStruct2035280 + 0x1);
     u32 i = LD8(A_eStruct2035280 + 0x2);
 
-    /* Tile block index 3, 6 x 2 tiles, ids from byte_801EDFC. */
-    call_CopyBackgroundTiles(j, i, 3, A_byte_801EDFC, 6, 2);
+    /* Tile block index 3, 6 x 2 tiles, ids from hudFixedTileBlock_801EDFC. */
+    call_CopyBackgroundTiles(j, i, 3, A_hudFixedTileBlock_801EDFC, 6, 2);
 
     /* Set bit 7 in the patch flag word. */
     call_flagSetBits_eStruct2035280_801BEB8_background_applyFixedTilePatch_801E03E(1u << 7);
@@ -5193,9 +5193,9 @@ static void set_flag_bits_sub_801E1E4(u32 bits) {
 /* Draw the two-row backdrop strip for the window object at `self`.
  *
  * State byte +0xC == 2 keeps the narrow strip: 8 tiles wide starting at
- * column 11, tile table word_801EE58. Any other value first hands flag 0x400
+ * column 11, tile table windowBackdropNarrowTileIds_801EE58. Any other value first hands flag 0x400
  * to dispatch_801DACC, then draws the full 17-tile strip from column 7 with
- * tile table word_801EE14. Either way, finish by setting bit 0x100 in the
+ * tile table windowBackdropFullTileIds_801EE14. Either way, finish by setting bit 0x100 in the
  * flag word of the struct at 0x2035280. */
 static void draw_window_backdrop(u32 self) {
     const u16 *tile_ids;
@@ -5204,9 +5204,9 @@ static void draw_window_backdrop(u32 self) {
     if (LD8(self + 0xC) != 2) {
         tiles_cut = 0;               /* full-width layout */
         dispatch_notify(1u << 10);   /* flag 0x400 */
-        tile_ids = (const u16 *)A_word_801EE14;
+        tile_ids = (const u16 *)A_windowBackdropFullTileIds_801EE14;
     } else {
-        tile_ids = (const u16 *)A_word_801EE58;
+        tile_ids = (const u16 *)A_windowBackdropNarrowTileIds_801EE58;
     }
 
     copy_background_tiles_sub_801E1E4(7 + tiles_cut / 2,  /* left edge column j    */
@@ -6135,7 +6135,7 @@ Next setByteFieldCapped99_801E828(void) {
 /* External data symbols */
 #define NULL_TILE_MARKER       A_byte_801FDC0
 #define DIGIT_TILE_TABLE       A_off_801FD64
-#define FIXED_BG_SRC           A_byte_86F2900
+#define FIXED_BG_SRC           A_beastOutPaletteSet_86F2900
 #define FIXED_BG_DST           A_gfxIWRAMTransferBuffer
 
 /* register form: calls QueueEightWordAlignedGFXTransfer outside this file, which has no typed C interface yet */

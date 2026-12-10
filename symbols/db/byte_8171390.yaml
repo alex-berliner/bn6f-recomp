@@ -2,31 +2,35 @@ name: byte_8171390
 address: '0x08171390'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleMotionOffsetTable_8171390. Table of signed offset values, reached through
-  pointer entries that carry a fixed 0x3C00 header word, so it likely drives movement or position steps.'
+summary: 'Proposed name: battleMotionOffsetTable_8171390. Table of signed offset values, reached through pointer
+  entries that carry a fixed 0x3C00 header word, so it likely drives movement or position steps.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Four data structures in dat37 each hold this label as a pointer next to a 0x3C00 word and a
-    0xFF00FF or 0xFF002B mask word, so it is a shared payload that these records select by pointer.
+  detail: Four data structures in dat37 each hold this label as a pointer next to a 0x3C00 word and a 0xFF00FF or
+    0xFF002B mask word, so it is a shared payload that these records select by pointer.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8171390|battleMotionOffsetTable_8171390'
-    bn6f | grep -v '// symdb:'
-  result: '5 lines in 1 files: bn6f/data/dat37.s; referenced from dword_815724C, dword_81575C4, dword_8157C60,
-    dword_81580BC; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8171390|battleMotionOffsetTable_8171390' bn6f |
+    grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat37.s; referenced from dword_815724C, dword_81575C4, dword_8157C60, dword_81580BC;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are mostly small signed values that rise and fall smoothly (for example 0xFE, 0xF8,
-    0xF5, 0x07, 0x13), which fits a list of movement or offset deltas rather than graphics or text.
+  detail: The bytes are mostly small signed values that rise and fall smoothly (for example 0xFE, 0xF8, 0xF5, 0x07,
+    0x13), which fits a list of movement or offset deltas rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8171390|battleMotionOffsetTable_8171390)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8171390:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0xFF, 0xFE, 0xFE, 0xFF, 0x1, 0x3,  / .byte 0xF5, 0xF7, 0xF8,
-    0xF8, 0xF2, 0xE9, 0xE8, 0xE7, 0xE7,  / .byte 0xEB, 0xDC, 0xEB, 0x9, 0x9, 0xFE, 0xFF, 0xF2, 0xD6, 0x'
+  result: 'definition and first lines: byte_8171390:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x0, 0xFF, 0xFE, 0xFE, 0xFF, 0x1, 0x3,  / .byte 0xF5, 0xF7, 0xF8, 0xF8, 0xF2, 0xE9,
+    0xE8, 0xE7, 0xE7,  / .byte 0xEB, 0xDC, 0xEB, 0x9, 0x9, 0xFE, 0xFF, 0xF2, 0xD6, 0x'
 open_questions:
-- The using structures have no named owner in the context, so the actual game system that reads them is
-  unknown.
+- The using structures have no named owner in the context, so the actual game system that reads them is unknown.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

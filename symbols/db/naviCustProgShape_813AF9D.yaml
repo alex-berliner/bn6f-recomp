@@ -1,0 +1,41 @@
+name: naviCustProgShape_813AF9D
+address: '0x0813AF9C'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgShape_813AF9D. 7x7 occupancy mask giving the block shape of one NaviCust
+  program'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C references byte_813AF9D as the +8 shape pointer of NaviCust program entries
+    at dat36.s lines 874 and 877, in the same table as the other shape masks.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813AF9D|naviCustProgShape_813AF9D' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 49 bytes are 0 and 1 values in a 7x7 layout, with a sparse set of filled cells, consistent
+    with a shape mask.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813AF9D|naviCustProgShape_813AF9D)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813AF9D:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813AFCE::'
+open_questions:
+- Which specific program this shape belongs to, and how the game uses the mask.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_813AF9D -> naviCustProgShape_813AF9D
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_813AF9D

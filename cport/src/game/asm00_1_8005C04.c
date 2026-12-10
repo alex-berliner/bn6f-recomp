@@ -2809,12 +2809,12 @@ static void lz77_unpack_wide(u32 src, u32 dst) {
 /* Load this scene's graphics:
  * - clear the 64-byte tile buffer at 0x6008000 (the original clears it twice),
  * - queue the VRAM/palette transfers described by the list at off_80075F0,
- * - LZ77-decompress the tile set dword_86DDBA0 to 0x6001460. */
+ * - LZ77-decompress the tile set sceneTileSetLz77_86DDBA0 to 0x6001460. */
 static void load_scene_gfx(void) {
     zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
     zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
     queue_gfx_transfers_in_list(A_off_80075F0);
-    lz77_unpack_wide(A_dword_86DDBA0, 0x6001460);
+    lz77_unpack_wide(A_sceneTileSetLz77_86DDBA0, 0x6001460);
 }
 
 /* loadSceneGfx_80075CA() -> r2 r3 r4 r5 r6 r7 (all left unchanged; r0/r1/lr and flags are clobbered) */

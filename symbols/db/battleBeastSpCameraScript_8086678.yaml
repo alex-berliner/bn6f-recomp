@@ -1,0 +1,41 @@
+name: battleBeastSpCameraScript_8086678
+address: '0x08086678'
+kind: data
+status: probable
+summary: 'Proposed name: battleBeastSpCameraScript_8086678. Cutscene script for the beast special attack
+  that sets the camera position, picked when the two counters match.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_beastSpStartCutscene passes byte_8086678+0x20 to StartCutscene on one branch of its comparison,
+    so it is one of the two beast-SP cutscene scripts. Its first command is ccs_set_camera_pos.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086678|battleBeastSpCameraScript_8086678'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm22.s, bn6f/data/dat21.s; referenced from battle_beastSpStartCutscene,
+    battle_beast_sp_start_cutscene, cutscenescript_80867A8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label holds a short ccs script whose only real command is a camera position set followed
+    by ccs_end, which fits a camera-framing cutscene.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8086678|battleBeastSpCameraScript_8086678)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8086678:: / ccs_set_camera_pos hword1=0x1820 hword3=0x0BE0
+    hword5=0x0000 / ccs_end /  / ccs_8086680:'
+open_questions:
+- Exact camera target and which beast or attack it is for are not visible in this context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8086678 -> battleBeastSpCameraScript_8086678
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8086678

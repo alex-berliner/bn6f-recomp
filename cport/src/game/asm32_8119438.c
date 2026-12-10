@@ -158,7 +158,7 @@ static void render_chip_gfx_and_text(u32 panel) {
     copy_palette_data(LD32(chip_data + oChipData_CustomPalPtr), pal_dst, PAL_SET_BYTES);
 
     u8 attr_idx = LD8(panel + oChipPanel_AttrIndex);
-    u32 attr_pal_src = A_dword_86E2E98 + (u32)attr_idx * ATTR_PAL_BYTES;
+    u32 attr_pal_src = A_chipPanelGfxTable_86E2E98 + (u32)attr_idx * ATTR_PAL_BYTES;
     queue_tile_dma(attr_pal_src, vram_dest + TILESET_BYTE_SIZE, ATTR_PAL_BYTES);
 
     /* Copy and DMA the secondary palette set (from off_8119304). */
@@ -215,7 +215,7 @@ static void render_chip_gfx_and_text(u32 panel) {
     u32 text_bg = (LD32(text_entry + 8) << 5) + TILE_VRAM_BASE;
 
     render_chip_description(text_script, (u32)chip_id & 0xFF, desc_data,
-                            text_bg, TEXT_LINE_LEN, TEXT_MODE, A_dword_86A5D60);
+                            text_bg, TEXT_LINE_LEN, TEXT_MODE, A_textFontGlyphTiles_86A5D60);
 }
 
 /* chipPanel_renderChipGfxAndText_8119438(r5 = chip_panel_ptr) -> outputs r1 r2 r3 + flags from callees;
@@ -296,7 +296,7 @@ static u32 draw_number_digits(u32 value, u32 base, u32 r5) {
     do {
         u32 nibble = packed & 0xF;
         packed >>= 4;
-        u32 glyph = A_dword_86E411C + nibble * GLYPH_SIZE;
+        u32 glyph = A_battleNumberDigitTiles_86E411C + nibble * GLYPH_SIZE;
         call_CopyByEightWords(glyph, dest, GLYPH_SIZE);
         dest -= GLYPH_SIZE;
         digit_count--;
@@ -861,13 +861,13 @@ static TextPairRegs render_text_pair(TextPairRegs entry) {
         firstWidth = LD16(fontData + 0x1C);
 
     call_renderTextGfx_8045F8C_renderTextPair(A_eTextScript201D280, firstWidth, A_byte_201B200, 0x600B800,
-                               0xA, 1, A_dword_86A5D60, 0);
+                               0xA, 1, A_textFontGlyphTiles_86A5D60, 0);
 
     /* Second line always uses the halfword at +0x1C of the font data. */
     u32 secondWidth = LD16(fontData + 0x1C);
     call_renderTextGfx_8045F8C_result_renderTextPair second =
         call_renderTextGfx_8045F8C_renderTextPair(A_TextScript873EA50, secondWidth, A_byte_201B480,
-                                   0x600BA80, 0xA, 1, A_dword_86A5D60, 0);
+                                   0x600BA80, 0xA, 1, A_textFontGlyphTiles_86A5D60, 0);
 
     ST32(textBlock + 0x14, second.r0);
     ST32(textBlock + 0x18, 0);
@@ -1342,7 +1342,7 @@ static inline u32 call_pet_GetNaviStatsBaseOrEmpty_8119C58(u32 r0) {
 
 /* Index derived from the navi's stats byte (0x10 selects the field).
  * A nonzero stat maps to stat * 5 + 0x12. A zero stat falls back to
- * the first entry of the byte_80203EA table. */
+ * the first entry of the naviPaletteIndexTable_80203EA table. */
 static u32 status_index_from_stats(void) {
     u32 stat = call_GetCurPETNaviStatsByte_pet_getStatusIconIndex(0, 0x10).r0;
 
@@ -1350,7 +1350,7 @@ static u32 status_index_from_stats(void) {
         return stat * 5 + 0x12;
 
     /* stat is 0 here, so this reads the table at offset 0 */
-    return LD8(A_byte_80203EA);
+    return LD8(A_naviPaletteIndexTable_80203EA);
 }
 
 static u32 pet_status_icon_index(void) {
@@ -1783,7 +1783,7 @@ static ChipDescRegs draw_chip_description(u32 r4, u32 menu, u32 r6, u32 r7, u32 
         tileBase = (LD32(LD32(A_off_8119FD0 + slot) + 8) << 5) + A_vObjectTiles;
         call_renderTextGfx_8045F8C_result_menu_drawChipDescription res =
             call_renderTextGfx_8045F8C_menu_drawChipDescription(textScript, chipId & 0xFF, dest, tileBase,
-                                       9, 4, A_dword_86A5D60, 0);
+                                       9, 4, A_textFontGlyphTiles_86A5D60, 0);
         out.r10 = res.r10;
         out.r11 = res.r11;
     }

@@ -1,0 +1,51 @@
+name: naviPaletteIndexTable_80203EA
+address: '0x080203EA'
+kind: data
+status: probable
+summary: 'Proposed name: naviPaletteIndexTable_80203EA. Small lookup table that maps a Navi or PET stat
+  value to a sprite palette index, also used for the PET status icon index.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80BDBC8 and sub_80BE7BC index it with ldrb and pass the result to sprite_setPalette, and
+    pick_palette_index_for_navi and battle_pickPaletteIndexForNavi_801002C read it with a stat index to
+    produce a navi palette index.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80203EA|naviPaletteIndexTable_80203EA'
+    bn6f | grep -v '// symdb:'
+  result: '9 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat01.s;
+    referenced from battle_pickPaletteIndexForNavi_801002C, call_pet_GetNaviStatsBaseOrEmpty_8119C58,
+    getPetNaviStatus_80101F8, pet_getStatusIconIndex, pick_palette_index_for_navi, status_index_from_stats,
+    ...; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: pet_getStatusIconIndex and status_index_from_stats also read it, and getPetNaviStatus_80101F8
+    indexes it with the navi id, so it is also used for status values.
+  refs:
+  - bn6f/data/dat01.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 11 nonzero entries (0x02, 0x07, 0x09, 0x0D, 0x13, and so on) followed by zero padding read
+    as a compact index table.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A8 -E '^(byte_80203EA|naviPaletteIndexTable_80203EA)::' bn6f/data/dat01.s
+  result: 'definition and first lines: byte_80203EA:: / .byte 0x0, 0x2, 0x7, 0x9, 0xD, 0x13, 0x5, 0x11,
+    0xB, 0xF, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0 / powerAttackChargeTimes_8020404::'
+open_questions:
+- Whether the same table is meant for palettes and status icons alike, or whether the status uses point
+  to a shared index; the context does not settle this.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_80203EA -> naviPaletteIndexTable_80203EA
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80203EA

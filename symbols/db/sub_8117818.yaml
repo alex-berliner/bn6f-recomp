@@ -14,3 +14,8 @@ evidence:
 open_questions: []
 sources:
 - Claude session 2026-12-06 (menu scenarios, scn_w4m_*, scn_w5m_*)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

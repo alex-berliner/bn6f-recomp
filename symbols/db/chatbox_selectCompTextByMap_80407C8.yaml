@@ -2,8 +2,8 @@ name: chatbox_selectCompTextByMap_80407C8
 address: '0x080407C8'
 kind: function
 status: confirmed
-summary: Resolves the LZ77-compressed NPC text archive of the current (mapGroup, mapNumber) at fixed index 4 (the archive
-  NPC opcode 0x4C uses; not a story stage), branching on real-world vs. internet maps.
+summary: Resolves the LZ77-compressed NPC text archive of the current (mapGroup, mapNumber) at fixed index 4 (the
+  archive NPC opcode 0x4C uses; not a story stage), branching on real-world vs. internet maps.
 interface: "/* chatbox_selectCompTextByMap (r10 = toolkit ptr) -> *const LZ77Compressed<TextScriptArchive> */\n\
   void chatbox_selectCompTextByMap(uint32_t toolkit);   /* in: r10=toolkit, out: r0=text, r2=16, r3=slotAddress\
   \ */\n                                                    /* clobbers: r1, N/Z/C/V (from final ldr addr calc)\
@@ -88,6 +88,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
   tool: tools/symdoc.py
 readable_c: cport/src/game/chatbox.c
 coverage:

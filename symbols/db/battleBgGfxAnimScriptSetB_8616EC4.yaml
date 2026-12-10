@@ -1,0 +1,39 @@
+name: battleBgGfxAnimScriptSetB_8616EC4
+address: '0x08616EC4'
+kind: data
+status: probable
+summary: 'Proposed name: battleBgGfxAnimScriptSetB_8616EC4. Second GFX animation script set for battle
+  backgrounds, selected as an alternative to the first set and loaded with the BG anim data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets passes it in the same argument slot as byte_8616760, with byte_8616634
+    and palette_3001960, so it is a per-background alternative.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8616EC4|battleBgGfxAnimScriptSetB_8616EC4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/Comps1/loader.s, bn6f/maps/Comps2/loader.s;
+    referenced from Comps1_LoadBGAnim, Comps2_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the
+    definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Comps1_LoadBGAnim and Comps2_LoadBGAnim load it with the same BG anim data pointer, which matches
+    the other script set.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which background ids use this set and the exact difference from byte_8616760.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8616EC4 -> battleBgGfxAnimScriptSetB_8616EC4
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8616EC4

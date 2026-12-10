@@ -1,0 +1,42 @@
+name: cutsceneFinishWarpScript_8093870
+address: '0x08093870'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneFinishWarpScript_8093870. Shared cutscene exit routine that disables
+  skip, fades the screen, clears animations, sets event flag EVENT_E07, and warps the player to a new
+  spot.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80938AC, cutscenescript_80938B4 and cutscenescript_80938CE all end with cs_jump to byte_8093870,
+    so it is the common ending for these cutscenes.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8093870|cutsceneFinishWarpScript_8093870'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_80938B4, cutscenescript_80938CE,
+    dword_80938AC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script sets the event flag EVENT_E07, makes the overworld player visible again, and runs
+    a warp command to unk_80938E8.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^(byte_8093870|cutsceneFinishWarpScript_8093870)::' bn6f/data/dat26.s
+  result: 'definition and first lines: byte_8093870:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+open_questions:
+- The exact cutscene that owns this exit path is not identified.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8093870 -> cutsceneFinishWarpScript_8093870
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8093870

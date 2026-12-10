@@ -648,8 +648,8 @@ static void chatbox_runScript_impl(u32 toolkit, u32 archive, u32 script_idx) {
     ST32(chatbox + oChatbox_InitialUnk_90, 0xD);
 
     /* Queue the tilemap BG transfer and copy tile/font data. */
-    queue_gfx_transfer(A_dword_86BEB20, 0x600DC80, GFX_TRANSFER_SIZE);
-    copy_by_eight_words(A_byte_86BEC80, A_unk_3001B40, TILE_COPY_SIZE);
+    queue_gfx_transfer(A_chatboxWindowTiles_86BEB20, 0x600DC80, GFX_TRANSFER_SIZE);
+    copy_by_eight_words(A_chatboxPalette_86BEC80, A_unk_3001B40, TILE_COPY_SIZE);
     copy_by_eight_words(A_ChatboxPalette, A_chatboxTileRowScratchBuf, TILE_COPY_SIZE);
 }
 
@@ -787,8 +787,8 @@ static u32 chatbox_request_bbs(u32 toolkit, u32 script_array, u32 script_index,
     ST32(chatbox + oChatbox_InitialUnk_90, 0xD);
 
     /* Load the BBS graphics */
-    call_QueueEightWordAlignedGFXTransfer_chatbox_reqBBS_80404C0(A_dword_86BEB20, 0x600DC80, 0x160);
-    call_CopyByEightWords(A_byte_86BEC80, A_unk_3001B40, 0x20);
+    call_QueueEightWordAlignedGFXTransfer_chatbox_reqBBS_80404C0(A_chatboxWindowTiles_86BEB20, 0x600DC80, 0x160);
+    call_CopyByEightWords(A_chatboxPalette_86BEC80, A_unk_3001B40, 0x20);
     call_CopyByEightWords(row_tiles, A_chatboxTileRowScratchBuf, 0x20);
 
     return caller_r5;
@@ -1062,7 +1062,7 @@ static CmpOperands chatbox_804082C_body(u32 chatbox) {
     u32 frame = LD8(frameTable + mugIdx);
 
     /* Upload the current mugshot frame to VRAM. */
-    u32 src = A_dword_86A4740 + (subState << 7) * 3 + (frame << 7);
+    u32 src = A_chatboxMugshotAnimTiles_86A4740 + (subState << 7) * 3 + (frame << 7);
     call_QueueEightWordAlignedGFXTransfer(src, CHATBOX_MUGSHOT_VRAM_DEST, MUGSHOT_FRAME_BYTES);
 
     /* Advance to the next frame; the table marks the end of the animation with 0xFF. */
@@ -1175,7 +1175,7 @@ static void call_sub_802FE28(u32 a1, u32 a2, u32 not_used, u32 a4) {
  * advances the frame index (wrapping to 1 at end), and queues the OAM DMA. */
 static void chatbox_ed_select_load_frame(u32 chatbox) {
     u32 src_idx = LD8(chatbox + oChatbox_SelectCursorFrame);
-    u32 src = ((u32)LD8(A_dword_80409B2 + src_idx) << 7) + A_byte_86A48C0;
+    u32 src = ((u32)LD8(A_dword_80409B2 + src_idx) << 7) + A_chatboxEdSelectTileGFX_86A48C0;
     queue_eight_word_aligned_gfx_transfer(src, 0x6017F80u, 0x80u);
 
     u32 row_index = LD8(chatbox + 0x94);

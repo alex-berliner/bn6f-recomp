@@ -1,0 +1,41 @@
+name: mapBgPaletteData_85D35B8
+address: '0x085D35B8'
+kind: data
+status: probable
+summary: 'Proposed name: mapBgPaletteData_85D35B8. Palette colour data for a map background, used as the
+  palette pointer of the map background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both off_8032CFC and off_8032DBC use this label as palette_ptr in a map_bg_descriptor_struct,
+    next to the tileset and tilemap pointers.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85D35B8|mapBgPaletteData_85D35B8' bn6f
+    | grep -v '// symdb:'
+  result: '27 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from
+    off_8032CFC, off_8032DBC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a word-sized table of 15-bit colour values, consistent with a palette.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_85D35B8|mapBgPaletteData_85D35B8)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_85D35B8:: / .word 0x1A0 / .word 0x7C1F63F9, 0x7C1F7C1F, 0x7C1F7C1F,
+    0x7C1F7C1F, 0x7C1F / .word 0x7C1F7C1F, 0x7C1F7C1F, 0x1297FFF, 0x20A463F9, 0x5F154 / .word 0x2A40012D,
+    0x2B842B00, 0x53FD2BF2, 0x193F1838, 0x1B5F'
+open_questions:
+- The first header word (0x1A0) and the exact map this palette is for are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_85D35B8 -> mapBgPaletteData_85D35B8
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- off_85D35B8

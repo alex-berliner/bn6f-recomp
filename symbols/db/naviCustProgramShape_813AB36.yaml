@@ -1,0 +1,42 @@
+name: naviCustProgramShape_813AB36
+address: '0x0813AB36'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgramShape_813AB36. 7x7 footprint bitmap of one NaviCust program, where
+  1 marks an occupied cell and 0 an empty one.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C references this label at +8 of its NaviCust program entries, and the entry
+    comment says +8 holds the 7x7 shape bytes. It is also shared with the neighbouring entries, so one
+    shape can serve several programs.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813AB36|naviCustProgramShape_813AB36'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 49 bytes are only 0 and 1 values, laid out as seven rows of seven cells, which fits a block
+    footprint.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813AB36|naviCustProgramShape_813AB36)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813AB36:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x1, 0x1, 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813AB67::'
+open_questions:
+- Which exact program or variant uses this shape, and whether 1 means a filled cell in the game grid.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_813AB36 -> naviCustProgramShape_813AB36
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_813AB36

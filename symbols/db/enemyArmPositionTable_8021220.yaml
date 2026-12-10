@@ -1,0 +1,38 @@
+name: enemyArmPositionTable_8021220
+address: '0x08021220'
+kind: data
+status: probable
+summary: 'Proposed name: enemyArmPositionTable_8021220. Table of 5-byte records for enemy arm and part
+  slots (IDs 0xCD to 0xFF), where the first two bytes are an x and y position.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: enemy_getArmPosition_800F26C returns the 5-byte entry at byte_8021220 + (id - 0xCD) * 5 and
+    documents the first two bytes as position values.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021220|enemyArmPositionTable_8021220'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s; referenced from enemy_getArmPosition_800F26C,
+    enemy_getStruct2, sub_800F4B2; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: enemy_getStruct2 uses the same table for IDs 0xCD to 0xFF, and sub_800F4B2 reads it with a stride
+    of 5, which confirms the per-slot record layout.
+  refs:
+  - bn6f/data/dat01.s
+open_questions:
+- The meaning of the last three bytes of each record is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8021220 -> enemyArmPositionTable_8021220
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8021220

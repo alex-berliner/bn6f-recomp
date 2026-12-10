@@ -2,30 +2,35 @@ name: byte_86F1540
 address: '0x086F1540'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battlePanelTileGfxA_86F1540. Small 4bpp tile graphic (two 8x8 tiles) used as
-  one of the panel tile sets in the graphics tables.'
+summary: 'Proposed name: battlePanelTileGfxA_86F1540. Small 4bpp tile graphic (two 8x8 tiles) used as one of the
+  panel tile sets in the graphics tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Appears in seven tables of dat00.s next to dword_86F19C0 and other tile blobs, which points
-    to a shared set of tile graphics selected per case.
+  detail: Appears in seven tables of dat00.s next to dword_86F19C0 and other tile blobs, which points to a shared
+    set of tile graphics selected per case.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1540|battlePanelTileGfxA_86F1540' bn6f
-    | grep -v '// symdb:'
-  result: '24 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F180,
-    dword_801F1C4, dword_801F2D8, dword_801F404, dword_801F44C, dword_801F4E0, ...; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1540|battlePanelTileGfxA_86F1540' bn6f | grep
+    -v '// symdb:'
+  result: '24 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F180, dword_801F1C4,
+    dword_801F2D8, dword_801F404, dword_801F44C, dword_801F4E0, ...; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 64 bytes are packed 4-bit pixels with palette indices such as 0x4, 0x6, 0x7 and 0x1, forming
-    blocky shapes of tile graphics.
+  detail: The 64 bytes are packed 4-bit pixels with palette indices such as 0x4, 0x6, 0x7 and 0x1, forming blocky
+    shapes of tile graphics.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86F1540|battlePanelTileGfxA_86F1540)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86F1540:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x66, 0x66, 0x0,
-    0x0, 0x86, 0 / .byte 0x86, 0x68, 0x33, 0x44, 0x76, 0x67, 0x44, 0x44, 0x76,  / .byte 0x61, 0x44, 0x44,
-    0x16, 0x61, 0x44, 0x44, 0x16, 0x61,  / .byte 0x44, 0x44, 0x76, 0x67, 0x44, 0x44, 0x76, 0x67, 0x44, '
+  result: 'definition and first lines: byte_86F1540:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x66, 0x66, 0x0, 0x0, 0x86,
+    0 / .byte 0x86, 0x68, 0x33, 0x44, 0x76, 0x67, 0x44, 0x44, 0x76,  / .byte 0x61, 0x44, 0x44, 0x16, 0x61, 0x44,
+    0x44, 0x16, 0x61,  / .byte 0x44, 0x44, 0x76, 0x67, 0x44, 0x44, 0x76, 0x67, 0x44, '
 open_questions:
 - Which panel or screen uses it, and why 64 bytes are used rather than a single 32-byte tile.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

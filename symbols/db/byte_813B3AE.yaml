@@ -2,18 +2,17 @@ name: byte_813B3AE
 address: '0x0813B3AE'
 kind: data
 status: hypothesis
-summary: 'Proposed name: beastOutAPwrAtkShapeTable_813B3AE. One of three indexed data tables, here the
-  table that beast-out A-press power attack handler lookups use as a base, holding a shape pattern of
-  0x1 and 0x3 values.'
+summary: 'Proposed name: beastOutAPwrAtkShapeTable_813B3AE. One of three indexed data tables, here the table that
+  beast-out A-press power attack handler lookups use as a base, holding a shape pattern of 0x1 and 0x3 values.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: getIndexedDataTable_813B9E0 returns one of three tables (byte_813B1EC, byte_813B2CD, byte_813B3AE)
-    by index, so this table is selected by index in the same family as the others.
+  detail: getIndexedDataTable_813B9E0 returns one of three tables (byte_813B1EC, byte_813B2CD, byte_813B3AE) by
+    index, so this table is selected by index in the same family as the others.
   refs:
   - bn6f/data/dat36.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813B3AE|beastOutAPwrAtkShapeTable_813B3AE'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813B3AE|beastOutAPwrAtkShapeTable_813B3AE' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/data/dat36.s; referenced from battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8,
     getIndexedDataTable_813B9E0; line 1 is the definition'
 - method: caller-analysis
@@ -24,16 +23,20 @@ evidence:
   - bn6f/data/dat36.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes form a diamond-like pattern of 0x3 borders around 0x1 cells, with 0xFF runs in later
-    rows, which suggests a shape or area mask for the power attack.
+  detail: The bytes form a diamond-like pattern of 0x3 borders around 0x1 cells, with 0xFF runs in later rows, which
+    suggests a shape or area mask for the power attack.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^(byte_813B3AE|beastOutAPwrAtkShapeTable_813B3AE)::' bn6f/data/dat36.s
-  result: 'definition and first lines: byte_813B3AE:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0,'
+  result: 'definition and first lines: byte_813B3AE:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
 open_questions:
 - The 49-byte record layout and exactly how the 0x1 and 0x3 cells are used by the attack are not confirmed.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

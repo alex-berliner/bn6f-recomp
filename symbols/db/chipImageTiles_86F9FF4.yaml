@@ -1,0 +1,43 @@
+name: chipImageTiles_86F9FF4
+address: '0x086F9FF4'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_86F9FF4. Picture graphics for one chip, stored as packed pixel
+  tiles and read through the chip image pointer of a chip data entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as chip_image_ptr in two entries of ChipDataArr_8021DA8 (lines 992 and 1023), each with
+    its own icon pointer and palette pointer, so it is the picture data of a chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F9FF4|chipImageTiles_86F9FF4' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Size is about 1344 bytes, which is 42 tiles of 32 bytes, and the bytes are packed pixel pairs
+    such as 0xDE, 0xED and 0xFF, which fits 4bpp tile pixel data.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_86F9FF4|chipImageTiles_86F9FF4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_86F9FF4:: / .byte 0xFE, 0xFF, 0xEF, 0xEE, 0xED, 0xFE, 0xFF,
+    0xDE, 0xDD / .byte 0xED, 0xFE, 0xEF, 0xDD, 0xDD, 0xED, 0xFE, 0xD4, 0xDD / .byte 0xDD, 0xDD, 0x34,
+    0xD3, 0xDD, 0xDD, 0x3D, 0x32, 0xDD / .byte 0xDD, 0x3E, 0x22, 0x33, 0xDC, 0xFF, 0xEF, 0xED, 0xDE'
+open_questions:
+- Which chip this picture belongs to, and whether the 4bpp tile reading is correct, is not shown by the
+  context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86F9FF4 -> chipImageTiles_86F9FF4
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86F9FF4

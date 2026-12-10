@@ -1,0 +1,48 @@
+name: mplayGateTimeTable
+address: '0x081C068C'
+kind: data
+status: probable
+summary: 'Proposed name: mplayGateTimeTable. Table of note gate times, indexed by the music player clock
+  index, that sets how long a track''s note stays on.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: play_note writes LD8(A_byte_81C068C + clockIndex) into track + 4 with the comment gate time,
+    which directly names this table's purpose.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C068C|mplayGateTimeTable' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from m4a_mplay_trackEndJumpStub_814E4CC,
+    play_note, ply_note; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ply_note loads this label and adds the clock index to it to read a byte, matching the same clock-indexed
+    lookup.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The values rise from 0x00 to 0x60 with small steps, then end in three zeros, which fits a list
+    of note length steps.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81C068C|mplayGateTimeTable)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C068C:: / .byte 0x0, 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7,
+    0x8, 0x9, 0xA, / .byte 0xF, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0 / .byte 0x2A, 0x2C,
+    0x30, 0x34, 0x36, 0x38, 0x3C, 0x40, 0x42,  / .byte 0x58, 0x5A, 0x5C, 0x60, 0x0, 0x0, 0x0'
+open_questions:
+- The units of the gate values are not stated, and the trackEndJumpStub use is only an address offset.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_81C068C -> mplayGateTimeTable
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81C068C

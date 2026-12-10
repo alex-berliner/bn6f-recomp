@@ -3024,7 +3024,7 @@ static struct mapname_hud_regs render_map_name_hud_gfx(u32 toolkit, u32 r4,
                                      0,
                                      9,                    /* glyph count */
                                      1,
-                                     A_dword_86A5D60,      /* glyph/layout table */
+                                     A_textFontGlyphTiles_86A5D60,      /* glyph/layout table */
                                      0);
 
     /* Repack the rendered tiles and queue them to VRAM at 0x06015000. */
@@ -3107,7 +3107,7 @@ static MapNameDisplayRegs update_map_name_display(u32 toolkit,
     /* Render the map name text into the tile buffer. */
     call_renderTextGfx_8045F8C_updateMapNameDisplay_811F014(A_TextScriptMapNames, 0xF1,
                                A_eMapNameDisplayTileBuffer, 0,
-                               7, 1, A_dword_86A5D60, 0);
+                               7, 1, A_textFontGlyphTiles_86A5D60, 0);
 
     /* Queue the rendered tiles for VRAM. */
     call_sprite_repackAndQueueTiles_811F5DC_updateMapNameDisplay_811F014(A_eMapNameDisplayTileBuffer,
@@ -3168,7 +3168,7 @@ static void draw_map_names_screen(u32 toolkit) {
 
     /* Render the map names text (font 6, palette 1) into the work buffer. */
     call_renderTextGfx_8045F8C_drawMapNamesScreen_811F050(A_TextScriptMapNames, 0xF2, A_mapNamesTextWorkBuffer,
-                               0, 6, 1, A_dword_86A5D60, 0);
+                               0, 6, 1, A_textFontGlyphTiles_86A5D60, 0);
 
     /* Queue the work buffer as tiles for the map names screen tilemap. */
     call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_811F050(A_mapNamesTextWorkBuffer,
@@ -3232,7 +3232,7 @@ static MapNameSavedRegs draw_current_map_name(u32 savedR4, u32 savedR5, u32 save
 
     /* Render the map name for the current BGM's text script. */
     call_renderTextGfx_8045F8C_drawCurrentMapName_811F08C(A_TextScriptMapNames, mapBgm, A_byte_200C620, 0,
-                               12, 1, A_dword_86A5D60, 0);
+                               12, 1, A_textFontGlyphTiles_86A5D60, 0);
 
     /* Repack the rendered text and queue it as 12 tiles at VRAM 0x6015780. */
     call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(A_byte_200C620, A_eMapNameTextGfxBuffer,

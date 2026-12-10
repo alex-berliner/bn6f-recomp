@@ -1,0 +1,44 @@
+name: chipImageTiles_86FAA74
+address: '0x086FAA74'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_86FAA74. Pixel graphics for a second battle chip''s picture, referenced
+  as its chip image by the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses byte_86FAA74 as chip_image_ptr in two chip entries, each with its own
+    chip_icon_ptr (byte_8726B14, byte_8726B94) and chip_palette_ptr (byte_87239D4, byte_87239F4). This
+    matches the chip picture slot of the chip table.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86FAA74|chipImageTiles_86FAA74' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is about 1344 bytes of packed nibble pairs such as 0xCC, 0xDD, 0x77, the same size
+    and format as byte_86FA534, so it is a sibling chip picture block.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_86FAA74|chipImageTiles_86FAA74)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_86FAA74:: / .byte 0xCC, 0xCC, 0xCC, 0xEC, 0xDD, 0xCD, 0xCC,
+    0xCC, 0xFF / .byte 0xEF, 0xCD, 0xCC, 0xFD, 0xFF, 0xFF, 0xEF, 0xCC, 0xCC / .byte 0xDC, 0xFF, 0xFF,
+    0xFF, 0xCD, 0xCC, 0xFF, 0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFE, 0xFF, 0xFF, 0xFF'
+open_questions:
+- The exact picture size and which chips use it are not shown in the context. The suffix separates this
+  block from byte_86FA534.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86FAA74 -> chipImageTiles_86FAA74
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86FAA74

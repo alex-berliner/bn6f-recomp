@@ -1,0 +1,39 @@
+name: internetHpDigitTiles_86C1F20
+address: '0x086C1F20'
+kind: data
+status: probable
+summary: 'Proposed name: internetHpDigitTiles_86C1F20. Digit tile graphics for the PET navi HP counter
+  in the Internet overworld UI.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'internet_drawHpDigits_8033E0C and draw_hp_digits index it by rows of 32 bytes (lsl r2, r6,
+    #5) and copy the selected row to byte_30016D0 to draw the four HP digits as OAM sprites.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C1F20|internetHpDigitTiles_86C1F20'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm33.s, bn6f/data/dat38_60.s; referenced
+    from draw_hp_digits, gfxTransfer_8033978, initTitleScreens_81270D0, internet_drawHpDigits_8033E0C,
+    load_map_gfx; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: load_map_gfx and gfxTransfer_8033978 also queue transfers from it into the same buffer, so the
+    buffer holds shared sprite data used on map loads.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The exact glyph order and whether the non-digit rows are used for other UI text.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86C1F20 -> internetHpDigitTiles_86C1F20
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86C1F20

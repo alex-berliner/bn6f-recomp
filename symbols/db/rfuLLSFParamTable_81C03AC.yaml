@@ -1,0 +1,42 @@
+name: rfuLLSFParamTable_81C03AC
+address: '0x081C03AC'
+kind: data
+status: probable
+summary: 'Proposed name: rfuLLSFParamTable_81C03AC. Table of 16-byte link layer setup entries for the
+  wireless adapter (RFU), followed by the library version string RFU_V1024.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Three LLSF construction routines and the send data routine load this label as a base and add
+    a value shifted left by 4, which means each record is 16 bytes and is selected by a small index.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C03AC|rfuLLSFParamTable_81C03AC' bn6f
+    | grep -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from rfu_STC_NI_constructLLSF,
+    rfu_STC_UNI_constructLLSF, rfu_STC_analyzeLLSF, rfu_STC_setSendData_org; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The tail of the block spells ASCII 0x52 0x46 0x55 0x5F 0x56 0x31 0x30 0x32 0x34, which reads
+    as RFU_V1024, so the block also holds the RFU library version.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81C03AC|rfuLLSFParamTable_81C03AC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C03AC:: / .byte 0x2, 0xE, 0x0, 0xA, 0x9, 0x5, 0x7, 0x2,
+    0x0, 0xF, 0x1, / .byte 0x0, 0x3, 0x16, 0x12, 0xE, 0xD, 0x9, 0xB, 0x3, 0xF, 0x / .byte 0x7F, 0x0, 0x52,
+    0x46, 0x55, 0x5F, 0x56, 0x31, 0x30, 0 / byte_81C03D8::'
+open_questions:
+- The exact field layout of each 16-byte record is not shown, and the full table length is unclear.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_81C03AC -> rfuLLSFParamTable_81C03AC
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81C03AC

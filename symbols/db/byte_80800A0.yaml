@@ -2,17 +2,17 @@ name: byte_80800A0
 address: '0x080800A0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfxAnimTileFramesB_80800A0. Frame list of tile indices for a second graphics
-  animation sequence in the first animation table.'
+summary: 'Proposed name: gfxAnimTileFramesB_80800A0. Frame list of tile indices for a second graphics animation
+  sequence in the first animation table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Used as gfx_anim_data_ptr in off_807FE88 at lines 233 and 240 alongside the other frame lists,
-    with delays of 0x4 and 0x8.
+  detail: Used as gfx_anim_data_ptr in off_807FE88 at lines 233 and 240 alongside the other frame lists, with delays
+    of 0x4 and 0x8.
   refs:
   - bn6f/data/dat20.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80800A0|gfxAnimTileFramesB_80800A0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80800A0|gfxAnimTileFramesB_80800A0' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat20.s; referenced from off_807FE88; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -20,10 +20,15 @@ evidence:
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^(byte_80800A0|gfxAnimTileFramesB_80800A0)::' bn6f/data/dat20.s
-  result: 'definition and first lines: byte_80800A0:: / .byte 0x27, 0x0, 0x63, 0x0, 0x64, 0x0, 0x65, 0x0,
-    0x66, 0x0, / .byte 0x0, 0x67, 0x0, 0x68, 0x0, 0x69, 0x0, 0x6A, 0x0, 0x6B, / .byte 0x6C, 0x0, 0x6D,
-    0x0, 0x22, 0x0, 0x6E, 0x0, 0x53, 0x0, / .byte 0x0, 0x70, 0x0, 0x71, 0x0, 0x72, 0x0, 0x73, 0x0, 0x74,'
+  result: 'definition and first lines: byte_80800A0:: / .byte 0x27, 0x0, 0x63, 0x0, 0x64, 0x0, 0x65, 0x0, 0x66,
+    0x0, / .byte 0x0, 0x67, 0x0, 0x68, 0x0, 0x69, 0x0, 0x6A, 0x0, 0x6B, / .byte 0x6C, 0x0, 0x6D, 0x0, 0x22, 0x0,
+    0x6E, 0x0, 0x53, 0x0, / .byte 0x0, 0x70, 0x0, 0x71, 0x0, 0x72, 0x0, 0x73, 0x0, 0x74,'
 open_questions:
 - The exact animated object and its tile mapping are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

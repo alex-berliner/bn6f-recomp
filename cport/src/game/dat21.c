@@ -245,10 +245,10 @@ Next sub_8083C3C(void) {
 }
 
 /* ── sub_8083D34 ── */
-/* Set byte 6 of the structure pointed to by off_8083C38 to 0x5A.
+/* Set byte 6 of the structure pointed to by scenarioStateBlockPtr_8083C38 to 0x5A.
  * Returns 0, the value the caller's N/Z flags are based on. */
 static u32 sub_8083D34_set_byte(void) {
-    u32 state = LD32(A_off_8083C38);
+    u32 state = LD32(A_scenarioStateBlockPtr_8083C38);
 
     ST8(state + 6, 0x5A);
     return 0;
@@ -293,7 +293,7 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
 /* Reset this scenario's state block and clear its seven progress flags
  * (EVENT_445, 447, 449, 44B, 44D, 44F, 451). Always returns 0. */
 static u32 clear_scenario_state(void) {
-    u32 state_block = LD32(A_off_8083C38);
+    u32 state_block = LD32(A_scenarioStateBlockPtr_8083C38);
     call_ZeroFillByWord(state_block, STATE_BLOCK_SIZE);
 
     for (u32 flag = FIRST_CLEARED_FLAG; flag <= LAST_CLEARED_FLAG; flag += 2)
@@ -597,7 +597,7 @@ static void end_intro(u32 scene) {
 
 /* Per-frame update of the intro cutscene. Returns 1 while it is still going, 0 when done. */
 static u32 run_intro_state_machine(u32 r7) {
-    u32 scene = LD32(A_off_8083C38);
+    u32 scene = LD32(A_scenarioStateBlockPtr_8083C38);
 
     /* hold the intro until the game is free to run it */
     if (is_intro_blocked()) {
@@ -671,7 +671,7 @@ static inline call_reqBBS_clearFlag_8140A0C_result_sub_8083F34 call_reqBBS_clear
 #define EVENT_4FB_HI          0x04
 #define EVENT_4FB_LO          0xFB
 
-/* Byte fields of the state struct pointed to by off_8083C38 */
+/* Byte fields of the state struct pointed to by scenarioStateBlockPtr_8083C38 */
 #define STATE_MODE      0   /* main state */
 #define STATE_SUBMODE   1
 #define STATE_FIELD_2   2
@@ -682,7 +682,7 @@ static inline call_reqBBS_clearFlag_8140A0C_result_sub_8083F34 call_reqBBS_clear
 /* Reset the state struct after running its callback and reloading graphics,
  * then clear the PET-disabled and related event flags and the BBS request flag. */
 static void reset_state_8083F34(u32 r4, u32 r6, u32 r7) {
-    u32 state = LD32(A_off_8083C38);
+    u32 state = LD32(A_scenarioStateBlockPtr_8083C38);
 
     call_run_eStruct200a6a0_Callback_8002484(r4, r6, r7);
     call_load_gfx_anim_8084068_sub_8083F34();
@@ -801,8 +801,8 @@ static void step_staged_gfx_anim(u32 obj) {
         return;
 
     u32 stage = LD8(obj + ANIM_STAGE);
-    call_LoadGFXAnim(LD32(A_off_8084040 + stage * 4));
-    call_LoadGFXAnim(LD32(A_off_8084054 + stage * 4));
+    call_LoadGFXAnim(LD32(A_gfxAnimStagePtrsA_8084040 + stage * 4));
+    call_LoadGFXAnim(LD32(A_gfxAnimStagePtrsB_8084054 + stage * 4));
     ST8(obj + ANIM_INIT_DONE, 0);
 
     if (stage < ANIM_LAST_STAGE)
@@ -848,8 +848,8 @@ static void step_gfx_anim(u32 state) {
 
     u32 step = LD8(state + STATE_STEP);
     u32 table_offset = step * 4;
-    call_LoadGFXAnim_load_gfx_anim_8083FFC(LD32(A_off_8084040 + table_offset));
-    call_LoadGFXAnim_load_gfx_anim_8083FFC(LD32(A_off_8084054 + table_offset));
+    call_LoadGFXAnim_load_gfx_anim_8083FFC(LD32(A_gfxAnimStagePtrsA_8084040 + table_offset));
+    call_LoadGFXAnim_load_gfx_anim_8083FFC(LD32(A_gfxAnimStagePtrsB_8084054 + table_offset));
 
     /* re-arm the delay on the next call */
     ST8(state + STATE_TIMER_STARTED, 0);
@@ -1176,11 +1176,11 @@ typedef struct {
     u32 y;
 } OffsetPoint;
 
-/* Compute a point next to the object. A per-index pixel offset from byte_8084290
+/* Compute a point next to the object. A per-index pixel offset from objAdjacentPixelOffsets
  * is added to Y when the orientation is 0 or 2, and to X otherwise. */
 static OffsetPoint object_offset_point(u32 index, u32 object) {
     u32 orientation = LD8(object + OBJ_ORIENTATION);
-    u32 offset = (u32)LDS16(A_byte_8084290 + (index << 1)) << 16;
+    u32 offset = (u32)LDS16(A_objAdjacentPixelOffsets + (index << 1)) << 16;
     OffsetPoint point;
 
     point.x = LD32(object + OBJ_X);
@@ -1326,7 +1326,7 @@ Next initBattleFieldTable(void) {
 }
 
 /* ── sub_8086600 ── */
-/* Each entry of the table at byte_8086584 is 0x14 bytes long. */
+/* Each entry of the table at battleObjSetupTable_8086584 is 0x14 bytes long. */
 #define ENTRY_SIZE            0x14
 #define NO_VALUE              0xFF
 
@@ -1342,7 +1342,7 @@ typedef struct {
 static EntrySetupResult setup_from_table_entry(u32 object, u32 toolkit) {
     EntrySetupResult result;
     u32 index = LD8(object + 4);
-    u32 entry = A_byte_8086584 + index * ENTRY_SIZE;
+    u32 entry = A_battleObjSetupTable_8086584 + index * ENTRY_SIZE;
 
     ST32(object + 0x34, entry);
     ST8(object + 5, LD8(entry + 0x13));
@@ -1652,7 +1652,7 @@ static void set_event_flag(u32 flag) {
 /* Zero the area state block, clear event 0x5F2 and set events 0x1641..0x1644.
  * Returns the state block pointer (the original leaves it in r5). */
 static u32 reset_area_state(void) {
-    u32 state = LD32(A_off_8086D18);
+    u32 state = LD32(A_areaStatePointer_8086D18);
 
     call_ZeroFillByWord_sub_8086E70(state, AREA_STATE_SIZE);
 
@@ -1724,7 +1724,7 @@ static inline call_sub_80871F4_result call_sub_80871F4(u32 r5) {
  * run the Beast cutscene on the start screen, and start the in-battle Beast SP cutscene once
  * EVENT_5ED is set. sub_80871F4 runs last, and its r1-r3 are what the caller sees. */
 static void battle_beast_sp_update_step(u32 r2) {
-    u32 data = LD32(A_off_8086D18);   /* the r5 work pointer shared by the callees */
+    u32 data = LD32(A_areaStatePointer_8086D18);   /* the r5 work pointer shared by the callees */
 
     if (call_battle_aiGetCurActionPanelY_8087140() != 0) {
         call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result refreshed =

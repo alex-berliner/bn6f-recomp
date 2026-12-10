@@ -1,0 +1,42 @@
+name: chipImageGfxShared_86F60F4
+address: '0x086F60F4'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageGfxShared_86F60F4. Full 4bpp chip artwork image shared by chip data
+  entries.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as the chip_image_ptr field in ChipDataArr_8021DA8 at two entries, each with its own chip_icon_ptr
+    and chip_palette_ptr, so it is the image part of a chip record.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F60F4|chipImageGfxShared_86F60F4' bn6f
+    | grep -v '// symdb:'
+  result: '22 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 1344 bytes are packed 4-bit pixels, the size expected for a chip-sized picture, with long
+    runs of 0xDD and 0xFF typical of solid-colour sprite art.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_86F60F4|chipImageGfxShared_86F60F4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_86F60F4:: / .byte 0xDD, 0x44, 0xFF, 0x4F, 0xDD, 0xF4, 0xFF,
+    0x4F, 0xDC / .byte 0xF4, 0xFF, 0xFF, 0xC4, 0xF4, 0xFF, 0xFF, 0x4F, 0xF4 / .byte 0x4F, 0xFF, 0x4F,
+    0xF4, 0x4F, 0xFF, 0xFF, 0xFF, 0x4F / .byte 0xFF, 0xFF, 0xFF, 0x4F, 0xFF, 0xC4, 0xDD, 0xDD, 0xDD'
+open_questions:
+- Which chip or chips this image belongs to, since both entries share it with different icons and palettes.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86F60F4 -> chipImageGfxShared_86F60F4
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86F60F4

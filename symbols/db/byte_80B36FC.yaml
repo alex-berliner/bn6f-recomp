@@ -2,29 +2,33 @@ name: byte_80B36FC
 address: '0x080B36FC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: owObjectRecordListB_80B36FC. A list of fixed-size overworld object records that
-  point to small data blocks, used as one of several record lists.'
+summary: 'Proposed name: owObjectRecordListB_80B36FC. A list of fixed-size overworld object records that point to
+  small data blocks, used as one of several record lists.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a series of identical-length records (values followed by a pointer), with a closing
-    word, which matches the layout of the neighbouring record list byte_80B2F1C.
+  detail: The block is a series of identical-length records (values followed by a pointer), with a closing word,
+    which matches the layout of the neighbouring record list byte_80B2F1C.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B36FC|owObjectRecordListB_80B36FC)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B36FC:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B384D / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B36FC:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B384D / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B36BC alternates byte_80B36FC with byte_80B3740 and byte_80B3784, so it is one of several
-    record lists selected by a table.
+  detail: off_80B36BC alternates byte_80B36FC with byte_80B3740 and byte_80B3784, so it is one of several record
+    lists selected by a table.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B36FC|owObjectRecordListB_80B36FC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B36FC|owObjectRecordListB_80B36FC' bn6f | grep
+    -v '// symdb:'
   result: '13 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B36BC; line 1 is the definition'
 open_questions:
 - The purpose of the record fields and the game context of this list are not shown.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

@@ -392,7 +392,7 @@ Next enemy_getStruct2(void) {
 
 /* ── enemy_getArmPosition_800F26C ── */
 /* enemy_getArmPosition_800F26C(r0 = enemy ID):
- * For IDs 0xCD..0xFF, return the 5-byte entry from the table byte_8021220
+ * For IDs 0xCD..0xFF, return the 5-byte entry from the table enemyArmPositionTable_8021220
  * indexed by (ID - 0xCD). For any other ID, treat it as a regular enemy and
  * return the first two bytes of its struct (via enemy_getStruct1) with the
  * remaining outputs zeroed.
@@ -415,7 +415,7 @@ Next enemy_getArmPosition_800F26C(void) {
     }
 
     /* Special ID: fetch its fixed 5-byte data record. */
-    u32 entry = A_byte_8021220 + (id - 0xCD) * 5;
+    u32 entry = A_enemyArmPositionTable_8021220 + (id - 0xCD) * 5;
     R0 = LD8(entry + 0);
     R1 = LD8(entry + 1);
     R2 = LD8(entry + 2);
@@ -1248,7 +1248,7 @@ Next battle_snapshotPlayerHP_800FAE0(void) {
  * parameters (i.e. is off the field) or whose type bits include the stop mask
  * for the object's alliance (one mask word per alliance in byte_800FB4C).
  * The count is capped at 5, and together with the column selector in r2 it
- * indexes the per-column result table at byte_80209CC, whose byte is the
+ * indexes the per-column result table at battlePanelScanTable_80209CC, whose byte is the
  * function's answer.
  */
 
@@ -1271,7 +1271,7 @@ static u32 object_panel_parameters(u32 x, u32 y) {
 }
 
 typedef struct {
-    u32 table_byte;  /* byte_80209CC[column * 6 + steps]           -> r0 */
+    u32 table_byte;  /* battlePanelScanTable_80209CC[column * 6 + steps]           -> r0 */
     u32 index;       /* column * 6 + steps                         -> r1 */
     u32 index_add_a; /* the two operands of the original's final   */
     u32 index_add_b; /* ADDS, so the adapter can set nz/c/v from it */
@@ -1303,7 +1303,7 @@ static front_scan_result scan_front_panels(u32 x, u32 y, u32 column, u32 object)
     out.index_add_a = column * 6;
     out.index_add_b = steps;
     out.index = out.index_add_a + out.index_add_b;
-    out.table_byte = LD8(A_byte_80209CC + out.index);
+    out.table_byte = LD8(A_battlePanelScanTable_80209CC + out.index);
     return out;
 }
 
@@ -2097,7 +2097,7 @@ static inline void call_ai_setBeastOutPwrAtk_800FFAA(u32 r0, u32 r4) {
     GUEST_CALL(ai_setBeastOutPwrAtk_800FFAA);
 }
 
-/* Table-row layout: 6 bytes per row of byte_8020354. */
+/* Table-row layout: 6 bytes per row of battleAiDataTable_8020354. */
 #define AI_TABLE_ROW_SIZE          6
 #define ROW_NAVI_BONUS_INDEX       0
 #define ROW_APWR_ATK               1
@@ -2143,7 +2143,7 @@ static void ai_init_from_navi_stats(u32 battleObject, u32 aiData) {
     ST8(aiData + oAIData_BeastOutAPwrAtk, AI_UNSET);
 }
 
-/* Fill AI data from one 6-byte row of the table at byte_8020354. */
+/* Fill AI data from one 6-byte row of the table at battleAiDataTable_8020354. */
 static void ai_init_from_table_row(u32 row, u32 aiData) {
     ST8(aiData + oAIData_NaviBonusIndex, LD8(row + ROW_NAVI_BONUS_INDEX));
     ST8(aiData + oAIData_APwrAtk, LD8(row + ROW_APWR_ATK));
@@ -2161,7 +2161,7 @@ static u32 battleObject_initAIData(u32 battleObject, u32 entryR4) {
         NAVI_STAT_TABLE_SELECT, battleObject).r0;
 
     if (tableIndex != 0)
-        ai_init_from_table_row(A_byte_8020354 + tableIndex * AI_TABLE_ROW_SIZE, aiData);
+        ai_init_from_table_row(A_battleAiDataTable_8020354 + tableIndex * AI_TABLE_ROW_SIZE, aiData);
     else
         ai_init_from_navi_stats(battleObject, aiData);
 
@@ -2443,7 +2443,7 @@ static NaviPaletteChoice pick_palette_index_for_navi(u32 battle_obj) {
         stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C, battle_obj).r0;
         if (stat != 0 && stat != 0xB && stat != 0xC) {
             /* Table lookup: the original leaves r1 pointing at the table. */
-            result.palette = LD8(A_byte_80203EA + stat);
+            result.palette = LD8(A_naviPaletteIndexTable_80203EA + stat);
             result.table_mask = 0xFFFFFFFFu;
             return result;
         }
@@ -2476,7 +2476,7 @@ Next battle_pickPaletteIndexForNavi_801002C(void) {
     R0 = choice.palette;
     /* Select without branching: on the table path r1 becomes the table address,
      * otherwise r1 keeps whatever the last callee left in it. */
-    R1 = (A_byte_80203EA & choice.table_mask) | (R1 & ~choice.table_mask);
+    R1 = (A_naviPaletteIndexTable_80203EA & choice.table_mask) | (R1 & ~choice.table_mask);
     RETURN_TO_CALLER();
 }
 
@@ -4082,11 +4082,11 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_battle_beastP
     return (call_battle_beastPwrAtk_addScaledBase_8012642_result_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Reads the two bytes of table entry `index` (2 bytes per entry, at byte_80212D4)
+/* Reads the two bytes of table entry `index` (2 bytes per entry, at beastPwrAtkScaledBaseTable_80212D4)
  * and passes them to battle_beastPwrAtk_addScaledBase together with the caller's r5.
  * r5 is passed through unchanged. Results and flags come from the callee. */
 static void add_scaled_base_from_index(u32 index, u32 r5_arg) {
-    u32 entry = A_byte_80212D4 + index * 2;
+    u32 entry = A_beastPwrAtkScaledBaseTable_80212D4 + index * 2;
     u32 first = LD8(entry);
     u32 second = LD8(entry + 1);
     call_battle_beastPwrAtk_addScaledBase_8012642_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(first, second, r5_arg);

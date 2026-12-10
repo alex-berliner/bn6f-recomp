@@ -2,33 +2,36 @@ name: byte_86C1F80
 address: '0x086C1F80'
 kind: data
 status: hypothesis
-summary: 'Proposed name: sharedMapSpriteTiles_86C1F80. Shared 4bpp tile graphics copied into object VRAM
-  for map and title screens'
+summary: 'Proposed name: sharedMapSpriteTiles_86C1F80. Shared 4bpp tile graphics copied into object VRAM for map
+  and title screens'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: gfxTransfer_8033978 queues this block to VRAM 0x6017200 (0x340 bytes) for the current map group,
-    and initTitleScreens_81270D0 queues the same block to 0x6011400, so it is a graphics set common to
-    several screens.
+  detail: gfxTransfer_8033978 queues this block to VRAM 0x6017200 (0x340 bytes) for the current map group, and initTitleScreens_81270D0
+    queues the same block to 0x6011400, so it is a graphics set common to several screens.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C1F80|sharedMapSpriteTiles_86C1F80'
-    bn6f | grep -v '// symdb:'
-  result: '4 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm33.s, bn6f/data/dat38_60.s; referenced
-    from gfxTransfer_8033978, initTitleScreens_81270D0, load_map_gfx; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C1F80|sharedMapSpriteTiles_86C1F80' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm33.s, bn6f/data/dat38_60.s; referenced from gfxTransfer_8033978,
+    initTitleScreens_81270D0, load_map_gfx; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are indexed pixel rows built from a small set of color indices (0x0, 0xFF, 0xEE, 0xDD,
-    0xBB), which fits tile graphics rather than a table of values.
+  detail: The bytes are indexed pixel rows built from a small set of color indices (0x0, 0xFF, 0xEE, 0xDD, 0xBB),
+    which fits tile graphics rather than a table of values.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C1F80|sharedMapSpriteTiles_86C1F80)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C1F80:: / .byte 0x0, 0xFF, 0xFF, 0xFF, 0x0, 0xFF, 0xEE,
-    0xEE, 0x0, 0xF / .byte 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0x / .byte 0x0, 0xFF, 0xEE,
-    0xEE, 0x0, 0xFF, 0xEE, 0xEE, 0x0, 0xF / .byte 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0xEE, 0x0, 0xFF, 0xEE,
-    0x'
+  result: 'definition and first lines: byte_86C1F80:: / .byte 0x0, 0xFF, 0xFF, 0xFF, 0x0, 0xFF, 0xEE, 0xEE, 0x0,
+    0xF / .byte 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0x / .byte 0x0, 0xFF, 0xEE, 0xEE, 0x0, 0xFF,
+    0xEE, 0xEE, 0x0, 0xF / .byte 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0x'
 open_questions:
-- The exact content (sprites, font, or UI) is not shown by the context, and the map-group split is only
-  described in the caller comment.
+- The exact content (sprites, font, or UI) is not shown by the context, and the map-group split is only described
+  in the caller comment.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

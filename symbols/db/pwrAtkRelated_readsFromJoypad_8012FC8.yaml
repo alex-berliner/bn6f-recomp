@@ -24,3 +24,8 @@ evidence:
   reproduce: python3 tools/chip_inputs.py --sites | grep -w pwrAtkRelated_readsFromJoypad_8012FC8
 sources:
 - Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

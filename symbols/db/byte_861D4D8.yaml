@@ -2,31 +2,36 @@ name: byte_861D4D8
 address: '0x0861D4D8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cyberAcademyMapLayoutData_861D4D8. Compressed per-map layout data shared by the
-  Cyber Academy map entries in the map pointer table.'
+summary: 'Proposed name: cyberAcademyMapLayoutData_861D4D8. Compressed per-map layout data shared by the Cyber Academy
+  map entries in the map pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80335C8 has the comment CYBER_ACADEMY_NUM_MAPS and lists this label for every Cyber Academy
-    map slot, typed as an LZ77-compressed entry with a 4-word header. The same pointer table has other
-    per-town entries for ACDC, Central, Seaside and Green Town.
+  detail: off_80335C8 has the comment CYBER_ACADEMY_NUM_MAPS and lists this label for every Cyber Academy map slot,
+    typed as an LZ77-compressed entry with a 4-word header. The same pointer table has other per-town entries for
+    ACDC, Central, Seaside and Green Town.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_861D4D8|cyberAcademyMapLayoutData_861D4D8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_861D4D8|cyberAcademyMapLayoutData_861D4D8' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_80335C8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data is an array of 4-byte records with values in the 0x90 to 0x9C range and runs of 0x3
-    and 0x55 bytes, which looks like structured map data.
+  detail: The data is an array of 4-byte records with values in the 0x90 to 0x9C range and runs of 0x3 and 0x55
+    bytes, which looks like structured map data.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_861D4D8|cyberAcademyMapLayoutData_861D4D8)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_861D4D8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x94, 0x4, 0x0, 0x0,
-    0x98, 0x5, 0x / .byte 0x0, 0x0, 0x10, 0xE4, 0xC, 0x0, 0x0, 0xF, 0x1, 0x0, 0x / .byte 0x4, 0x5, 0x97,
-    0x76, 0x44, 0x4, 0x98, 0x0, 0x3, 0x99, / .byte 0x0, 0x3, 0x9B, 0x0, 0x3, 0x9C, 0x76, 0x48, 0x4, 0x0, '
+  result: 'definition and first lines: byte_861D4D8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x94, 0x4, 0x0, 0x0, 0x98, 0x5,
+    0x / .byte 0x0, 0x0, 0x10, 0xE4, 0xC, 0x0, 0x0, 0xF, 0x1, 0x0, 0x / .byte 0x4, 0x5, 0x97, 0x76, 0x44, 0x4, 0x98,
+    0x0, 0x3, 0x99, / .byte 0x0, 0x3, 0x9B, 0x0, 0x3, 0x9C, 0x76, 0x48, 0x4, 0x0, '
 open_questions:
 - Only the table is shown, so the exact content (tiles, placements or collision) is unknown.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

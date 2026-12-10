@@ -4134,12 +4134,12 @@ static npc_entry_regs npc_render_entry_rows_body(u32 entryR4, u32 entryR5, u32 e
         /* Line 1: text from record+0x14 */
         toolkit = call_renderTextGfx_8045F8C_npc_renderEntryRows(A_unk_2025700, LD8(record + 0x14),
                       A_byte_2017A20 + offset, 0x6004020 + offset,
-                      0xB, 1, A_dword_86A5D60, 0).r10;
+                      0xB, 1, A_textFontGlyphTiles_86A5D60, 0).r10;
 
         /* Line 2: text from record+0x10 */
         toolkit = call_renderTextGfx_8045F8C_npc_renderEntryRows(A_unk_2025700, LD8(record + 0x10),
                       A_unk_2017D20 + offset, 0x6004320 + offset,
-                      8, 1, A_dword_86A5D60, 0).r10;
+                      8, 1, A_textFontGlyphTiles_86A5D60, 0).r10;
 
         /* Store the high halfword of record+0x1C into the toolkit's display slot */
         ST32(LD32(toolkit + oToolkit_Unk200a220_Ptr) + 8, LD32(record + 0x1C) >> 16);
@@ -4147,7 +4147,7 @@ static npc_entry_regs npc_render_entry_rows_body(u32 entryR4, u32 entryR5, u32 e
         /* Row label */
         toolkit = call_renderTextGfx_8045F8C_npc_renderEntryRows(A_eTextScript201BA00, 3,
                       A_npcEntryRowNameBuffers + offset, 0x6004560 + offset,
-                      2, 1, A_dword_86A5D60, 0).r10;
+                      2, 1, A_textFontGlyphTiles_86A5D60, 0).r10;
     }
 
     return kept;
@@ -5445,7 +5445,7 @@ static RenderRowResult render_text_row(u32 state) {
             VRAM_TILE_DATA + tileOffset,
             PALETTE_SLOT,
             1,
-            A_dword_86A5D60,
+            A_textFontGlyphTiles_86A5D60,
             0
         );
 

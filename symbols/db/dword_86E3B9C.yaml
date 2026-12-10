@@ -2,36 +2,41 @@ name: dword_86E3B9C
 address: '0x086E3B9C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipAttrPrefixGfx_86E3B9C. Per-attribute prefix graphics for chip icons, indexed
-  by attribute byte in steps of one palette block'
+summary: 'Proposed name: chipAttrPrefixGfx_86E3B9C. Per-attribute prefix graphics for chip icons, indexed by attribute
+  byte in steps of one palette block'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: render_chip_gfx_and_text computes the source as dword_86E3B9C plus attr_byte times CUSTOM_PAL_BYTES,
-    so the block is indexed by an attribute value.
+  detail: render_chip_gfx_and_text computes the source as dword_86E3B9C plus attr_byte times CUSTOM_PAL_BYTES, so
+    the block is indexed by an attribute value.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E3B9C|chipAttrPrefixGfx_86E3B9C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E3B9C|chipAttrPrefixGfx_86E3B9C' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_85.s; referenced from render_chip_gfx_and_text,
     sub_81195E4, sub_8119F88; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_81195E4 and sub_8119F88 zero 0x840-byte regions in object VRAM that are tied to this block,
-    which fits it being a set of object tile sheets.
+  detail: sub_81195E4 and sub_8119F88 zero 0x840-byte regions in object VRAM that are tied to this block, which
+    fits it being a set of object tile sheets.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The words are packed 4bpp rows made of repeated nibbles such as 0x33333333 and 0x32339999, which
-    fits tile graphics.
+  detail: The words are packed 4bpp rows made of repeated nibbles such as 0x33333333 and 0x32339999, which fits
+    tile graphics.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E3B9C|chipAttrPrefixGfx_86E3B9C)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E3B9C:: / .word 0x33333333, 0x22222233, 0x33333A23, 0x38333323,
-    0x3933 / .word 0x39833323, 0x89983323, 0x99998323, 0x33333333, 0x3322 / .word 0x32A38333, 0x32339833,
-    0x32339983, 0x32339998, 0x3233 / .word 0x32389999, 0x99999823, 0xCC999923, 0xCCC99923, 0xCCC9'
+  result: 'definition and first lines: dword_86E3B9C:: / .word 0x33333333, 0x22222233, 0x33333A23, 0x38333323, 0x3933
+    / .word 0x39833323, 0x89983323, 0x99998323, 0x33333333, 0x3322 / .word 0x32A38333, 0x32339833, 0x32339983, 0x32339998,
+    0x3233 / .word 0x32389999, 0x99999823, 0xCC999923, 0xCCC99923, 0xCCC9'
 open_questions:
 - What the attribute prefix looks like on screen (element, status, or type) is not stated in the context.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

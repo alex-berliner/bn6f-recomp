@@ -1,0 +1,39 @@
+name: gfxAnimStagePtrsA_8084040
+address: '0x08084040'
+kind: data
+status: probable
+summary: 'Proposed name: gfxAnimStagePtrsA_8084040. Table of five pointers, one per animation stage, to
+  the first GFX animation of each stage of a staged graphics animation.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: step_staged_gfx_anim indexes it with the current stage (stage * 4) and passes the entry to LoadGFXAnim,
+    so each entry is one stage's animation pointer.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8084040|gfxAnimStagePtrsA_8084040' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat21.s; referenced from off_8084038, step_gfx_anim, step_staged_gfx_anim;
+    line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: step_gfx_anim indexes the same table with a table offset and runs the command's frame handler,
+    so the table holds animation script pointers.
+  refs:
+  - bn6f/data/dat21.s
+open_questions:
+- Why the table is split into two parallel tables (this one and off_8084054), and what the individual
+  stages represent in game.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_8084040 -> gfxAnimStagePtrsA_8084040
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- off_8084040

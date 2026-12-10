@@ -37,7 +37,7 @@
  * decompression buffers at 0x2013A00 (names), 0x2013C00 (code column)
  * and 0x2013C40 (strips) — each screen row owns 0x400 bytes of buffer
  * and of the BG maps at 0x6008400 / 0x6008600 / 0x6008640 — and the
- * fixed colour table dword_86A5D60.
+ * fixed colour table textFontGlyphTiles_86A5D60.
  *
  * The helpers are called only by drawChipListFiveRows_8047594, but their adapters still
  * leave every register the original leaves (its push/pop pattern
@@ -90,7 +90,7 @@ enum {  /* event flags checked as chip id + base (which is which is a guess) */
 #define VRAM_NAMES   0x6008400
 #define VRAM_CODE    0x6008600
 #define VRAM_STRIP   0x6008640
-#define COLOUR_LUT   A_dword_86A5D60
+#define COLOUR_LUT   A_textFontGlyphTiles_86A5D60
 
 enum {  /* char indices into the scripts */
     STRIP_DIM    = 0x0D,  /* symbol script: the dim strip variant */

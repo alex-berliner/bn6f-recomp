@@ -1,0 +1,42 @@
+name: mapBgPaletteData_8602590
+address: '0x08602590'
+kind: data
+status: probable
+summary: 'Proposed name: mapBgPaletteData_8602590. Background palette block for a map tileset, used as
+  the palette pointer of a map background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as palette_ptr in map_bg_descriptor_struct entries in off_8032F18 of SpritePointersList.s,
+    paired with a tileset pointer and a tilemap pointer.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8602590|mapBgPaletteData_8602590' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032F18;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The leading word is 0x200, which fits a palette size in bytes (256 colours of 16 bits), and
+    the rest is BGR555 colour data with some all-zero rows.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_8602590|mapBgPaletteData_8602590)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_8602590:: / .word 0x200 / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0 / .word 0x2D1F0000, 0x34B824BC, 0x342F40F4, 0x6F5C2C6A, 0x6238 / .word 0x39734DF3, 0x701B1D0D,
+    0x37F7D3F, 0x2EFF0000, 0x451C1'
+open_questions:
+- Which specific map or area uses this palette is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_8602590 -> mapBgPaletteData_8602590
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- off_8602590

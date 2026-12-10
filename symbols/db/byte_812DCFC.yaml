@@ -2,32 +2,36 @@ name: byte_812DCFC
 address: '0x0812DCFC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: unsetIdSentinelPair_812DCFC. Two halfword sentinel values (0xFEDC, 0xFEDB) that
-  are copied into object fields and compared against an ID-like field at offset 0xA, marking an unset
-  or invalid entry.'
+summary: 'Proposed name: unsetIdSentinelPair_812DCFC. Two halfword sentinel values (0xFEDC, 0xFEDB) that are copied
+  into object fields and compared against an ID-like field at offset 0xA, marking an unset or invalid entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_812DB64 stores the value into offsets 0x26, 0x8, 0xA and 0x2A of an object, and loc_812DB94
-    and loc_812DCB2 load it and compare it with the halfword at [r4,#0xA], branching on match or mismatch.
-    This looks like a sentinel for an empty or unset slot.
+  detail: loc_812DB64 stores the value into offsets 0x26, 0x8, 0xA and 0x2A of an object, and loc_812DB94 and loc_812DCB2
+    load it and compare it with the halfword at [r4,#0xA], branching on match or mismatch. This looks like a sentinel
+    for an empty or unset slot.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DCFC|unsetIdSentinelPair_812DCFC' bn6f
-    | grep -v '// symdb:'
-  result: '5 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812DB64, loc_812DB94, loc_812DCB2;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DCFC|unsetIdSentinelPair_812DCFC' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812DB64, loc_812DB94, loc_812DCB2; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 8 bytes are DC FE 00 00 DB FE 00 00, so the first word reads as 0xFEDC. The second 0xFEDB
-    is not used by the shown references.
+  detail: The 8 bytes are DC FE 00 00 DB FE 00 00, so the first word reads as 0xFEDC. The second 0xFEDB is not used
+    by the shown references.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(byte_812DCFC|unsetIdSentinelPair_812DCFC)::' bn6f/data/dat34.s
-  result: 'definition and first lines: byte_812DCFC:: / .byte 0xDC, 0xFE, 0x0, 0x0, 0xDB, 0xFE, 0x0, 0x0
-    / dword_812DD04:: / .word 0x814C / thumb_func_end sub_812DBE0'
+  result: 'definition and first lines: byte_812DCFC:: / .byte 0xDC, 0xFE, 0x0, 0x0, 0xDB, 0xFE, 0x0, 0x0 / dword_812DD04::
+    / .word 0x814C / thumb_func_end sub_812DBE0'
 open_questions:
-- The exact role of the 0xFEDB half and the system that owns the object at offset 0xA are not shown in
-  the context. The disassembly comment '=0xdc' is misleading, since the literal word is 0x0000FEDC.
+- The exact role of the 0xFEDB half and the system that owns the object at offset 0xA are not shown in the context.
+  The disassembly comment '=0xdc' is misleading, since the literal word is 0x0000FEDC.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

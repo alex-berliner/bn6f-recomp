@@ -1993,7 +1993,7 @@ static void render_request_names(u32 entry_index, u32 owner) {
         u32 request_id = LD8(request_table + i);
         call_renderTextGfx_8045F8C_reqBBS_renderRequestNames(request_data, request_id, dest_gfx, dest_vram,
                                    REQBBS_NAME_STYLE, REQBBS_NAME_FLAG,
-                                   A_dword_86A5D60, 0);
+                                   A_textFontGlyphTiles_86A5D60, 0);
         dest_gfx += REQBBS_NAME_STRIDE;
         dest_vram += REQBBS_NAME_STRIDE;
     }
@@ -2560,7 +2560,7 @@ static void render_selected_entry_header(u32 gui) {
 
     /* Render into the text graphics buffer with the original's fixed arguments. */
     call_renderTextGfx_8045F8C_reqBBS_renderSelectedEntry_HeaderText(text_ptr, entry_id, A_byte_201B200, 0x6008400,
-                               0x17, 1, A_dword_86A5D60, 0);
+                               0x17, 1, A_textFontGlyphTiles_86A5D60, 0);
 }
 
 /* Adapter: r5 = GUI struct pointer. The callee's argument setup overwrites r4-r7,

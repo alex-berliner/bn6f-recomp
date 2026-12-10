@@ -2,30 +2,34 @@ name: byte_86F2960
 address: '0x086F2960'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chatboxSourceGfxRecord_86F2960. Small 32-byte graphics or palette record copied
-  into the chatbox graphics area.'
+summary: 'Proposed name: chatboxSourceGfxRecord_86F2960. Small 32-byte graphics or palette record copied into the
+  chatbox graphics area.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_8043A5C copies from this label into byte_3001650 at 0x20 bytes, and writes to VRAM at
-    0x6010200 and 0x6010280, both in the chatbox area.
+  detail: chatbox_8043A5C copies from this label into byte_3001650 at 0x20 bytes, and writes to VRAM at 0x6010200
+    and 0x6010280, both in the chatbox area.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2960|chatboxSourceGfxRecord_86F2960'
-    bn6f | grep -v '// symdb:'
-  result: '8 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s; referenced from chatbox_8043A5C;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2960|chatboxSourceGfxRecord_86F2960' bn6f | grep
+    -v '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s; referenced from chatbox_8043A5C; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 32 bytes contain 15-bit color values, which fits a single 16-color palette row or one small
-    tile.
+  detail: The 32 bytes contain 15-bit color values, which fits a single 16-color palette row or one small tile.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86F2960|chatboxSourceGfxRecord_86F2960)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86F2960:: / .byte 0x0, 0x0, 0xBF, 0x1F, 0xBF, 0x6, 0x95, 0x1,
-    0xFA, 0x7E / .byte 0x7D, 0xA, 0x5C, 0xF9, 0x1F, 0x30, 0x3, 0xEA, 0x1, 0xF / .byte 0x14, 0x0, 0xA,
-    0x0, 0xDE, 0x7B, 0x31, 0x18, 0xDF, 0x6 / byte_86F2980::'
+  result: 'definition and first lines: byte_86F2960:: / .byte 0x0, 0x0, 0xBF, 0x1F, 0xBF, 0x6, 0x95, 0x1, 0xFA,
+    0x7E / .byte 0x7D, 0xA, 0x5C, 0xF9, 0x1F, 0x30, 0x3, 0xEA, 0x1, 0xF / .byte 0x14, 0x0, 0xA, 0x0, 0xDE, 0x7B,
+    0x31, 0x18, 0xDF, 0x6 / byte_86F2980::'
 open_questions:
 - Whether this is a palette row or a tile, and which chatbox element it is for.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

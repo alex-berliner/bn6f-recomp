@@ -1,0 +1,41 @@
+name: naviCustProgShape_813A731
+address: '0x0813A730'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgShape_813A731. 7x7 shape bitmap for one NaviCust program, where 1
+  marks a filled cell of the program''s footprint'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C uses this label as the shape pointer of its program entries, which the caller
+    comment describes as a 7x7 shape.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813A731|naviCustProgShape_813A731' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is a 0 and 1 mask with a small cluster of filled cells, the same format as the other
+    shape labels in the run.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813A731|naviCustProgShape_813A731)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813A731:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813A762::'
+open_questions:
+- The exact row mapping and the program this shape belongs to are not verified.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_813A731 -> naviCustProgShape_813A731
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_813A731

@@ -1,0 +1,49 @@
+name: battleNumberDigitTiles_86E411C
+address: '0x086E411C'
+kind: data
+status: probable
+summary: 'Proposed name: battleNumberDigitTiles_86E411C. Digit glyph tile graphics, one glyph per digit,
+  used to draw numbers and chip panel values.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: draw_number_digits computes each glyph as this base plus nibble times the glyph size, and load_chip_panel_gfx
+    uses digit times 0x40 plus this base, so each entry is one digit tile.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E411C|battleNumberDigitTiles_86E411C'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm32.s, bn6f/data/dat38_85.s; referenced
+    from battle_drawCustomChipPreview, draw_number_digits, loadOneSpriteTileRow_80287D2, load_chip_panel_gfx,
+    sub_81195E4, sub_8119F88; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_drawCustomChipPreview, sub_81195E4 and sub_8119F88 reference the same base for object
+    and chip graphics loads, which supports a shared digit or number tile set.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is 704 bytes of nibble-packed 8 and 9 pixel patterns in 8x8 tile rows, consistent with
+    small numeric glyphs.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86E411C|battleNumberDigitTiles_86E411C)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E411C:: / .word 0x88888888, 0x88888888, 0x88888888, 0x88999988,
+    0x8999 / .word 0x89988998, 0x89988998, 0x89978998, 0x89997998, 0x8998 / .word 0x89988998, 0x89988998,
+    0x89999998, 0x88999988, 0x8888 / .word 0x88888888, 0x88888888, 0x88888888, 0x88888888, 0x8889'
+open_questions:
+- Whether the set also includes non-digit symbols past the first ten glyphs.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_86E411C -> battleNumberDigitTiles_86E411C
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86E411C

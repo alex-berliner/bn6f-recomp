@@ -2,30 +2,35 @@ name: dword_86F1840
 address: '0x086F1840'
 kind: data
 status: hypothesis
-summary: 'Proposed name: panelFrameTilesWide_86F1840. larger bordered frame tile set, the wider sibling
-  of the neighbouring frame tiles, used in the same dat00 pointer groups.'
+summary: 'Proposed name: panelFrameTilesWide_86F1840. larger bordered frame tile set, the wider sibling of the neighbouring
+  frame tiles, used in the same dat00 pointer groups.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It sits in the same slot of eight dat00 pointer lists as the neighbouring dword_86F17C0 frame
-    tiles, so the two are used together.
+  detail: It sits in the same slot of eight dat00 pointer lists as the neighbouring dword_86F17C0 frame tiles, so
+    the two are used together.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1840|panelFrameTilesWide_86F1840'
-    bn6f | grep -v '// symdb:'
-  result: '18 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F12C,
-    dword_801F180, dword_801F1C4, dword_801F1FC, dword_801F2D8, dword_801F44C, ...; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1840|panelFrameTilesWide_86F1840' bn6f | grep
+    -v '// symdb:'
+  result: '18 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F12C, dword_801F180,
+    dword_801F1C4, dword_801F1FC, dword_801F2D8, dword_801F44C, ...; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It holds 128 bytes of repeated 0x6 and 0x8 frame rows and a 0x7 and 0x1 border, a larger version
-    of the same frame pattern.
+  detail: It holds 128 bytes of repeated 0x6 and 0x8 frame rows and a 0x7 and 0x1 border, a larger version of the
+    same frame pattern.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86F1840|panelFrameTilesWide_86F1840)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F1840:: / .word 0x0 / .word 0x66666666, 0x68866886, 0x68866886,
-    0x67766776, 0x6776 / .word 0x61166116, 0x61166116, 0x61166116, 0x61166116, 0x6776 / .word 0x67766776,
-    0x68888886, 0x66888866, 0x6666660, 0x0'
+  result: 'definition and first lines: dword_86F1840:: / .word 0x0 / .word 0x66666666, 0x68866886, 0x68866886, 0x67766776,
+    0x6776 / .word 0x61166116, 0x61166116, 0x61166116, 0x61166116, 0x6776 / .word 0x67766776, 0x68888886, 0x66888866,
+    0x6666660, 0x0'
 open_questions:
 - Exact tile dimensions and the on-screen use.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

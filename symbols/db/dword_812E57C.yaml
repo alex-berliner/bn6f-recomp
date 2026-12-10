@@ -2,30 +2,35 @@ name: dword_812E57C
 address: '0x0812E57C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: unsetIdSentinelWord_812E57C. A 0xFEDC halfword sentinel used as the unset value
-  for an ID-like field at offset 0xA, copied into object fields and compared against them.'
+summary: 'Proposed name: unsetIdSentinelWord_812E57C. A 0xFEDC halfword sentinel used as the unset value for an
+  ID-like field at offset 0xA, copied into object fields and compared against them.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_812E3F6 compares [r4,#0xA] with this word and writes it into offsets 0x26, 0x8, 0xA and
-    0x2A. loc_812E4FA writes it into 0x26, 0x8 and 0xA, and loc_812E520 compares against it again. The
-    usage matches the 0xFEDC value in byte_812DCFC.
+  detail: loc_812E3F6 compares [r4,#0xA] with this word and writes it into offsets 0x26, 0x8, 0xA and 0x2A. loc_812E4FA
+    writes it into 0x26, 0x8 and 0xA, and loc_812E520 compares against it again. The usage matches the 0xFEDC value
+    in byte_812DCFC.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E57C|unsetIdSentinelWord_812E57C'
-    bn6f | grep -v '// symdb:'
-  result: '5 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E3F6, loc_812E4FA, loc_812E520;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E57C|unsetIdSentinelWord_812E57C' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E3F6, loc_812E4FA, loc_812E520; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The single word is 0xFEDC, the same value as the first half of the pair at byte_812DCFC, in
-    the same kind of routine in dat34.
+  detail: The single word is 0xFEDC, the same value as the first half of the pair at byte_812DCFC, in the same kind
+    of routine in dat34.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(dword_812E57C|unsetIdSentinelWord_812E57C)::' bn6f/data/dat34.s
-  result: 'definition and first lines: dword_812E57C:: / .word 0xFEDC / dword_812E580:: / .word 0xFEDB
-    / thumb_func_end sub_812E440'
+  result: 'definition and first lines: dword_812E57C:: / .word 0xFEDC / dword_812E580:: / .word 0xFEDB / thumb_func_end
+    sub_812E440'
 open_questions:
 - Which object type this belongs to is not given in the context.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

@@ -28,7 +28,7 @@ static inline call_SpawnOverworldMapObject_result_sub_8086F18 call_SpawnOverworl
  * The count is also stored in the map-object state, then objects 0..count-1
  * are spawned with type 9. */
 static void spawn_map_objects(u32 toolkit) {
-    u32 objectState = LD32(A_off_8086D18);
+    u32 objectState = LD32(A_areaStatePointer_8086D18);
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 tableIndex;
     u32 count;
@@ -89,7 +89,7 @@ typedef struct {
  * swarm state, then spawn the objects one by one (indices 0..count-1).
  * Like the original do/while loop, at least one object is always spawned. */
 static SwarmSpawnResult spawn_object_swarm(u32 toolkit) {
-    u32 swarm_state = LD32(A_off_8086D18);
+    u32 swarm_state = LD32(A_areaStatePointer_8086D18);
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
 
     /* Map group 0x81 picks its table entry from game state byte 5;
@@ -251,7 +251,7 @@ static void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
             call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF3);
             call_SetEventFlagFromImmediate_result set5f2 =
                 call_SetEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF2);
-            call_StartCutscene(A_off_8086D1C + 4, set5f2.r1);
+            call_StartCutscene(A_beastStartScreenCutscene_8086D1C + 4, set5f2.r1);
             return;
         }
 
@@ -265,7 +265,7 @@ static void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
         ST8(state + 7, 2);
         call_ClearEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 clr5f4 =
             call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF4);
-        call_StartCutscene(A_off_8086D1C + 4, clr5f4.r1);
+        call_StartCutscene(A_beastStartScreenCutscene_8086D1C + 4, clr5f4.r1);
         return;
     }
 
@@ -288,13 +288,13 @@ static void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
         flag_bank  = 5;
         if (map_number == 0) {
             flag_lo = 0xE1;
-            script_addr = A_byte_8086340 + 0x14;
+            script_addr = A_beastBbsCutsceneScripts_8086340 + 0x14;
         } else if (map_number == 1) {
             flag_lo = 0xE2;
-            script_addr = A_byte_8086340 + 0x68;
+            script_addr = A_beastBbsCutsceneScripts_8086340 + 0x68;
         } else {
             flag_lo = 0xE3;
-            script_addr = A_byte_8086340 + 0xBC;
+            script_addr = A_beastBbsCutsceneScripts_8086340 + 0xBC;
         }
     }
 
@@ -352,7 +352,7 @@ static u32 battle_beast_sp_start_cutscene(u32 obj) {
     if (param == compare)
         script = A_byte_80868C8 + 0x20;
     else
-        script = A_byte_8086678 + 0x20;
+        script = A_battleBeastSpCameraScript_8086678 + 0x20;
 
     return call_StartCutscene_battle_beastSpStartCutscene(script, param).r5;
 }
@@ -475,13 +475,13 @@ static inline call_TestEventFlag_result_sub_80871C0 call_TestEventFlag_sub_80871
 
 /* Check the event flag selected by the caller's state.
  * The byte at r5+0xC, doubled, indexes a table of u16 flag ids at
- * byte_80871D8; TestEventFlag is called with that id.  This function's
+ * npcStateEventFlagTable; TestEventFlag is called with that id.  This function's
  * only observable result is the N/Z state TestEventFlag leaves behind
  * (Z clear when the flag is set), so the typed function just performs
  * the call and lets those flags stand. */
 static void check_state_event_flag(u32 statePtr) {
     u32 offset = (u32)LD8(statePtr + 0xC) << 1;
-    u32 flagId = LD16(A_byte_80871D8 + offset);
+    u32 flagId = LD16(A_npcStateEventFlagTable + offset);
     call_TestEventFlag_sub_80871C0(flagId);
 }
 

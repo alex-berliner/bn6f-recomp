@@ -1,0 +1,42 @@
+name: chipIconTileGraphics
+address: '0x0872CF14'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconTileGraphics. 4bpp tile graphics for a chip icon, used as the icon pointer
+  in chip data entries.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses byte_872CF14 as chip_icon_ptr in two different chip entries, next to
+    chip_image_ptr and chip_palette_ptr, which marks it as the icon graphics of a chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872CF14|chipIconTileGraphics' bn6f | grep
+    -v '// symdb:'
+  result: '12 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is 128 bytes, which is exactly one 16x16 image at 4 bits per pixel, the size of a
+    chip icon. The rows show 0x99, 0x55 and 0x88 pixel patterns with outlines, consistent with an icon.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872CF14|chipIconTileGraphics)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872CF14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x28, 0x59, 0x88 / .byte 0x88, 0x18, 0x59,
+    0x88, 0x88, 0x12, 0x59, 0x28, 0x11 / .byte 0x11, 0x59, 0x88, 0x18, 0x11, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- None significant.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_872CF14 -> chipIconTileGraphics
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_872CF14

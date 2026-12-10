@@ -1,0 +1,46 @@
+name: mapNamePalette
+address: '0x086BEAE0'
+kind: data
+status: probable
+summary: 'Proposed name: mapNamePalette. Palette colors used to draw the map name text when a map name
+  is shown.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: draw_map_name copies this label into the buffer unk_3001B20 with 0x20 units, and RenderMapName_8033EE8
+    loads it with the same buffer, so it is the map name drawing data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86BEAE0|mapNamePalette' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_1_1.s, bn6f/data/dat38_60.s; referenced
+    from RenderMapName_8033EE8, decomp_initGfx_8038F30, draw_map_name; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: decomp_initGfx_8038F30 also references it next to a second buffer, which fits initialising the
+    same map name graphics.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 64 bytes are 16-bit GBA colour values (for example 0x7BFE, 0x1CE8, 0x6F9B), which is the
+    palette format.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_86BEAE0|mapNamePalette)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_86BEAE0:: / .word 0x7BFE0000, 0x1CE82928, 0x1CE87BFE, 0x6F9B7BFE,
+    0x28E6 / .word 0x5DA07332, 0x3E71284, 0x7BFE33F0, 0x1CE80000, 0x6F9B7 / .word 0x7BFE0000, 0x1CE82928,
+    0x28E60000, 0x5DA07332, 0x3E71 / .word 0x7BFE33F0'
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_86BEAE0 -> mapNamePalette
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86BEAE0

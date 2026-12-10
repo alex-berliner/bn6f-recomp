@@ -1,0 +1,42 @@
+name: mapBgPaletteDataB_860D678
+address: '0x0860D678'
+kind: data
+status: probable
+summary: 'Proposed name: mapBgPaletteDataB_860D678. Second background palette for a map tileset, the palette_ptr
+  of another map background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as palette_ptr in map_bg_descriptor_struct entries inside off_8032F48, sharing tileset
+    dword_85FEF08 with two different tilemaps.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_860D678|mapBgPaletteDataB_860D678' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032F48;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Begins with a size word of 0x200 followed by zeroed entries and BGR555 colors, the same layout
+    as the other background palette block.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_860D678|mapBgPaletteDataB_860D678)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_860D678:: / .word 0x200 / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0 / .word 0x6B180000, 0x46104E74, 0x2D09418D, 0x5F1714A4, 0x4E70 / .word 0x2D87462D, 0x4A602524,
+    0x781856C0, 0x7BBC0000, 0x5695'
+open_questions:
+- Which map uses this palette is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_860D678 -> mapBgPaletteDataB_860D678
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- off_860D678

@@ -1,0 +1,48 @@
+name: chatboxMugshotAnimTiles_86A4740
+address: '0x086A4740'
+kind: data
+status: probable
+summary: 'Proposed name: chatboxMugshotAnimTiles_86A4740. Tile frames for the chatbox mugshot animation,
+  indexed by sub-state and frame, 128 bytes per frame.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_804082C_body computes src = dword_86A4740 + (subState << 7) * 3 + (frame << 7), so this
+    is a set of mugshot frames of 0x80 bytes each, with three sub-states.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86A4740|chatboxMugshotAnimTiles_86A4740'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm36.s, bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced
+    from battle_loadNaviCustomizerGfx, chatbox_804082C, chatbox_804082C_body; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_loadNaviCustomizerGfx decompresses the same block into VRAM at 0x6014600 as per-Navi
+    artwork, so the data is shared with the customizer screen.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Words such as 0xBBBBB000 and 0xDDDDB000 are 4bpp tile pixel rows with a few colour indices,
+    consistent with character artwork tiles.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_86A4740|chatboxMugshotAnimTiles_86A4740)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_86A4740:: / .word 0xBBBBB000, 0xBFFFB000, 0xBDDDB000, 0xDDDDB000,
+    0xDDDD / .word 0xDDDDB000, 0xDDDB0000, 0xDDB00000, 0xBBBBB, 0x9BEFFB / .word 0x9BDDDB, 0x9BDDDD, 0x9BDDDD,
+    0x9BDDDD, 0x99BDDD / .word 0x99BDD, 0xDB000000, 0xB0000000, 0x0, 0x0'
+open_questions:
+- Why the customizer also loads it, and whether the artwork differs by Navi.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_86A4740 -> chatboxMugshotAnimTiles_86A4740
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86A4740

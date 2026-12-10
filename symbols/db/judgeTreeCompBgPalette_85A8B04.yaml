@@ -1,0 +1,41 @@
+name: judgeTreeCompBgPalette_85A8B04
+address: '0x085A8B04'
+kind: data
+status: probable
+summary: 'Proposed name: judgeTreeCompBgPalette_85A8B04. BGR555 colour palette for the background of the
+  Judge Tree comp maps.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is the palette_ptr of each map_bg_descriptor_struct in off_8032C24 and off_8032C6C, paired
+    with the tileset byte_85A5590.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85A8B04|judgeTreeCompBgPalette_85A8B04'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032C24,
+    off_8032C6C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is 16-bit colour words such as 0x7FFF, 0x0003 and 0x1F7C, the layout of a GBA palette.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_85A8B04|judgeTreeCompBgPalette_85A8B04)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85A8B04:: / .byte 0xA0, 0x1, 0x0, 0x0, 0xBD, 0x37, 0x60, 0x38,
+    0xC0, 0x4 / .byte 0xAB, 0x49, 0x10, 0x4A, 0x75, 0x46, 0x1F, 0x7C, 0x1F,  / .byte 0x1F, 0x7C, 0x60,
+    0x38, 0xC0, 0x4C, 0x7, 0x3D, 0x6F, 0 / .byte 0x1F, 0x7C, 0xC0, 0x38, 0x0, 0x20, 0xBD, 0x37, 0x8, 0x'
+open_questions:
+- The exact map set is only known from the array name.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_85A8B04 -> judgeTreeCompBgPalette_85A8B04
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_85A8B04

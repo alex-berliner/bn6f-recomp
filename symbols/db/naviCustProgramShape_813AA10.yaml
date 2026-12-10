@@ -1,0 +1,42 @@
+name: naviCustProgramShape_813AA10
+address: '0x0813AA10'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgramShape_813AA10. One 7x7 occupancy shape for a NaviCust program
+  piece, stored as 49 flag bytes (1 marks a filled cell).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C points to this block from the +8 shape field of several 16-byte NaviCust program
+    entries, so it is the cell shape of those programs.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813AA10|naviCustProgramShape_813AA10'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 49 bytes are all 0 or 1 and read as a 7x7 grid, which fits a cell occupancy mask rather
+    than graphics or text.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813AA10|naviCustProgramShape_813AA10)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813AA10:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813AA41::'
+open_questions:
+- Which program entry uses this shape in-game and whether the second word at +12 is a rotated or alternate
+  shape.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_813AA10 -> naviCustProgramShape_813AA10
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_813AA10

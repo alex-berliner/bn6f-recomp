@@ -2,30 +2,35 @@ name: byte_86C9D8C
 address: '0x086C9D8C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfxKeyedPaletteBlock_86C9D8C. Small palette-like block of 16-bit colours used
-  as a keyed GFX source and pointer list entry for graphics transfers.'
+summary: 'Proposed name: gfxKeyedPaletteBlock_86C9D8C. Small palette-like block of 16-bit colours used as a keyed
+  GFX source and pointer list entry for graphics transfers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: queueGFXTransfersFromTable_811EC68 uses it as a source in the per-frame GFX transfer list, and
-    getKeyedTableEntry_811FB84 lists it as a pointer in key/pointer table pairs.
+  detail: queueGFXTransfersFromTable_811EC68 uses it as a source in the per-frame GFX transfer list, and getKeyedTableEntry_811FB84
+    lists it as a pointer in key/pointer table pairs.
   refs:
   - bn6f/data/dat38_70.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C9D8C|gfxKeyedPaletteBlock_86C9D8C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C9D8C|gfxKeyedPaletteBlock_86C9D8C' bn6f | grep
+    -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_70.s; referenced from getKeyedTableEntry_811FB84,
     queueGFXTransfersFromTable_811EC68; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 16-bit little-endian words (for example 0x339F, 0x0F5F, 0x77BD) fit 15-bit BGR555 colour
-    values, followed by zeros.
+  detail: The 16-bit little-endian words (for example 0x339F, 0x0F5F, 0x77BD) fit 15-bit BGR555 colour values, followed
+    by zeros.
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -n -A8 -E '^(byte_86C9D8C|gfxKeyedPaletteBlock_86C9D8C)::' bn6f/data/dat38_70.s
-  result: 'definition and first lines: byte_86C9D8C:: / .byte 0x0, 0x0, 0x9F, 0x33, 0x5F, 0xF, 0x37, 0x2,
-    0x24, 0x29 / .byte 0x47, 0x83, 0x5D, 0xBD, 0x77, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_86C9DAC::'
+  result: 'definition and first lines: byte_86C9D8C:: / .byte 0x0, 0x0, 0x9F, 0x33, 0x5F, 0xF, 0x37, 0x2, 0x24,
+    0x29 / .byte 0x47, 0x83, 0x5D, 0xBD, 0x77, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0 / byte_86C9DAC::'
 open_questions:
 - Whether it is a palette proper and which keyed table it belongs to.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

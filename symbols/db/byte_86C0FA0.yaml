@@ -2,31 +2,35 @@ name: byte_86C0FA0
 address: '0x086C0FA0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: transitionMaskTilesB_86C0FA0. Second block of sparse tile graphics, with a few
-  more filled pixels than the first, used by sub_8033CF0.'
+summary: 'Proposed name: transitionMaskTilesB_86C0FA0. Second block of sparse tile graphics, with a few more filled
+  pixels than the first, used by sub_8033CF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8033CF0 lists this block in two word-pointer rows (asm03_1_0.s lines 752 and 753), mixed
-    with byte_86C0EA0 and byte_86C10A0, which suggests a position-based selection.
+  detail: sub_8033CF0 lists this block in two word-pointer rows (asm03_1_0.s lines 752 and 753), mixed with byte_86C0EA0
+    and byte_86C10A0, which suggests a position-based selection.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0FA0|transitionMaskTilesB_86C0FA0'
-    bn6f | grep -v '// symdb:'
-  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0FA0|transitionMaskTilesB_86C0FA0' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 256 bytes of mostly zeros with more nonzero pixel-like values in the middle rows
-    than byte_86C0EA0, consistent with a sequence of similar tile blocks.
+  detail: The block is 256 bytes of mostly zeros with more nonzero pixel-like values in the middle rows than byte_86C0EA0,
+    consistent with a sequence of similar tile blocks.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C0FA0|transitionMaskTilesB_86C0FA0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C0FA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0,'
+  result: 'definition and first lines: byte_86C0FA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
 open_questions:
 - How the selection index maps to this block and whether the sequence represents a gradual fill.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

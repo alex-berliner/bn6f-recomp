@@ -926,8 +926,8 @@ Next render_ClearScrollOffsets_8030336(void) {
 /* Tables used to look up a map's data, split by world:
  *  - descriptor tables: [map_group][map_number] -> MapBGDescriptor
  *  - callback tables:   [map_group][map_number] -> 3 function pointers   */
-#define REAL_WORLD_CALLBACK_TABLE off_8032F6C /* [*const [[*const Fn; 3]]; REAL_WORLD_NUM_GROUPS] */
-#define INTERNET_CALLBACK_TABLE   off_8032F88 /* Nullable<[*const [[*const Fn; 3]]>; INTERNET_NUM_GROUPS] */
+#define REAL_WORLD_CALLBACK_TABLE realWorldMapCallbackTable /* [*const [[*const Fn; 3]]; REAL_WORLD_NUM_GROUPS] */
+#define INTERNET_CALLBACK_TABLE   internetMapCallbackTable /* Nullable<[*const [[*const Fn; 3]]>; INTERNET_NUM_GROUPS] */
 
 /* Per-map callbacks stored in the map tiles state (three function pointers). */
 #define MAP_CALLBACK_ENTRY_SIZE 12
@@ -945,11 +945,11 @@ static void init_map_tiles_state(u32 map_group, u32 map_number) {
     if ((s32)map_group < INTERNET_MAP_GROUP_START) {
         /* Real-world maps: both tables are always present. */
         descriptor_table = A_off_80329A8;
-        callback_table = A_off_8032F6C;
+        callback_table = A_realWorldMapCallbackTable;
     } else {
         /* Internet maps use their own table set, indexed from 0. */
         descriptor_table = A_off_80329C4;
-        callback_table = A_off_8032F88;
+        callback_table = A_internetMapCallbackTable;
         map_group -= INTERNET_MAP_GROUP_START;
     }
 

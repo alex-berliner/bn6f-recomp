@@ -2,32 +2,37 @@ name: byte_8169B78
 address: '0x08169B78'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectOffsetData_8169B78. Large blob of signed small values that a battle
-  table points to through a three-word record.'
+summary: 'Proposed name: battleEffectOffsetData_8169B78. Large blob of signed small values that a battle table points
+  to through a three-word record.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Four records in dword_81570C0, dword_81570CC, dword_81570E4 and dword_815796C each hold 0x3C00,
-    this label's address and 0xFF00FF. The records are repeated with the same first and third words, so
-    this label is the varying payload.
+  detail: Four records in dword_81570C0, dword_81570CC, dword_81570E4 and dword_815796C each hold 0x3C00, this label's
+    address and 0xFF00FF. The records are repeated with the same first and third words, so this label is the varying
+    payload.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8169B78|battleEffectOffsetData_8169B78'
-    bn6f | grep -v '// symdb:'
-  result: '5 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81570C0, dword_81570CC, dword_81570E4,
-    dword_815796C; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8169B78|battleEffectOffsetData_8169B78' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81570C0, dword_81570CC, dword_81570E4, dword_815796C;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 1976 bytes are mostly small signed values, from about -0x40 to 0x50, in a stream with no
-    clear header. That could suggest offsets or coordinates, but the context does not confirm it.
+  detail: The 1976 bytes are mostly small signed values, from about -0x40 to 0x50, in a stream with no clear header.
+    That could suggest offsets or coordinates, but the context does not confirm it.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8169B78|battleEffectOffsetData_8169B78)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8169B78:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
-    0x7, 0x4, 0 / .byte 0x7, 0x0, 0x0, 0x0, 0x7, 0xC, 0x4, 0x0, 0x0, 0x3, 0x6, / .byte 0xE9, 0xEB, 0xF8,
-    0x2, 0x7, 0xF5, 0xF0, 0xD, 0x18, 0xE / .byte 0x10, 0x10, 0xF5, 0xD6, 0xDB, 0xFC, 0x13, 0x10, 0xE8, '
+  result: 'definition and first lines: byte_8169B78:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0x7, 0x4,
+    0 / .byte 0x7, 0x0, 0x0, 0x0, 0x7, 0xC, 0x4, 0x0, 0x0, 0x3, 0x6, / .byte 0xE9, 0xEB, 0xF8, 0x2, 0x7, 0xF5, 0xF0,
+    0xD, 0x18, 0xE / .byte 0x10, 0x10, 0xF5, 0xD6, 0xDB, 0xFC, 0x13, 0x10, 0xE8, '
 open_questions:
-- What the 0x3C00 and 0xFF00FF words mean, and whether the blob is coordinates, offsets or animation data,
-  is not shown in this context.
+- What the 0x3C00 and 0xFF00FF words mean, and whether the blob is coordinates, offsets or animation data, is not
+  shown in this context.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

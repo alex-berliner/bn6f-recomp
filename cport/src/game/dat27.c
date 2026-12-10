@@ -75,7 +75,7 @@ Next sub_8098440(void) {
 #define OBJECT_RECORD_BYTE  0x05    /* u8: copy of the record's byte at +0x10 */
 #define OBJECT_RECORD_PTR   0x34    /* u32: address of the record */
 
-/* Layout of the records in byte_80984C8 */
+/* Layout of the records in overworldObjectRecordTable_80984C8 */
 #define RECORD_SIZE         0x14
 #define RECORD_COPIED_BYTE  0x10
 
@@ -91,7 +91,7 @@ static RecordSetup attach_object_record(u32 object) {
     u32 record;
 
     setup.record_offset = index * RECORD_SIZE;
-    record = A_byte_80984C8 + setup.record_offset;
+    record = A_overworldObjectRecordTable_80984C8 + setup.record_offset;
     ST32(object + OBJECT_RECORD_PTR, record);
 
     setup.copied_byte = LD8(record + RECORD_COPIED_BYTE);

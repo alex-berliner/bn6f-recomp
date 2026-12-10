@@ -1,0 +1,38 @@
+name: spriteSheetTileGfx_86E944C
+address: '0x086E944C'
+kind: data
+status: probable
+summary: 'Proposed name: spriteSheetTileGfx_86E944C. Table of 32-byte sprite tiles, one tile is copied
+  to the VRAM staging buffer per queued transfer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sprite_queueTileGfx takes a tile index, multiplies by 0x20, adds the base dword_86E944C and
+    queues the 32-byte tile into unk_3001AA0.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E944C|spriteSheetTileGfx_86E944C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s; referenced from call_QueueEightWordAlignedGFXTransfer_sprite_queueTileGfx,
+    queue_tile_gfx, sprite_queueTileGfx; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: queue_tile_gfx describes the table as 0x20-byte-per-tile and computes srcAddr as dword_86E944C
+    plus tileIndex times 0x20.
+  refs:
+  - bn6f/data/dat38_85.s
+open_questions:
+- Which sprite sheets use this table and what the tile indices refer to in game terms.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_86E944C -> spriteSheetTileGfx_86E944C
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86E944C

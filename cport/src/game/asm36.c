@@ -8317,7 +8317,7 @@ static inline call_CopyBackgroundTiles_result_sub_8135F34 call_CopyBackgroundTil
  * copies its 32x32 tile block onto the background map. */
 static void draw_navi_customizer_text(u32 text_id) {
     call_renderTextGfx_8045F8C_sub_8135F34(A_eNaviCustomizerGfxBuffer, text_id, A_byte_201B200,
-                               0x600B800, 10, 3, A_dword_86A5D60, 0);
+                               0x600B800, 10, 3, A_textFontGlyphTiles_86A5D60, 0);
     call_CopyBackgroundTiles_sub_8135F34(0x12, 0xD, 3, A_byte_813565C, 10, 6);
 }
 
@@ -10273,7 +10273,7 @@ static inline call_CopyBackgroundTiles_result_renderTextBoxToBg3 call_CopyBackgr
 static void render_text_box_to_bg3(u32 text_source) {
     /* Render text into VRAM 0x600B800: 10 rows, 3 columns, with the palette table. */
     call_renderTextGfx_8045F8C(A_eTextScript201D280, text_source, A_byte_201B200, 0x600B800,
-                               10, 3, A_dword_86A5D60, 0);
+                               10, 3, A_textFontGlyphTiles_86A5D60, 0);
 
     /* Copy the 10x6 tile block at (0x12, 0xD) from byte_813565C into 32x32 block 3. */
     call_CopyBackgroundTiles_renderTextBoxToBg3(0x12, 0xD, 3, A_byte_813565C, 10, 6);

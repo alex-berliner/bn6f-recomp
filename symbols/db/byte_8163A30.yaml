@@ -2,32 +2,35 @@ name: byte_8163A30
 address: '0x08163A30'
 kind: data
 status: hypothesis
-summary: 'Proposed name: compressedSpriteGfxA_8163A30. Large block of compressed-looking graphics data,
-  referenced by 3-word records that hold a size or mode value and a 0xFF00FF mask.'
+summary: 'Proposed name: compressedSpriteGfxA_8163A30. Large block of compressed-looking graphics data, referenced
+  by 3-word records that hold a size or mode value and a 0xFF00FF mask.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Three records (dword_8156F64, dword_8157B04, dword_8157B10) each follow the same pattern of
-    a 0x3C00 or 0x3C08 value, this pointer, and 0xFF00FF, so the block is one entry in a repeated graphics
-    record format.
+  detail: Three records (dword_8156F64, dword_8157B04, dword_8157B10) each follow the same pattern of a 0x3C00 or
+    0x3C08 value, this pointer, and 0xFF00FF, so the block is one entry in a repeated graphics record format.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8163A30|compressedSpriteGfxA_8163A30'
-    bn6f | grep -v '// symdb:'
-  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F64, dword_8157B04, dword_8157B10;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8163A30|compressedSpriteGfxA_8163A30' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F64, dword_8157B04, dword_8157B10; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is about 5 KB of high-entropy bytes with the same 0x40 0xA4 header as byte_81554FC
-    and byte_8168AE0, which suggests a compressed data stream.
+  detail: The block is about 5 KB of high-entropy bytes with the same 0x40 0xA4 header as byte_81554FC and byte_8168AE0,
+    which suggests a compressed data stream.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8163A30|compressedSpriteGfxA_8163A30)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8163A30:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xE1, 0xC, 0xB, 0xE4, 0x10, 0x17, 0xCD, 0x37 / .byte 0xF6, 0x4B, 0xA6,
-    0x45, 0x8, 0xAC, 0x69, 0xDA, 0xE6, 0 / .byte 0xD3, 0x46, 0xF3, 0xDC, 0x5F, 0xBE, 0x5, 0x1B, 0xD4,
-    0'
+  result: 'definition and first lines: byte_8163A30:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0xE1, 0xC, 0xB, 0xE4, 0x10, 0x17, 0xCD, 0x37 / .byte 0xF6, 0x4B, 0xA6, 0x45, 0x8, 0xAC,
+    0x69, 0xDA, 0xE6, 0 / .byte 0xD3, 0x46, 0xF3, 0xDC, 0x5F, 0xBE, 0x5, 0x1B, 0xD4, 0'
 open_questions:
 - The compression format and the exact graphics it decodes to are not shown.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

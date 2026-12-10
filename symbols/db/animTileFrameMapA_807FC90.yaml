@@ -1,0 +1,41 @@
+name: animTileFrameMapA_807FC90
+address: '0x0807FC90'
+kind: data
+status: probable
+summary: 'Proposed name: animTileFrameMapA_807FC90. Frame map of 16-bit tile indices that drives a tile
+  copy animation, first of two variant sets used by one animation table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_807FB98 lists this block as a gfx_anim_data_ptr frame, alternating with byte_807FCD8 and
+    repeated, after a gfx_anim_4bit_tile_copy of 0x24 tiles into VRAM unk_6000040 with buffer_index 5.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FC90|animTileFrameMapA_807FC90' bn6f
+    | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/data/dat20.s; referenced from off_807FB98; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is 72 bytes of zero-padded 16-bit values rising from 0 to 0x1F with repeated 0xE entries,
+    which fits a list of tile indices for one animation frame.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_807FC90|animTileFrameMapA_807FC90)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_807FC90:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0,
+    0x4, 0x0, 0x0, / .byte 0x0, 0x8, 0x0, 0x9, 0x0, 0xA, 0x0, 0xB, 0x0, 0xC, 0x0, / .byte 0x10, 0x0, 0x11,
+    0x0, 0x12, 0x0, 0xE, 0x0, 0x13, 0x0,  / .byte 0x0, 0x18, 0x0, 0x19, 0x0, 0x1A, 0x0, 0x1B, 0x0, 0x0, '
+open_questions:
+- Exact on-screen effect of buffer 5 is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_807FC90 -> animTileFrameMapA_807FC90
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_807FC90

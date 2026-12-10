@@ -2,36 +2,40 @@ name: dword_87E660C
 address: '0x087E660C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: t3ScenePaletteFrames_87E660C. Palette frames for the t3 scene animation, copied
-  into the palette buffers and stepped by a delay.'
+summary: 'Proposed name: t3ScenePaletteFrames_87E660C. Palette frames for the t3 scene animation, copied into the
+  palette buffers and stepped by a delay.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t3_decrementRenderInfo14 passes it as a gfx_anim_data_ptr with a delay of 1 frame, so it is
-    an animation sequence of palette data.
+  detail: t3_decrementRenderInfo14 passes it as a gfx_anim_data_ptr with a delay of 1 frame, so it is an animation
+    sequence of palette data.
   refs:
   - bn6f/data/dat38_90.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E660C|t3ScenePaletteFrames_87E660C'
-    bn6f | grep -v '// symdb:'
-  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_90.s; referenced from copyData_803B2E4,
-    copyData_803B45C, t3_decrementRenderInfo14; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E660C|t3ScenePaletteFrames_87E660C' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_90.s; referenced from copyData_803B2E4, copyData_803B45C,
+    t3_decrementRenderInfo14; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: copyData_803B2E4 and copyData_803B45C copy it into palette buffers (unk_30019C0 and byte_30015D0)
-    with sizes 0x140 and 0x120.
+  detail: copyData_803B2E4 and copyData_803B45C copy it into palette buffers (unk_30019C0 and byte_30015D0) with
+    sizes 0x140 and 0x120.
   refs:
   - bn6f/data/dat38_90.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The words are 15-bit BGR colour values such as 0x7FFF and 0x7BDE0000 style pairs, with runs
-    of zeros, which fits palette data.
+  detail: The words are 15-bit BGR colour values such as 0x7FFF and 0x7BDE0000 style pairs, with runs of zeros,
+    which fits palette data.
   refs:
   - bn6f/data/dat38_90.s
   reproduce: grep -n -A8 -E '^(dword_87E660C|t3ScenePaletteFrames_87E660C)::' bn6f/data/dat38_90.s
-  result: 'definition and first lines: dword_87E660C:: / .word 0x7BDE0000, 0x19E012BE, 0x4A0C6AF4, 0x73085E65,
-    0x2280 / .word 0x3D8425E0, 0x777813D0, 0x52643AE1, 0x7FDE0000, 0x3964 / .word 0x0, 0x0, 0x0, 0x0,
-    0x0 / .word 0x0'
+  result: 'definition and first lines: dword_87E660C:: / .word 0x7BDE0000, 0x19E012BE, 0x4A0C6AF4, 0x73085E65, 0x2280
+    / .word 0x3D8425E0, 0x777813D0, 0x52643AE1, 0x7FDE0000, 0x3964 / .word 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0x0'
 open_questions:
 - The scene it belongs to beyond t3 and the meaning of the zero runs are not shown.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

@@ -12370,7 +12370,7 @@ static void refresh_npc_sprite(void) {
 
     /* Only when the gate sets Z do the two cutscene scripts get a say. */
     if (gate.z &&
-        call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_byte_8088514).z &&
+        call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_homePagesNpcCutsceneScript_8088514).z &&
         call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_byte_8088708).z)
         state = 3;
 
@@ -12738,7 +12738,7 @@ static EncounterResult try_encounter(u32 toolkit, u32 entry_r2) {
     /* Look up the encounter class for this map. */
     u32 area = map_group - 0x80;
     u8 map_number = LD8(game_state + oGameState_MapNumber);
-    u8 encounter_class = LD8(A_byte_8020CE4 + ((area << 4) + map_number));
+    u8 encounter_class = LD8(A_overworldEncounterClassTable + ((area << 4) + map_number));
     out_r2 = encounter_class;
     if (encounter_class == 7)
         return make_result(0, out_r2);

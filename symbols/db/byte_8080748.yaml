@@ -2,31 +2,36 @@ name: byte_8080748
 address: '0x08080748'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfxAnimTileIndexSetE_8080748. Halfword tile index list for a graphics animation
-  frame, used in a five-frame animation table with 4 and 8 frame delays.'
+summary: 'Proposed name: gfxAnimTileIndexSetE_8080748. Halfword tile index list for a graphics animation frame,
+  used in a five-frame animation table with 4 and 8 frame delays.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced twice in off_80805C0 as a gfx_anim_data_ptr entry, once with delay 0x4 and once with
-    delay 0x8, in a sequence with byte_8080700, byte_8080790, byte_80807D8 and byte_8080820, so it is
-    one frame of a multi-frame animation.
+  detail: Referenced twice in off_80805C0 as a gfx_anim_data_ptr entry, once with delay 0x4 and once with delay
+    0x8, in a sequence with byte_8080700, byte_8080790, byte_80807D8 and byte_8080820, so it is one frame of a multi-frame
+    animation.
   refs:
   - bn6f/data/dat20.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080748|gfxAnimTileIndexSetE_8080748'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080748|gfxAnimTileIndexSetE_8080748' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat20.s; referenced from off_80805C0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Contents are 16-bit tile numbers in a small range, the same layout as the other frame lists,
-    and the first entries (0x27, 0x28, 0x29 and so on) form a run of consecutive values.
+  detail: Contents are 16-bit tile numbers in a small range, the same layout as the other frame lists, and the first
+    entries (0x27, 0x28, 0x29 and so on) form a run of consecutive values.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^(byte_8080748|gfxAnimTileIndexSetE_8080748)::' bn6f/data/dat20.s
-  result: 'definition and first lines: byte_8080748:: / .byte 0x27, 0x0, 0x28, 0x0, 0x29, 0x0, 0x2A, 0x0,
-    0x2B, 0x0, / .byte 0x0, 0x2D, 0x0, 0x2E, 0x0, 0x2F, 0x0, 0x30, 0x0, 0x31, / .byte 0x32, 0x0, 0x33,
-    0x0, 0x34, 0x0, 0x35, 0x0, 0xE, 0x0,  / .byte 0x0, 0x36, 0x0, 0x37, 0x0, 0x12, 0x0, 0xE, 0x0, 0x38, '
+  result: 'definition and first lines: byte_8080748:: / .byte 0x27, 0x0, 0x28, 0x0, 0x29, 0x0, 0x2A, 0x0, 0x2B,
+    0x0, / .byte 0x0, 0x2D, 0x0, 0x2E, 0x0, 0x2F, 0x0, 0x30, 0x0, 0x31, / .byte 0x32, 0x0, 0x33, 0x0, 0x34, 0x0,
+    0x35, 0x0, 0xE, 0x0,  / .byte 0x0, 0x36, 0x0, 0x37, 0x0, 0x12, 0x0, 0xE, 0x0, 0x38, '
 open_questions:
-- The meaning of the graphics and of the animation is not given in the context. Whether it shares a set
-  with the other lists in this group is unclear.
+- The meaning of the graphics and of the animation is not given in the context. Whether it shares a set with the
+  other lists in this group is unclear.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

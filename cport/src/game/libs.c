@@ -2009,10 +2009,10 @@ static u32 check_script_pointer(u32 source, u32 word) {
     return call_battleObject_validateScriptPointer_814E0B6_sub_814E09C(source).r3;
 }
 
-/* Copy the 36-word table at off_81C0418 to dest, running each word through the
+/* Copy the 36-word table at battleObjectScriptOpcodeTable_81C0418 to dest, running each word through the
  * script pointer check on the way. */
 static void copy_script_pointer_table(u32 dest) {
-    u32 source = A_off_81C0418;
+    u32 source = A_battleObjectScriptOpcodeTable_81C0418;
 
     for (s32 i = 0; i < SCRIPT_TABLE_WORDS; i++) {
         u32 word = LD32(source);
@@ -2066,7 +2066,7 @@ typedef struct {
 } ScriptPointerCheck;
 
 /* Clear `script` if the script pointer `address` points below RAM.
- * The original also compares such addresses against off_81C0418, but none
+ * The original also compares such addresses against battleObjectScriptOpcodeTable_81C0418, but none
  * of them can reach it, so all of them are rejected. */
 static ScriptPointerCheck validate_script_pointer(u32 address, u32 script, bool overflow) {
     /* operands {a, b} such that CMP a, b gives the wanted [carry][overflow] */
@@ -2833,7 +2833,7 @@ static void play_note(u32 clockIndex, u32 mplay, u32 track, u32 r8) {
     s32 midiKey;
     call_m4a_ply_trampoline_814ECA0_result cleared;
 
-    ST8(track + 4, LD8(A_byte_81C068C + clockIndex));    /* gate time */
+    ST8(track + 4, LD8(A_mplayGateTimeTable + clockIndex));    /* gate time */
     read_note_args(track);
 
     /* pick the instrument */
@@ -4216,7 +4216,7 @@ Next m4a_plyNote_applyPitchAndVolume_814F2F0(void) {
  *  Mode 4: clamp index to byte_81C0640 (simple 1-byte LUT).
  *  Other:  clamp index to 0x82, then interpolate between two adjacent
  *          entries of the packed table byte_81C05A4, whose low nibble
- *          indexes an s16 pool (byte_81C0628) and high nibble is an
+ *          indexes an s16 pool (mplayNotePitchBendPool_81C0628) and high nibble is an
  *          ASR amount; scale by the fraction byte (r2).
  */
 
@@ -4224,7 +4224,7 @@ Next m4a_plyNote_applyPitchAndVolume_814F2F0(void) {
 
 #define TABLE_SIMPLE  A_byte_81C0640   /* direct byte lookup   */
 #define TABLE_PACKED  A_byte_81C05A4   /* packed entry table   */
-#define TABLE_S16     A_byte_81C0628   /* s16 value pool       */
+#define TABLE_S16     A_mplayNotePitchBendPool_81C0628   /* s16 value pool       */
 
 struct LookupResult {
     u32 r0, r2, r3, r12;

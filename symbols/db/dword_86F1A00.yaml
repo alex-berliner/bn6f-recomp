@@ -2,30 +2,35 @@ name: dword_86F1A00
 address: '0x086F1A00'
 kind: data
 status: hypothesis
-summary: 'Proposed name: sharedEffectTilesA_86F1A00. Small 4bpp tile graphic block shared across several
-  effect tile-pointer tables, paired with the sibling shared tile set.'
+summary: 'Proposed name: sharedEffectTilesA_86F1A00. Small 4bpp tile graphic block shared across several effect
+  tile-pointer tables, paired with the sibling shared tile set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: This label appears in eight five-pointer tables in the same fourth-or-fifth position as the
-    other shared tile sets, which suggests a common graphic group.
+  detail: This label appears in eight five-pointer tables in the same fourth-or-fifth position as the other shared
+    tile sets, which suggests a common graphic group.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1A00|sharedEffectTilesA_86F1A00' bn6f
-    | grep -v '// symdb:'
-  result: '28 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376,
-    dword_801F040, dword_801F12C, dword_801F180, dword_801F1C4, dword_801F234, ...; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1A00|sharedEffectTilesA_86F1A00' bn6f | grep
+    -v '// symdb:'
+  result: '28 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376, dword_801F040,
+    dword_801F12C, dword_801F180, dword_801F1C4, dword_801F234, ...; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a short run of nibble-packed pixel words with zero words at both ends, consistent
-    with a small tile set.
+  detail: The block is a short run of nibble-packed pixel words with zero words at both ends, consistent with a
+    small tile set.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86F1A00|sharedEffectTilesA_86F1A00)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F1A00:: / .word 0x0 / .word 0x666600, 0x688600, 0x33688633,
-    0x44677644, 0x44677644 / .word 0x44611644, 0x44611644, 0x44611644, 0x44611644, 0x4466 / .word 0x44666644,
-    0x55688655, 0x688600, 0x666600, 0x0'
+  result: 'definition and first lines: dword_86F1A00:: / .word 0x0 / .word 0x666600, 0x688600, 0x33688633, 0x44677644,
+    0x44677644 / .word 0x44611644, 0x44611644, 0x44611644, 0x44611644, 0x4466 / .word 0x44666644, 0x55688655, 0x688600,
+    0x666600, 0x0'
 open_questions:
 - The owning effect or object is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

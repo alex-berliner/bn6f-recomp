@@ -2,31 +2,34 @@ name: off_8616598
 address: '0x08616598'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBgAnimDescriptor_8616598. Descriptor table for a battle background animation,
-  passed to the BG anim loader with its VRAM target and script set.'
+summary: 'Proposed name: battleBgAnimDescriptor_8616598. Descriptor table for a battle background animation, passed
+  to the BG anim loader with its VRAM target and script set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_setupBackgroundAssets, Comps1_LoadBGAnim and Comps2_LoadBGAnim each load this label as
-    the first argument, followed by a VRAM destination word and byte_8616634, which points to a shared
-    LoadBGAnimData call pattern.
+  detail: battle_setupBackgroundAssets, Comps1_LoadBGAnim and Comps2_LoadBGAnim each load this label as the first
+    argument, followed by a VRAM destination word and byte_8616634, which points to a shared LoadBGAnimData call
+    pattern.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8616598|battleBgAnimDescriptor_8616598'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8616598|battleBgAnimDescriptor_8616598' bn6f | grep
+    -v '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/Comps1/loader.s, bn6f/maps/Comps2/loader.s;
-    referenced from Comps1_LoadBGAnim, Comps2_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the
-    definition'
+    referenced from Comps1_LoadBGAnim, Comps2_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table opens with a sequence of small word fields (0x88, 0x18, 0x98, 0x220) before a byte
-    block, which fits a header describing a background animation rather than pixel data.
+  detail: The table opens with a sequence of small word fields (0x88, 0x18, 0x98, 0x220) before a byte block, which
+    fits a header describing a background animation rather than pixel data.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(off_8616598|battleBgAnimDescriptor_8616598)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: off_8616598:: / .word 0x88 / .word 0x18, 0x0, 0x0 / .word 0x98
-    / .word 0x220'
+  result: 'definition and first lines: off_8616598:: / .word 0x88 / .word 0x18, 0x0, 0x0 / .word 0x98 / .word 0x220'
 open_questions:
 - Exact meaning of each header field and which background ids use this descriptor.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

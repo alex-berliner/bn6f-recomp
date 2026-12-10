@@ -1,0 +1,42 @@
+name: gfxAnimTileSequenceC_8080B98
+address: '0x08080B98'
+kind: data
+status: probable
+summary: 'Proposed name: gfxAnimTileSequenceC_8080B98. Frame sequence of 16-bit tile indices used by the
+  second tile animation at off_8080AA0, the same data as byte_80806B8.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8080AA0 uses this label with byte_8080BE0 as alternating gfx_anim_data_ptr frames, with
+    delay 4, after a gfx_anim_4bit_tile_copy with buffer_index 0x10.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080B98|gfxAnimTileSequenceC_8080B98'
+    bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/data/dat20.s; referenced from off_8080AA0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 72-byte table is laid out like byte_80806B8, with 16-bit tile indices from 0 up to 0x1F
+    and a few repeats.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_8080B98|gfxAnimTileSequenceC_8080B98)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_8080B98:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0,
+    0x4, 0x0, 0x0, / .byte 0x0, 0x8, 0x0, 0x9, 0x0, 0xA, 0x0, 0xB, 0x0, 0xC, 0x0, / .byte 0x10, 0x0, 0x11,
+    0x0, 0x12, 0x0, 0xE, 0x0, 0x13, 0x0,  / .byte 0x0, 0x18, 0x0, 0x19, 0x0, 0x1A, 0x0, 0x1B, 0x0, 0x0, '
+open_questions:
+- Whether this copy is kept only as a duplicate of byte_80806B8 for a different buffer is not shown in
+  the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8080B98 -> gfxAnimTileSequenceC_8080B98
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8080B98

@@ -1,0 +1,48 @@
+name: realWorldNaviIconTiles_86C1D20
+address: '0x086C1D20'
+kind: data
+status: probable
+summary: 'Proposed name: realWorldNaviIconTiles_86C1D20. One 128-byte tile chunk of the real-world navi
+  icon graphics, selected per navi and copied into VRAM for the OAM icon.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleObject_queueRealWorldNaviIconOAM_8033BE8 includes this chunk in its pointer array of navi
+    graphics, which it uses to pick the icon for the current PET navi.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C1D20|realWorldNaviIconTiles_86C1D20'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm32.s, bn6f/data/dat38_60.s; referenced
+    from battleObject_queueRealWorldNaviIconOAM_8033BE8, sub_811AE7C; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_811AE7C references it in the same run of navi chunks.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label is 128 bytes of tile data, matching the 0x80-byte graphics chunk described by the
+    caller.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86C1D20|realWorldNaviIconTiles_86C1D20)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C1D20:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x50 / .byte 0xCC, 0x0, 0x50, 0xDC, 0xBB, 0x0, 0x50, 0xED, 0x9A, 0x / .byte 0xBF, 0x9A,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x / .byte 0x5C, 0x0, 0x0, 0xBB, 0xCD, 0x5, 0x0, 0xA9, 0xDE,
+    0x5,'
+open_questions:
+- Which navi this chunk shows is not established by the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86C1D20 -> realWorldNaviIconTiles_86C1D20
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86C1D20

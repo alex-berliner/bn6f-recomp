@@ -1,0 +1,42 @@
+name: battleNoChipElementData_86E601C
+address: '0x086E601C'
+kind: data
+status: probable
+summary: 'Proposed name: battleNoChipElementData_86E601C. Default element and attribute data blob returned
+  when a chip id is the no-chip sentinel 0x1FF.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_getChipElementData_80281A8 compares the masked chip id against 0x1FF and returns the
+    address of byte_86E601C in that case, skipping the normal ChipData lookup.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E601C|battleNoChipElementData_86E601C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s; referenced from battle_getChipElementData_80281A8,
+    getPermutedRecord32_8028172; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 128 bytes are 4bpp style pixel patterns of 0x99, 0x77, 0x55 and similar values, so the blob
+    may also be read as tile pixels. The element meaning comes only from the caller.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86E601C|battleNoChipElementData_86E601C)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86E601C:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x77, 0x77, 0x77, 0x59, 0x77, 0x77, 0x77, 0x59, 0x77 / .byte 0x77, 0x77, 0x59,
+    0x77, 0x77, 0x77, 0x59, 0x77, 0x77 / .byte 0x77, 0x59, 0x77, 0x77, 0x77, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- Whether the blob is really element data or a small graphic that the caller reads as attribute data.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86E601C -> battleNoChipElementData_86E601C
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86E601C

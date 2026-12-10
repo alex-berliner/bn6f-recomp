@@ -1,0 +1,41 @@
+name: animTileFrameMapA_80803A0
+address: '0x080803A0'
+kind: data
+status: probable
+summary: 'Proposed name: animTileFrameMapA_80803A0. Third copy of the first frame map of 16-bit tile indices,
+  used by a third animation with buffer 8 and by a pair table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80802A8 uses it as a frame after a buffer 8 tile copy, and off_8080314 and dword_8080338
+    list it as the third entry of word pairs with a count of 0x8.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80803A0|animTileFrameMapA_80803A0' bn6f
+    | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/data/dat20.s; referenced from dword_8080338, off_80802A8, off_8080314;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 72 bytes are the same zero-padded 16-bit index sequence as byte_807FC90.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_80803A0|animTileFrameMapA_80803A0)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_80803A0:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0,
+    0x4, 0x0, 0x0, / .byte 0x0, 0x8, 0x0, 0x9, 0x0, 0xA, 0x0, 0xB, 0x0, 0xC, 0x0, / .byte 0x10, 0x0, 0x11,
+    0x0, 0x12, 0x0, 0xE, 0x0, 0x13, 0x0,  / .byte 0x0, 0x18, 0x0, 0x19, 0x0, 0x1A, 0x0, 0x1B, 0x0, 0x0, '
+open_questions:
+- Meaning of the pair table entries (count 0x8 per entry) is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_80803A0 -> animTileFrameMapA_80803A0
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80803A0

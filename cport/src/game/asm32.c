@@ -12020,7 +12020,7 @@ Next keyItemMenu_renderDescription_81179E4(void) {
     R3 = 0x6013520;
     R4 = 2;
     R5 = 1;
-    R6 = A_dword_86A5D60;
+    R6 = A_textFontGlyphTiles_86A5D60;
     R7 = 0;
     GUEST_CALL(renderTextGfx_8045F8C);
 

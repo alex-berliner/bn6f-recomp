@@ -2,30 +2,34 @@ name: byte_81554FC
 address: '0x081554FC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundPcmSampleData_81554FC. Long run of signed 8-bit style sample values centred
-  on 0x80, referenced from a record table as an audio or envelope data block.'
+summary: 'Proposed name: soundPcmSampleData_81554FC. Long run of signed 8-bit style sample values centred on 0x80,
+  referenced from a record table as an audio or envelope data block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156711 lists this address twice in its records, next to small flag and length fields,
-    which suggests a table of data blocks with per-entry parameters.
+  detail: byte_8156711 lists this address twice in its records, next to small flag and length fields, which suggests
+    a table of data blocks with per-entry parameters.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81554FC|soundPcmSampleData_81554FC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81554FC|soundPcmSampleData_81554FC' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are dominated by values 0x7F, 0x80 and nearby numbers, which is typical of centred
-    8-bit sample or waveform data, but this is not confirmed.
+  detail: The bytes are dominated by values 0x7F, 0x80 and nearby numbers, which is typical of centred 8-bit sample
+    or waveform data, but this is not confirmed.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81554FC|soundPcmSampleData_81554FC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81554FC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xF2, 0xC3, 0xD5, 0x2C, 0x42, 0xFD, 0xCC, 0x / .byte 0x72, 0x64, 0x73,
-    0x7F, 0x3E, 0xFC, 0x18, 0x24, 0xE0,  / .byte 0xE3, 0x32, 0x3E, 0x42, 0x69, 0x59, 0xC, 0xF5, 0xFC,
-    0'
+  result: 'definition and first lines: byte_81554FC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0xF2, 0xC3, 0xD5, 0x2C, 0x42, 0xFD, 0xCC, 0x / .byte 0x72, 0x64, 0x73, 0x7F, 0x3E, 0xFC,
+    0x18, 0x24, 0xE0,  / .byte 0xE3, 0x32, 0x3E, 0x42, 0x69, 0x59, 0xC, 0xF5, 0xFC, 0'
 open_questions:
 - Whether this is audio, an animation curve or another kind of waveform is not shown by the context.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

@@ -2,32 +2,36 @@ name: dword_86B7AE0
 address: '0x086B7AE0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTextClearTile_86B7AE0. A zeroed 64 byte block, which acts as a blank tile
-  source when battle text and numbers are drawn into VRAM.'
+summary: 'Proposed name: battleTextClearTile_86B7AE0. A zeroed 64 byte block, which acts as a blank tile source
+  when battle text and numbers are drawn into VRAM.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Six battle functions load this label into r6 right before calling renderTextGfx_8045F8C, alongside
-    a VRAM destination, which suggests a shared tile source for text rendering.
+  detail: Six battle functions load this label into r6 right before calling renderTextGfx_8045F8C, alongside a VRAM
+    destination, which suggests a shared tile source for text rendering.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86B7AE0|battleTextClearTile_86B7AE0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86B7AE0|battleTextClearTile_86B7AE0' bn6f | grep
+    -v '// symdb:'
   result: '106 lines in 10 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_1_1.s,
-    and 6 more; referenced from RenderMapName_8033EE8, RetrieveAndRenderEnemyVirusNamesInBattle_801E574,
-    battle_dispatchEventScript_8119018, battle_drawCustomChipPreview, battle_drawSelectedChipNameAndDamage_801C6EE,
-    battle_hudDrawTextScript, ...; line 1 is the definition'
+    and 6 more; referenced from RenderMapName_8033EE8, RetrieveAndRenderEnemyVirusNamesInBattle_801E574, battle_dispatchEventScript_8119018,
+    battle_drawCustomChipPreview, battle_drawSelectedChipNameAndDamage_801C6EE, battle_hudDrawTextScript, ...; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: All 64 bytes are zero, which matches a blank 8x8 4bpp tile.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_86B7AE0|battleTextClearTile_86B7AE0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_86B7AE0:: / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / dword_86B7B20:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x2111100, 0x21111110, 0x21122110,
-    0x21102110, 0x21112'
+  result: 'definition and first lines: dword_86B7AE0:: / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / dword_86B7B20:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x2111100, 0x21111110, 0x21122110, 0x21102110, 0x21112'
 open_questions:
-- Whether renderTextGfx_8045F8C reads this as a blank tile or as a work buffer it writes into. It may
-  also be a generic source used with different widths.
+- Whether renderTextGfx_8045F8C reads this as a blank tile or as a work buffer it writes into. It may also be a
+  generic source used with different widths.
 sources:
 - tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

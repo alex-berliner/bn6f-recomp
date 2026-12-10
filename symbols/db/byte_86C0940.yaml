@@ -7,25 +7,30 @@ summary: 'Proposed name: chatboxTileRowTable_86C0940. Tile and attribute pairs (
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_8043A5C references byte_86C0940 several times next to spriteWhiteDot, which suggests
-    chatbox drawing code indexing a tile strip while advancing the script cursor.
+  detail: chatbox_8043A5C references byte_86C0940 several times next to spriteWhiteDot, which suggests chatbox drawing
+    code indexing a tile strip while advancing the script cursor.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0940|chatboxTileRowTable_86C0940' bn6f
-    | grep -v '// symdb:'
-  result: '9 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0940|chatboxTileRowTable_86C0940' bn6f | grep
+    -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data is 16-bit style pairs of a tile index and 0xF2, with long runs of the same tile (0xEB,
-    0xF0), which looks like a repeated row of box tiles.
+  detail: The data is 16-bit style pairs of a tile index and 0xF2, with long runs of the same tile (0xEB, 0xF0),
+    which looks like a repeated row of box tiles.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C0940|chatboxTileRowTable_86C0940)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C0940:: / .byte 0xE4, 0xF2, 0xE5, 0xF2, 0xE6, 0xF2, 0xE7,
-    0xF2, 0xE8 / .byte 0xF2, 0xE9, 0xF2, 0xEA, 0xF2, 0xEB, 0xF2, 0xEB, 0xF2 / .byte 0xEB, 0xF2, 0xEB,
-    0xF2, 0xEB, 0xF2, 0xEB, 0xF2, 0xEB / .byte 0xF2, 0xEB, 0xF2, 0xEB, 0xF2, 0xEB, 0xF2, 0xEB, 0xF2'
+  result: 'definition and first lines: byte_86C0940:: / .byte 0xE4, 0xF2, 0xE5, 0xF2, 0xE6, 0xF2, 0xE7, 0xF2, 0xE8
+    / .byte 0xF2, 0xE9, 0xF2, 0xEA, 0xF2, 0xEB, 0xF2, 0xEB, 0xF2 / .byte 0xEB, 0xF2, 0xEB, 0xF2, 0xEB, 0xF2, 0xEB,
+    0xF2, 0xEB / .byte 0xF2, 0xEB, 0xF2, 0xEB, 0xF2, 0xEB, 0xF2, 0xEB, 0xF2'
 open_questions:
 - Exact role of each run, and whether it is a border, a fill row or a cursor graphic.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

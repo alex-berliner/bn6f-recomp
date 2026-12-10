@@ -17,13 +17,13 @@ details: "Clears two 0x31-byte scratch buffers at byte_2006D68 and byte_2006DA0.
 evidence:
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Read as part of the NaviCust reload (applyNaviStatsMaybe_813C458 -> battle_initState_813BBD4 ->
-    applyNavicustPrograms_813C684, sub_813CBCC); the earlier summary called these structures battle objects and items.
-    The data: board unk_200414C, slots unk_2004190, entries StructArr_813944C, counters unk_200431C. tools/navicust_scenarios.py
-    predict reimplements the rebuild and matches the game''s counters for four layouts (scn_nc_1..4 at game frame 65917).'
-  reproduce: python3 tools/navicust_scenarios.py show && ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python -P
-    tools/chip_probe.py watch scn_nc_1 0x0200431C 16
-  result: 'plan 1 counters 00 02 01 01 06 00 01 00 00 01 00 00 02, as predicted'
+  detail: 'Read as part of the NaviCust reload (applyNaviStatsMaybe_813C458 -> battle_initState_813BBD4 -> applyNavicustPrograms_813C684,
+    sub_813CBCC); the earlier summary called these structures battle objects and items. The data: board unk_200414C,
+    slots unk_2004190, entries StructArr_813944C, counters unk_200431C. tools/navicust_scenarios.py predict reimplements
+    the rebuild and matches the game''s counters for four layouts (scn_nc_1..4 at game frame 65917).'
+  reproduce: python3 tools/navicust_scenarios.py show && ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python
+    -P tools/chip_probe.py watch scn_nc_1 0x0200431C 16
+  result: plan 1 counters 00 02 01 01 06 00 01 00 00 01 00 00 02, as predicted
 - method: readable-c
   date: '2026-10-10'
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
@@ -74,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm37_0.c
 coverage:

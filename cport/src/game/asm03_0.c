@@ -2778,7 +2778,7 @@ struct InitBgTilemapResult { u32 r4, r5, r6; };
 
 static struct InitBgTilemapResult init_bg_tilemap(u32 r4, u32 r5, u32 r6) {
     /* Copy 0x258 bytes of tile data into the working buffer at unk_2035000 */
-    call_CopyByEightWords_initBackgroundTilemap(A_byte_86E64B4, A_unk_2035000, 0x258);
+    call_CopyByEightWords_initBackgroundTilemap(A_battleCustomScreenTilemap_86E64B4, A_unk_2035000, 0x258);
 
     /* Process each 6-byte tile-attribute entry until the terminator (0xFF). */
     u32 attr = 0x9B;            /* initial low-12-bit attribute carried between iterations */
@@ -3913,7 +3913,7 @@ Next getPermutedRecord32_8028172(void) {
 /* battle_getChipElementData_80281A8(r0 = chip id):
  * Returns the element/attribute data associated with a battle chip.
  * The id is masked to its 9-bit chip number; the sentinel id 0x1FF
- * ("no chip") maps to the default data blob byte_86E601C instead of
+ * ("no chip") maps to the default data blob battleNoChipElementData_86E601C instead of
  * doing a chip-data lookup. For a real chip, the pointer stored at
  * offset 0x20 in its ChipData record is returned.
  * Returns: r0 = data pointer. r1/r2 are preserved. */
@@ -3922,7 +3922,7 @@ Next battle_getChipElementData_80281A8(void) {
 
     if (chipId == 0x1FF) {
         /* Invalid/placeholder chip: hand back the fallback data. */
-        R0 = A_byte_86E601C;
+        R0 = A_battleNoChipElementData_86E601C;
     } else {
         /* Look up the chip record and fetch its data pointer (r1/r2 are
          * callee-saved here, so keep them across the call like the
@@ -4664,7 +4664,7 @@ static chip_panel_regs load_chip_panel_gfx(u32 chipArg, u32 entryR4, u32 entryR5
     u32 idx = chipArg >> 9;
     if (idx == 0x1C)
         idx = 0x1B;
-    call_QueueEightWordAlignedGFXTransfer_battleObject_loadChipPanelGfx_80284E2(idx * 0x40 + A_dword_86E2E98,
+    call_QueueEightWordAlignedGFXTransfer_battleObject_loadChipPanelGfx_80284E2(idx * 0x40 + A_chipPanelGfxTable_86E2E98,
                                           CHIP_PANEL_ATTR_VRAM_A, 0x40);
 
     /* Tiles selected by the attribute index */
@@ -4700,7 +4700,7 @@ static chip_panel_regs load_chip_panel_gfx(u32 chipArg, u32 entryR4, u32 entryR5
     for (u32 i = 0; i < digitCount; i++) {
         u32 digit = nibbles & 0xF;
         nibbles >>= 4;
-        call_QueueEightWordAlignedGFXTransfer_battleObject_loadChipPanelGfx_80284E2(digit * 0x40 + A_dword_86E411C,
+        call_QueueEightWordAlignedGFXTransfer_battleObject_loadChipPanelGfx_80284E2(digit * 0x40 + A_battleNumberDigitTiles_86E411C,
                                               digitDest, 0x40);
         digitDest -= 0x40;
     }

@@ -687,7 +687,7 @@ static KeptRegs upload_beast_image_and_tiles(u32 slot, u32 beast, s32 set_select
     if (set_selector >= 2)
         image += BEASTS_PER_SET;
 
-    call_QueueEightWordAlignedGFXTransfer(A_dword_86E7DCC + image * BEAST_IMAGE_BYTES,
+    call_QueueEightWordAlignedGFXTransfer(A_beastSpImageGfx_86E7DCC + image * BEAST_IMAGE_BYTES,
                                           BEAST_IMAGE_VRAM + slot * BEAST_IMAGE_BYTES,
                                           BEAST_IMAGE_BYTES);
 
@@ -725,10 +725,10 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_sprite_queueTileGfx c
 
 /* sprite_queueTileGfx: queue an 0x20-byte tile upload.
  * The source is tile `tileIndex` in the 0x20-byte-per-tile table at
- * A_dword_86E944C; the destination is the fixed VRAM staging buffer
+ * A_spriteSheetTileGfx_86E944C; the destination is the fixed VRAM staging buffer
  * at A_unk_3001AA0. Registers r4-r6 are left as the callee set them. */
 static void queue_tile_gfx(u32 tileIndex) {
-    u32 srcAddr = A_dword_86E944C + tileIndex * 0x20;
+    u32 srcAddr = A_spriteSheetTileGfx_86E944C + tileIndex * 0x20;
     u32 destAddr = A_unk_3001AA0;
     call_QueueEightWordAlignedGFXTransfer_sprite_queueTileGfx(srcAddr, destAddr, 0x20);
 }
@@ -2425,7 +2425,7 @@ static u32 setup_chip_soul_visual(u32 toolkit) {
     u32 r7_val = pool;
 
     if (packed_id == 0xFFFF) {
-        image_src = A_dword_8733E74;
+        image_src = A_chipPreviewTilesBase_8733E74;
         extra_src = A_chipPreviewTilesFiveRows;
     } else {
         u32 type, sub_id;
@@ -2461,7 +2461,7 @@ static u32 setup_chip_soul_visual(u32 toolkit) {
             break;
         }
         default:
-            image_src = A_dword_8733E74;
+            image_src = A_chipPreviewTilesBase_8733E74;
             extra_src = A_chipPreviewTilesFiveRows;
             break;
         }

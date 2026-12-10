@@ -2,30 +2,34 @@ name: byte_86F1680
 address: '0x086F1680'
 kind: data
 status: hypothesis
-summary: 'Proposed name: tileSetPieceA_86F1680. One 64-byte block of 4bpp tile pixels, one of a set of
-  graphic pieces that the tables in dat00 group together.'
+summary: 'Proposed name: tileSetPieceA_86F1680. One 64-byte block of 4bpp tile pixels, one of a set of graphic pieces
+  that the tables in dat00 group together.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: This label appears in the middle of several five-pointer rows in dat00 tables, next to other
-    graphic blocks, so it is one part of a combined set.
+  detail: This label appears in the middle of several five-pointer rows in dat00 tables, next to other graphic blocks,
+    so it is one part of a combined set.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1680|tileSetPieceA_86F1680' bn6f |
-    grep -v '// symdb:'
-  result: '50 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F08C,
-    dword_801F0D8, dword_801F12C, dword_801F180, dword_801F1C4, dword_801F404, ...; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1680|tileSetPieceA_86F1680' bn6f | grep -v '//
+    symdb:'
+  result: '50 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F08C, dword_801F0D8,
+    dword_801F12C, dword_801F180, dword_801F1C4, dword_801F404, ...; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 64 bytes are 4bpp tile pixel rows forming two 8x8 tiles, which points to graphics rather
-    than data.
+  detail: The 64 bytes are 4bpp tile pixel rows forming two 8x8 tiles, which points to graphics rather than data.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86F1680|tileSetPieceA_86F1680)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86F1680:: / .byte 0x0, 0x0, 0x0, 0x0, 0x66, 0x66, 0x66, 0x6,
-    0x86, 0x88, / .byte 0x66, 0x86, 0x88, 0x88, 0x68, 0x76, 0x67, 0x76, 0x67,  / .byte 0x76, 0x67, 0x16,
-    0x61, 0x16, 0x61, 0x16, 0x61, 0x16,  / .byte 0x61, 0x16, 0x61, 0x16, 0x61, 0x16, 0x61, 0x76, 0x67, '
+  result: 'definition and first lines: byte_86F1680:: / .byte 0x0, 0x0, 0x0, 0x0, 0x66, 0x66, 0x66, 0x6, 0x86, 0x88,
+    / .byte 0x66, 0x86, 0x88, 0x88, 0x68, 0x76, 0x67, 0x76, 0x67,  / .byte 0x76, 0x67, 0x16, 0x61, 0x16, 0x61, 0x16,
+    0x61, 0x16,  / .byte 0x61, 0x16, 0x61, 0x16, 0x61, 0x16, 0x61, 0x76, 0x67, '
 open_questions:
 - The use of the rows and what they are drawn for are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

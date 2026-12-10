@@ -2,30 +2,35 @@ name: byte_86F1640
 address: '0x086F1640'
 kind: data
 status: hypothesis
-summary: 'Proposed name: sharedObjTileGraphics_86F1640. Small 4bpp tile graphic block shared by several
-  tile-pointer tables in the same graphics group.'
+summary: 'Proposed name: sharedObjTileGraphics_86F1640. Small 4bpp tile graphic block shared by several tile-pointer
+  tables in the same graphics group.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Each of these functions lists this block as the third entry in a five-pointer table, alongside
-    other tile graphic blocks, so it is one of a set of shared graphics.
+  detail: Each of these functions lists this block as the third entry in a five-pointer table, alongside other tile
+    graphic blocks, so it is one of a set of shared graphics.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1640|sharedObjTileGraphics_86F1640'
-    bn6f | grep -v '// symdb:'
-  result: '34 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F08C,
-    dword_801F0D8, dword_801F2D8, dword_801F404, dword_801F4A4, dword_801F558, ...; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1640|sharedObjTileGraphics_86F1640' bn6f | grep
+    -v '// symdb:'
+  result: '34 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F08C, dword_801F0D8,
+    dword_801F2D8, dword_801F404, dword_801F4A4, dword_801F558, ...; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data is 64 bytes of nibble-packed pixel values with a zero border, which fits a small 8x8
-    4bpp tile set.
+  detail: The data is 64 bytes of nibble-packed pixel values with a zero border, which fits a small 8x8 4bpp tile
+    set.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86F1640|sharedObjTileGraphics_86F1640)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86F1640:: / .byte 0x0, 0x0, 0x0, 0x0, 0x66, 0x66, 0x66, 0x6,
-    0x86, 0x88, / .byte 0x66, 0x86, 0x88, 0x88, 0x68, 0x76, 0x76, 0x76, 0x67,  / .byte 0x76, 0x67, 0x16,
-    0x16, 0x16, 0x61, 0x16, 0x16, 0x16,  / .byte 0x16, 0x16, 0x61, 0x16, 0x16, 0x16, 0x61, 0x76, 0x76, '
+  result: 'definition and first lines: byte_86F1640:: / .byte 0x0, 0x0, 0x0, 0x0, 0x66, 0x66, 0x66, 0x6, 0x86, 0x88,
+    / .byte 0x66, 0x86, 0x88, 0x88, 0x68, 0x76, 0x76, 0x76, 0x67,  / .byte 0x76, 0x67, 0x16, 0x16, 0x16, 0x61, 0x16,
+    0x16, 0x16,  / .byte 0x16, 0x16, 0x61, 0x16, 0x16, 0x16, 0x61, 0x76, 0x76, '
 open_questions:
 - Which object or effect uses this tile set is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

@@ -2,30 +2,35 @@ name: off_80B66A8
 address: '0x080B66A8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateStateTable_80B66A8. Pointer table of byte blobs that sits beside
-  the BattleTerminate01 flag reader, probably selecting data by battle end state.'
+summary: 'Proposed name: battleTerminateStateTable_80B66A8. Pointer table of byte blobs that sits beside the BattleTerminate01
+  flag reader, probably selecting data by battle end state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: The table appears in the .word lists at asm01.s:625-628 and 649-652, next to off_80B5A0C, off_80B62F8,
-    off_80B6C20 and off_80B71D4, all within the code labelled eStruct2038160_getBattleTerminate01. The
-    listing does not show the code that indexes these tables.
+    off_80B6C20 and off_80B71D4, all within the code labelled eStruct2038160_getBattleTerminate01. The listing does
+    not show the code that indexes these tables.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B66A8|battleTerminateStateTable_80B66A8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B66A8|battleTerminateStateTable_80B66A8' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Each entry is a .word pointer to a byte_ blob. Most entries point to the same blob, with a few
-    distinct ones, which fits a per-state dispatch table.
+  detail: Each entry is a .word pointer to a byte_ blob. Most entries point to the same blob, with a few distinct
+    ones, which fits a per-state dispatch table.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(off_80B66A8|battleTerminateStateTable_80B66A8)::' bn6f/data/dat30.s
-  result: 'definition and first lines: off_80B66A8:: / .word byte_80B66E8 / .word byte_80B683C / .word
-    byte_80B66E8 / .word byte_80B66E8'
+  result: 'definition and first lines: off_80B66A8:: / .word byte_80B66E8 / .word byte_80B683C / .word byte_80B66E8
+    / .word byte_80B66E8'
 open_questions:
 - Whether the BattleTerminate01 flag is the index, and what the byte blobs contain.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

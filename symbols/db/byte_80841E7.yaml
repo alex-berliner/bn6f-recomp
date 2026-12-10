@@ -2,30 +2,34 @@ name: byte_80841E7
 address: '0x080841E6'
 kind: data
 status: hypothesis
-summary: 'Proposed name: objStateFallbackTable_80841E7. Lookup table of object values used when the object
-  state byte is neither 0 nor 1.'
+summary: 'Proposed name: objStateFallbackTable_80841E7. Lookup table of object values used when the object state
+  byte is neither 0 nor 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'sub_8084180 and lookup_object_table_byte pick one of three 9-byte tables by the object state
-    byte: byte_80841D8 for 0, byte_80841DE for 1, and this one otherwise. This label is the catch-all
-    case.'
+  detail: 'sub_8084180 and lookup_object_table_byte pick one of three 9-byte tables by the object state byte: byte_80841D8
+    for 0, byte_80841DE for 1, and this one otherwise. This label is the catch-all case.'
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841E7|objStateFallbackTable_80841E7'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from byte_80841D4, lookup_object_table_byte,
-    sub_8084180; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841E7|objStateFallbackTable_80841E7' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from byte_80841D4, lookup_object_table_byte, sub_8084180;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The nine bytes hold small values from 0 to 3, consistent with per-entry index or flag values
-    rather than coordinates or graphics.
+  detail: The nine bytes hold small values from 0 to 3, consistent with per-entry index or flag values rather than
+    coordinates or graphics.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_80841E7|objStateFallbackTable_80841E7)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_80841E7:: / .byte 0x3, 0x1, 0x2, 0x2, 0x1, 0x2, 0x1, 0x1,
-    0x3 /  / thumb_local_start / sub_80841F0:'
+  result: 'definition and first lines: byte_80841E7:: / .byte 0x3, 0x1, 0x2, 0x2, 0x1, 0x2, 0x1, 0x1, 0x3 /  / thumb_local_start
+    / sub_80841F0:'
 open_questions:
 - What game object type and state the values select, and what the 0 to 3 values mean.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

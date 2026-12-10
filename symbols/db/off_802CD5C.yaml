@@ -29,3 +29,8 @@ related:
 open_questions: []
 sources:
 - Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

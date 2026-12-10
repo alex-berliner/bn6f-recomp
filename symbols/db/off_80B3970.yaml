@@ -2,31 +2,35 @@ name: off_80B3970
 address: '0x080B3970'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateStateTable_80B3970. Pointer table of data blocks that the battle
-  terminate code indexes, with most slots sharing one default block.'
+summary: 'Proposed name: battleTerminateStateTable_80B3970. Pointer table of data blocks that the battle terminate
+  code indexes, with most slots sharing one default block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: eStruct2038160_getBattleTerminate01 references this table in two five-pointer rows, next to
-    off_80B41E4 and off_80B1B7C.
+  detail: eStruct2038160_getBattleTerminate01 references this table in two five-pointer rows, next to off_80B41E4
+    and off_80B1B7C.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B3970|battleTerminateStateTable_80B3970'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B3970|battleTerminateStateTable_80B3970' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table holds about 16 distinct, evenly spaced byte_ blocks (about 0x44 bytes apart), unlike
-    the default-heavy tables around it. This looks like a list of separate entries, not a sparse dispatch
-    table.
+  detail: The table holds about 16 distinct, evenly spaced byte_ blocks (about 0x44 bytes apart), unlike the default-heavy
+    tables around it. This looks like a list of separate entries, not a sparse dispatch table.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(off_80B3970|battleTerminateStateTable_80B3970)::' bn6f/data/dat30.s
-  result: 'definition and first lines: off_80B3970:: / .word byte_80B39B0 / .word byte_80B39F4 / .word
-    byte_80B3A38 / .word byte_80B3A7C'
+  result: 'definition and first lines: off_80B3970:: / .word byte_80B39B0 / .word byte_80B39F4 / .word byte_80B3A38
+    / .word byte_80B3A7C'
 open_questions:
-- The using function's stated meaning does not explain the table use. Whether the evenly spaced blocks
-  are animation, text or palette data is not shown.
+- The using function's stated meaning does not explain the table use. Whether the evenly spaced blocks are animation,
+  text or palette data is not shown.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

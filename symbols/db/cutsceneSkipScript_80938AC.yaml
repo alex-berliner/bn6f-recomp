@@ -1,0 +1,40 @@
+name: cutsceneSkipScript_80938AC
+address: '0x080938AC'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipScript_80938AC. Cutscene skip handler that sets chatbox flags and
+  then jumps to the shared cutscene exit routine.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8093710 registers this script with cs_set_cutscene_skip_script before its text,
+    so it runs when the player skips the cutscene.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80938AC|cutsceneSkipScript_80938AC' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8093710; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script is just cs_set_chatbox_flags 0x40 followed by cs_jump to byte_8093870.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^(dword_80938AC|cutsceneSkipScript_80938AC)::' bn6f/data/dat26.s
+  result: 'definition and first lines: dword_80938AC:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=byte_8093870
+    /  / cutscenescript_80938B4:'
+open_questions:
+- Which exact cutscene it skips is not named in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_80938AC -> cutsceneSkipScript_80938AC
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_80938AC

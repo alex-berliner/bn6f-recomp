@@ -1,0 +1,40 @@
+name: naviCustProgramShapeBlock_813AE77
+address: '0x0813AE76'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgramShapeBlock_813AE77. 7x7 shape mask for a NaviCust program that
+  covers a solid 2 by 4 block of cells.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C uses byte_813AE77 as the +8 shape pointer for NaviCust program entries.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813AE77|naviCustProgramShapeBlock_813AE77'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Eight bytes are set, at flat indices 9, 10, 16, 17, 23, 24, 30 and 31. That is two adjacent
+    columns across four rows, a 2 by 4 block.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813AE77|naviCustProgramShapeBlock_813AE77)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813AE77:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x1, 0x1, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813AEA8::'
+open_questions:
+- The grid layout is assumed from the 49-byte size. Which program uses this block is not shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_813AE77 -> naviCustProgramShapeBlock_813AE77
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_813AE77

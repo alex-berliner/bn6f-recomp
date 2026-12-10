@@ -1,0 +1,42 @@
+name: npcStateEventFlagTable
+address: '0x080871D8'
+kind: data
+status: probable
+summary: 'Proposed name: npcStateEventFlagTable. Table of event flag ids, one per NPC state, used to check
+  whether an NPC state''s flag is set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: npc_checkStateEventFlag_80871C0 uses the caller's state index to read a u16 flag id from this
+    table, and check_state_event_flag does the same doubled-index lookup before calling TestEventFlag.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80871D8|npcStateEventFlagTable' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm22.s, bn6f/data/dat22.s; referenced from call_TestEventFlag_sub_80871C0,
+    check_state_event_flag, npc_checkStateEventFlag_80871C0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes form a run of little-endian u16 values such as 0x05F5, 0x05F6 and 0x0FC2, which are
+    event flag ids.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^(byte_80871D8|npcStateEventFlagTable)::' bn6f/data/dat22.s
+  result: 'definition and first lines: byte_80871D8:: / .byte 0xF5 / .byte 0x5, 0xF6, 0x5, 0xF7, 0x5,
+    0xF8, 0x5, 0xF9, 0x5, 0xFA, / .byte 0x5, 0xFC, 0x5, 0xFD, 0x5, 0xFE, 0x5, 0xC2, 0xF, 0xC3, / .byte
+    0xF, 0x0, 0x0'
+open_questions:
+- Which NPC each entry belongs to is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_80871D8 -> npcStateEventFlagTable
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80871D8

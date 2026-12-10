@@ -2,30 +2,35 @@ name: byte_8176F70
 address: '0x08176F70'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteSheetGFXBlockB_8176F70. Second shared sprite data block, used by a similar
-  set of three-word table entries in dat37.'
+summary: 'Proposed name: spriteSheetGFXBlockB_8176F70. Second shared sprite data block, used by a similar set of
+  three-word table entries in dat37.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Six entries reference this block using the same header and 0xFF00FF layout as the other shared
-    blocks in dat37.
+  detail: Six entries reference this block using the same header and 0xFF00FF layout as the other shared blocks
+    in dat37.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8176F70|spriteSheetGFXBlockB_8176F70'
-    bn6f | grep -v '// symdb:'
-  result: '7 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157114, dword_815742C, dword_8157BE8,
-    dword_8157BF4, dword_8157C00, dword_8157C0C; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8176F70|spriteSheetGFXBlockB_8176F70' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157114, dword_815742C, dword_8157BE8, dword_8157BF4,
+    dword_8157C00, dword_8157C0C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The values vary smoothly in runs, which hints at graphics or animation data, but the dump alone
-    does not settle it.
+  detail: The values vary smoothly in runs, which hints at graphics or animation data, but the dump alone does not
+    settle it.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8176F70|spriteSheetGFXBlockB_8176F70)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8176F70:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x8, 0x14, 0x1F, 0xF, 0x37, 0x35, 0x34, 0x24 / .byte 0xE2, 0xE5, 0x1E,
-    0x37, 0x70, 0x63, 0x67, 0x4B, 0x4E,  / .byte 0xA6, 0xC2, 0xC8, 0xF8, 0xFF, 0xE1, 0xE8, 0xC8, 0xDA, '
+  result: 'definition and first lines: byte_8176F70:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x8, 0x14, 0x1F, 0xF, 0x37, 0x35, 0x34, 0x24 / .byte 0xE2, 0xE5, 0x1E, 0x37, 0x70, 0x63,
+    0x67, 0x4B, 0x4E,  / .byte 0xA6, 0xC2, 0xC8, 0xF8, 0xFF, 0xE1, 0xE8, 0xC8, 0xDA, '
 open_questions:
 - What the entries using this block are for, and whether it differs in content type from block A.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

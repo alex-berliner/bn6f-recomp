@@ -3157,7 +3157,7 @@ Next battle_ai_markWindBoxReady_801A506(void) {
 /* battleObject_applyStatusEffect_801A554: apply the battle object's current status effect (r5 = object).
  *
  * The status effect byte in the object's collision data selects an entry from
- * the status effect table (off_80209EC): the high nibble picks a sub-table,
+ * the status effect table (battleStatusEffectTable_80209EC): the high nibble picks a sub-table,
  * the low nibble picks an 8-byte entry within it. Each entry describes one
  * field patch plus one object flag:
  *   +0: word  - flag value to set on the object (object_setFlag2)
@@ -3172,7 +3172,7 @@ Next battleObject_applyStatusEffect_801A554(void) {
     u32 status = LD8(collisionData + oCollisionData_StatusEffectFinal);
 
     if (status != 0) {
-        u32 entry = LD32(A_off_80209EC + ((status >> 4) - 1) * 4)
+        u32 entry = LD32(A_battleStatusEffectTable_80209EC + ((status >> 4) - 1) * 4)
                   + (status & 0xF) * 8;
         u16 patchValue = LD16(entry + 4);
         u8 patchOffset = LD8(entry + 6);

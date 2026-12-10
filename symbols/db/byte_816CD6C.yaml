@@ -2,31 +2,35 @@ name: byte_816CD6C
 address: '0x0816CD6C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteSheetGFXBlockA_816CD6C. Shared data block of sprite graphics, referenced
-  by a group of three-word entries with a 0x3C00 header and a 0xFF00FF value.'
+summary: 'Proposed name: spriteSheetGFXBlockA_816CD6C. Shared data block of sprite graphics, referenced by a group
+  of three-word entries with a 0x3C00 header and a 0xFF00FF value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Six separate entries in dat37 all point to this block with the same 0x3C00 and 0xFF00FF words,
-    which looks like a shared resource table entry format.
+  detail: Six separate entries in dat37 all point to this block with the same 0x3C00 and 0xFF00FF words, which looks
+    like a shared resource table entry format.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816CD6C|spriteSheetGFXBlockA_816CD6C'
-    bn6f | grep -v '// symdb:'
-  result: '7 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81570FC, dword_815718C, dword_8157588,
-    dword_8157C48, dword_8157F30, dword_81581AC; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816CD6C|spriteSheetGFXBlockA_816CD6C' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81570FC, dword_815718C, dword_8157588, dword_8157C48,
+    dword_8157F30, dword_81581AC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are signed-looking values with no obvious palette layout, so the exact content type
-    is not clear from the dump.
+  detail: The bytes are signed-looking values with no obvious palette layout, so the exact content type is not clear
+    from the dump.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_816CD6C|spriteSheetGFXBlockA_816CD6C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_816CD6C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x0, 0x0, 0x1, 0x3, / .byte 0xFB, 0xFC, 0xFB,
-    0xFD, 0x3, 0x5, 0x3, 0x2, 0x1, 0x3,  / .byte 0x19, 0x13, 0x0, 0x7, 0x18, 0x14, 0x1, 0xFC, 0x0, 0xA,'
+  result: 'definition and first lines: byte_816CD6C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x0, 0x0, 0x1, 0x3, / .byte 0xFB, 0xFC, 0xFB, 0xFD, 0x3, 0x5,
+    0x3, 0x2, 0x1, 0x3,  / .byte 0x19, 0x13, 0x0, 0x7, 0x18, 0x14, 0x1, 0xFC, 0x0, 0xA,'
 open_questions:
-- Whether this is tile graphics, a sprite frame set, or compressed data, and which battle or map object
-  uses it.
+- Whether this is tile graphics, a sprite frame set, or compressed data, and which battle or map object uses it.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

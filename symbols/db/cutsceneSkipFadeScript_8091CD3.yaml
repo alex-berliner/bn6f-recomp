@@ -1,0 +1,41 @@
+name: cutsceneSkipFadeScript_8091CD3
+address: '0x08091CD2'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipFadeScript_8091CD3. Cutscene skip script that fades the screen, loads
+  graphics animations, pauses, fades back and jumps to the cutscene script at cutscenescript_8091C8B.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_80918EC uses this label as the cutscene skip script in two places, each followed
+    by a text script call.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8091CD3|cutsceneSkipFadeScript_8091CD3'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/data/dat25.s; referenced from byte_8091C08, cutscenescript_80918EC;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body sets chatbox flags, loads graphics animations from off_80348FC, runs two screen fades
+    with a pause between them, then jumps to cutscenescript_8091C8B.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^(byte_8091CD3|cutsceneSkipFadeScript_8091CD3)::' bn6f/data/dat25.s
+  result: 'definition and first lines: byte_8091CD3:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=cutscenescript_8091C8B
+    / cs_set_chatbox_flags byte2=0x40 / cs_load_gfx_anims ptr1=off_80348FC'
+open_questions:
+- Which cutscene the skip is for, and what the animations loaded from off_80348FC show.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8091CD3 -> cutsceneSkipFadeScript_8091CD3
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8091CD3

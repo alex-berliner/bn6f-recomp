@@ -1,0 +1,45 @@
+name: mapBgTilemap_85D375C
+address: '0x085D375C'
+kind: data
+status: probable
+summary: 'Proposed name: mapBgTilemap_85D375C. Background tilemap data for a map, referenced as the tilemap
+  pointer in a map background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both off_8032CFC and off_8032DBC list dword_85D375C as tilemap_ptr inside a map_bg_descriptor_struct,
+    alongside off_85D2EE0 (tileset_ptr) and off_85D35B8 (palette_ptr). That makes it the tilemap half
+    of a map background set.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_85D375C|mapBgTilemap_85D375C' bn6f |
+    grep -v '// symdb:'
+  result: '27 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from
+    off_8032CFC, off_8032DBC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block begins with a small header (0x3A60, 0xC, 0x2B8C) and then holds many repeated 32-bit
+    words made of paired 16-bit entries such as 0xF001F001 and 0x1F001F0. This matches screen-sized arrays
+    of tile indices with flip and palette bits, which is typical of a tilemap.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_85D375C|mapBgTilemap_85D375C)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_85D375C:: / .word 0x3A60, 0xC, 0x2B8C, 0x570010, 0xF000003F,
+    0xF001F001 / .word 0xF001F001, 0xFF01F001, 0x1F001F0, 0x1F001F0, 0x1F001F / .word 0xF001F0FF, 0xF001F001,
+    0xF001F001, 0xF001F001, 0x1F0F / .word 0x1F001F0, 0x1F001F0, 0xF0FF01F0, 0xF001F001, 0xF001F0'
+open_questions:
+- Which map or stage uses this block, and whether the header words encode its width, height or size, is
+  not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_85D375C -> mapBgTilemap_85D375C
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_85D375C

@@ -1,0 +1,47 @@
+name: cutsceneControllerStateHandlers_8089EB0
+address: '0x08089EB0'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneControllerStateHandlers_8089EB0. Jump table of three handler routines.
+  A cutscene controller picks one by its current state byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dispatch_8089E90 loads the controller's first byte, shifts it by two, and reads the handler
+    pointer from this table, which is the standard jump table pattern.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8089EB0|cutsceneControllerStateHandlers_8089EB0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from dispatch_8089E90, run_controller_state;
+    line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: run_controller_state indexes the same table by the controller's state and calls the handler
+    with the controller.
+  refs:
+  - bn6f/data/dat23.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table holds three Thumb handler addresses with the low bit set, sitting in the same data
+    file as the cutscene script ends.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(off_8089EB0|cutsceneControllerStateHandlers_8089EB0)::' bn6f/data/dat23.s
+  result: 'definition and first lines: off_8089EB0:: / .word sub_8089EBC+1 / .word sub_8089F40+1 / .word
+    sub_8089F5E+1 / '
+open_questions:
+- What the three controller states are called in game terms.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_8089EB0 -> cutsceneControllerStateHandlers_8089EB0
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- off_8089EB0

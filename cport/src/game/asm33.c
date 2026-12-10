@@ -2739,7 +2739,7 @@ static u32 refresh_text_box(u32 box) {
         /* Render the text: script, buffer, VRAM 0x6007000, width 0xB, mode 3. */
         call_renderTextGfx_8045F8C_result_sub_812453C render = call_renderTextGfx_8045F8C_sub_812453C(
             A_eTextScript201C100, tile_value, A_unk_201AA00, 0x6007000,
-            0xB, 3, A_dword_86A5D60, 0);
+            0xB, 3, A_textFontGlyphTiles_86A5D60, 0);
         ST8(box + 0xE, render.r0);
     }
 

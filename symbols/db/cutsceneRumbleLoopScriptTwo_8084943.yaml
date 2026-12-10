@@ -1,0 +1,41 @@
+name: cutsceneRumbleLoopScriptTwo_8084943
+address: '0x08084942'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneRumbleLoopScriptTwo_8084943. Second looping cutscene script that shakes
+  the camera and plays a different sound effect, run as a separate process.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_80847A8 spawns this label as a cutscene process in two places and interleaves
+    it with byte_8084934, so the two form a pair of alternating shake sequences.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8084943|cutsceneRumbleLoopScriptTwo_8084943'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat21.s; referenced from byte_8084943, cutscenescript_80847A8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script does a camera shake with parameter 0x02, plays sound 0x00E4, pauses 0x20 frames,
+    and loops back to its start, ending with map reload end commands that are unused in the loop.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8084943|cutsceneRumbleLoopScriptTwo_8084943)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8084943:: / cs_do_camera_shake byte1=0x02 byte2=0x20 byte3=0x00
+    / cs_play_sound hword1=0x00E4 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=byte_8084943'
+open_questions:
+- Exact sound effect and the scene this pair belongs to.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8084943 -> cutsceneRumbleLoopScriptTwo_8084943
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8084943

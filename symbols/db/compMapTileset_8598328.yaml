@@ -1,0 +1,43 @@
+name: compMapTileset_8598328
+address: '0x08598328'
+kind: data
+status: probable
+summary: 'Proposed name: compMapTileset_8598328. Shared tile graphics data used as the background tileset
+  for the Aquarium and Pavilion comp maps.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both the Aquarium comp descriptor array (off_8032C00) and the Pavilion comp descriptor array
+    (off_8032C6C) use this label as tileset_ptr, so it is a tileset shared by two comp map sets.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8598328|compMapTileset_8598328' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032C00,
+    off_8032C6C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a run of packed tile values such as 0x33, 0x22, 0x11 and 0xF0 nibbles, which is
+    consistent with tile graphics rather than a map or palette.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_8598328|compMapTileset_8598328)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_8598328:: / .word 0xF88, 0x18, 0x0 / .word 0x8B0, 0x1DF4,
+    0x3E20, 0x3E2010, 0xF0000033, 0x3001F00 / .word 0xF0040003, 0x3308703, 0x33330000, 0xB100F70, 0x30FF0D
+    / .word 0x7009100B, 0x901F9001, 0xFF53B05F, 0x1FD03FB0, 0x33B0'
+open_questions:
+- Whether the name should be tied to Aquarium, Pavilion or both is not settled, and the tile format is
+  not shown.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_8598328 -> compMapTileset_8598328
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_8598328

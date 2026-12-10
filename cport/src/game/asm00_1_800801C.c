@@ -3156,7 +3156,7 @@ static void populate_battle_folder(u32 toolkit) {
     if (effects & 0x200000) {
         src = A_unk_2039AA0;
     } else {
-        src = LD32(A_dword_802137C + (call_GetBattleMode_battle_populateBattleFolder_800A3E4() << 2));
+        src = LD32(A_battleModeFolderPtrs + (call_GetBattleMode_battle_populateBattleFolder_800A3E4() << 2));
         if (src == 0)
             src = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
     }

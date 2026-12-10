@@ -1,0 +1,43 @@
+name: animTileFrameMapBShort_80803E8
+address: '0x080803E8'
+kind: data
+status: probable
+summary: 'Proposed name: animTileFrameMapBShort_80803E8. Shorter frame map of 16-bit tile indices, the
+  B variant cut to 28 bytes, used in a third animation and in pair tables.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80802A8 alternates this block with byte_80803A0 as frames after the buffer 8 tile copy,
+    and the pair tables off_8080314 and dword_8080338 reference it with a count of 0x8.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80803E8|animTileFrameMapBShort_80803E8'
+    bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/data/dat20.s; referenced from dword_8080338, off_80802A8, off_8080314;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 28 bytes match the start of the B map (0x0 to 0x22 range with the 0x20 to 0x22 entries),
+    but the block is shorter than the 72-byte maps.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_80803E8|animTileFrameMapBShort_80803E8)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_80803E8:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0,
+    0x4, 0x0, 0x0, / .byte 0x21, 0x0, 0x8, 0x0, 0x9, 0x0, 0xA, 0x0, 0xB, 0x0, 0x2 / byte_8080404:: / .byte
+    0xE, 0x0, 0xE, 0x0, 0xF, 0x0, 0x10, 0x0, 0x11, 0x0, 0x'
+open_questions:
+- Why the block is shorter than the others, and whether the pair tables read past it, is not shown in
+  the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_80803E8 -> animTileFrameMapBShort_80803E8
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80803E8

@@ -1,0 +1,41 @@
+name: naviCustProgShape_813AD51
+address: '0x0813AD50'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgShape_813AD51. Occupancy grid for one NaviCust program''s 7x7 block
+  shape, a two-cell vertical pair in column 4 of rows 3 and 4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C uses this label as the +8 shape pointer of NaviCust program entries, as the
+    struct comment describes.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813AD51|naviCustProgShape_813AD51' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Only indices 17 and 24 are set, the same column in consecutive rows. The grid is identical to
+    the two-cell shape in byte_813AC5C.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813AD51|naviCustProgShape_813AD51)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813AD51:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813AD82::'
+open_questions:
+- Whether a 1 means an occupied cell, and which program uses this footprint.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_813AD51 -> naviCustProgShape_813AD51
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_813AD51

@@ -1,0 +1,41 @@
+name: naviCustProgramShape_813A5DA
+address: '0x0813A5DA'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgramShape_813A5DA. 7x7 occupancy grid (0 or 1 per cell) for a NaviCust
+  program footprint, close to its neighbour in the table but with a few cells changed.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C points to this label from the +8 shape field of several program entries, so
+    it is one of the per-program shapes.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813A5DA|naviCustProgramShape_813A5DA'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 49 bytes are a 7x7 grid of 0 and 1 values, similar in layout to byte_813A5A9 but differing
+    in a few bottom-row cells.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813A5DA|naviCustProgramShape_813A5DA)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813A5DA:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x1, 0x1, 0x1, / .byte 0x1, 0x1, 0x1, 0x0, 0x0, 0x1, 0x1, 0x1, 0x1, 0x1, 0x0, / .byte 0x0, 0x0, 0x1,
+    0x1, 0x0, 0x1, 0x1, 0x0, 0x0, 0x0, 0x0, / byte_813A60B::'
+open_questions:
+- Which program or plus part this shape draws; the referencing entries do not settle it on their own.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_813A5DA -> naviCustProgramShape_813A5DA
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_813A5DA

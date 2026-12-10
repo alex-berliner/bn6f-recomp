@@ -100,7 +100,7 @@ static void load_map_gfx(void) {
     if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
         /* Internet map: load sprites (0x340 bytes) and a small extra block (0x20 bytes). */
         queue_gfx_transfer((const void *)A_byte_86C1F80, (void *)0x6017200, 0x340);
-        queue_gfx_transfer((const void *)A_byte_86C1F20, (void *)A_byte_30016D0, 0x20);
+        queue_gfx_transfer((const void *)A_internetHpDigitTiles_86C1F20, (void *)A_byte_30016D0, 0x20);
     } else {
         /* Regular map: load the standard sprite block, then run the follow-up transfer. */
         queue_gfx_transfer((const void *)A_dword_86C0D20, (void *)0x6017200, 0x100);
@@ -865,7 +865,7 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
             rowOffset = easeDir << 5;   /* falling: 0x20, rising: 0x40 */
         else
             rowOffset = ((s32)hp.r0 <= (s32)(hp.r1 >> 2)) ? HP_ROW_BYTES : 0;
-        call_CopyByEightWords_internet_drawHpDigits_8033E0C(A_byte_86C1F20 + rowOffset, A_byte_30016D0, HP_ROW_BYTES);
+        call_CopyByEightWords_internet_drawHpDigits_8033E0C(A_internetHpDigitTiles_86C1F20 + rowOffset, A_byte_30016D0, HP_ROW_BYTES);
     }
 
     /* Draw the HP value as four digits, most significant first. */
@@ -976,7 +976,7 @@ static void draw_map_name(void) {
     /* renderTextGfx returns the number of text rows it used */
     u32 text_rows = call_renderTextGfx_8045F8C(A_TextScriptMapNames, bgm, A_unk_2027400,
                                                0x600D000, 0xB, 1, A_dword_86B7AE0, 0).r0;
-    call_CopyByEightWords(A_dword_86BEAE0, A_unk_3001B20, 0x20);
+    call_CopyByEightWords(A_mapNamePalette, A_unk_3001B20, 0x20);
     /* Border tiles start below the rows of text, 0x1E rows high in total */
     call_CopyBackgroundTiles(0x1E - text_rows, 0x12, 0, A_byte_8033F50, 0xC, 2);
 }
@@ -3951,12 +3951,12 @@ Next clearSetFlags_80355a8(void) {
 
 /* ── getIndexed20ByteTableEntry_80355DE ── */
 /* getIndexed20ByteTableEntry_80355DE(r0 = entry index):
- * Return the address of entry `r0` in the table at byte_80984C8, whose entries
+ * Return the address of entry `r0` in the table at overworldObjectRecordTable_80984C8, whose entries
  * are 0x14 (20) bytes each. r0 = entry address, r1 = table base, r2 = byte offset.
  * Flags reflect the address computation (ADDS), as callers branch on c/v. */
 Next getIndexed20ByteTableEntry_80355DE(void) {
     R2 = R0 * 0x14;                 /* offset of the entry within the table */
-    R1 = A_byte_80984C8;            /* table base address */
+    R1 = A_overworldObjectRecordTable_80984C8;            /* table base address */
     R0 = R1 + R2;                   /* address of the requested entry */
     SET_FLAGS_ADD(R1, R2);
     RETURN_TO_CALLER();

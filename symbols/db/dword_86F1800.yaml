@@ -2,30 +2,35 @@ name: dword_86F1800
 address: '0x086F1800'
 kind: data
 status: hypothesis
-summary: 'Proposed name: tileSetPieceB_86F1800. One 64-byte block of 4bpp tile pixels, a graphic piece
-  used together with other blocks in the dat00 tables.'
+summary: 'Proposed name: tileSetPieceB_86F1800. One 64-byte block of 4bpp tile pixels, a graphic piece used together
+  with other blocks in the dat00 tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: This label appears in five-pointer rows across several dat00 tables, grouped with other graphic
-    blocks such as dword_86F1340 and dword_86F1600.
+  detail: This label appears in five-pointer rows across several dat00 tables, grouped with other graphic blocks
+    such as dword_86F1340 and dword_86F1600.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1800|tileSetPieceB_86F1800' bn6f |
-    grep -v '// symdb:'
-  result: '49 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376,
-    dword_801F040, dword_801F08C, dword_801F0D8, dword_801F12C, dword_801F180, ...; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1800|tileSetPieceB_86F1800' bn6f | grep -v '//
+    symdb:'
+  result: '49 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376, dword_801F040,
+    dword_801F08C, dword_801F0D8, dword_801F12C, dword_801F180, ...; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The sixteen words are 4bpp tile pixel rows with a blank first word, matching the other tile
-    blocks in the same tables.
+  detail: The sixteen words are 4bpp tile pixel rows with a blank first word, matching the other tile blocks in
+    the same tables.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86F1800|tileSetPieceB_86F1800)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F1800:: / .word 0x0 / .word 0x66666666, 0x68888886, 0x68888886,
-    0x66677666, 0x4467 / .word 0x44611644, 0x44611644, 0x44611644, 0x44611644, 0x4467 / .word 0x44677644,
-    0x55688655, 0x688600, 0x666600, 0x0'
+  result: 'definition and first lines: dword_86F1800:: / .word 0x0 / .word 0x66666666, 0x68888886, 0x68888886, 0x66677666,
+    0x4467 / .word 0x44611644, 0x44611644, 0x44611644, 0x44611644, 0x4467 / .word 0x44677644, 0x55688655, 0x688600,
+    0x666600, 0x0'
 open_questions:
 - What the rows are drawn for and which screen or effect uses them is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

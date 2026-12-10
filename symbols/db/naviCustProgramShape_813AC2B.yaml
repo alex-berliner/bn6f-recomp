@@ -1,0 +1,41 @@
+name: naviCustProgramShape_813AC2B
+address: '0x0813AC2A'
+kind: data
+status: probable
+summary: 'Proposed name: naviCustProgramShape_813AC2B. 7x7 footprint bitmap of one NaviCust program, where
+  1 marks an occupied cell and 0 an empty one.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: StructArr_813944C references this label from the +8 shape field of its program entries, with
+    bug category 8 on the entries that use it.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813AC2B|naviCustProgramShape_813AC2B'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: This block is sparse, with only a few 1 cells in a 7x7 layout, which suggests a small or single-cell
+    footprint.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813AC2B|naviCustProgramShape_813AC2B)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813AC2B:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_813AC5C::'
+open_questions:
+- Which program owns this small footprint and whether its sparse cells match a specific game shape.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_813AC2B -> naviCustProgramShape_813AC2B
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_813AC2B

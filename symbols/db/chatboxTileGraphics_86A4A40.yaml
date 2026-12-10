@@ -1,0 +1,50 @@
+name: chatboxTileGraphics_86A4A40
+address: '0x086A4A40'
+kind: data
+status: probable
+summary: 'Proposed name: chatboxTileGraphics_86A4A40. 4bpp tile graphics for the chatbox, stored as 128-byte
+  tiles that are indexed by tile number.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_80409E0 and chatbox_8040A9A compute an offset of index shifted left by 7 from this address,
+    then copy to VRAM 0x6017F80, so the data is an array of 0x80-byte tiles used by the chatbox.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86A4A40|chatboxTileGraphics_86A4A40'
+    bn6f | grep -v '// symdb:'
+  result: '12 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/chatbox.s, bn6f/data/dat38_60.s;
+    referenced from chatbox_80409C8, chatbox_80409E0, chatbox_8040A9A, copyData_803B216, copyData_803B3C8,
+    copyData_803B45C, ...; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_80409C8 copies from this address to VRAM 0x6017F80 with size 0x80, and the copyData_
+    init routines copy it to VRAM 0x6010300, which shows it is loaded as tile graphics at init.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The words hold repeating nibble patterns such as 0xBEB and 0xACA, which look like 4bpp tile
+    pixel data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_86A4A40|chatboxTileGraphics_86A4A40)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_86A4A40:: / .word 0xBBBBBB, 0xBEEEEB, 0xBBBBEB, 0xBEB, 0xBEB,
+    0xBEB / .word 0xBEB, 0xBEB, 0xBEB, 0xBEB, 0xBEB, 0xBEB / .word 0xBEB, 0xBBBBEB, 0xBEEEEB, 0xBBBBBB,
+    0xBBBBBB00, 0xBEE / .word 0xBEBBBB00, 0xBEB00000, 0xBEB00000, 0xBEB00000, 0xBEB0'
+open_questions:
+- The copyData_ init routines use a different destination and size than the chatbox routines, so the exact
+  split of the 640 bytes between chatbox and scene use is not settled.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_86A4A40 -> chatboxTileGraphics_86A4A40
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86A4A40

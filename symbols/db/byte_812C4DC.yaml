@@ -2,31 +2,35 @@ name: byte_812C4DC
 address: '0x0812C4DC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEmptyIdPair_812C4DC. Two halfword sentinel values (0xFEDC and 0xFEDB) used
-  as an empty or unset ID marker in battle slot fields.'
+summary: 'Proposed name: battleEmptyIdPair_812C4DC. Two halfword sentinel values (0xFEDC and 0xFEDB) used as an
+  empty or unset ID marker in battle slot fields.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: In loc_812C370 the word is loaded and compared against the halfword at offset 0xa of a struct,
-    and in loc_812C370 and loc_812C340 it is stored into fields at offsets 0x2a, 0x8 and 0xa. The stored
-    value resets those fields. The inline comments say =0xdc, but the bytes give 0xFEDC, so the comment
-    only shows the low byte.
+  detail: In loc_812C370 the word is loaded and compared against the halfword at offset 0xa of a struct, and in
+    loc_812C370 and loc_812C340 it is stored into fields at offsets 0x2a, 0x8 and 0xa. The stored value resets those
+    fields. The inline comments say =0xdc, but the bytes give 0xFEDC, so the comment only shows the low byte.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C4DC|battleEmptyIdPair_812C4DC' bn6f
-    | grep -v '// symdb:'
-  result: '5 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C340, loc_812C370, loc_812C48E;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C4DC|battleEmptyIdPair_812C4DC' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C340, loc_812C370, loc_812C48E; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 8 bytes are DC FE 00 00 DB FE 00 00, which are the words 0x0000FEDC and 0x0000FEDB. The
-    first matches dword_812CD80, so this is a sentinel pair, not a table.
+  detail: The 8 bytes are DC FE 00 00 DB FE 00 00, which are the words 0x0000FEDC and 0x0000FEDB. The first matches
+    dword_812CD80, so this is a sentinel pair, not a table.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -A8 -E '^(byte_812C4DC|battleEmptyIdPair_812C4DC)::' bn6f/data/dat33.s
-  result: 'definition and first lines: byte_812C4DC:: / .byte 0xDC, 0xFE, 0x0, 0x0, 0xDB, 0xFE, 0x0, 0x0
-    / dword_812C4E4:: / .word 0xB560 / thumb_func_end sub_812C3BC'
+  result: 'definition and first lines: byte_812C4DC:: / .byte 0xDC, 0xFE, 0x0, 0x0, 0xDB, 0xFE, 0x0, 0x0 / dword_812C4E4::
+    / .word 0xB560 / thumb_func_end sub_812C3BC'
 open_questions:
 - Which struct and which ID the offset 0xa field holds, and why the second value is 0xFEDB.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

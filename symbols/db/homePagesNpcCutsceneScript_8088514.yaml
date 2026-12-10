@@ -1,0 +1,48 @@
+name: homePagesNpcCutsceneScript_8088514
+address: '0x08088514'
+kind: data
+status: probable
+summary: 'Proposed name: homePagesNpcCutsceneScript_8088514. Cutscene script that runs when the player
+  enters the Home Pages map. It spawns the overworld NPC objects and runs the camera and dialogue steps.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The HomePages map script starts this label with ms_start_cutscene, so it is the map's entry
+    cutscene. Its commands spawn NPC objects, run a camera script, and show text.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8088514|homePagesNpcCutsceneScript_8088514'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm29.s, bn6f/data/dat22.s, bn6f/maps/HomePages/data.s; referenced
+    from refresh_npc_sprite, sub_80AA322; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80AA322 and refresh_npc_sprite check the cutscene script position of this label to decide
+    when the bound NPC sprite is ready to update.
+  refs:
+  - bn6f/data/dat22.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The definition is a long cs_* command sequence with screen fades, a player lock, and a skip
+    script pointer.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^(byte_8088514|homePagesNpcCutsceneScript_8088514)::' bn6f/data/dat22.s
+  result: 'definition and first lines: byte_8088514:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87B1720 + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
+open_questions:
+- Which exact event this entry cutscene covers, and whether it plays on every visit or only once.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8088514 -> homePagesNpcCutsceneScript_8088514
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8088514

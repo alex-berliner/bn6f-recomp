@@ -1,0 +1,44 @@
+name: chipImageTiles_86FA534
+address: '0x086FA534'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_86FA534. Pixel graphics for one battle chip''s picture, referenced
+  as its chip image by the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses byte_86FA534 as chip_image_ptr in a chip entry, next to chip_icon_ptr
+    (dword_8726994) and chip_palette_ptr (byte_8723974). The same image is reused in a second entry with
+    a different icon and palette, which fits a chip picture shared across chip variants.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86FA534|chipImageTiles_86FA534' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is about 1344 bytes of packed nibble pairs such as 0xEE, 0x99, 0x77, which looks like
+    4bpp tile data rather than text or code. Its size and format fit a chip picture.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_86FA534|chipImageTiles_86FA534)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_86FA534:: / .byte 0xEE, 0xEE, 0xEE, 0xEE, 0xEE, 0xED, 0xEE,
+    0xEE, 0xDE / .byte 0xDE, 0xDE, 0xEE, 0xDD, 0xED, 0xED, 0xEE, 0xDD, 0xDD / .byte 0xED, 0xEE, 0xCC,
+    0xDD, 0x9D, 0x89, 0xCC, 0xED, 0x99 / .byte 0x77, 0xCC, 0xDD, 0x79, 0x98, 0xEE, 0xEE, 0x9E, 0x9F'
+open_questions:
+- The exact picture size and which chip(s) use it are not shown in the context. The suffix separates this
+  block from byte_86FAA74.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86FA534 -> chipImageTiles_86FA534
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86FA534

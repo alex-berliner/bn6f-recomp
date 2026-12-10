@@ -1,0 +1,48 @@
+name: areaStatePointer_8086D18
+address: '0x08086D18'
+kind: data
+status: probable
+summary: 'Proposed name: areaStatePointer_8086D18. Pointer word that leads to the shared area state block
+  at unk_2011A90, used by map object spawning and Beast SP code.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reset_area_state and spawn_object_swarm both load this word and read the state block pointer
+    from it, and reset_area_state zeroes that block.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8086D18|areaStatePointer_8086D18' bn6f
+    | grep -v '// symdb:'
+  result: '13 lines in 3 files: bn6f/asm/asm22.s, bn6f/data/dat21.s, bn6f/data/dat22.s; referenced from
+    battle_beast_sp_update_step, off_8086ED4, off_8087280, reset_area_state, spawn_map_objects, spawn_object_swarm,
+    ...; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_beast_sp_update_step and spawn_map_objects also load the same pointer to reach the shared
+    work struct.
+  refs:
+  - bn6f/data/dat21.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label holds a single word, .word unk_2011A90, and callers read fields at offsets such as
+    byte_2011A95 and +0x5 or +0x9 from the block it points to.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(off_8086D18|areaStatePointer_8086D18)::' bn6f/data/dat21.s
+  result: 'definition and first lines: off_8086D18:: / .word unk_2011A90 / off_8086D1C:: / .byte 0xC0,
+    0xE, 0x0, 0x2, 0x3F, 0x0 / .byte 0x6, 0x29, 0xFF, 0x31, 0x17, 0x4B'
+open_questions:
+- The exact name of the state block at unk_2011A90 is not known from the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_8086D18 -> areaStatePointer_8086D18
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- off_8086D18

@@ -2,31 +2,35 @@ name: byte_8171DBC
 address: '0x08171DBC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: effectPayloadBlock_8171DBC. Opaque data block loaded through three shared table
-  entries that all use the same 0x3C00 header and 0xFF00FF mask.'
+summary: 'Proposed name: effectPayloadBlock_8171DBC. Opaque data block loaded through three shared table entries
+  that all use the same 0x3C00 header and 0xFF00FF mask.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Three table entries (byte_8157289, dword_8157DF8, dword_8157F0C) each point to this block with
-    the same 0x3C00 value and 0xFF00FF mask, so it is one reusable data asset rather than a one-off structure.
+  detail: Three table entries (byte_8157289, dword_8157DF8, dword_8157F0C) each point to this block with the same
+    0x3C00 value and 0xFF00FF mask, so it is one reusable data asset rather than a one-off structure.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8171DBC|effectPayloadBlock_8171DBC' bn6f
-    | grep -v '// symdb:'
-  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8157289, dword_8157DF8, dword_8157F0C;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8171DBC|effectPayloadBlock_8171DBC' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8157289, dword_8157DF8, dword_8157F0C; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes look irregular, with no clear sine or ramp pattern, which suggests packed or compressed
-    content, but the format is not visible in the context.
+  detail: The bytes look irregular, with no clear sine or ramp pattern, which suggests packed or compressed content,
+    but the format is not visible in the context.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8171DBC|effectPayloadBlock_8171DBC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8171DBC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x8, 0x1F, 0x12, 0x1C, 0xF9, 0xA6, 0xE1, 0x5 / .byte 0x47, 0x5A, 0xE5,
-    0x9A, 0xE4, 0x6C, 0x5F, 0xA2, 0xA2,  / .byte 0xA7, 0x21, 0x45, 0x5, 0xC1, 0xDB, 0x40, 0x19, 0xD3,
-    0'
+  result: 'definition and first lines: byte_8171DBC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x8, 0x1F, 0x12, 0x1C, 0xF9, 0xA6, 0xE1, 0x5 / .byte 0x47, 0x5A, 0xE5, 0x9A, 0xE4, 0x6C,
+    0x5F, 0xA2, 0xA2,  / .byte 0xA7, 0x21, 0x45, 0x5, 0xC1, 0xDB, 0x40, 0x19, 0xD3, 0'
 open_questions:
 - What the payload actually holds (graphics, offsets, or other) and what the 0x3C00 header value means.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

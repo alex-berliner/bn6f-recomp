@@ -2,29 +2,34 @@ name: off_80B6C20
 address: '0x080B6C20'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateStateTable_80B6C20. Pointer table of byte blobs listed with the
-  other BattleTerminate01-related tables, probably selected by battle end state.'
+summary: 'Proposed name: battleTerminateStateTable_80B6C20. Pointer table of byte blobs listed with the other BattleTerminate01-related
+  tables, probably selected by battle end state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The table appears in the .word lists at asm01.s:626, 628, 650 and 652, sharing those lists with
-    off_80B62F8, off_80B66A8, off_80B71D4 and off_80B79C0 under eStruct2038160_getBattleTerminate01.
+  detail: The table appears in the .word lists at asm01.s:626, 628, 650 and 652, sharing those lists with off_80B62F8,
+    off_80B66A8, off_80B71D4 and off_80B79C0 under eStruct2038160_getBattleTerminate01.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B6C20|battleTerminateStateTable_80B6C20'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B6C20|battleTerminateStateTable_80B6C20' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Entries are .word pointers to byte_ blobs, mostly one repeated blob with a few distinct ones,
-    the same shape as the neighbouring tables.
+  detail: Entries are .word pointers to byte_ blobs, mostly one repeated blob with a few distinct ones, the same
+    shape as the neighbouring tables.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(off_80B6C20|battleTerminateStateTable_80B6C20)::' bn6f/data/dat30.s
-  result: 'definition and first lines: off_80B6C20:: / .word byte_80B6C60 / .word byte_80B6D54 / .word
-    byte_80B6E38 / .word byte_80B6C60'
+  result: 'definition and first lines: off_80B6C20:: / .word byte_80B6C60 / .word byte_80B6D54 / .word byte_80B6E38
+    / .word byte_80B6C60'
 open_questions:
 - The exact index source and the meaning of each byte blob.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

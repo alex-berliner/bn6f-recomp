@@ -32,3 +32,8 @@ open_questions:
 - Every writer of NaviStats+0x17 (the saved form playerObject_init_80172F0 copies into Transformation) was not traced
 sources:
 - coverage exclusion analysis 2026-12-05 (symbols/coverage-exclude.tsv)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

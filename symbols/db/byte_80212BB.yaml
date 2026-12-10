@@ -2,31 +2,35 @@ name: byte_80212BB
 address: '0x080212BA'
 kind: data
 status: hypothesis
-summary: 'Proposed name: naviBonusStatScaleTable_80212BB. Per-stat scale table for Navi bonus stats, mostly
-  1 with a few larger entries, used to weight stat costs and to count active bonuses.'
+summary: 'Proposed name: naviBonusStatScaleTable_80212BB. Per-stat scale table for Navi bonus stats, mostly 1 with
+  a few larger entries, used to weight stat costs and to count active bonuses.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: beast_out_cost_base reads costScale from this table using statIndex. countActiveNaviBonuses_800FE52
-    indexes it through battle_mulTableLookup and through a Navi stat byte to test which bonus fields are
-    set.
+  detail: beast_out_cost_base reads costScale from this table using statIndex. countActiveNaviBonuses_800FE52 indexes
+    it through battle_mulTableLookup and through a Navi stat byte to test which bonus fields are set.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80212BB|naviBonusStatScaleTable_80212BB'
-    bn6f | grep -v '// symdb:'
-  result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s; referenced from beast_out_cost_base,
-    countActiveNaviBonuses_800FE52; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80212BB|naviBonusStatScaleTable_80212BB' bn6f |
+    grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s; referenced from beast_out_cost_base, countActiveNaviBonuses_800FE52;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Nearly all of the 25 bytes are 0x01, with 0x05 and 0x08 at indices 19 and 20, so it works as
-    a multiplier or weight table with defaults of 1.
+  detail: Nearly all of the 25 bytes are 0x01, with 0x05 and 0x08 at indices 19 and 20, so it works as a multiplier
+    or weight table with defaults of 1.
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_80212BB|naviBonusStatScaleTable_80212BB)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_80212BB:: / .byte 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1,
-    0x1, 0x1, 0x1, / .byte 0x1, 0x5, 0x8, 0x1, 0x1, 0x1, 0x1, 0x1 / byte_80212D4:: / .byte 0x14, 0x14,
-    0x32, 0x14, 0x28, 0x14, 0x28, 0x14, 0xA'
+  result: 'definition and first lines: byte_80212BB:: / .byte 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1,
+    0x1, / .byte 0x1, 0x5, 0x8, 0x1, 0x1, 0x1, 0x1, 0x1 / byte_80212D4:: / .byte 0x14, 0x14, 0x32, 0x14, 0x28, 0x14,
+    0x28, 0x14, 0xA'
 open_questions:
 - Whether the table is a cost multiplier or a count weight is not settled by the context.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

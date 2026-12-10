@@ -2,33 +2,36 @@ name: byte_86C0EA0
 address: '0x086C0EA0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: transitionMaskTilesA_86C0EA0. Small tile graphics block, mostly empty, picked
-  by sub_8033CF0 from a pointer table of similar blocks.'
+summary: 'Proposed name: transitionMaskTilesA_86C0EA0. Small tile graphics block, mostly empty, picked by sub_8033CF0
+  from a pointer table of similar blocks.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8033CF0 uses this block as an entry in word-sized pointer tables (asm03_1_0.s lines 749
-    and 750), alongside neighbouring blocks byte_86C0FA0 and byte_86C10A0, so it is one of a family of
-    selectable graphics blocks.
+  detail: sub_8033CF0 uses this block as an entry in word-sized pointer tables (asm03_1_0.s lines 749 and 750),
+    alongside neighbouring blocks byte_86C0FA0 and byte_86C10A0, so it is one of a family of selectable graphics
+    blocks.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0EA0|transitionMaskTilesA_86C0EA0'
-    bn6f | grep -v '// symdb:'
-  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0EA0|transitionMaskTilesA_86C0EA0' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 256 bytes, mostly zero, with a few nonzero bytes made of pixel-like values (0x70,
-    0x76, 0x67, 0x66) in a few rows. This fits small 4bpp tile graphics, but the exact tile count and
-    format are not confirmed.
+  detail: The block is 256 bytes, mostly zero, with a few nonzero bytes made of pixel-like values (0x70, 0x76, 0x67,
+    0x66) in a few rows. This fits small 4bpp tile graphics, but the exact tile count and format are not confirmed.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C0EA0|transitionMaskTilesA_86C0EA0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C0EA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0,'
+  result: 'definition and first lines: byte_86C0EA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
 open_questions:
 - What the sub_8033CF0 lookup selects on, and what visual effect these tiles produce on screen.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

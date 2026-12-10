@@ -2,29 +2,33 @@ name: byte_80B66E8
 address: '0x080B66E8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSettingsDefaultListC_80B66E8. Battle settings record list used as the default
-  entry in a third 16-slot table of battle settings lists.'
+summary: 'Proposed name: battleSettingsDefaultListC_80B66E8. Battle settings record list used as the default entry
+  in a third 16-slot table of battle settings lists.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B66A8 is a 16-pointer table of BattleSettings lists. This label fills most slots, with
-    byte_80B683C in slot 1, so it is the repeated default entry.
+  detail: off_80B66A8 is a 16-pointer table of BattleSettings lists. This label fills most slots, with byte_80B683C
+    in slot 1, so it is the repeated default entry.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B66E8|battleSettingsDefaultListC_80B66E8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B66E8|battleSettingsDefaultListC_80B66E8' bn6f
+    | grep -v '// symdb:'
   result: '16 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B66A8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: At about 340 bytes it is longer than the other settings lists and has more records with varying
-    leading bytes, so it probably covers more cases.
+  detail: At about 340 bytes it is longer than the other settings lists and has more records with varying leading
+    bytes, so it probably covers more cases.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B66E8|battleSettingsDefaultListC_80B66E8)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B66E8:: / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B698D / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B66E8:: / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B698D / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 open_questions:
 - Why this list is larger than the others and what the varying leading bytes select.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py

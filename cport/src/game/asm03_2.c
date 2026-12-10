@@ -2968,7 +2968,7 @@ Next chatbox_uploadWindowTileGfx_804754C(void) {
     R3 = 0x6002000;
     R4 = 1;
     R5 = 1;
-    R6 = A_dword_86A5D60;
+    R6 = A_textFontGlyphTiles_86A5D60;
     R7 = 0;
     GUEST_CALL(renderTextGfx_8045F8C);
 
@@ -3223,7 +3223,7 @@ static void draw_highlighted_mail_entry(u32 entry, u32 toolkit)
                     (info_value == 1) ? 0xD : 0xE,
                     A_unk_2015A00,
                     0x600A400 /* reader text tiles in VRAM */,
-                    7, 1, A_dword_86A5D60, 0);
+                    7, 1, A_textFontGlyphTiles_86A5D60, 0);
 }
 
 /* mail_drawSelectedEntry_80478D4: r5 = mail list entry, r10 = toolkit.

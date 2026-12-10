@@ -1,0 +1,41 @@
+name: compMapTileset_85D2EE0
+address: '0x085D2EE0'
+kind: data
+status: probable
+summary: 'Proposed name: compMapTileset_85D2EE0. The tileset data for the Comp map backgrounds, referenced
+  by the Comp map background descriptors.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8032CA8, off_8032CFC and off_8032DBC each build MapBGDescriptor entries that use off_85D2EE0
+    as tileset_ptr, and the arrays are sized by COMPS_NUM_MAPS and COMPS_2_NUM_MAPS.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85D2EE0|compMapTileset_85D2EE0' bn6f |
+    grep -v '// symdb:'
+  result: '37 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from
+    off_8032CA8, off_8032CFC, off_8032DBC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block starts with a size word of 0x428 and a 0x6D4 field, followed by packed tile bytes.
+    This is the layout of a tile graphic set.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_85D2EE0|compMapTileset_85D2EE0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_85D2EE0:: / .word 0x428 / .word 0x18, 0x0, 0x0 / .word 0x6D4
+    / .word 0x10A0, 0x10A010, 0xF0000030, 0xCC019001, 0xDEECCB'
+open_questions:
+- Whether the tiles cover one Comp map or a shared set for several maps is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_85D2EE0 -> compMapTileset_85D2EE0
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- off_85D2EE0

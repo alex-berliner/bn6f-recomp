@@ -1,0 +1,39 @@
+name: reqBBSBoardPalette
+address: '0x087EF824'
+kind: data
+status: probable
+summary: 'Proposed name: reqBBSBoardPalette. Three 16-colour palettes (96 bytes) that are loaded for the
+  BBS request board screen.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_vram_813E6D0 and reqBBS_813FDA8 both transfer 0x60 bytes from this label into the palette
+    buffer at palette_3001960, which matches the 96 byte size.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87EF824|reqBBSBoardPalette' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_813FDA8,
+    reqBBS_vram_813E6D0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is three rows of 15-bit colour values, consistent with palette data.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^(byte_87EF824|reqBBSBoardPalette)::' bn6f/data/dat38_92.s
+  result: 'definition and first lines: byte_87EF824:: / .word 0x2ce60000, 0x63146313, 0x6f772d18, 0x1d5f5ed3,
+    0x3d89 / .word 0x2ce60000, 0x63145ef2, 0x6b562d18, 0x1d5f5ed3, 0x3d89 / .word 0x77fd0000, 0x66ef566b,
+    0x66ef2d18, 0x1d5f41a6, 0x3d89 / '
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_87EF824 -> reqBBSBoardPalette
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_87EF824

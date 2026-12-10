@@ -1,0 +1,50 @@
+name: petNaviTileset_86C1A60
+address: '0x086C1A60'
+kind: data
+status: probable
+summary: 'Proposed name: petNaviTileset_86C1A60. Small PET navi tile graphic chunk that gets DMA-copied
+  into VRAM staging for the PET navi display.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: gfxTransfer_8033DA0 lists it among its source pointers and its comment describes a 32-byte PET
+    navi tileset DMA into the VRAM staging area, so it is a PET navi graphic chunk.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C1A60|petNaviTileset_86C1A60' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 4 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/data/dat38_60.s;
+    referenced from gfxTransfer_8033DA0, sub_811AE7C, submenu_queueSlotIcons; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: submenu_queueSlotIcons and sub_811AE7C reference it in the same pointer lists as the other chunks,
+    so it sits in the same graphics group used for slot and navi icons.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is 64 bytes of 4bpp tile pixel data, consistent with a small sprite tileset rather
+    than a palette or table.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86C1A60|petNaviTileset_86C1A60)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C1A60:: / .byte 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
+    0x5D, 0x7, 0x4 / .byte 0xE7, 0x1C, 0x7F, 0x13, 0xDF, 0x9, 0x9D, 0x8, 0xBE, 0x / .byte 0xD4, 0x6A,
+    0x5F, 0x57, 0x9C, 0x26, 0x9D, 0x8, 0x15, 0 / .byte 0x28, 0x41, 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
+    0x'
+open_questions:
+- The 32-byte size in the gfxTransfer comment does not match the 64 bytes defined here, so the exact transfer
+  length and the role within the PET layout are unclear.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86C1A60 -> petNaviTileset_86C1A60
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86C1A60

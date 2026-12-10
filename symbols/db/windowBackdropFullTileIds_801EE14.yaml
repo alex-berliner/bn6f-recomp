@@ -1,0 +1,37 @@
+name: windowBackdropFullTileIds_801EE14
+address: '0x0801EE14'
+kind: data
+status: probable
+summary: 'Proposed name: windowBackdropFullTileIds_801EE14. Tile id table for the full-width two-row window
+  backdrop strip, 17 tiles from column 7.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: draw_window_backdrop uses it as tile_ids for the full strip when the state byte at +0xC is not
+    2.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'word_801EE14|windowBackdropFullTileIds_801EE14'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat00.s; referenced from draw_window_backdrop,
+    set_flag_bits_sub_801E1E4, sub_801E1E4; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_801E1E4 loads it as the tile table for the wide layout, the counterpart of word_801EE58.
+  refs:
+  - bn6f/data/dat00.s
+open_questions:
+- Nothing shows which window types use the full strip.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename word_801EE14 -> windowBackdropFullTileIds_801EE14
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+previous_names:
+- word_801EE14

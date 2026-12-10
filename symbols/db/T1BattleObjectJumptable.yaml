@@ -8,8 +8,10 @@ summary: Per-index update functions of type-1 battle objects (RunBattleObjectLog
 evidence:
 - method: caller-analysis
   date: '2026-12-05'
-  detail: 'Every bl to the eight spawners (object_spawnType1, sub_800333C, object_spawnType3, sub_8003374, spawnBattleObjectType3, object_spawnType4, spawnBattleObject4, spawnBattleObjectTypeFour) has a mov r0, #imm before it, 394 distinct (type, index) pairs (no computed index; SpawnObjectsFromList, the only data-driven spawner,
-    is used with overworld lists). So a T1/T3/T4 object index runs exactly when one of its spawners runs, and tools/never_run_roots.py
+  detail: 'Every bl to the eight spawners (object_spawnType1, sub_800333C, object_spawnType3, sub_8003374, spawnBattleObjectType3,
+    object_spawnType4, spawnBattleObject4, spawnBattleObjectTypeFour) has a mov r0, #imm before it, 394 distinct
+    (type, index) pairs (no computed index; SpawnObjectsFromList, the only data-driven spawner, is used with overworld
+    lists). So a T1/T3/T4 object index runs exactly when one of its spawners runs, and tools/never_run_roots.py
     replaces the table words by spawner -> object edges. Objects whose every spawner is unused code are in symbols/coverage-exclude.tsv
     (class unreachable).'
   reproduce: python3 tools/never_run_roots.py --unreachable 2>&1 | grep -c "t[134]_0x"
@@ -20,3 +22,8 @@ related:
 open_questions: []
 sources:
 - Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
