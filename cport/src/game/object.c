@@ -1873,6 +1873,64 @@ Next battle_updatePanels_800C746(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_setPanelState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getPanelDataPtr_800C6E0 has no typed C interface yet */
+static inline u32 call_battle_getPanelDataPtr_800C6E0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_getPanelDataPtr_800C6E0);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_updatePanelParameters_result_battle_setPanelState;
+/* register form: generated wrapper: object_updatePanelParameters has no typed C interface yet */
+static inline call_object_updatePanelParameters_result_battle_setPanelState call_object_updatePanelParameters_battle_setPanelState(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_updatePanelParameters);
+    return (call_object_updatePanelParameters_result_battle_setPanelState){ R2, R3, R4, R5, R6, R7 };
+}
+
+#define PANEL_DATA_STATE 0x03        /* byte: the panel's state */
+#define PANEL_DATA_STATE_TIMER 0x10  /* byte: countdown for that state */
+#define PANEL_STATE_DURATION 0x5A    /* 90 frames */
+
+/* Give the panels in column panelX the state `state` and restart their state timer.
+ * Bit n of rowMask selects row n (rows start at 1; bit 0 is ignored). */
+static void set_column_panel_states(u32 panelX, u32 rowMask, u32 state) {
+    u32 rowsLeft = rowMask >> 1;
+    u32 panelY = 1;
+
+    do {
+        bool selected = (rowsLeft & 1) != 0;
+        rowsLeft >>= 1;
+
+        if (selected) {
+            u32 panel = call_battle_getPanelDataPtr_800C6E0(panelX, panelY);
+            ST8(panel + PANEL_DATA_STATE, state);
+            ST8(panel + PANEL_DATA_STATE_TIMER, PANEL_STATE_DURATION);
+            call_object_updatePanelParameters_battle_setPanelState(panelX, panelY, panelX, panelY, state, rowsLeft);
+        }
+        panelY++;
+    } while (rowsLeft != 0);
+}
+
+/* battle_setPanelState(r0 = panel X, r1 = row mask, r2 = panel state); r4-r7 are preserved */
+Next battle_setPanelState(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    set_column_panel_states(R0, R1, R2);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── countMatchingRun_800C84A ── */
 /* countMatchingRun_800C84A(r0 = start row, r1 = step):
  * Measures a run of identically-valued entries in a byte table whose entries

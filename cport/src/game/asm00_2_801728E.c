@@ -2248,6 +2248,21 @@ Next object_setCollisionHitEffect(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_setCollisionHitEffectFromElement ── */
+/* Set the object's hit effect from its element (the low nibble of the element byte). */
+static void set_hit_effect_from_element(u32 object) {
+    u8 element = LD8(object + oBattleObject_Element) & 0xF;
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+
+    ST8(collision + oCollisionData_HitEffect, element);
+}
+
+/* battle_setCollisionHitEffectFromElement(r5 = battle object) */
+Next battle_setCollisionHitEffectFromElement(void) {
+    set_hit_effect_from_element(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_setFlag1 ── */
 /* object_setFlag1(r0 = flag bits, r5 = battle object):
  * OR the given bits into the object's CollisionData flags1 word.
@@ -3455,6 +3470,37 @@ Next battle_clearInvisFlashTimer_801A648(void) {
     if (flashTimer != 0 && (hitFlags & 0x4) && !(hitFlags & 0x1000))
         ST16(collision + oCollisionData_FlashingInvisTimer, 0);
 
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setObjectInvisible ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_object_setFlag1_result_battle_setObjectInvisible;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_battle_setObjectInvisible call_object_setFlag1_battle_setObjectInvisible(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_battle_setObjectInvisible){ R2 };
+}
+
+enum {
+    INVISIBLE_FRAMES      = 0x78,   /* 120 frames (2 seconds) */
+    OBJECT_FLAG_INVISIBLE = 1 << 9  /* collision flag set while the timer runs */
+};
+
+/* Make a battle object flash invisible: start its invisibility timer and set
+ * the matching object flag. */
+static void set_object_invisible(u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+
+    ST16(collision + oCollisionData_FlashingInvisTimer, INVISIBLE_FRAMES);
+    call_object_setFlag1_battle_setObjectInvisible(OBJECT_FLAG_INVISIBLE, object);
+}
+
+/* battle_setObjectInvisible(r5 = battle object) */
+Next battle_setObjectInvisible(void) {
+    set_object_invisible(R5);
     RETURN_TO_CALLER();
 }
 

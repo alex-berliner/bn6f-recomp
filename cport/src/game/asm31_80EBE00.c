@@ -8228,6 +8228,60 @@ Next battle_dispatchHitElementHandler(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_setHitElementFromScratchTile ── */
+/* Byte of the scratch tile record that holds its type. */
+#define SCRATCH_TILE_TYPE 9
+#define SCRATCH_TILE_TYPE_SPECIAL 4
+
+/* Hit element values chosen from the scratch tile. */
+#define HIT_ELEMENT_ORDINARY_TILE 0x4
+#define HIT_ELEMENT_SPECIAL_TILE  0x10
+#define HIT_ELEMENT_NO_TILE       0x18
+
+typedef struct {
+    u32 element;      /* value stored as the hit element */
+    u32 cmp_lhs;      /* a compare of cmp_lhs with cmp_rhs gives the final C and V flags */
+    u32 cmp_rhs;
+} ScratchHitElement;
+
+/* Pick the attack's hit element from the tile referenced by its scratch variable.
+ * With no tile, the C and V flags stay as they were on entry. */
+static ScratchHitElement set_hit_element_from_scratch_tile(u32 attack_vars, bool carry, bool overflow) {
+    ScratchHitElement result;
+    u32 tile = LD32(LD32(attack_vars + oAIAttackVars_ScratchVar));
+
+    if (tile != 0) {
+        u32 type = LD8(tile + SCRATCH_TILE_TYPE);
+
+        result.element = (type == SCRATCH_TILE_TYPE_SPECIAL) ? HIT_ELEMENT_SPECIAL_TILE
+                                                             : HIT_ELEMENT_ORDINARY_TILE;
+        result.cmp_lhs = type;
+        result.cmp_rhs = SCRATCH_TILE_TYPE_SPECIAL;
+    } else {
+        result.element = HIT_ELEMENT_NO_TILE;
+        /* operands whose compare reproduces the incoming C and V */
+        if (overflow) {
+            result.cmp_lhs = carry ? 0x80000000u : 0x7FFFFFFFu;
+            result.cmp_rhs = carry ? 1u : 0xFFFFFFFFu;
+        } else {
+            result.cmp_lhs = 0;
+            result.cmp_rhs = carry ? 0u : 1u;
+        }
+    }
+
+    ST16(attack_vars + oAIAttackVars_HitElement, result.element);
+    return result;
+}
+
+/* battle_setHitElementFromScratchTile(r7 = attack vars) -> r0 = hit element, flags */
+Next battle_setHitElementFromScratchTile(void) {
+    ScratchHitElement result = set_hit_element_from_scratch_tile(R7, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.element;
+    SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);   /* C and V */
+    SET_FLAGS_NZ(R0);                                /* N and Z come from the final mov */
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiAttackGetParam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_battle_aiAttackGetParam;
@@ -25424,6 +25478,44 @@ static u32 configure_ai_attack(u32 mode, u32 ai_data, u32 battle_obj,
 /* battle_configureAiAttack_810B6F0(r0 = mode, r4 = AIData*, r5 = BattleObject*, r7 = AIAttackVars*) -> r3, r7 (preserved) */
 Next battle_configureAiAttack_810B6F0(void) {
     R3 = configure_ai_attack(R0, R4, R5, R7, R3);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setAnimFromAttackBoost ── */
+#define ATTACK_BOOST_KEEP_ANIM 0xFF /* table entry: leave the animation as it is */
+
+/* Pick the battle object's animation from the attack's boost level. */
+static void set_anim_from_attack_boost_battle_setAnimFromAttackBoost(u32 object, u32 attack_vars) {
+    u8 boost = LD8(attack_vars + oAIAttackVars_AttackBoost2);
+    u8 anim = LD8(A_dword_810BA3C + boost);
+
+    if (anim != ATTACK_BOOST_KEEP_ANIM)
+        ST8(object + oBattleObject_CurAnim, anim);
+}
+
+/* battle_setAnimFromAttackBoost(r5 = battle object, r7 = AI attack vars) */
+Next battle_setAnimFromAttackBoost(void) {
+    set_anim_from_attack_boost_battle_setAnimFromAttackBoost(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setAnimFromAiAttackVar ── */
+#define NO_ANIM_CHANGE 0xFF
+
+/* Set the battle object's animation according to the attack's second boost value.
+ * The table at dword_810BA54 maps that value to an animation number;
+ * an entry of 0xFF means the current animation is kept. */
+static void set_anim_from_attack_boost(u32 attack_vars, u32 battle_object) {
+    u8 boost = LD8(attack_vars + oAIAttackVars_AttackBoost2);
+    u8 anim = LD8(A_dword_810BA54 + boost);
+
+    if (anim != NO_ANIM_CHANGE)
+        ST8(battle_object + oBattleObject_CurAnim, anim);
+}
+
+/* battle_setAnimFromAiAttackVar(r5 = battle object, r7 = AI attack vars) */
+Next battle_setAnimFromAiAttackVar(void) {
+    set_anim_from_attack_boost(R7, R5);
     RETURN_TO_CALLER();
 }
 
