@@ -733,7 +733,7 @@ def cmd_pick(args: argparse.Namespace) -> None:
     index_sources()
     import north_star
     for c in pick(args):
-        why = f"\t{','.join(north_star.part_failures(c.name))}" if args.reasons else ""
+        why = f"\t{'; '.join(north_star.reasons(c.name))}" if args.reasons else ""
         print(f"{c.name}\t{c.size}\t{c.source}{why}")
 
 

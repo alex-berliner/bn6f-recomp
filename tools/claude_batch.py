@@ -12,7 +12,7 @@ To stop between batches: touch build-claude-convert/_batch/stop (the loop remove
      --source (a bn6f assembly file, a comma list, or `auto`: the sources with the most candidates first),
      --stock N results that passed an earlier run and were never installed, --names / --names-file named
      functions (a result with a passing attempt is reused: a function taken out before is put back),
-     --idiomatic N executed typed parts that fail north_star.idiomatic(), rewritten (results in
+     --idiomatic N executed typed parts that fail north_star.rewritten() (idiomatic() minus the call check), rewritten (results in
      build-claude-convert/_idiomatic/NAME, never in the stock; the part is replaced, the old one kept there);
   3. installs by name (retype names and new names in separate install calls; a wrapper-name clash is
      renamed or the function dropped by claude_convert's install);
@@ -236,7 +236,7 @@ def reconcile() -> list[str]:
     if idiom:   # an idiomatic rewrite that is marked installed but whose part still fails the check is not in the tree
         import north_star
         for n in idiom:
-            if not north_star.idiomatic(n):
+            if not north_star.rewritten(n):
                 f = OUT / "_idiomatic" / n / "result.json"
                 f.write_text(json.dumps({**json.loads(f.read_text()), "installed": False}, indent=1) + "\n")
                 stale.append(n)
@@ -496,7 +496,7 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
             paths.append(f)
     paths += ["tools/abi/retype_queue.tsv", "tools/abi/lint_baseline.json", str(CONV_LOG.relative_to(ROOT))]
     paths = [f for f in dict.fromkeys(paths) if (ROOT / f).exists()]
-    what = (f"{n_id} typed parts rewritten as idiomatic C (north_star.idiomatic() passes; {len(ins) - n_id} more "
+    what = (f"{n_id} typed parts rewritten as idiomatic C (north_star.rewritten() passes; {len(ins) - n_id} more "
             f"are typed C with thin adapters)" if n_id else f"{len(ins)} more functions are typed C with thin adapters")
     msg = (f"{kind.capitalize()} batch {p['N']}: {what} "
            f"({pas} of {att} passed farm.py's test; haiku first, sonnet if it failed); route suite on the spare, "

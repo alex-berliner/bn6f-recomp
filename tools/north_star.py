@@ -20,7 +20,9 @@ C conversion: every lifted function counts once. Its level:
   0    lifted only
   1/3  register form: readable C that works on the guest registers
   2/3  typed C: a thin adapter over a typed C function
-  1    idiomatic: typed C that passes idiomatic() (idiomatic(): the criteria are in its docstring)
+  1    idiomatic: typed C that passes idiomatic() (idiomatic(): the criteria are in its docstring), and whose
+       part makes no GUEST_CALL at all: every callee is reached by a direct typed C call, not through a
+       generated call_ wrapper (strict level, 2026-12-10)
 
 The overall percentage is the mean of the two halves. The earlier measure (a symbol done when named with
 an entry, C done when typed) is printed as "before levels" and kept in build/north-star.tsv's columns.
@@ -93,7 +95,10 @@ MEMORY_ACCESS = re.compile(r"\b(?:LD|LDS|ST)(?:8|16|32)\s*\(")
 BARE_OFFSET = re.compile(r"(?<![\w.*<])[+-]\s*(?:\(\w+\)\s*)?(0[xX][0-9A-Fa-f]+|[1-9]\d*)[uUlL]*\b(?!\s*(?:<<|\*))")
 REGISTER_NAME = re.compile(r"\b(?:entry_)?(?:r(?:1[0-2]|\d)|lr|sp|pc)\b")
 CRITERIA = ("guest register or flag", "GUEST_CALL", "bare numeric offset in LD/ST", "goto", "register-named value")
+UNTYPED = "calls an untyped callee"
+GUEST_CALLS = re.compile(r"\bGUEST_CALL(_ADDR)?\(\s*(\w*)")
 _PARTS: dict[str, list] | None = None
+_TEXTS: dict[str, str] | None = None
 
 
 def first_argument(text: str, start: int) -> str:
@@ -121,17 +126,22 @@ def judged(fn) -> bool:
 def typed_parts() -> dict[str, list]:
     """Part NAME -> its typed functions (lint.py's Function: static or not, not the generated call_ wrappers),
     from one scan of each cport/src/game file."""
-    global _PARTS
+    global _PARTS, _TEXTS
     if _PARTS is None:
         sys.path.insert(0, str(ROOT / "tools" / "abi"))
         import lint
         _PARTS = {}
+        _TEXTS = {}
         for path in sorted((ROOT / "cport/src/game").glob("*.c")):
             text = path.read_text(errors="replace")
             heads = [(text.count("\n", 0, m.start()) + 1, m[1]) for m in PART_HEADER.finditer(text)]
             if not heads:
                 continue
             lines = [h[0] for h in heads]
+            code = lint.strip(text)[0]
+            starts = [m.start() for m in PART_HEADER.finditer(text)] + [len(text)]
+            for i, (_, part) in enumerate(heads):
+                _TEXTS[part] = code[starts[i]:starts[i + 1]]
             for fn in lint.scan_file(path.name, text):
                 if not judged(fn):
                     continue
@@ -139,6 +149,20 @@ def typed_parts() -> dict[str, list]:
                 if i >= 0:
                     _PARTS.setdefault(heads[i][1], []).append(fn)
     return _PARTS
+
+
+def part_text(name: str) -> str:
+    """The code of part NAME (comments and strings blanked), from its header to the next one."""
+    typed_parts()
+    return (_TEXTS or {}).get(name, "")
+
+
+def untyped_callees(name: str) -> list[str]:
+    """What NAME's part still calls through the guest register convention: the callee of each GUEST_CALL(X) (in
+    its generated call_ wrappers or anywhere else), and `(code address)` for a GUEST_CALL_ADDR. Each once, in
+    order; empty when every callee is reached by a direct typed C call."""
+    found = [m[2] if not m[1] and m[2] else "(code address)" for m in GUEST_CALLS.finditer(part_text(name))]
+    return list(dict.fromkeys(found))
 
 
 def failures(fn) -> list[str]:
@@ -200,10 +224,27 @@ def part_failures(name: str) -> list[str]:
     return [c for c in CRITERIA if c in found]
 
 
+def reasons(name: str) -> list[str]:
+    """Why NAME is not at level 1, in order: the criteria its typed functions break (part_failures()), then
+    `calls an untyped callee: X, Y` (untyped_callees()); empty at level 1."""
+    out = part_failures(name)
+    callees = untyped_callees(name)
+    return out + ([f"{UNTYPED}: {', '.join(callees)}"] if callees else [])
+
+
+def rewritten(name: str) -> bool:
+    """The part of idiomatic() that a rewrite of the typed functions can reach: NAME's part has at least one
+    typed function (the thin adapter and the generated call_ wrappers with their result structs are not judged)
+    and none of them breaks a criterion of failures(). Calls are not looked at: a part that calls through
+    call_ wrappers can pass this and still fail idiomatic()."""
+    fns = typed_parts().get(name, [])
+    return bool(fns) and not any(failures(fn) for fn in fns)
+
+
 def idiomatic(name: str) -> bool:
-    """Whether NAME's part holds typed C that reads as idiomatic C: it has at least one typed function (the
-    thin adapter and the generated call_ wrappers with their result structs are not judged), and none of its
-    typed functions breaks a criterion of failures():
+    """Whether NAME's part is level 1: rewritten() (typed C that reads as idiomatic C) and the part makes no
+    GUEST_CALL at all, its own or through a generated call_ wrapper (untyped_callees() is empty). The criteria
+    of failures():
       1. no guest register state: R0..R12, SP, LR, the flag macros (SET_FLAGS_*, ZERO_FLAG() ...) and cpu.X
          do not appear;
       2. no GUEST_CALL (or run/dispatch/jump_to/swi_call, RETURN_TO_CALLER): calls go through typed calls or
@@ -214,9 +255,10 @@ def idiomatic(name: str) -> bool:
       5. no value named like a guest register (r0..r12, entry_r1, lr, sp, pc): a typed function that takes or
          returns the register file is the guest ABI in C syntax.
     A function with a `register form: why` comment is an excepted one and is not judged (lint.py's rule).
-    Guest memory itself is reached through the LD/ST macros by design, so they are not a failure."""
-    fns = typed_parts().get(name, [])
-    return bool(fns) and not any(failures(fn) for fn in fns)
+    Guest memory itself is reached through the LD/ST macros by design, so they are not a failure.
+    The strict part: the call_ wrappers are not judged by 1 to 5, but a part that calls through one is not
+    idiomatic until its callee has a typed interface and the wrapper is a direct call (tools/unwrap.py)."""
+    return rewritten(name) and not untyped_callees(name)
 
 
 def conversion() -> Counter:
