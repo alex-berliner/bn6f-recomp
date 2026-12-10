@@ -687,6 +687,29 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
 
   Run it in the background (`... batch --stock 100 --batches 5 > build-claude-convert/_batch/run.out 2>&1 &`) and
   read `batch.log`. The tree's `cport/src/game` must be clean when a batch starts.
+- **Naming step** (2026-12-09; in `tools/claude_batch.py`): every batch also names what it can, so conversion and the
+  symbol database grow together (`python3 tools/north_star.py` measures both).
+  - After a batch commits, its converted functions that still have a placeholder name (`sub_`/`loc_`/`thumb_` +
+    address) get a proposed name and a symbols/db entry: `python3 tools/name_data.py functions NAME...` (Claude
+    Haiku; context: the readable C and its comment, the assembly, callers and callees with their meanings).
+  - `tools/name_data.py run --limit N` does the same for placeholder data labels in `bn6f/data` (most referenced
+    first), and `document` writes entries for functions that have a name but no entry.
+  - Every proposal is checked mechanically (a valid, unused identifier; the cited functions really reference the
+    symbol; otherwise dropped, with the reason in `build-claude-convert/_names/dropped.tsv`). Each entry
+    (`symbols/db/OLD.yaml`) has evidence items whose `reproduce` is a grep over bn6f with its actual result; a
+    function's entry also names the commit whose full route suite passed with its readable C. Status is probable
+    at most (nothing has run to confirm it); hypotheses get an entry and bn6f comments but no rename (§6).
+  - Probable names go to `build-claude-convert/_names/queue.tsv` (`OLD<TAB>NEW`). At the start of the next batch,
+    with the tree clean, the loop commits the new entries, then applies up to 300 queued renames through
+    `./wf record --rename OLD NEW ...` (bn6f rebuilt and the ROM identical, or nothing changes; a failing run is
+    halved and retried so one bad name does not hold back the rest; results in `_names/applied.tsv` and
+    `failed.tsv`).
+  - Then: stored results follow the new names (`build-claude-convert/OLD` moves, every result's C is rewritten,
+    `A_`/`L_` forms too); the spare gets the new bn6f commit (pushed to `refs/heads/claude-sync`, recorded in its
+    index and checked out, because the spare's `build.sh` runs `git submodule update --init bn6f`) and the other
+    renamed paths; `tools/lifter/golden.py update` and `tools/sym/export_imported_symbols.py` re-record what pins
+    bn6f's build, in their own commit. The batch's full suite then runs on the renamed tree.
+  - Repro: `grep -c . build-claude-convert/_names/applied.tsv` and `git log --oneline --grep='Name [0-9]* symbols'`.
 - **farm.test and the preserves check** (2026-12-08): `farm.test` now also runs `tools/abi/preserves.py` on the
   candidate (`farm.preserves_problems`, the section "leaves a register or flag changed"): a result that may leave
   r4-r7, a register the original never writes, or the v flag changed fails with the register, the line and the
