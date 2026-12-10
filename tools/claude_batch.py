@@ -609,6 +609,13 @@ def apply_renames() -> None:
     for o, n in [(o, n) for o, n in pairs if f"symbols/db/{o}.yaml" in gone]:
         failed.append((o, n, "entry repro names missing paths: " + ", ".join(gone[f"symbols/db/{o}.yaml"])))
     pairs = [(o, n) for o, n in pairs if f"symbols/db/{o}.yaml" not in gone]
+    # wf record refuses the whole run when one entry is a hypothesis (hypotheses get comments only, not renames)
+    status = {f"symbols/db/{o}.yaml": None for o, _ in pairs}
+    for e in es:
+        status[e.get("_path") or f"symbols/db/{e.get('name')}.yaml"] = e.get("status")
+    for o, n in [(o, n) for o, n in pairs if status.get(f"symbols/db/{o}.yaml") == "hypothesis"]:
+        failed.append((o, n, "entry status hypothesis: hypotheses get comments only, not renames"))
+    pairs = [(o, n) for o, n in pairs if status.get(f"symbols/db/{o}.yaml") != "hypothesis"]
     _apply(pairs, applied, failed)
     with (NAMES_DIR / "applied.tsv").open("a") as f:
         f.writelines(f"{o}\t{n}\n" for o, n in applied)
