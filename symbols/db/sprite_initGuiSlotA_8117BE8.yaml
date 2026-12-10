@@ -2,20 +2,19 @@ name: sprite_initGuiSlotA_8117BE8
 address: '0x08117BE8'
 kind: function
 status: confirmed
-summary: Initializes the GUI sprite bound to slot 0xa (sprite ID 0x23) with fixed screen position, palette,
-  and animation, then sets its state-machine phase to 4.
+summary: Initializes the GUI sprite bound to slot 0xa (sprite ID 0x23) with fixed screen position, palette, and
+  animation, then sets its state-machine phase to 4.
 interface: void Next(void) using r5 as spriteRecordPtr; returns r0 and flags from sub_8117C4C
-details: Writes 0x23 into the sprite-record byte at [r5] (sprite ID) and zeroes the animation-tick byte
-  at [r5+0xC]. Calls initGuiSprite_8002770 with slot 0xa and the shared GUI data table at unk_2034B6C
-  to bind the sprite. Configures animation index 0, loads its frame data, and disables the drop shadow.
-  Sets sub-entry palette bank to 9, palette index 0, and display priority to 2 (mid layer). Stores OAM
-  attribute halfword 0x170 via slotList_storeHalfwordAndClearField_800306C and clears sub-record field
-  A. Positions the sprite at screen coordinates (0xD4, 0xC)—upper-right area. Writes state byte 4 to [r5+8]
-  and sub-state 0 to [r5+9], placing the sprite in phase-4 of its state machine. Finally calls sub_8117C4C
-  as a post-initialisation hook and propagates its r0 and condition flags to the caller. All callee functions
-  follow the global sprite-record convention (current record pointer in a global or r5). The register
-  contract shows the function clobbers essentially everything but is called with r4–r12 already in use
-  by the caller's broader state machine.
+details: Writes 0x23 into the sprite-record byte at [r5] (sprite ID) and zeroes the animation-tick byte at [r5+0xC].
+  Calls initGuiSprite_8002770 with slot 0xa and the shared GUI data table at unk_2034B6C to bind the sprite. Configures
+  animation index 0, loads its frame data, and disables the drop shadow. Sets sub-entry palette bank to 9, palette
+  index 0, and display priority to 2 (mid layer). Stores OAM attribute halfword 0x170 via slotList_storeHalfwordAndClearField_800306C
+  and clears sub-record field A. Positions the sprite at screen coordinates (0xD4, 0xC)—upper-right area. Writes
+  state byte 4 to [r5+8] and sub-state 0 to [r5+9], placing the sprite in phase-4 of its state machine. Finally
+  calls sub_8117C4C as a post-initialisation hook and propagates its r0 and condition flags to the caller. All callee
+  functions follow the global sprite-record convention (current record pointer in a global or r5). The register
+  contract shows the function clobbers essentially everything but is called with r4–r12 already in use by the caller's
+  broader state machine.
 evidence:
 - method: readable-c
   date: '2026-10-10'
@@ -23,16 +22,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm32.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
-    sprite_initGuiSlotA_8117BE8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c sprite_initGuiSlotA_8117BE8
 - method: difftest
   date: '2026-10-10'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sprite_initGuiSlotA_8117BE8
 
     ./wf verify --function sprite_initGuiSlotA_8117BE8 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261010-221358-verify-2)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261010-221358-verify-2)'
 - method: cpu-oracle
   date: '2026-10-10'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -64,6 +62,10 @@ changes:
   what: rename sub_8117BE8 -> sprite_initGuiSlotA_8117BE8
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles1
@@ -75,8 +77,8 @@ coverage:
 - story8
 - story9
 open_questions:
-- What in-game GUI element does sprite ID 0x23 in slot 0xa at (0xD4, 0xC) represent (chip tray header,
-  status bar, NetNav icon, etc.)?
+- What in-game GUI element does sprite ID 0x23 in slot 0xa at (0xD4, 0xC) represent (chip tray header, status bar,
+  NetNav icon, etc.)?
 - What does sub_8117C4C do as the post-init step—does it schedule further phases or trigger a transition?
 - Is state 4 meaningful across all GUI sprites or specific to this slot's lifecycle?
 sources:

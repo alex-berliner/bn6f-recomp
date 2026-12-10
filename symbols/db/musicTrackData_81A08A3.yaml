@@ -2,28 +2,28 @@ name: musicTrackData_81A08A3
 address: '0x081A08A2'
 kind: data
 status: probable
-summary: 'Proposed name: musicTrackData_81A08A3. Music track sequence data for one song, pointed to by
-  the song header at dword_81A10FC.'
+summary: 'Proposed name: musicTrackData_81A08A3. Music track sequence data for one song, pointed to by the song
+  header at dword_81A10FC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81A10FC lists byte_81A08A3 as one of its track pointers in the song header, so this data
-    is a song track.
+  detail: dword_81A10FC lists byte_81A08A3 as one of its track pointers in the song header, so this data is a song
+    track.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A08A3|musicTrackData_81A08A3' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A08A3|musicTrackData_81A08A3' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A10FC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes hold pointer-like values in the 0x81xxxxx range and note and command bytes such as
-    0xB3, 0xD5 and 0xDB, which fits a track's sequence data.
+  detail: The bytes hold pointer-like values in the 0x81xxxxx range and note and command bytes such as 0xB3, 0xD5
+    and 0xDB, which fits a track's sequence data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A08A3|musicTrackData_81A08A3)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A08A3:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x10, 0x81, 0xBE,
-    0x5A, 0x81 / .byte 0xBF, 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81 / .byte 0xC3, 0xE, 0x81, 0xC5,
-    0x0, 0x81, 0xC4, 0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81, 0xD5, 0x2C, 0x78'
+  result: 'definition and first lines: byte_81A08A3:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x10, 0x81, 0xBE, 0x5A, 0x81
+    / .byte 0xBF, 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81 / .byte 0xC3, 0xE, 0x81, 0xC5, 0x0, 0x81, 0xC4,
+    0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81, 0xD5, 0x2C, 0x78'
 open_questions:
 - Which track index of the song this is and what each command byte does.
 sources:
@@ -37,5 +37,9 @@ changes:
   what: rename byte_81A08A3 -> musicTrackData_81A08A3
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 previous_names:
 - byte_81A08A3

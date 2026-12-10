@@ -2,23 +2,20 @@ name: battleObject_tickStateAndRefreshAnim_8118FE4
 address: '0x08118FE4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickStateAndRefreshAnim_8118FE4. Per-frame update for a battle object:
-  dispatches a state handler by the +9 state byte, then reloads the sprite animation if the graphic id
-  (+4) changed.'
-interface: void sub_8118FE4(battle_obj* r5, ctx* r10) — uses r11 as scratch/likeness link; dispatch handlers
-  may tail-call further code
+summary: 'Proposed name: battleObject_tickStateAndRefreshAnim_8118FE4. Per-frame update for a battle object: dispatches
+  a state handler by the +9 state byte, then reloads the sprite animation if the graphic id (+4) changed.'
+interface: void sub_8118FE4(battle_obj* r5, ctx* r10) — uses r11 as scratch/likeness link; dispatch handlers may
+  tail-call further code
 details: 'Reads the object''s state byte at r5+9 and dispatches through a 2-entry table: state 0 -> battle_dispatchEventScript_8119018
-  (runs an event script), state 1 -> sub_8119084. The dispatch is done via a computed blx-style call (mov
-  lr, pc; bx r0) so handlers execute as Thumb and can push additional frames. After the handler returns,
-  it compares the object''s graphic id at r5+4 with the cached copy at r5+0xC; if different it stores
-  the new id and calls sprite_setAnimation(graphic), sprite_loadAnimationData(), sprite_noShadow(), then
-  sub_81190E0 (likely position/orientation sync), so the sprite is only reloaded when the graphic actually
-  changes. r5 (battle object) and r10 (context) are passed through to the handlers. clobbers flags and
-  most low registers; lr is used as return chaining.
+  (runs an event script), state 1 -> sub_8119084. The dispatch is done via a computed blx-style call (mov lr, pc;
+  bx r0) so handlers execute as Thumb and can push additional frames. After the handler returns, it compares the
+  object''s graphic id at r5+4 with the cached copy at r5+0xC; if different it stores the new id and calls sprite_setAnimation(graphic),
+  sprite_loadAnimationData(), sprite_noShadow(), then sub_81190E0 (likely position/orientation sync), so the sprite
+  is only reloaded when the graphic actually changes. r5 (battle object) and r10 (context) are passed through to
+  the handlers. clobbers flags and most low registers; lr is used as return chaining.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -34,8 +31,8 @@ evidence:
   reproduce: './wf capture --function sub_8118FE4
 
     ./wf verify --function sub_8118FE4 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-122117-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-122117-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -56,8 +53,8 @@ evidence:
   reproduce: grep -l '^08118fe4 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sprite_dispatchUpdate_8118FC0 runs a per-object update and then advances the animation,
-    which matches this per-frame routine.
+  detail: The caller sprite_dispatchUpdate_8118FC0 runs a per-object update and then advances the animation, which
+    matches this per-frame routine.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118FE4|battleObject_tickStateAndRefreshAnim_8118FE4'
@@ -65,9 +62,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls a state handler chosen by the byte at +9 from a two-entry table, then compares the
-    requested id at +4 with the cached id at +0xC. On a change it stores the new id and calls sprite_setAnimation,
-    sprite_loadAnimationData, sprite_noShadow and sub_81190E0.
+  detail: It calls a state handler chosen by the byte at +9 from a two-entry table, then compares the requested
+    id at +4 with the cached id at +0xC. On a change it stores the new id and calls sprite_setAnimation, sprite_loadAnimationData,
+    sprite_noShadow and sub_81190E0.
   refs:
   - cport/src/game/asm32.c
 changes:
@@ -87,6 +84,10 @@ changes:
   what: rename sub_8118FE4 -> battleObject_tickStateAndRefreshAnim_8118FE4
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles1
@@ -101,10 +102,9 @@ coverage:
 - story9
 open_questions:
 - exact role of sub_81190E0
-- meaning/uses of state byte values other than 0/1 (table only has 2 entries, so >=2 would jump past the
-  table)
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- meaning/uses of state byte values other than 0/1 (table only has 2 entries, so >=2 would jump past the table)
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-122117
 - recomp 8012da8
@@ -127,8 +127,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x268'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:a79bbe9ccea6f1c4

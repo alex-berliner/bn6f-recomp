@@ -93,6 +93,10 @@ changes:
   what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
     from tag archive-2026-12 into build/archive-2026-12 and runs there'
   tool: Claude session (hand edit)
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle

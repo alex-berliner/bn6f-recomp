@@ -2,8 +2,8 @@ name: battleObject_dispatchModeHandler_811C9FC
 address: '0x0811C9FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchModeHandler_811C9FC. Dispatches to one of three object-state
-  handlers based on a mode byte at [r5+8].'
+summary: 'Proposed name: battleObject_dispatchModeHandler_811C9FC. Dispatches to one of three object-state handlers
+  based on a mode byte at [r5+8].'
 interface: void sub_811C9FC(u32 ctx) // r5 in; trashes r0-r4,r6-r12,flags; returns via tail bx
 details: 'Reads the mode byte at [ctx + 8] (offset 0x8), uses it as an index into the
 
@@ -33,16 +33,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 89' --file inbox_farm_89.c
-    sub_811C9FC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 89' --file inbox_farm_89.c sub_811C9FC
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_811C9FC
 
     ./wf verify --function sub_811C9FC --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    297 out of domain (verify run convert-20261011-234704-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 297 out
+    of domain (verify run convert-20261011-234704-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -63,8 +62,8 @@ evidence:
   reproduce: grep -l '^0811c9fc ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8046450 dispatches an entity to its per-state handler through a table indexed by a state
-    byte, the same pattern used here, so this is a generic per-object state dispatcher.
+  detail: sub_8046450 dispatches an entity to its per-state handler through a table indexed by a state byte, the
+    same pattern used here, so this is a generic per-object state dispatcher.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C9FC|battleObject_dispatchModeHandler_811C9FC'
@@ -72,9 +71,8 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the byte at [r5+8], uses it as an index into off_811CA10, and calls the selected
-    handler with bx r0 before popping lr. The three targets are install_object_state_handler_811CA1C,
-    sub_811CA94 and sub_811CAE4.
+  detail: The function loads the byte at [r5+8], uses it as an index into off_811CA10, and calls the selected handler
+    with bx r0 before popping lr. The three targets are install_object_state_handler_811CA1C, sub_811CA94 and sub_811CAE4.
   refs:
   - cport/src/game/asm32_8119438.c
 changes:
@@ -94,6 +92,10 @@ changes:
   what: rename sub_811C9FC -> battleObject_dispatchModeHandler_811C9FC
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - maps
@@ -104,12 +106,11 @@ coverage:
 - story5
 - story8
 open_questions:
-- What object structure owns the mode byte at offset 8 — an installed map object, battle chip, or generic
-  ECS entity?
-- Is the index into off_811CA10 truly the raw mode byte, or is it pre-shifted by the caller (table stride
-  is 4, so raw byte 0,4,8 selects the three handlers)?
-- Are the three handlers strictly sequential state phases (install / runtime / teardown), or alternative
-  modes for different object kinds?
+- What object structure owns the mode byte at offset 8 — an installed map object, battle chip, or generic ECS entity?
+- Is the index into off_811CA10 truly the raw mode byte, or is it pre-shifted by the caller (table stride is 4,
+  so raw byte 0,4,8 selects the three handlers)?
+- Are the three handlers strictly sequential state phases (install / runtime / teardown), or alternative modes for
+  different object kinds?
 sources:
 - tools/wf run convert-20261011-234704
 - recomp 4a5d8f2
@@ -134,8 +135,8 @@ signature:
   - 'r5: captures: 40 calls, ram eStructArr2008450, eStructArr2008450+0x58, eStructArr2008450+0xb0, eStructArr2008450+0x108
     (stride 0x58)'
   - 'r5: readable: dispatch_mode_handler(u32 ctx) in cport/src/game/asm32_8119438.c'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:c06afa61579dd28b

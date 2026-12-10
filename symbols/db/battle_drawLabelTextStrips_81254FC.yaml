@@ -2,21 +2,19 @@ name: battle_drawLabelTextStrips_81254FC
 address: '0x081254FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_drawLabelTextStrips_81254FC. Renders five pre-rendered text-graphic strips
-  into consecutive VRAM tiles via renderTextGfx_8045F8C, likely for a fixed UI label/message box.'
-interface: void sub_81254FC(void); // reads r10 (passed through to renderTextGfx_8045F8C), clobbers r0-r3,
-  lr, flags; preserves r4, r6, r7; returns r5 (caller's value restored), r8-r12 (tail values of the final
-  renderTextGfx call)
-details: "Calls renderTextGfx_8045F8C five times in a fixed order (character indices 0, 1, 2, 5, 3),\n\
-  each time with the same shared parameters: font/glyph buffer unk_201CC20, glyph width 9,\n1 row, palette\
-  \ data dword_86B7AE0, layer 0. Only the source glyph buffer and the VRAM\ndestination change:\n  strip\
-  \ 0: src unk_2018A00  -> dst 0x6009000\n  strip 1: src unk_2018E00  -> dst 0x6009400\n  strip 2: src\
-  \ unk_2019200  -> dst 0x6009800\n  strip 5: src unk_2019600  -> dst 0x6009C00\n  strip 3: src byte_2019A00\
-  \ -> dst 0x600A000\nThe destinations are consecutive 0x400-byte VRAM slots, so this fills one 5-slot\
-  \ tile\nregion with pre-baked text/label graphics. Quirks: the out-of-order strip index (5 before 3)\n\
-  is faithful to the original; the odd register contract (r5/r8-r12 as outputs, r10 as input)\nis an artifact\
-  \ of the renderTextGfx_8045F8C wrapper's ABI, not intentional game behavior —\nthe function itself just\
-  \ pushes/pops r4-r7 around the calls.\n"
+summary: 'Proposed name: battle_drawLabelTextStrips_81254FC. Renders five pre-rendered text-graphic strips into
+  consecutive VRAM tiles via renderTextGfx_8045F8C, likely for a fixed UI label/message box.'
+interface: void sub_81254FC(void); // reads r10 (passed through to renderTextGfx_8045F8C), clobbers r0-r3, lr, flags;
+  preserves r4, r6, r7; returns r5 (caller's value restored), r8-r12 (tail values of the final renderTextGfx call)
+details: "Calls renderTextGfx_8045F8C five times in a fixed order (character indices 0, 1, 2, 5, 3),\neach time\
+  \ with the same shared parameters: font/glyph buffer unk_201CC20, glyph width 9,\n1 row, palette data dword_86B7AE0,\
+  \ layer 0. Only the source glyph buffer and the VRAM\ndestination change:\n  strip 0: src unk_2018A00  -> dst\
+  \ 0x6009000\n  strip 1: src unk_2018E00  -> dst 0x6009400\n  strip 2: src unk_2019200  -> dst 0x6009800\n  strip\
+  \ 5: src unk_2019600  -> dst 0x6009C00\n  strip 3: src byte_2019A00 -> dst 0x600A000\nThe destinations are consecutive\
+  \ 0x400-byte VRAM slots, so this fills one 5-slot tile\nregion with pre-baked text/label graphics. Quirks: the\
+  \ out-of-order strip index (5 before 3)\nis faithful to the original; the odd register contract (r5/r8-r12 as\
+  \ outputs, r10 as input)\nis an artifact of the renderTextGfx_8045F8C wrapper's ABI, not intentional game behavior\
+  \ —\nthe function itself just pushes/pops r4-r7 around the calls.\n"
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -24,16 +22,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
-    sub_81254FC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_81254FC
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81254FC
 
     ./wf verify --function sub_81254FC --snapshots build-snapshots'
-  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-120932-verify-1)'
+  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261012-120932-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,19 +51,17 @@ evidence:
   reproduce: grep -l '^081254fc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls renderTextGfx_8045F8C five times with the same font buffer, glyph width,
-    row count and palette. Only the glyph source and the VRAM destination change, at 0x400-byte steps
-    from 0x6009000.
+  detail: The function calls renderTextGfx_8045F8C five times with the same font buffer, glyph width, row count
+    and palette. Only the glyph source and the VRAM destination change, at 0x400-byte steps from 0x6009000.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_init_8124B5C calls it during battle scene setup, which fits drawing fixed UI text once
-    at startup.
+  detail: battle_init_8124B5C calls it during battle scene setup, which fits drawing fixed UI text once at startup.
   refs:
   - cport/src/game/asm33.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81254FC|battle_drawLabelTextStrips_81254FC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81254FC|battle_drawLabelTextStrips_81254FC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -85,6 +80,10 @@ changes:
   what: rename sub_81254FC -> battle_drawLabelTextStrips_81254FC
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33.c
 coverage:
 - maps
@@ -106,8 +105,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:52fdcb17631387c3

@@ -2,10 +2,10 @@ name: battle_dispatchAiSubState_8129658
 address: '0x08129658'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_dispatchAiSubState_8129658. Dispatches the battle AI''s current sub-state
-  to one of seven handlers, then fires event 0xE.'
-interface: "void sub_8129658(void);\n  // uses: r4 r5 r6 r7 r10 in; r5 r8 r9 r10 r11 r12 out\n  // clobbers:\
-  \ r0 r1 r2 r3 r4 r6 r7 lr, flags nz c v\n"
+summary: 'Proposed name: battle_dispatchAiSubState_8129658. Dispatches the battle AI''s current sub-state to one
+  of seven handlers, then fires event 0xE.'
+interface: "void sub_8129658(void);\n  // uses: r4 r5 r6 r7 r10 in; r5 r8 r9 r10 r11 r12 out\n  // clobbers: r0\
+  \ r1 r2 r3 r4 r6 r7 lr, flags nz c v\n"
 details: 'Reads the battle-AI object''s current state byte at r5+3 (already pre-shifted
 
   by 4: legal values 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14, 0x18) and uses it as
@@ -31,8 +31,7 @@ details: 'Reads the battle-AI object''s current state byte at r5+3 (already pre-
   sub_81297C0).
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -48,8 +47,8 @@ evidence:
   reproduce: './wf capture --function sub_8129658
 
     ./wf verify --function sub_8129658 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-232534-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-232534-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -70,19 +69,19 @@ evidence:
   reproduce: grep -l '^08129658 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads a state byte at r5+3, uses it as an index into a table of seven Thumb handler
-    addresses, calls the selected handler, then calls battle_runFrameUpdate with r0 = 0xE.
+  detail: The routine reads a state byte at r5+3, uses it as an index into a table of seven Thumb handler addresses,
+    calls the selected handler, then calls battle_runFrameUpdate with r0 = 0xE.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The seven handlers it can reach (sub_812968C, sub_81296A0, sub_81296D8, battle_object_advanceState3_8129738,
-    battle_runSubsystemSlice_81297C0 and others) are state steps that advance a chatbox or battle object,
-    so the routine is a state dispatcher.
+    battle_runSubsystemSlice_81297C0 and others) are state steps that advance a chatbox or battle object, so the
+    routine is a state dispatcher.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129658|battle_dispatchAiSubState_8129658'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129658|battle_dispatchAiSubState_8129658' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -101,16 +100,20 @@ changes:
   what: rename sub_8129658 -> battle_dispatchAiSubState_8129658
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
 open_questions:
 - Exact meaning of each of the seven states (offsets 0x00/0x04/.../0x18).
 - What battle event 0xE in sub_812B25C does for the AI in particular.
-- The `off_812966C` indirection to `off_8129670` is a level of indirection that may be a relocation/relink
-  hook rather than runtime data.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- The `off_812966C` indirection to `off_8129670` is a level of indirection that may be a relocation/relink hook
+  rather than runtime data.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-232534
 - recomp 0ac624b
@@ -140,12 +143,12 @@ signature:
   - 'r5: captures: 40 calls, struct sSubmenu'
   - 'r6: captures: 40 calls, int 0xfc00'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
-  - 'model minimax/MiniMax-M3: Dropped r4, r6, r7 (upper-bound scratch; the dispatch table reads r5 only
-    and the lone callee sub_812B25C doesn''t need r4/r6/r7 as args).'
+  - 'model minimax/MiniMax-M3: Dropped r4, r6, r7 (upper-bound scratch; the dispatch table reads r5 only and the
+    lone callee sub_812B25C doesn''t need r4/r6/r7 as args).'
   - 'disagreement: drops r4, which it passes unchanged to sub_812B25C (an argument there)'
   - 'disagreement: drops r6, which it passes unchanged to sub_812B25C (an argument there)'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:c75be1a2a05cd100

@@ -2,20 +2,19 @@ name: battleObject_dispatchSubmenuFolderEditState_81337C4
 address: '0x081337C4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchSubmenuFolderEditState_81337C4. Folder-edit menu state machine
-  dispatcher - reads the current step from [r5+3] and tail-jumps to the matching handler from a 4-entry
-  table.'
-interface: 'void sub_81337C4(void) /* in: r2,r4,r5(struct ptr),r6,r7,r8,r10; out: r5,r8,r9,r10,r11,r12;
-  clobbers r0-r4,r6,r7,lr,NZCV */'
-details: 'Pure trampoline for the folder-edit menu. Loads the current state byte from offset +3 of the
-  menu context struct in r5, indexes the jump table at off_81337D8 with it, and performs an indirect Thumb
-  tail-call ("mov lr,pc; bx r0") so the chosen handler runs with the caller''s return address pushed on
-  the stack and returns directly to sub_81337C4''s caller via "pop {pc}". The table has exactly four states:
-  sub_81337E8 (step 0, apparently the init/idle step), folderEdit_step_813388C (step 1, already named
-  as a folder-edit step handler), sub_81338D4 (step 2), and sub_8133944 (step 3). All other registers
-  (r2, r4, r6-r8, r10) pass through untouched to the handler, and the handler''s final r5 and r8-r12 become
-  this function''s outputs; only r0/r1 and the flags are scratch. Because the handler executes inside
-  the push {lr}/pop {pc} window, SP is 4 bytes below the entry SP during the call.
+summary: 'Proposed name: battleObject_dispatchSubmenuFolderEditState_81337C4. Folder-edit menu state machine dispatcher
+  - reads the current step from [r5+3] and tail-jumps to the matching handler from a 4-entry table.'
+interface: 'void sub_81337C4(void) /* in: r2,r4,r5(struct ptr),r6,r7,r8,r10; out: r5,r8,r9,r10,r11,r12; clobbers
+  r0-r4,r6,r7,lr,NZCV */'
+details: 'Pure trampoline for the folder-edit menu. Loads the current state byte from offset +3 of the menu context
+  struct in r5, indexes the jump table at off_81337D8 with it, and performs an indirect Thumb tail-call ("mov lr,pc;
+  bx r0") so the chosen handler runs with the caller''s return address pushed on the stack and returns directly
+  to sub_81337C4''s caller via "pop {pc}". The table has exactly four states: sub_81337E8 (step 0, apparently the
+  init/idle step), folderEdit_step_813388C (step 1, already named as a folder-edit step handler), sub_81338D4 (step
+  2), and sub_8133944 (step 3). All other registers (r2, r4, r6-r8, r10) pass through untouched to the handler,
+  and the handler''s final r5 and r8-r12 become this function''s outputs; only r0/r1 and the flags are scratch.
+  Because the handler executes inside the push {lr}/pop {pc} window, SP is 4 bytes below the entry SP during the
+  call.
 
   '
 evidence:
@@ -25,16 +24,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm36.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
-    sub_81337C4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_81337C4
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81337C4
 
     ./wf verify --function sub_81337C4 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-120932-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-120932-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -55,9 +53,8 @@ evidence:
   reproduce: grep -l '^081337c4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the byte at [r5+3], indexes a four-entry table of handler pointers, and calls
-    the chosen handler with mov lr, pc and bx r0, then pops pc. It is a pure trampoline with no logic
-    of its own.
+  detail: The routine reads the byte at [r5+3], indexes a four-entry table of handler pointers, and calls the chosen
+    handler with mov lr, pc and bx r0, then pops pc. It is a pure trampoline with no logic of its own.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
@@ -86,6 +83,10 @@ changes:
   what: rename sub_81337C4 -> battleObject_dispatchSubmenuFolderEditState_81337C4
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:
 - battles1
@@ -134,8 +135,8 @@ signature:
   - 'r8: captures: 40 calls, int 0x0'
   - 'model minimax/MiniMax-M3: Only r5 is read by own code; the other upper-bound registers are caller-supplied
     scratch for the indirect tail-call.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:0742dfe2a2255363

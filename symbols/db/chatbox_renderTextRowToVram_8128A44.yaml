@@ -2,12 +2,11 @@ name: chatbox_renderTextRowToVram_8128A44
 address: '0x08128A44'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_renderTextRowToVram_8128A44. Renders up to 8 consecutive text glyphs
-  from a script into one row of VRAM tile data, using the chatbox/textbox state''s start-index and total
-  character count.'
-interface: "void sub_8128A44(struct ChatboxState* r5 /*in: state ptr, +0x1E = char count, +0x24 = start\
-  \ idx */,\n                 u32 /*in*/ r10);\n// clobbers r0,r1,r2,r3,r12,NZCV; preserves r4,r6,r7;\
-  \ trashes r8,r9,r11,r12 via callee\n// returns via r5 (state), r8, r9, r10, r11, r12 from renderTextGfx_8045F8C\n"
+summary: 'Proposed name: chatbox_renderTextRowToVram_8128A44. Renders up to 8 consecutive text glyphs from a script
+  into one row of VRAM tile data, using the chatbox/textbox state''s start-index and total character count.'
+interface: "void sub_8128A44(struct ChatboxState* r5 /*in: state ptr, +0x1E = char count, +0x24 = start idx */,\n\
+  \                 u32 /*in*/ r10);\n// clobbers r0,r1,r2,r3,r12,NZCV; preserves r4,r6,r7; trashes r8,r9,r11,r12\
+  \ via callee\n// returns via r5 (state), r8, r9, r10, r11, r12 from renderTextGfx_8045F8C\n"
 details: 'Iterates glyphCount = min(remaining_chars, 8) times (bounded by 0x8). Each iteration
 
   reads the attribute byte at eTextScript201BF00 + 2*(startIdx+i) and calls
@@ -38,16 +37,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
-    sub_8128A44
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_8128A44
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8128A44
 
     ./wf verify --function sub_8128A44 --snapshots build-snapshots'
-  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-121240-verify-3)'
+  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261012-121240-verify-3)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -68,20 +66,19 @@ evidence:
   reproduce: grep -l '^08128a44 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs at most 8 times and calls renderTextGfx_8045F8C once per glyph. Each glyph's attribute
-    byte is read from the text script table with a stride of 2, and each tile is written 0x280 bytes apart
-    starting at VRAM 0x6004020.
+  detail: The loop runs at most 8 times and calls renderTextGfx_8045F8C once per glyph. Each glyph's attribute byte
+    is read from the text script table with a stride of 2, and each tile is written 0x280 bytes apart starting at
+    VRAM 0x6004020.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8128750 is a screen init routine that starts a fade, and menu_gridCursorScreenUpdate is
-    a per-frame cursor menu handler. Both use this routine to render text, which fits a text row drawing
-    helper.
+  detail: sub_8128750 is a screen init routine that starts a fade, and menu_gridCursorScreenUpdate is a per-frame
+    cursor menu handler. Both use this routine to render text, which fits a text row drawing helper.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128A44|chatbox_renderTextRowToVram_8128A44'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128A44|chatbox_renderTextRowToVram_8128A44' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -100,14 +97,18 @@ changes:
   what: rename sub_8128A44 -> chatbox_renderTextRowToVram_8128A44
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
 open_questions:
-- Is this strictly a "chatbox" renderer, or a generic textbox/bitmap-font row renderer reused by menus
-  and battle text? Caller r10 hints at a chatbox/screen state.
-- Why is the start index stored halved at +0x24 (it is shifted *1 again to get the byte offset into the
-  attribute table)?
+- Is this strictly a "chatbox" renderer, or a generic textbox/bitmap-font row renderer reused by menus and battle
+  text? Caller r10 hints at a chatbox/screen state.
+- Why is the start index stored halved at +0x24 (it is shifted *1 again to get the byte offset into the attribute
+  table)?
 - Is dword_86A5D60 a glyph width/stride or a palette/script descriptor?
 - The 0x8 max glyphs suggests a fixed 8-tile-wide row (one BG tile map row of 8 columns on GBA).
 sources:
@@ -130,8 +131,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 3 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:b3ef4ac046b7157f

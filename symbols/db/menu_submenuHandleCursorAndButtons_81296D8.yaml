@@ -2,21 +2,21 @@ name: menu_submenuHandleCursorAndButtons_81296D8
 address: '0x081296D8'
 kind: function
 status: confirmed
-summary: 'Proposed name: menu_submenuHandleCursorAndButtons_81296D8. Handles D-pad cursor movement and
-  A/B button input for a submenu (e.g. PET folder/Equip submenu), committing the new index and redrawing,
-  confirming with A, or exiting to phase 0x18 with a screen fade on B.'
-interface: void sub_81296D8(struct SubMenu *r5 /* menu descriptor */, u32 r6, u32 r7, struct Toolkit *r10
-  /* joypad source */); preserves r4 r6 r7 r10
-details: "Reads the pressed joypad bits via the global Toolkit (r10) and the\nSubMenu cursor index at\
-  \ r5+0xE. Calls menu_moveCursorUpDown_811FA22\nwith pressed buttons, max index 3, wrap=1 and the current\
-  \ cursor to\ncompute the new cursor value.\n- If the cursor changed (result != old index), stores the\
-  \ new index\n  at r5+0xE and calls sub_812B3FC (the menu redraw / row-update\n  helper) before returning.\n\
-  - If the cursor did not change, checks IsButtonPressed for JOYPAD_A:\n    * On A: plays SOUND_MENU_SELECT,\
-  \ sets the submenu state byte at\n      r5+3 to 0xC, ORs 1 into the flags byte at r5+0x1B, and clears\n\
-  \      r5+0x1C and r5+0x1E.\n- If A was not pressed, checks IsButtonPressed for JOYPAD_B:\n    * On\
-  \ B: plays SOUND_EXIT_SUBMENU, sets r5+3 to 0x18, and starts\n      a screen fade via SetScreenFade(0xC,\
-  \ 0x10).\nOtherwise (neither A nor B) the function does nothing and returns.\nSubMenu layout touched:\
-  \ +0x03 (state/phase), +0x0E (cursor index),\n+0x1B (flags), +0x1C, +0x1E (cleared on confirm).\n"
+summary: 'Proposed name: menu_submenuHandleCursorAndButtons_81296D8. Handles D-pad cursor movement and A/B button
+  input for a submenu (e.g. PET folder/Equip submenu), committing the new index and redrawing, confirming with A,
+  or exiting to phase 0x18 with a screen fade on B.'
+interface: void sub_81296D8(struct SubMenu *r5 /* menu descriptor */, u32 r6, u32 r7, struct Toolkit *r10 /* joypad
+  source */); preserves r4 r6 r7 r10
+details: "Reads the pressed joypad bits via the global Toolkit (r10) and the\nSubMenu cursor index at r5+0xE. Calls\
+  \ menu_moveCursorUpDown_811FA22\nwith pressed buttons, max index 3, wrap=1 and the current cursor to\ncompute\
+  \ the new cursor value.\n- If the cursor changed (result != old index), stores the new index\n  at r5+0xE and\
+  \ calls sub_812B3FC (the menu redraw / row-update\n  helper) before returning.\n- If the cursor did not change,\
+  \ checks IsButtonPressed for JOYPAD_A:\n    * On A: plays SOUND_MENU_SELECT, sets the submenu state byte at\n\
+  \      r5+3 to 0xC, ORs 1 into the flags byte at r5+0x1B, and clears\n      r5+0x1C and r5+0x1E.\n- If A was not\
+  \ pressed, checks IsButtonPressed for JOYPAD_B:\n    * On B: plays SOUND_EXIT_SUBMENU, sets r5+3 to 0x18, and\
+  \ starts\n      a screen fade via SetScreenFade(0xC, 0x10).\nOtherwise (neither A nor B) the function does nothing\
+  \ and returns.\nSubMenu layout touched: +0x03 (state/phase), +0x0E (cursor index),\n+0x1B (flags), +0x1C, +0x1E\
+  \ (cleared on confirm).\n"
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -24,16 +24,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
-    sub_81296D8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_81296D8
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81296D8
 
     ./wf verify --function sub_81296D8 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-121240-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-121240-verify-3)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,20 +53,20 @@ evidence:
   reproduce: grep -l '^081296d8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads the pressed joypad bits, calls menu_moveCursorUpDown_811FA22 with max index 3 and wrap,
-    and stores a new cursor index at r5+0xE when it changes.
+  detail: Reads the pressed joypad bits, calls menu_moveCursorUpDown_811FA22 with max index 3 and wrap, and stores
+    a new cursor index at r5+0xE when it changes.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the cursor is unchanged, A plays the menu select sound and sets the sub-state to 0xC. B
-    plays an exit sound, sets state 0x18 and starts a screen fade.
+  detail: When the cursor is unchanged, A plays the menu select sound and sets the sub-state to 0xC. B plays an
+    exit sound, sets state 0x18 and starts a screen fade.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8129658 dispatches the battle AI sub-state to this handler and the other sub-state handlers,
-    so it is one of several state handlers in the same flow.
+  detail: sub_8129658 dispatches the battle AI sub-state to this handler and the other sub-state handlers, so it
+    is one of several state handlers in the same flow.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81296D8|menu_submenuHandleCursorAndButtons_81296D8'
@@ -90,6 +89,10 @@ changes:
   what: rename sub_81296D8 -> menu_submenuHandleCursorAndButtons_81296D8
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
@@ -125,13 +128,13 @@ signature:
   - 'r6: readable: submenu_cursor_and_buttons(u32 r6) in cport/src/game/asm33_81263D0.c'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
   - 'r7: readable: submenu_cursor_and_buttons(u32 r7) in cport/src/game/asm33_81263D0.c'
-  - 'model minimax/MiniMax-M3: Dropped r6 and r7 (upper-bound scratch from dispatcher; not read by own
-    code or callees as args; menu_moveCursorUpDown args r6/r7 are scratch).'
+  - 'model minimax/MiniMax-M3: Dropped r6 and r7 (upper-bound scratch from dispatcher; not read by own code or callees
+    as args; menu_moveCursorUpDown args r6/r7 are scratch).'
   - 'disagreement: drops r6, which it passes unchanged to menu_moveCursorUpDown_811FA22 (an argument there)'
   - 'disagreement: drops r7, which it passes unchanged to menu_moveCursorUpDown_811FA22 (an argument there)'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:797970b6e37bcf24

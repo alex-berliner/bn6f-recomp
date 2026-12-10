@@ -2,21 +2,20 @@ name: battleObject_drawIconSprites_81281E0
 address: '0x081281E0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_drawIconSprites_81281E0. Battle object icon display , submits up
-  to four OBJs to the sprite queue using an icon descriptor table and a per-record tile source.'
+summary: 'Proposed name: battleObject_drawIconSprites_81281E0. Battle object icon display , submits up to four OBJs
+  to the sprite queue using an icon descriptor table and a per-record tile source.'
 interface: void sub_81281E0(struct battle_obj_state *r5);
-details: "Reads the battle-object state at r5:\n  +0x1E u16 count — number of icons to draw; 0 short-circuits,\
-  \ >4 is clamped to 4.\n  +0x24 u16 base   — index into the dword_2027590 sprite-record pool (records\
-  \ are 0x20 bytes; index is re-read each iteration — every icon's base depends on the live field).\n\n\
-  For each icon i in [0, count):\n  • Reads a packed on-screen (x,y) from byte_8128250 (pairs of halfwords,\
-  \ 4 bytes per icon: entries cover cols 0x18/0x28/0x38/0x48 rows 0x18 — single row of four icons).\n\
-  \  • Builds the sprite record pointer = dword_2027590 + (base + i) * 0x20.\n  • Tile = 0x210 + ((record.dword0\
-  \ >> 16 & ~0x80) << 2) — so the high halfword of the first word of the record supplies the tile index\
-  \ (with bit 7 forced clear) shifted up by 2.\n  • Calls sub_802FE28(attr01 = 0x40000000 | packedPos,\
-  \ attr2 = (0xA << 12) | (2 << 10) | tile, 0, 2) — i.e. affine OBJ slot, 4bpp, palette 2, with tile 0xA800|tile.\n\
-  \nReturns r5 unchanged (only used as a preserved scratch slot). Loop uses r7 as the counter; r6 holds\
-  \ count; r4 holds the packed position; r3 is loaded from the table; r0/r1/r2 are call arguments to the\
-  \ sprite-queue routine.\n"
+details: "Reads the battle-object state at r5:\n  +0x1E u16 count — number of icons to draw; 0 short-circuits, >4\
+  \ is clamped to 4.\n  +0x24 u16 base   — index into the dword_2027590 sprite-record pool (records are 0x20 bytes;\
+  \ index is re-read each iteration — every icon's base depends on the live field).\n\nFor each icon i in [0, count):\n\
+  \  • Reads a packed on-screen (x,y) from byte_8128250 (pairs of halfwords, 4 bytes per icon: entries cover cols\
+  \ 0x18/0x28/0x38/0x48 rows 0x18 — single row of four icons).\n  • Builds the sprite record pointer = dword_2027590\
+  \ + (base + i) * 0x20.\n  • Tile = 0x210 + ((record.dword0 >> 16 & ~0x80) << 2) — so the high halfword of the\
+  \ first word of the record supplies the tile index (with bit 7 forced clear) shifted up by 2.\n  • Calls sub_802FE28(attr01\
+  \ = 0x40000000 | packedPos, attr2 = (0xA << 12) | (2 << 10) | tile, 0, 2) — i.e. affine OBJ slot, 4bpp, palette\
+  \ 2, with tile 0xA800|tile.\n\nReturns r5 unchanged (only used as a preserved scratch slot). Loop uses r7 as the\
+  \ counter; r6 holds count; r4 holds the packed position; r3 is loaded from the table; r0/r1/r2 are call arguments\
+  \ to the sprite-queue routine.\n"
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -24,16 +23,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
-    sub_81281E0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_81281E0
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81281E0
 
     ./wf verify --function sub_81281E0 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    294 out of domain (verify run convert-20261012-121240-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 294 out
+    of domain (verify run convert-20261012-121240-verify-3)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,19 +52,19 @@ evidence:
   reproduce: grep -l '^081281e0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs count times, clamped to 4, and for each icon takes a packed position from a ROM
-    table and a tile number from the 0x20-byte record at dword_2027590. It then calls sprite_queueOamEntryThunk_802FE28
-    once per icon.
+  detail: The loop runs count times, clamped to 4, and for each icon takes a packed position from a ROM table and
+    a tile number from the 0x20-byte record at dword_2027590. It then calls sprite_queueOamEntryThunk_802FE28 once
+    per icon.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from battle_sceneReset_8127A1C, sub_8127ACC and scene_updateClosing_8127C64, so
-    it runs during scene setup and menu or ending screens. Its callee is the OAM queue trampoline.
+  detail: It is called from battle_sceneReset_8127A1C, sub_8127ACC and scene_updateClosing_8127C64, so it runs during
+    scene setup and menu or ending screens. Its callee is the OAM queue trampoline.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81281E0|battleObject_drawIconSprites_81281E0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81281E0|battleObject_drawIconSprites_81281E0' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -85,6 +83,10 @@ changes:
   what: rename sub_81281E0 -> battleObject_drawIconSprites_81281E0
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
@@ -92,13 +94,13 @@ coverage:
 - story2
 - story8
 open_questions:
-- Confirm sub_802FE28 is the sprite-queue / OBJ submission routine (consistent with the I/O register base
-  0x40000000, the 0xA800 attr2 shape, and the 4th arg = 2).
-- The icon positions are only one row at y=0x18, x=0x18/0x28/0x38/0x48; identify which battle object this
-  represents (HP readout? charge gauge? status icons?).
+- Confirm sub_802FE28 is the sprite-queue / OBJ submission routine (consistent with the I/O register base 0x40000000,
+  the 0xA800 attr2 shape, and the 4th arg = 2).
+- The icon positions are only one row at y=0x18, x=0x18/0x28/0x38/0x48; identify which battle object this represents
+  (HP readout? charge gauge? status icons?).
 - Whether tile bit-7 being cleared has any specific meaning (flag clear in the source tile, or just noise).
-- Use of r5 as both input and "preserved return" suggests it is a register-passed this-pointer into a
-  battle step function rather than a return value; confirm caller pattern.
+- Use of r5 as both input and "preserved return" suggests it is a register-passed this-pointer into a battle step
+  function rather than a return value; confirm caller pattern.
 sources:
 - tools/wf run convert-20261012-121240
 - recomp eaf8a66
@@ -118,8 +120,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
   - 'r5: readable: show_icon_sprites(u32 state) in cport/src/game/asm33_81263D0.c'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:54c9eae044b49035

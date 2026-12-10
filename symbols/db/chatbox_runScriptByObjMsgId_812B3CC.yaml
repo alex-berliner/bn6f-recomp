@@ -2,10 +2,9 @@ name: chatbox_runScriptByObjMsgId_812B3CC
 address: '0x0812B3CC'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_runScriptByObjMsgId_812B3CC. Looks up a chatbox script index from the
-  battle object''s message id (offset 0x12) and dispatches it through the chatbox script runner.'
-interface: void sub_812B3CC(u32 lr); // r4, r5, r10 in; r4, r5, r6 out; preserves r6, r7; clobbers r0-r3,
-  lr, nzcv
+summary: 'Proposed name: chatbox_runScriptByObjMsgId_812B3CC. Looks up a chatbox script index from the battle object''s
+  message id (offset 0x12) and dispatches it through the chatbox script runner.'
+interface: void sub_812B3CC(u32 lr); // r4, r5, r10 in; r4, r5, r6 out; preserves r6, r7; clobbers r0-r3, lr, nzcv
 details: 'Reads an 8-bit message id from r5+0x12 (a battle object field), uses it as an index
 
   into a small 3-entry table at dword_812B3E0 (entries: 0x100F0E plus two adjacent
@@ -19,8 +18,7 @@ details: 'Reads an 8-bit message id from r5+0x12 (a battle object field), uses i
   eTextScript201BA20 sub-script.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -36,8 +34,8 @@ evidence:
   reproduce: './wf capture --function sub_812B3CC
 
     ./wf verify --function sub_812B3CC --snapshots build-snapshots'
-  result: 'captured calls: 14 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-004402-verify-1)'
+  result: 'captured calls: 14 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-004402-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,19 +56,19 @@ evidence:
   reproduce: grep -l '^0812b3cc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads the byte at object+0x12, uses it to index a table at dword_812B3E0, and passes the result
-    to chatbox_runScript_803FD9C_on_eTextScript201BA20. The function is a thin lookup-and-run wrapper.
+  detail: Reads the byte at object+0x12, uses it to index a table at dword_812B3E0, and passes the result to chatbox_runScript_803FD9C_on_eTextScript201BA20.
+    The function is a thin lookup-and-run wrapper.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812996C calls it after clearing the pending flags of a 3-slot object array and setting the
-    state byte to 8, which fits a chatbox message being shown when the objects finish. sub_81299B0 calls
-    it from a battle sub-menu confirm path, where A on one item runs a chatbox script.
+  detail: sub_812996C calls it after clearing the pending flags of a 3-slot object array and setting the state byte
+    to 8, which fits a chatbox message being shown when the objects finish. sub_81299B0 calls it from a battle sub-menu
+    confirm path, where A on one item runs a chatbox script.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B3CC|chatbox_runScriptByObjMsgId_812B3CC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B3CC|chatbox_runScriptByObjMsgId_812B3CC' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -89,16 +87,20 @@ changes:
   what: rename sub_812B3CC -> chatbox_runScriptByObjMsgId_812B3CC
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
 open_questions:
 - Which battle subsystem / object type r5 points to (NPC, panel chip, enemy action message, etc.).
 - Full contents of the 3-entry table at dword_812B3E0; only entry "0x100F0E" is shown.
-- Why r4, r5, r10, r6 are part of the register contract if only r5 is touched in this snippet (likely
-  the lifted function skipped/inlined surrounding state).
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- Why r4, r5, r10, r6 are part of the register contract if only r5 is touched in this snippet (likely the lifted
+  function skipped/inlined surrounding state).
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-004402
 - recomp d97ea11
@@ -126,8 +128,8 @@ signature:
   - 'model minimax/MiniMax-M3: Same as sub_812B39C: r4 is a callee/forwarded value, not read by this function''s
     instructions before being written.'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:a8a48fbe540031fd

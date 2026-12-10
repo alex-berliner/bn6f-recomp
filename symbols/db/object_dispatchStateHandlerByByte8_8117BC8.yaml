@@ -2,8 +2,8 @@ name: object_dispatchStateHandlerByByte8_8117BC8
 address: '0x08117BC8'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_dispatchStateHandlerByByte8_8117BC8. Thumb trampoline that jumps to one
-  of three handlers chosen by the byte at r5+8.'
+summary: 'Proposed name: object_dispatchStateHandlerByByte8_8117BC8. Thumb trampoline that jumps to one of three
+  handlers chosen by the byte at r5+8.'
 interface: 'void sub_8117BC8(struct HandlerObj *r5); /* returns: r2 r3 r5 r10 r11 */'
 details: 'Loads the dispatch table base from off_8117BD8, indexes it by the unsigned byte at
 
@@ -27,16 +27,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm32.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 89' --file inbox_farm_89.c
-    sub_8117BC8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 89' --file inbox_farm_89.c sub_8117BC8
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8117BC8
 
     ./wf verify --function sub_8117BC8 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    299 out of domain (verify run convert-20261011-234704-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out
+    of domain (verify run convert-20261011-234704-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -57,15 +56,15 @@ evidence:
   reproduce: grep -l '^08117bc8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads a dispatch table, indexes it with the unsigned byte at r5+8, and calls the
-    selected address with lr set so that pop {pc} returns to the original caller. It is a pure dispatcher
-    with no work of its own.
+  detail: The routine loads a dispatch table, indexes it with the unsigned byte at r5+8, and calls the selected
+    address with lr set so that pop {pc} returns to the original caller. It is a pure dispatcher with no work of
+    its own.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8046450 dispatches an entity to its per-state handler through a table indexed by a state
-    byte, which matches this pattern of table dispatch on an object field.
+  detail: sub_8046450 dispatches an entity to its per-state handler through a table indexed by a state byte, which
+    matches this pattern of table dispatch on an object field.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117BC8|object_dispatchStateHandlerByByte8_8117BC8'
@@ -88,6 +87,10 @@ changes:
   what: rename sub_8117BC8 -> object_dispatchStateHandlerByByte8_8117BC8
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles1
@@ -101,8 +104,7 @@ coverage:
 open_questions:
 - Which of the three handlers corresponds to which value of the r5+8 byte (0/1/2)?
 - What subsystem owns this dispatch (sprite / npc / battle state)?
-- Why are three of the preserved registers returned (r2 r3 r5 r10 r11) when the function itself does no
-  work?
+- Why are three of the preserved registers returned (r2 r3 r5 r10 r11) when the function itself does no work?
 sources:
 - tools/wf run convert-20261011-234704
 - recomp 4a5d8f2
@@ -125,8 +127,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x108'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:b2b1caeb3114b3f3

@@ -2,11 +2,10 @@ name: menu_verticalListTickInput_8129870
 address: '0x08129870'
 kind: function
 status: confirmed
-summary: 'Proposed name: menu_verticalListTickInput_8129870. Handles D-pad selection (up/down among 3
-  items), A confirm, and B cancel on a small vertical choice menu, writing the resulting sub-state into
-  the menu struct.'
-interface: void sub_8129870(u32 r5, u32 r6, u32 r7, u32 r10 /*toolkit*/); // returns r4 r5 r6 r10; clobbers
-  NZCV r0-r3 lr
+summary: 'Proposed name: menu_verticalListTickInput_8129870. Handles D-pad selection (up/down among 3 items), A
+  confirm, and B cancel on a small vertical choice menu, writing the resulting sub-state into the menu struct.'
+interface: void sub_8129870(u32 r5, u32 r6, u32 r7, u32 r10 /*toolkit*/); // returns r4 r5 r6 r10; clobbers NZCV
+  r0-r3 lr
 details: 'Reads the currently-pressed buttons at r10->toolkit->joypad->Pressed and the current
 
   cursor index at r5+0x12. Calls menu_moveCursorUpDown_811FA22 with (pressed, max=3,
@@ -39,16 +38,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
-    sub_8129870
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_8129870
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8129870
 
     ./wf verify --function sub_8129870 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-121240-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-121240-verify-3)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -69,25 +67,25 @@ evidence:
   reproduce: grep -l '^08129870 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the pressed-button word from the joypad, calls menu_moveCursorUpDown_811FA22
-    with max 3 and step 1, and stores the new index at r5+0x12. It then checks JOYPAD_A and JOYPAD_B with
-    IsButtonPressed, plays a select or exit sound, and writes a sub-state code to r5+3.
+  detail: The function reads the pressed-button word from the joypad, calls menu_moveCursorUpDown_811FA22 with max
+    3 and step 1, and stores the new index at r5+0x12. It then checks JOYPAD_A and JOYPAD_B with IsButtonPressed,
+    plays a select or exit sound, and writes a sub-state code to r5+3.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the cursor moves, the code saves the index and calls sub_812B39C to refresh the menu. This
-    matches a list menu that redraws on cursor change.
+  detail: When the cursor moves, the code saves the index and calls sub_812B39C to refresh the menu. This matches
+    a list menu that redraws on cursor change.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller, sub_81297DC, is a battle-state dispatcher that reads a state byte and jumps
-    through a table. That fits this function being one of the state handlers that runs each frame.
+  detail: The only caller, sub_81297DC, is a battle-state dispatcher that reads a state byte and jumps through a
+    table. That fits this function being one of the state handlers that runs each frame.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129870|menu_verticalListTickInput_8129870'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129870|menu_verticalListTickInput_8129870' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -106,6 +104,10 @@ changes:
   what: rename sub_8129870 -> menu_verticalListTickInput_8129870
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
@@ -141,13 +143,13 @@ signature:
   - 'r6: readable: menu_vpad_handler(u32 r6) in cport/src/game/asm33_81263D0.c'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
   - 'r7: readable: menu_vpad_handler(u32 r7) in cport/src/game/asm33_81263D0.c'
-  - 'model minimax/MiniMax-M3: Dropped r6 and r7 from upper bound: r10 is the toolkit (excluded), and
-    the function''s own code plus callees only ever need r5 as the menu object.'
+  - 'model minimax/MiniMax-M3: Dropped r6 and r7 from upper bound: r10 is the toolkit (excluded), and the function''s
+    own code plus callees only ever need r5 as the menu object.'
   - 'disagreement: drops r6, which it passes unchanged to menu_moveCursorUpDown_811FA22 (an argument there)'
   - 'disagreement: drops r7, which it passes unchanged to menu_moveCursorUpDown_811FA22 (an argument there)'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:37c2f65f1ff2e629

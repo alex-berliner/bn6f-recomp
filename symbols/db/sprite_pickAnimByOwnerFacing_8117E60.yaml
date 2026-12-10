@@ -2,10 +2,10 @@ name: sprite_pickAnimByOwnerFacing_8117E60
 address: '0x08117E60'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_pickAnimByOwnerFacing_8117E60. Picks a battle sprite''s animation index
-  from its and the object''s facing/lane, swaps it in if changed, then runs the per-frame sprite update.'
-interface: void sub_8117E60(void *battleSprite /* r5 */, void *battleObj /* r7 */); clobbers r0,r1; r2/r3
-  returned via sprite_update; NZCV clobbered
+summary: 'Proposed name: sprite_pickAnimByOwnerFacing_8117E60. Picks a battle sprite''s animation index from its
+  and the object''s facing/lane, swaps it in if changed, then runs the per-frame sprite update.'
+interface: void sub_8117E60(void *battleSprite /* r5 */, void *battleObj /* r7 */); clobbers r0,r1; r2/r3 returned
+  via sprite_update; NZCV clobbered
 details: 'Operates on a battle sprite struct at r5 and a battle object/state struct at r7.
 
   Reads sprite fields: +3 = current facing, +4 = base anim index, +0xC = current anim
@@ -31,8 +31,7 @@ details: 'Operates on a battle sprite struct at r5 and a battle object/state str
   calls sprite_update(). The r2/r3 outputs in the contract come from sprite_update.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -48,8 +47,8 @@ evidence:
   reproduce: './wf capture --function sub_8117E60
 
     ./wf verify --function sub_8117E60 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-205827-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-205827-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -70,20 +69,20 @@ evidence:
   reproduce: grep -l '^08117e60 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine compares the owner's facing lane (facing >> 1) with a key in the sprite, adds offsets
-    to a base animation index depending on the owner's facing and flag, and writes the result to the sprite's
-    current animation field. It reloads the animation only when the index changes, then calls sprite_update.
+  detail: The routine compares the owner's facing lane (facing >> 1) with a key in the sprite, adds offsets to a
+    base animation index depending on the owner's facing and flag, and writes the result to the sprite's current
+    animation field. It reloads the animation only when the index changes, then calls sprite_update.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow and sprite_update
-    are all sprite routines. The per-frame sprite refresh in submenu_updateSprites calls this routine,
-    so it is part of the sprite update path.
+  detail: The callees sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow and sprite_update are all sprite
+    routines. The per-frame sprite refresh in submenu_updateSprites calls this routine, so it is part of the sprite
+    update path.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117E60|sprite_pickAnimByOwnerFacing_8117E60'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117E60|sprite_pickAnimByOwnerFacing_8117E60' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
@@ -102,6 +101,10 @@ changes:
   what: rename sub_8117E60 -> sprite_pickAnimByOwnerFacing_8117E60
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:
 - menus3
@@ -109,8 +112,8 @@ open_questions:
 - Exact meaning of object +0xD values 0..3 (0/1 = left/right panel? 2 = "same row"? 3 = ?).
 - What the boolean at object +0x21 represents (same-row-in-range flag? charge/attack flag?).
 - Whether the +1 / +6 offset corresponds to a specific "attack frame" animation in the sprite's anim table.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-205827
 - recomp d77f7f1
@@ -136,8 +139,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
   - 'r5: captures: 40 calls, ram eStructArr2008450, eStructArr2008450+0x58'
   - 'r7: captures: 40 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:13e04524a7aa274c

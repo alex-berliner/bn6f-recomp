@@ -2,25 +2,23 @@ name: battle_petNaviGetOffsetPair_8119C94
 address: '0x08119C94'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_petNaviGetOffsetPair_8119C94. Returns a per-navi (x, y) offset pair from
-  a lookup table, selected by the navi currently equipped in the PET (navi 0 additionally switches entry
-  sets based on its stats byte 0x17 and EVENT_163).'
+summary: 'Proposed name: battle_petNaviGetOffsetPair_8119C94. Returns a per-navi (x, y) offset pair from a lookup
+  table, selected by the navi currently equipped in the PET (navi 0 additionally switches entry sets based on its
+  stats byte 0x17 and EVENT_163).'
 interface: int sub_8119C94(void); returns r0 = x (s16), r1 = y (s16); reads r10/lr context via GetCurPETNavi
-details: 'Calls GetCurPETNavi to get the navi id currently equipped in the PET. If the id is non-zero,
-  the table entry index is 0xB + navi_id, so entries 0xB.. onward are one-per-navi offsets. If the id
-  is 0, the function instead reads GetCurPETNaviStatsByte(0, 0x17) — a per-navi stats byte, likely a form/variant
-  selector — and uses that as the index; if TestEventFlagFromImmediate(EVENT_163) is set, 0x17 (23) is
-  added to the index, i.e. a second block of 23 entries for navi 0''s alternate state. The final index
-  is scaled by 4 and used to load two signed 16-bit values from the table at byte_8119CCC (entries of
-  two s16 = (x, y)); r0 gets x, r1 gets y. Table values are small pixel offsets (e.g. -4..8, many 0s,
-  some pairs like {0x02,0x00}, {0xFC,0xFF} = -4). r4 is scratch (preserved for the caller); flags nzcv
-  are clobbered. The caller context in r10 is consumed by GetCurPETNavi. The -4/+2 style values suggest
-  a small sprite draw/cursor offset keyed to which navi is shown (e.g. PET screen or status-area emblem
-  positioning).
+details: 'Calls GetCurPETNavi to get the navi id currently equipped in the PET. If the id is non-zero, the table
+  entry index is 0xB + navi_id, so entries 0xB.. onward are one-per-navi offsets. If the id is 0, the function instead
+  reads GetCurPETNaviStatsByte(0, 0x17) — a per-navi stats byte, likely a form/variant selector — and uses that
+  as the index; if TestEventFlagFromImmediate(EVENT_163) is set, 0x17 (23) is added to the index, i.e. a second
+  block of 23 entries for navi 0''s alternate state. The final index is scaled by 4 and used to load two signed
+  16-bit values from the table at byte_8119CCC (entries of two s16 = (x, y)); r0 gets x, r1 gets y. Table values
+  are small pixel offsets (e.g. -4..8, many 0s, some pairs like {0x02,0x00}, {0xFC,0xFF} = -4). r4 is scratch (preserved
+  for the caller); flags nzcv are clobbered. The caller context in r10 is consumed by GetCurPETNavi. The -4/+2 style
+  values suggest a small sprite draw/cursor offset keyed to which navi is shown (e.g. PET screen or status-area
+  emblem positioning).
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -36,8 +34,8 @@ evidence:
   reproduce: './wf capture --function sub_8119C94
 
     ./wf verify --function sub_8119C94 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    299 out of domain (verify run convert-20261012-121255-verify-2)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out of
+    domain (verify run convert-20261012-121255-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,24 +56,23 @@ evidence:
   reproduce: grep -l '^08119c94 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_petNaviDisplayInit_8126B6C sets up the PET Navi display scene, which needs a per-navi
-    position offset. This function is one of its callees and supplies that offset pair.
+  detail: battle_petNaviDisplayInit_8126B6C sets up the PET Navi display scene, which needs a per-navi position
+    offset. This function is one of its callees and supplies that offset pair.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119C94|battle_petNaviGetOffsetPair_8119C94'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119C94|battle_petNaviGetOffsetPair_8119C94' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls GetCurPETNavi, and if the id is non-zero it indexes the table at 0xB + id. The (x,
-    y) halfword pair is read from table entry index times 4 and the entry after it. The result is returned
-    in r0 and r1.
+  detail: It calls GetCurPETNavi, and if the id is non-zero it indexes the table at 0xB + id. The (x, y) halfword
+    pair is read from table entry index times 4 and the entry after it. The result is returned in r0 and r1.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the equipped id is zero, it uses the navi stats byte at field 0x17 and adds 0x17 when EVENT_163
-    is set. This is a variant selection for navi 0.
+  detail: When the equipped id is zero, it uses the navi stats byte at field 0x17 and adds 0x17 when EVENT_163 is
+    set. This is a variant selection for navi 0.
   refs:
   - cport/src/game/asm32_8119438.c
 changes:
@@ -95,19 +92,21 @@ changes:
   what: rename sub_8119C94 -> battle_petNaviGetOffsetPair_8119C94
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - menus3
 - story2
 open_questions:
-- What UI element these offsets position (PET emblem, navi cursor, status icon) — needs a caller or visual
-  check
-- Exact meaning of GetCurPETNaviStatsByte(0, 0x17) for navi 0 and why navi 0 has 23 entries per event-flag
-  state
+- What UI element these offsets position (PET emblem, navi cursor, status icon) — needs a caller or visual check
+- Exact meaning of GetCurPETNaviStatsByte(0, 0x17) for navi 0 and why navi 0 has 23 entries per event-flag state
 - What EVENT_163 represents in game terms
 - Whether r10 is a caller-owned structure pointer or a reserved global-context register
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-121255
 - recomp 8b15962
@@ -125,8 +124,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'result: captures at exit: r0 int 0x0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:d299670613e87685
