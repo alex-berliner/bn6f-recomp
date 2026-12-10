@@ -650,7 +650,8 @@ def model_table(rows: list[dict[str, Any]], size: dict[str, int]) -> None:
                 f[fate(r)] = f.get(fate(r), 0) + 1
             out = f.get("preserves", 0) + f.get("gate", 0) + f.get("suite", 0)
             inst = f.get("installed", 0)
-            won_cost = sum(a["cost_usd"] or 0 for r in won for a in r["attempts"])
+            # decided results only: a stock result's cost has no outcome yet and would inflate the figure
+            won_cost = sum(a["cost_usd"] or 0 for r in won if fate(r) not in ("stock", "open") for a in r["attempts"])
             surv = f"{100 * inst / (inst + out):.0f}%" if inst + out else "-"
             per_inst = f"${won_cost / inst:.3f}" if inst else "-"
             print(f"  {label:<9} {m:<6} tried {len(tried):>5}, first-model pass "
