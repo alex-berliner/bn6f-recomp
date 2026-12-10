@@ -3864,6 +3864,53 @@ Next battle_aiIndexToActorCount_8031980(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_aiActorCountForTargetSide ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_battle_aiActorCountForTargetSide;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_battle_aiActorCountForTargetSide call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_battle_aiActorCountForTargetSide){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result_battle_aiActorCountForTargetSide;
+/* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
+static inline call_math_pointCrossHalfPlaneTest_8031594_result_battle_aiActorCountForTargetSide call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountForTargetSide(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(math_pointCrossHalfPlaneTest_8031594);
+    return (call_math_pointCrossHalfPlaneTest_8031594_result_battle_aiActorCountForTargetSide){ R0, R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r0, r5; bool z, n, c, v; } call_battle_aiIndexToActorCount_8031980_result_battle_aiActorCountForTargetSide;
+/* register form: generated wrapper: battle_aiIndexToActorCount_8031980 has no typed C interface yet */
+static inline call_battle_aiIndexToActorCount_8031980_result_battle_aiActorCountForTargetSide call_battle_aiIndexToActorCount_8031980_battle_aiActorCountForTargetSide(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_aiIndexToActorCount_8031980);
+    return (call_battle_aiIndexToActorCount_8031980_result_battle_aiActorCountForTargetSide){ R0, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Count the AI actors on the side where the target lies: take the target's position relative
+ * to the actor, classify it with a half-plane test, and look up the actor count for the
+ * resulting index. */
+static u32 count_actors_on_target_side(u32 target, u32 actor) {
+    u32 relPos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(target, actor).r0;
+    u32 sideIndex = call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountForTargetSide(relPos, 4, 4, 0, 0x10).r0;
+
+    return call_battle_aiIndexToActorCount_8031980_battle_aiActorCountForTargetSide(sideIndex).r0;
+}
+
+/* battle_aiActorCountForTargetSide(r0 = target, r5 = actor) -> r0 = actor count */
+Next battle_aiActorCountForTargetSide(void) {
+    R0 = count_actors_on_target_side(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiTargetInRangeActorCount ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_battle_aiTargetInRangeActorCount;

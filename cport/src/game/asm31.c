@@ -1506,6 +1506,48 @@ Next battle_setObjectAnim(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_applyCollectedPanelEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5, r7; } call_battle_spawnObject8dAtPanelWithDamage_result;
+/* register form: generated wrapper: battle_spawnObject8dAtPanelWithDamage has no typed C interface yet */
+static inline call_battle_spawnObject8dAtPanelWithDamage_result call_battle_spawnObject8dAtPanelWithDamage(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_spawnObject8dAtPanelWithDamage);
+    return (call_battle_spawnObject8dAtPanelWithDamage_result){ R2, R3, R5, R7 };
+}
+
+/* Offset in the battle object of the list of collected panels, one byte each:
+ * low 3 bits = panel X, high nibble = panel Y. */
+#define COLLECTED_PANELS_OFFSET 0x64
+
+/* Spawn an object8d, carrying this object's damage, on the panel stored at
+ * position `index` of its collected-panel list. */
+static void apply_collected_panel_entry(u32 index, u32 r3_param, u32 object) {
+    u32 panel = LD8(object + index + COLLECTED_PANELS_OFFSET);
+    u32 panel_x = panel & 7;
+    u32 panel_y = panel >> 4;
+    u32 damage = LD32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+
+    call_battle_spawnObject8dAtPanelWithDamage(panel_x, panel_y, 1, r3_param, 1, object, damage);
+}
+
+/* battle_applyCollectedPanelEntry(r0 = list index, r3 = passed through to the spawn, r5 = object) */
+Next battle_applyCollectedPanelEntry(void) {
+    /* r4 and r6 double as arguments of the spawn call, but the caller's values must survive */
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    apply_collected_panel_entry(R0, R3, R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── t1_0x1b_80BC650 ── */
 /* Battle object template t1_0x1b state dispatcher (0x080BC650).
  *
@@ -1986,6 +2028,48 @@ static u32 related_object1_hp(u32 object) {
 /* GetRelatedObject1HP(r5 = battle object) -> r0 = related object's HP */
 Next GetRelatedObject1HP(void) {
     R0 = related_object1_hp(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_advancePhaseAfterTimer30 ── */
+enum {
+    PHASE_TIMER_FRAMES = 30,
+    PHASE_INITIALIZED = 4,
+    NEXT_PHASE = 4, /* halfword write: sets CurPhase and clears PhaseInitialized */
+};
+
+typedef struct {
+    u32 r0;    /* value left in r0 */
+    u32 timer; /* timer value before this frame's decrement (for C/V) */
+} PhaseTimerResult;
+
+/* Wait 30 frames in the current phase of a battle object, then advance to the next phase.
+ * The timer is started on the first call of the phase. */
+static PhaseTimerResult advance_phase_after_timer30(u32 obj) {
+    PhaseTimerResult result;
+
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        ST16(obj + oBattleObject_Timer, PHASE_TIMER_FRAMES);
+        ST8(obj + oBattleObject_PhaseInitialized, PHASE_INITIALIZED);
+    }
+
+    result.timer = LD16(obj + oBattleObject_Timer);
+    result.r0 = result.timer - 1;
+    ST16(obj + oBattleObject_Timer, result.r0);
+
+    if ((s32)result.r0 <= 0) {
+        result.r0 = NEXT_PHASE;
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, result.r0);
+    }
+    return result;
+}
+
+/* battleObject_advancePhaseAfterTimer30(r5 = battle object) -> r0, nz, c, v */
+Next battleObject_advancePhaseAfterTimer30(void) {
+    PhaseTimerResult result = advance_phase_after_timer30(R5);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.timer, 1); /* C and V come from the timer decrement */
+    SET_FLAGS_NZ(result.r0);        /* N and Z follow the final r0 */
     RETURN_TO_CALLER();
 }
 
@@ -3742,6 +3826,70 @@ Next battle_spawnLinkedObjType2d(void) {
     R2 = out.r2;
     R5 = out.r5;
     SET_FLAGS_ADD(out.obj, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_runPhaseHandlerByCurPhase ── */
+/* Call a phase handler through its code address.
+ * The handler gets r0 = phase and r1 = its own address, as the original leaves them.
+ * Whatever it returns in registers and flags passes straight back to our caller. */
+static void call_phase_handler_battleObject_runPhaseHandlerByCurPhase(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the battle object's handler for its current phase.
+ * CurPhase is a byte offset into the handler table (0, 4, 8, 12). */
+static void run_cur_phase_handler(u32 object) {
+    u32 phase = LD8(object + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80C16D0 + phase);
+
+    call_phase_handler_battleObject_runPhaseHandlerByCurPhase(phase, handler);
+}
+
+/* battleObject_runPhaseHandlerByCurPhase(r5 = battle object) -> whatever the handler leaves */
+Next battleObject_runPhaseHandlerByCurPhase(void) {
+    run_cur_phase_handler(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── bassChipObject_decrementUnkPanelCounts_80C3CD0 ── */
+/* What the countdown loop leaves behind for the caller. */
+typedef struct {
+    u32 last_decrement;  /* entry 0's old count minus 1 (0xFFFFFFFF if it was already 0) */
+    u32 counts;          /* address of the panel counter array */
+    u32 end_index;       /* loop index after running past entry 0 (-1) */
+} PanelCountdown;
+
+/* Tick down each of Bass's per-panel counters by one, stopping at zero.
+ * The counters are bytes in the chip object's ExtraVars, walked from last to first. */
+static PanelCountdown decrement_panel_counts(u32 object) {
+    PanelCountdown result;
+    u32 counts = object + oBattleObject_ExtraVars;
+    s32 i = BASS_CHIP_EV_UNK_PANEL_COUNTS_LAST_ENTRY;
+    u32 decremented;
+
+    do {
+        u32 count = LD8(counts + i);
+        decremented = count - 1;
+        if (count != 0)
+            ST8(counts + i, decremented);
+        i--;
+    } while (i >= 0);
+
+    result.last_decrement = decremented;
+    result.counts = counts;
+    result.end_index = (u32)i;
+    return result;
+}
+
+/* bassChipObject_decrementUnkPanelCounts_80C3CD0(r5 = chip object) -> r1, r2, r3 */
+Next bassChipObject_decrementUnkPanelCounts_80C3CD0(void) {
+    PanelCountdown result = decrement_panel_counts(R5);
+    R1 = result.last_decrement;
+    R2 = result.counts;
+    R3 = result.end_index;
     RETURN_TO_CALLER();
 }
 

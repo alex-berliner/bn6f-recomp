@@ -3957,6 +3957,297 @@ Next battleObject_processCollisionResults_801A9B8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_runPerFrameUpdate_801AA48 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_sprite_clearFinalPalette_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: sprite_clearFinalPalette has no typed C interface yet */
+static inline call_sprite_clearFinalPalette_result_battleObject_runPerFrameUpdate_801AA48 call_sprite_clearFinalPalette_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearFinalPalette);
+    return (call_sprite_clearFinalPalette_result_battleObject_runPerFrameUpdate_801AA48){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags_battleObject_runPerFrameUpdate_801AA48(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_battleObject_runPerFrameUpdate_801AA48 call_object_removeCollisionData_battleObject_runPerFrameUpdate_801AA48(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_battleObject_runPerFrameUpdate_801AA48){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battleObject_runPerFrameUpdate_801AA48 call_battle_isBattleOver_battleObject_runPerFrameUpdate_801AA48(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battleObject_runPerFrameUpdate_801AA48){ R0, R1, R3 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r2, r4, r6; } call_battleObject_updateBarrierStatus_801A802_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: battleObject_updateBarrierStatus_801A802 has no typed C interface yet */
+static inline call_battleObject_updateBarrierStatus_801A802_result_battleObject_runPerFrameUpdate_801AA48 call_battleObject_updateBarrierStatus_801A802_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_updateBarrierStatus_801A802);
+    return (call_battleObject_updateBarrierStatus_801A802_result_battleObject_runPerFrameUpdate_801AA48){ R2, R4, R6 };
+}
+
+typedef struct { u32 r2, r7; } call_object_updatePoisonPanelStatus_801A186_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: object_updatePoisonPanelStatus_801A186 has no typed C interface yet */
+static inline call_object_updatePoisonPanelStatus_801A186_result_battleObject_runPerFrameUpdate_801AA48 call_object_updatePoisonPanelStatus_801A186_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updatePoisonPanelStatus_801A186);
+    return (call_object_updatePoisonPanelStatus_801A186_result_battleObject_runPerFrameUpdate_801AA48){ R2, R7 };
+}
+
+typedef struct { u32 r2, r4, r7; } call_object_tickIcePanelFreeze_801A36A_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: object_tickIcePanelFreeze_801A36A has no typed C interface yet */
+static inline call_object_tickIcePanelFreeze_801A36A_result_battleObject_runPerFrameUpdate_801AA48 call_object_tickIcePanelFreeze_801A36A_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_tickIcePanelFreeze_801A36A);
+    return (call_object_tickIcePanelFreeze_801A36A_result_battleObject_runPerFrameUpdate_801AA48){ R2, R4, R7 };
+}
+
+typedef struct { u32 r6; } call_battle_tickAiSelfDrain_8010230_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: battle_tickAiSelfDrain_8010230 has no typed C interface yet */
+static inline call_battle_tickAiSelfDrain_8010230_result_battleObject_runPerFrameUpdate_801AA48 call_battle_tickAiSelfDrain_8010230_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickAiSelfDrain_8010230);
+    return (call_battle_tickAiSelfDrain_8010230_result_battleObject_runPerFrameUpdate_801AA48){ R6 };
+}
+
+typedef struct { u32 r5, r6, r7, r10; } call_battleObject_handleImpact_802CFF8_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: battleObject_handleImpact_802CFF8 has no typed C interface yet */
+static inline call_battleObject_handleImpact_802CFF8_result_battleObject_runPerFrameUpdate_801AA48 call_battleObject_handleImpact_802CFF8_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_handleImpact_802CFF8);
+    return (call_battleObject_handleImpact_802CFF8_result_battleObject_runPerFrameUpdate_801AA48){ R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r5, r6, r7, r10; } call_hiveBlockHappensHere_802CEF4_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: hiveBlockHappensHere_802CEF4 has no typed C interface yet */
+static inline call_hiveBlockHappensHere_802CEF4_result_battleObject_runPerFrameUpdate_801AA48 call_hiveBlockHappensHere_802CEF4_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(hiveBlockHappensHere_802CEF4);
+    return (call_hiveBlockHappensHere_802CEF4_result_battleObject_runPerFrameUpdate_801AA48){ R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r6, r7; } call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: battle_incrementAllianceStatOnCollisionHit_801A6B4 has no typed C interface yet */
+static inline call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_runPerFrameUpdate_801AA48 call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_incrementAllianceStatOnCollisionHit_801A6B4);
+    return (call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_runPerFrameUpdate_801AA48){ R6, R7 };
+}
+
+typedef struct { u32 r6, r7; } call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: battle_buffTwoStatsPlus2OnEventF6_801A720 has no typed C interface yet */
+static inline call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_runPerFrameUpdate_801AA48 call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_buffTwoStatsPlus2OnEventF6_801A720);
+    return (call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_runPerFrameUpdate_801AA48){ R6, R7 };
+}
+
+typedef struct { u32 r6, r7; } call_applyChipAllianceEffect_8013AE4_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: applyChipAllianceEffect_8013AE4 has no typed C interface yet */
+static inline call_applyChipAllianceEffect_8013AE4_result_battleObject_runPerFrameUpdate_801AA48 call_applyChipAllianceEffect_8013AE4_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(applyChipAllianceEffect_8013AE4);
+    return (call_applyChipAllianceEffect_8013AE4_result_battleObject_runPerFrameUpdate_801AA48){ R6, R7 };
+}
+
+/* register form: generated wrapper: battle_applyHitModifierFlags has no typed C interface yet */
+static inline void call_battle_applyHitModifierFlags_battleObject_runPerFrameUpdate_801AA48(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_applyHitModifierFlags);
+}
+
+/* register form: generated wrapper: battle_applyFlattenHitStatus_800EB26 has no typed C interface yet */
+static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
+}
+
+/* register form: generated wrapper: battleObject_applyStatusEffect_801A554 has no typed C interface yet */
+static inline void call_battleObject_applyStatusEffect_801A554_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_applyStatusEffect_801A554);
+}
+
+/* register form: generated wrapper: battleObject_clearChipSelectionOnAirShoe_801A2CC has no typed C interface yet */
+static inline void call_battleObject_clearChipSelectionOnAirShoe_801A2CC_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearChipSelectionOnAirShoe_801A2CC);
+}
+
+typedef struct { u32 r5, r6; } call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 has no typed C interface yet */
+static inline call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_runPerFrameUpdate_801AA48 call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_toggleAllianceAndAccumulateCollisionToAiData_801A308);
+    return (call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_runPerFrameUpdate_801AA48){ R5, R6 };
+}
+
+typedef struct { u32 r2, r6; bool c, v; } call_object_calculateFinalDamage1_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: object_calculateFinalDamage1 has no typed C interface yet */
+static inline call_object_calculateFinalDamage1_result_battleObject_runPerFrameUpdate_801AA48 call_object_calculateFinalDamage1_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_calculateFinalDamage1);
+    return (call_object_calculateFinalDamage1_result_battleObject_runPerFrameUpdate_801AA48){ R2, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool c, v; } call_battleObject_tickCounterTimer_801A420_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: battleObject_tickCounterTimer_801A420 has no typed C interface yet */
+static inline call_battleObject_tickCounterTimer_801A420_result_battleObject_runPerFrameUpdate_801AA48 call_battleObject_tickCounterTimer_801A420_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_tickCounterTimer_801A420);
+    return (call_battleObject_tickCounterTimer_801A420_result_battleObject_runPerFrameUpdate_801AA48){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: battle_objectClearPendingHitIfCollisionProcessed_8010198 has no typed C interface yet */
+static inline call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_runPerFrameUpdate_801AA48 call_battle_objectClearPendingHitIfCollisionProcessed_8010198_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_objectClearPendingHitIfCollisionProcessed_8010198);
+    return (call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_runPerFrameUpdate_801AA48){ R3 };
+}
+
+typedef struct { u32 r3; } call_battle_clearInvisFlashTimer_801A648_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: battle_clearInvisFlashTimer_801A648 has no typed C interface yet */
+static inline call_battle_clearInvisFlashTimer_801A648_result_battleObject_runPerFrameUpdate_801AA48 call_battle_clearInvisFlashTimer_801A648_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_clearInvisFlashTimer_801A648);
+    return (call_battle_clearInvisFlashTimer_801A648_result_battleObject_runPerFrameUpdate_801AA48){ R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r10; bool z, n, c, v; } call_object_spawnHiteffect_result_battleObject_runPerFrameUpdate_801AA48;
+/* register form: generated wrapper: object_spawnHiteffect has no typed C interface yet */
+static inline call_object_spawnHiteffect_result_battleObject_runPerFrameUpdate_801AA48 call_object_spawnHiteffect_battleObject_runPerFrameUpdate_801AA48(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(object_spawnHiteffect);
+    return (call_object_spawnHiteffect_result_battleObject_runPerFrameUpdate_801AA48){ R0, R1, R2, R3, R5, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define BATTLE_FLAG_UPDATE_OBJECTS 0x1
+#define OBJECT_FLAG_SKIP_UPDATE    0x100
+
+typedef struct {
+    u32 r0, r1;
+    u32 nzValue;          /* value whose N/Z the original leaves in the flags */
+    u32 carryLhs;         /* an addition that reproduces the original's C and V */
+    u32 carryRhs;
+} PerFrameUpdateResult;
+
+/* Build the result, encoding the wanted C and V flags as operands of an addition. */
+static PerFrameUpdateResult per_frame_result(u32 r0, u32 r1, u32 nzValue, bool c, bool v) {
+    PerFrameUpdateResult result;
+
+    result.r0 = r0;
+    result.r1 = r1;
+    result.nzValue = nzValue;
+    if (c && v) {
+        result.carryLhs = 0x80000000;
+        result.carryRhs = 0x80000000;
+    } else if (c) {
+        result.carryLhs = 0xFFFFFFFF;
+        result.carryRhs = 1;
+    } else if (v) {
+        result.carryLhs = 0x7FFFFFFF;
+        result.carryRhs = 1;
+    } else {
+        result.carryLhs = 0;
+        result.carryRhs = 0;
+    }
+    return result;
+}
+
+/* Per-frame upkeep of a battle object: statuses, panel effects, incoming hits,
+ * damage, timers and finally the hit effect. */
+static PerFrameUpdateResult run_per_frame_update(u32 r4, u32 object) {
+    call_sprite_clearFinalPalette_result_battleObject_runPerFrameUpdate_801AA48 palette = call_sprite_clearFinalPalette_battleObject_runPerFrameUpdate_801AA48(object);
+    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 battleFlags = call_battle_getFlags_battleObject_runPerFrameUpdate_801AA48();
+
+    if (!(battleFlags & BATTLE_FLAG_UPDATE_OBJECTS))
+        return per_frame_result(battleFlags, BATTLE_FLAG_UPDATE_OBJECTS,
+                                battleFlags & BATTLE_FLAG_UPDATE_OBJECTS,
+                                palette.c, palette.v);
+
+    call_object_removeCollisionData_result_battleObject_runPerFrameUpdate_801AA48 removed =
+        call_object_removeCollisionData_battleObject_runPerFrameUpdate_801AA48(r4, object, collisionData);
+
+    call_battle_isBattleOver_result_battleObject_runPerFrameUpdate_801AA48 battleOver = call_battle_isBattleOver_battleObject_runPerFrameUpdate_801AA48();
+    if (battleOver.r0 != 0)
+        return per_frame_result(battleOver.r0, battleOver.r1, battleOver.r0,
+                                removed.c, removed.v);
+
+    u32 objectFlags = call_object_getFlag_battleObject_runPerFrameUpdate_801AA48(object);
+    if (objectFlags & OBJECT_FLAG_SKIP_UPDATE)
+        return per_frame_result(objectFlags, OBJECT_FLAG_SKIP_UPDATE,
+                                objectFlags & OBJECT_FLAG_SKIP_UPDATE,
+                                false, removed.v);
+
+    /* statuses and panel effects */
+    call_battleObject_updateBarrierStatus_801A802_battleObject_runPerFrameUpdate_801AA48(object);
+    call_object_updatePoisonPanelStatus_801A186_battleObject_runPerFrameUpdate_801AA48(object);
+    call_object_tickIcePanelFreeze_801A36A_battleObject_runPerFrameUpdate_801AA48(object);
+    call_battle_tickAiSelfDrain_8010230_battleObject_runPerFrameUpdate_801AA48(object);
+
+    /* incoming hits */
+    call_battleObject_handleImpact_802CFF8_battleObject_runPerFrameUpdate_801AA48(object);
+    call_hiveBlockHappensHere_802CEF4_battleObject_runPerFrameUpdate_801AA48(object);
+    call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_runPerFrameUpdate_801AA48(object);
+    call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_runPerFrameUpdate_801AA48(object);
+    call_applyChipAllianceEffect_8013AE4_battleObject_runPerFrameUpdate_801AA48(object);
+    call_battle_applyHitModifierFlags_battleObject_runPerFrameUpdate_801AA48(object, collisionData);
+    call_battle_applyFlattenHitStatus_800EB26_battleObject_runPerFrameUpdate_801AA48(object);
+    call_battleObject_applyStatusEffect_801A554_battleObject_runPerFrameUpdate_801AA48(object);
+    call_battleObject_clearChipSelectionOnAirShoe_801A2CC_battleObject_runPerFrameUpdate_801AA48(object);
+    call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_runPerFrameUpdate_801AA48(object);
+
+    /* damage, timers and the hit effect */
+    call_object_calculateFinalDamage1_result_battleObject_runPerFrameUpdate_801AA48 damage = call_object_calculateFinalDamage1_battleObject_runPerFrameUpdate_801AA48(object);
+    call_battleObject_tickCounterTimer_801A420_battleObject_runPerFrameUpdate_801AA48(object);
+    call_battle_objectClearPendingHitIfCollisionProcessed_8010198_battleObject_runPerFrameUpdate_801AA48(object);
+    call_battle_clearInvisFlashTimer_801A648_battleObject_runPerFrameUpdate_801AA48(object);
+    call_object_spawnHiteffect_result_battleObject_runPerFrameUpdate_801AA48 effect = call_object_spawnHiteffect_battleObject_runPerFrameUpdate_801AA48(damage.r2, object);
+
+    u32 nzValue = 1;                  /* neither N nor Z */
+    if (effect.z)
+        nzValue = 0;
+    else if (effect.n)
+        nzValue = 0x80000000;
+
+    return per_frame_result(effect.r0, effect.r1, nzValue, effect.c, effect.v);
+}
+
+/* battleObject_runPerFrameUpdate_801AA48(r4, r5 = battle object) */
+Next battleObject_runPerFrameUpdate_801AA48(void) {
+    u32 callerR7 = R7;
+    PerFrameUpdateResult result = run_per_frame_update(R4, R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    R7 = callerR7;
+    SET_FLAGS_ADD(result.carryLhs, result.carryRhs);
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_processCollisionResultsByMode_801AAC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool c, v; } call_sprite_clearFinalPalette_result_battleObject_processCollisionResultsByMode_801AAC0;
@@ -4228,6 +4519,264 @@ Next battleObject_processCollisionResultsByMode_801AAC0(void) {
     CollisionResultsRegs res = process_collision_results(R4, R5);
     R4 = res.r4;
     R5 = res.r5;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_handleCollisionAndStatusTick_801AB40 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_sprite_clearFinalPalette_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: sprite_clearFinalPalette has no typed C interface yet */
+static inline call_sprite_clearFinalPalette_result_battleObject_handleCollisionAndStatusTick_801AB40 call_sprite_clearFinalPalette_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearFinalPalette);
+    return (call_sprite_clearFinalPalette_result_battleObject_handleCollisionAndStatusTick_801AB40){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags_battleObject_handleCollisionAndStatusTick_801AB40(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_battleObject_handleCollisionAndStatusTick_801AB40 call_object_removeCollisionData_battleObject_handleCollisionAndStatusTick_801AB40(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_battleObject_handleCollisionAndStatusTick_801AB40){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battle_isBattleOver_battleObject_handleCollisionAndStatusTick_801AB40(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battleObject_handleCollisionAndStatusTick_801AB40){ R0, R1, R3 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r2, r4, r6; } call_battleObject_updateBarrierStatus_801A802_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: battleObject_updateBarrierStatus_801A802 has no typed C interface yet */
+static inline call_battleObject_updateBarrierStatus_801A802_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battleObject_updateBarrierStatus_801A802_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_updateBarrierStatus_801A802);
+    return (call_battleObject_updateBarrierStatus_801A802_result_battleObject_handleCollisionAndStatusTick_801AB40){ R2, R4, R6 };
+}
+
+typedef struct { u32 r2, r7; } call_object_updatePoisonPanelStatus_801A186_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: object_updatePoisonPanelStatus_801A186 has no typed C interface yet */
+static inline call_object_updatePoisonPanelStatus_801A186_result_battleObject_handleCollisionAndStatusTick_801AB40 call_object_updatePoisonPanelStatus_801A186_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updatePoisonPanelStatus_801A186);
+    return (call_object_updatePoisonPanelStatus_801A186_result_battleObject_handleCollisionAndStatusTick_801AB40){ R2, R7 };
+}
+
+typedef struct { u32 r2, r4, r7; } call_object_tickIcePanelFreeze_801A36A_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: object_tickIcePanelFreeze_801A36A has no typed C interface yet */
+static inline call_object_tickIcePanelFreeze_801A36A_result_battleObject_handleCollisionAndStatusTick_801AB40 call_object_tickIcePanelFreeze_801A36A_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_tickIcePanelFreeze_801A36A);
+    return (call_object_tickIcePanelFreeze_801A36A_result_battleObject_handleCollisionAndStatusTick_801AB40){ R2, R4, R7 };
+}
+
+typedef struct { u32 r6; } call_battle_tickAiSelfDrain_8010230_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: battle_tickAiSelfDrain_8010230 has no typed C interface yet */
+static inline call_battle_tickAiSelfDrain_8010230_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battle_tickAiSelfDrain_8010230_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickAiSelfDrain_8010230);
+    return (call_battle_tickAiSelfDrain_8010230_result_battleObject_handleCollisionAndStatusTick_801AB40){ R6 };
+}
+
+typedef struct { u32 r5, r6, r7, r10; } call_battleObject_handleImpact_802CFF8_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: battleObject_handleImpact_802CFF8 has no typed C interface yet */
+static inline call_battleObject_handleImpact_802CFF8_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battleObject_handleImpact_802CFF8_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_handleImpact_802CFF8);
+    return (call_battleObject_handleImpact_802CFF8_result_battleObject_handleCollisionAndStatusTick_801AB40){ R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r5, r6, r7, r10; } call_hiveBlockHappensHere_802CEF4_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: hiveBlockHappensHere_802CEF4 has no typed C interface yet */
+static inline call_hiveBlockHappensHere_802CEF4_result_battleObject_handleCollisionAndStatusTick_801AB40 call_hiveBlockHappensHere_802CEF4_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(hiveBlockHappensHere_802CEF4);
+    return (call_hiveBlockHappensHere_802CEF4_result_battleObject_handleCollisionAndStatusTick_801AB40){ R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r6, r7; } call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: battle_incrementAllianceStatOnCollisionHit_801A6B4 has no typed C interface yet */
+static inline call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_incrementAllianceStatOnCollisionHit_801A6B4);
+    return (call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_handleCollisionAndStatusTick_801AB40){ R6, R7 };
+}
+
+typedef struct { u32 r6, r7; } call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: battle_buffTwoStatsPlus2OnEventF6_801A720 has no typed C interface yet */
+static inline call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_buffTwoStatsPlus2OnEventF6_801A720);
+    return (call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_handleCollisionAndStatusTick_801AB40){ R6, R7 };
+}
+
+typedef struct { u32 r6, r7; } call_applyChipAllianceEffect_8013AE4_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: applyChipAllianceEffect_8013AE4 has no typed C interface yet */
+static inline call_applyChipAllianceEffect_8013AE4_result_battleObject_handleCollisionAndStatusTick_801AB40 call_applyChipAllianceEffect_8013AE4_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(applyChipAllianceEffect_8013AE4);
+    return (call_applyChipAllianceEffect_8013AE4_result_battleObject_handleCollisionAndStatusTick_801AB40){ R6, R7 };
+}
+
+/* register form: generated wrapper: battle_applyHitModifierFlags has no typed C interface yet */
+static inline void call_battle_applyHitModifierFlags(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_applyHitModifierFlags);
+}
+
+/* register form: generated wrapper: battle_applyFlattenHitStatus_800EB26 has no typed C interface yet */
+static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
+}
+
+/* register form: generated wrapper: battle_applyStatusEffectFamily1 has no typed C interface yet */
+static inline void call_battle_applyStatusEffectFamily1(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_applyStatusEffectFamily1);
+}
+
+/* register form: generated wrapper: battleObject_clearChipSelectionOnAirShoe_801A2CC has no typed C interface yet */
+static inline void call_battleObject_clearChipSelectionOnAirShoe_801A2CC_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearChipSelectionOnAirShoe_801A2CC);
+}
+
+typedef struct { u32 r5, r6; } call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 has no typed C interface yet */
+static inline call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_toggleAllianceAndAccumulateCollisionToAiData_801A308);
+    return (call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_handleCollisionAndStatusTick_801AB40){ R5, R6 };
+}
+
+typedef struct { u32 r2, r6; bool c, v; } call_object_calculateFinalDamage1_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: object_calculateFinalDamage1 has no typed C interface yet */
+static inline call_object_calculateFinalDamage1_result_battleObject_handleCollisionAndStatusTick_801AB40 call_object_calculateFinalDamage1_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_calculateFinalDamage1);
+    return (call_object_calculateFinalDamage1_result_battleObject_handleCollisionAndStatusTick_801AB40){ R2, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool c, v; } call_battleObject_tickCounterTimer_801A420_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: battleObject_tickCounterTimer_801A420 has no typed C interface yet */
+static inline call_battleObject_tickCounterTimer_801A420_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battleObject_tickCounterTimer_801A420_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_tickCounterTimer_801A420);
+    return (call_battleObject_tickCounterTimer_801A420_result_battleObject_handleCollisionAndStatusTick_801AB40){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: battle_objectClearPendingHitIfCollisionProcessed_8010198 has no typed C interface yet */
+static inline call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battle_objectClearPendingHitIfCollisionProcessed_8010198_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_objectClearPendingHitIfCollisionProcessed_8010198);
+    return (call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_handleCollisionAndStatusTick_801AB40){ R3 };
+}
+
+typedef struct { u32 r3; } call_battle_clearInvisFlashTimer_801A648_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: battle_clearInvisFlashTimer_801A648 has no typed C interface yet */
+static inline call_battle_clearInvisFlashTimer_801A648_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battle_clearInvisFlashTimer_801A648_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_clearInvisFlashTimer_801A648);
+    return (call_battle_clearInvisFlashTimer_801A648_result_battleObject_handleCollisionAndStatusTick_801AB40){ R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r10; bool z, n, c, v; } call_object_spawnHiteffect_result_battleObject_handleCollisionAndStatusTick_801AB40;
+/* register form: generated wrapper: object_spawnHiteffect has no typed C interface yet */
+static inline call_object_spawnHiteffect_result_battleObject_handleCollisionAndStatusTick_801AB40 call_object_spawnHiteffect_battleObject_handleCollisionAndStatusTick_801AB40(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(object_spawnHiteffect);
+    return (call_object_spawnHiteffect_result_battleObject_handleCollisionAndStatusTick_801AB40){ R0, R1, R2, R3, R5, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define BATTLE_FLAG_ACTIVE_battleObject_handleCollisionAndStatusTick_801AB40      0x1     /* battle_getFlags: collision/status processing runs */
+#define OBJECT_FLAG_SKIP_TICK   0x100   /* object_getFlag: object skips this tick */
+
+/* Per-frame collision and status processing for one battle object: drops its old
+ * collision data, ticks barrier/panel/timer statuses, applies whatever hit it took
+ * this frame and finally spawns the hit effect. */
+static void handle_collision_and_status_tick(u32 r4, u32 object) {
+    u32 collision;
+
+    call_sprite_clearFinalPalette_battleObject_handleCollisionAndStatusTick_801AB40(object);
+    collision = LD32(object + oBattleObject_CollisionDataPtr);
+
+    if (!(call_battle_getFlags_battleObject_handleCollisionAndStatusTick_801AB40() & BATTLE_FLAG_ACTIVE_battleObject_handleCollisionAndStatusTick_801AB40))
+        return;
+
+    call_object_removeCollisionData_result_battleObject_handleCollisionAndStatusTick_801AB40 removed =
+        call_object_removeCollisionData_battleObject_handleCollisionAndStatusTick_801AB40(r4, object, collision);
+    object = removed.r5;
+    collision = removed.r7;
+
+    if (call_battle_isBattleOver_battleObject_handleCollisionAndStatusTick_801AB40().r0 != 0)
+        return;
+    if (call_object_getFlag_battleObject_handleCollisionAndStatusTick_801AB40(object) & OBJECT_FLAG_SKIP_TICK)
+        return;
+
+    /* ongoing statuses */
+    call_battleObject_updateBarrierStatus_801A802_battleObject_handleCollisionAndStatusTick_801AB40(object);
+    collision = call_object_updatePoisonPanelStatus_801A186_battleObject_handleCollisionAndStatusTick_801AB40(object).r7;
+    collision = call_object_tickIcePanelFreeze_801A36A_battleObject_handleCollisionAndStatusTick_801AB40(object).r7;
+    call_battle_tickAiSelfDrain_8010230_battleObject_handleCollisionAndStatusTick_801AB40(object);
+
+    /* reactions to this frame's impact */
+    call_battleObject_handleImpact_802CFF8_result_battleObject_handleCollisionAndStatusTick_801AB40 impact =
+        call_battleObject_handleImpact_802CFF8_battleObject_handleCollisionAndStatusTick_801AB40(object);
+    object = impact.r5;
+    collision = impact.r7;
+
+    call_hiveBlockHappensHere_802CEF4_result_battleObject_handleCollisionAndStatusTick_801AB40 hive =
+        call_hiveBlockHappensHere_802CEF4_battleObject_handleCollisionAndStatusTick_801AB40(object);
+    object = hive.r5;
+    collision = hive.r7;
+
+    collision = call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_handleCollisionAndStatusTick_801AB40(object).r7;
+    collision = call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_handleCollisionAndStatusTick_801AB40(object).r7;
+    collision = call_applyChipAllianceEffect_8013AE4_battleObject_handleCollisionAndStatusTick_801AB40(object).r7;
+
+    /* hit modifiers and the statuses they inflict */
+    call_battle_applyHitModifierFlags(object, collision);
+    call_battle_applyFlattenHitStatus_800EB26_battleObject_handleCollisionAndStatusTick_801AB40(object);
+    call_battle_applyStatusEffectFamily1(object);
+    call_battleObject_clearChipSelectionOnAirShoe_801A2CC_battleObject_handleCollisionAndStatusTick_801AB40(object);
+    object = call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_handleCollisionAndStatusTick_801AB40(object).r5;
+
+    /* damage, timers and the hit effect (its r2 comes from the damage calculation) */
+    call_object_calculateFinalDamage1_result_battleObject_handleCollisionAndStatusTick_801AB40 damage =
+        call_object_calculateFinalDamage1_battleObject_handleCollisionAndStatusTick_801AB40(object);
+    call_battleObject_tickCounterTimer_801A420_battleObject_handleCollisionAndStatusTick_801AB40(object);
+    call_battle_objectClearPendingHitIfCollisionProcessed_8010198_battleObject_handleCollisionAndStatusTick_801AB40(object);
+    call_battle_clearInvisFlashTimer_801A648_battleObject_handleCollisionAndStatusTick_801AB40(object);
+    call_object_spawnHiteffect_battleObject_handleCollisionAndStatusTick_801AB40(damage.r2, object);
+}
+
+/* battleObject_handleCollisionAndStatusTick_801AB40(r5 = battle object); r4 and r7 are saved */
+Next battleObject_handleCollisionAndStatusTick_801AB40(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r7 = R7;
+    handle_collision_and_status_tick(R4, R5);
+    R4 = saved_r4;
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -5517,6 +6066,273 @@ Next battle_801B1C4(void) {
     u32 savedR6 = R6;
     u32 savedR7 = R7;
     battle_object_update(R0, R5);
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_runCurActionState_801B878 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_sprite_forceWhitePalette_result_battleObject_runCurActionState_801B878;
+/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
+static inline call_sprite_forceWhitePalette_result_battleObject_runCurActionState_801B878 call_sprite_forceWhitePalette_battleObject_runCurActionState_801B878(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_forceWhitePalette);
+    return (call_sprite_forceWhitePalette_result_battleObject_runCurActionState_801B878){ R1, R2, R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battleObject_runCurActionState_801B878;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battleObject_runCurActionState_801B878 call_PlaySoundEffect_battleObject_runCurActionState_801B878(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battleObject_runCurActionState_801B878){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r4; bool c, v; } call_object_subtractHP_result_battleObject_runCurActionState_801B878;
+/* register form: generated wrapper: object_subtractHP has no typed C interface yet */
+static inline call_object_subtractHP_result_battleObject_runCurActionState_801B878 call_object_subtractHP_battleObject_runCurActionState_801B878(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_subtractHP);
+    return (call_object_subtractHP_result_battleObject_runCurActionState_801B878){ R1, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
+static inline u32 call_object_getFlag2_battleObject_runCurActionState_801B878(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag2);
+    return R0;
+}
+
+typedef struct { u32 r2; } call_object_setFlag2_result_battleObject_runCurActionState_801B878;
+/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
+static inline call_object_setFlag2_result_battleObject_runCurActionState_801B878 call_object_setFlag2_battleObject_runCurActionState_801B878(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag2);
+    return (call_object_setFlag2_result_battleObject_runCurActionState_801B878){ R2 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battleObject_runCurActionState_801B878(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r1, r2; } call_object_clearFlag2_result_battleObject_runCurActionState_801B878;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_battleObject_runCurActionState_801B878 call_object_clearFlag2_battleObject_runCurActionState_801B878(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_battleObject_runCurActionState_801B878){ R1, R2 };
+}
+
+typedef struct { u32 r1, r2; } call_object_setFlag1_result_battleObject_runCurActionState_801B878;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_battleObject_runCurActionState_801B878 call_object_setFlag1_battleObject_runCurActionState_801B878(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_battleObject_runCurActionState_801B878){ R1, R2 };
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_battle_runAnimHandler_result;
+/* register form: generated wrapper: battle_runAnimHandler has no typed C interface yet */
+static inline call_battle_runAnimHandler_result call_battle_runAnimHandler(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_runAnimHandler);
+    return (call_battle_runAnimHandler_result){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_object_stepAnim_result;
+/* register form: generated wrapper: object_stepAnim has no typed C interface yet */
+static inline call_object_stepAnim_result call_object_stepAnim(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(object_stepAnim);
+    return (call_object_stepAnim_result){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_battleObject_runCurActionState_801B878;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battleObject_runCurActionState_801B878 call_battle_isTimeStop_battleObject_runCurActionState_801B878(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battleObject_runCurActionState_801B878){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5; } call_battle_shakeRenderCoords_result;
+/* register form: generated wrapper: battle_shakeRenderCoords has no typed C interface yet */
+static inline call_battle_shakeRenderCoords_result call_battle_shakeRenderCoords(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_shakeRenderCoords);
+    return (call_battle_shakeRenderCoords_result){ R4, R5 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_zeroColorShader_result_battleObject_runCurActionState_801B878;
+/* register form: generated wrapper: sprite_zeroColorShader has no typed C interface yet */
+static inline call_sprite_zeroColorShader_result_battleObject_runCurActionState_801B878 call_sprite_zeroColorShader_battleObject_runCurActionState_801B878(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_zeroColorShader);
+    return (call_sprite_zeroColorShader_result_battleObject_runCurActionState_801B878){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6; bool v; } call_hideSummonsWhenBlind_80181F6_result;
+/* register form: generated wrapper: hideSummonsWhenBlind_80181F6 has no typed C interface yet */
+static inline call_hideSummonsWhenBlind_80181F6_result call_hideSummonsWhenBlind_80181F6(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(hideSummonsWhenBlind_80181F6);
+    return (call_hideSummonsWhenBlind_80181F6_result){ R2, R4, R5, R6, OVERFLOW_FLAG() };
+}
+
+#define OFF_COLLISION_PENDING_DAMAGE 0x80        /* halfword: damage waiting to be applied */
+#define COLLISION_FLAGS_DELETE_MASK  0x0C800002  /* hit types that delete the object outright */
+#define FLAG2_FORCE_DELETE           0x8000
+#define FLAG2_START_ACTION_2         0x1
+#define FLAG2_RUN_ANIM_HANDLER       0x0C00
+#define FLAG2_STEP_ANIM              0x3000
+#define FLAG2_START_ACTION_5         0x100
+#define FLAG_SKIP_STATUS_CHECKS      0x100
+#define FLAG_STEP_ANIM               0x30000000
+#define FLAG_FORCE_ACTION_5          0x100000
+
+/* Call the object's handler for its current action, through the action jump table. */
+static void call_action_handler(u32 handler, u32 table, u32 collision, u32 ai) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = table;
+    R6 = collision;
+    R7 = ai;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of a battle object: apply pending damage, mark it for deletion if it died,
+ * handle status flags, then run either an animation-only update or the current action's handler.
+ * r2, r3, r4, r8, r9, r11, r12 are only carried along to the callees that take them. */
+static void run_cur_action_state(u32 actionTable, u32 r2, u32 r3, u32 r4, u32 obj,
+                                 u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+    u32 ai = LD32(obj + oBattleObject_AIDataPtr);
+    bool diedFromDamage = false;
+    bool deleted;
+
+    /* Apply damage taken this frame: flash white, play the hit sound, subtract HP. */
+    u32 damage = LD16(collision + OFF_COLLISION_PENDING_DAMAGE);
+    if (damage != 0) {
+        call_sprite_forceWhitePalette_result_battleObject_runCurActionState_801B878 palette = call_sprite_forceWhitePalette_battleObject_runCurActionState_801B878(obj);
+        call_PlaySoundEffect_result_battleObject_runCurActionState_801B878 sound = call_PlaySoundEffect_battleObject_runCurActionState_801B878(SOUND_UNK_85, palette.r2);
+        call_object_subtractHP_result_battleObject_runCurActionState_801B878 hp = call_object_subtractHP_battleObject_runCurActionState_801B878(damage, obj);
+        r2 = sound.r2;
+        r3 = sound.r3;
+        r4 = hp.r4;
+        diedFromDamage = hp.r1 == 0;
+    }
+
+    /* Decide whether the object is to be deleted. */
+    if (diedFromDamage) {
+        deleted = true;
+    } else if ((LD32(collision + oCollisionData_FlagsFromCollision) & COLLISION_FLAGS_DELETE_MASK) != 0
+               && LD32(obj + (oBattleObject_ExtraVars + 4)) == 0) {
+        ST16(obj + oBattleObject_HP, 0);
+        deleted = true;
+    } else {
+        deleted = (call_object_getFlag2_battleObject_runCurActionState_801B878(obj) & FLAG2_FORCE_DELETE) != 0
+                  || LD16(obj + oBattleObject_HP) == 0;
+    }
+    if (deleted)
+        r2 = call_object_setFlag2_battleObject_runCurActionState_801B878(1, obj).r2;
+
+    if ((call_object_getFlag_battleObject_runCurActionState_801B878(obj) & FLAG_SKIP_STATUS_CHECKS) == 0) {
+        if ((call_object_getFlag2_battleObject_runCurActionState_801B878(obj) & FLAG2_START_ACTION_2) != 0) {
+            /* switch to action 2, invulnerable */
+            call_object_clearFlag2_battleObject_runCurActionState_801B878(FLAG2_START_ACTION_2, obj);
+            r2 = call_object_setFlag1_battleObject_runCurActionState_801B878(1 << OBJECT_FLAGS_INVULNERABLE, obj).r2;
+            ST8(obj + oBattleObject_CurAction, 2);
+            ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        } else {
+            /* statuses that only run the animation handler */
+            bool runAnimHandler = false;
+            if ((call_object_getFlag2_battleObject_runCurActionState_801B878(obj) & FLAG2_RUN_ANIM_HANDLER) != 0) {
+                ST8(obj + oBattleObject_PreventAnim, 0);
+                runAnimHandler = true;
+            } else if ((call_object_getFlag_battleObject_runCurActionState_801B878(obj) & A_LCDControl) != 0) { /* flag 0x04000000 */
+                runAnimHandler = true;
+            }
+            if (runAnimHandler) {
+                call_battle_runAnimHandler(r2, r3, r4, obj, collision, ai, r8, r9, r11, r12);
+                return;
+            }
+
+            /* statuses that only step the animation */
+            bool stepAnim = false;
+            if ((call_object_getFlag2_battleObject_runCurActionState_801B878(obj) & FLAG2_STEP_ANIM) != 0) {
+                ST8(obj + oBattleObject_PreventAnim, 0);
+                stepAnim = true;
+            } else if ((call_object_getFlag_battleObject_runCurActionState_801B878(obj) & FLAG_STEP_ANIM) != 0) {
+                stepAnim = true;
+            }
+            if (stepAnim) {
+                call_object_stepAnim(r2, r3, r4, obj, collision, ai, r8, r9, r11, r12);
+                return;
+            }
+
+            if (!call_battle_isTimeStop_battleObject_runCurActionState_801B878().z) {
+                /* time is stopped: only objects in action 0 keep running their handler */
+                if (LD8(obj + oBattleObject_CurAction) != 0) {
+                    call_battle_shakeRenderCoords(obj);
+                    return;
+                }
+            } else {
+                ST8(obj + oBattleObject_PreventAnim, 0);
+                if ((call_object_getFlag2_battleObject_runCurActionState_801B878(obj) & FLAG2_START_ACTION_5) != 0) {
+                    /* switch to action 5, remembering what to resume */
+                    r2 = call_object_clearFlag2_battleObject_runCurActionState_801B878(FLAG2_START_ACTION_5, obj).r2;
+                    if (LD32(obj + oBattleObject_PendingStateAction) == 0)
+                        ST32(obj + oBattleObject_PendingStateAction,
+                             LD32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized));
+                    ST8(obj + oBattleObject_CurAction, 5);
+                    ST8(obj + oBattleObject_CurPhase, 0);
+                    ST8(obj + oBattleObject_MoveSubState, 0);
+                } else if ((call_object_getFlag_battleObject_runCurActionState_801B878(obj) & FLAG_FORCE_ACTION_5) != 0) {
+                    ST8(obj + oBattleObject_CurAction, 5);
+                } else {
+                    ST8(obj + oBattleObject_MoveSubState, 0);
+                }
+            }
+        }
+    }
+
+    /* Run the handler for the current action. */
+    call_sprite_zeroColorShader_battleObject_runCurActionState_801B878(obj);
+    call_hideSummonsWhenBlind_80181F6(obj);
+    u32 action = LD8(obj + oBattleObject_CurAction);
+    call_action_handler(LD32(actionTable + action * 4), actionTable, collision, ai);
+}
+
+/* battleObject_runCurActionState_801B878(r0 = action jump table, r5 = battle object) */
+Next battleObject_runCurActionState_801B878(void) {
+    u32 savedR6 = R6;
+    u32 savedR7 = R7;
+    run_cur_action_state(R0, R2, R3, R4, R5, R8, R9, R11, R12);
     R6 = savedR6;
     R7 = savedR7;
     RETURN_TO_CALLER();

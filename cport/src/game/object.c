@@ -364,6 +364,207 @@ Next object_drawChipName(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_stepSnakeArm_800BA8A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_getIndex_800B892 has no typed C interface yet */
+static inline u32 call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getIndex_800B892);
+    return R0;
+}
+
+/* register form: generated wrapper: object_setBattleEffectParam2_800B884 has no typed C interface yet */
+static inline void call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_setBattleEffectParam2_800B884);
+}
+
+typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result;
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline call_flags_clearBits_eStruct2035280_801BED6_result call_flags_clearBits_eStruct2035280_801BED6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+    return (call_flags_clearBits_eStruct2035280_801BED6_result){ R1, R2 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DACC_result;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result call_dispatch_801DACC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0; bool v; } call_getChip8021DA8_result;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result){ R0, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result_battleObject_stepSnakeArm_800BA8A;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result_battleObject_stepSnakeArm_800BA8A call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result_battleObject_stepSnakeArm_800BA8A){ R0, R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchKindEffect_801E792_result;
+/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
+static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatchKindEffect_801E792(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_dispatchKindEffect_801E792);
+    return (call_battle_dispatchKindEffect_801E792_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battleObject_stepSnakeArm_800BA8A;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battleObject_stepSnakeArm_800BA8A call_PlaySoundEffect_battleObject_stepSnakeArm_800BA8A(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battleObject_stepSnakeArm_800BA8A){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2; bool c, v; } call_comm_checkCrossNetBattleReady_801E754_result;
+/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
+static inline call_comm_checkCrossNetBattleReady_801E754_result call_comm_checkCrossNetBattleReady_801E754(void) {
+    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
+    return (call_comm_checkCrossNetBattleReady_801E754_result){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: sub_800B8C2 has no typed C interface yet */
+static inline u32 call_sub_800B8C2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_800B8C2);
+    return R0;
+}
+
+typedef struct { u32 r0; } call_byte_203CF00_getEntryPtr_800BF5C_result_battleObject_stepSnakeArm_800BA8A;
+/* register form: generated wrapper: byte_203CF00_getEntryPtr_800BF5C has no typed C interface yet */
+static inline call_byte_203CF00_getEntryPtr_800BF5C_result_battleObject_stepSnakeArm_800BA8A call_byte_203CF00_getEntryPtr_800BF5C_battleObject_stepSnakeArm_800BA8A(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
+    return (call_byte_203CF00_getEntryPtr_800BF5C_result_battleObject_stepSnakeArm_800BA8A){ R0 };
+}
+
+enum {
+    SNAKE_ARM_PHASE_WAITING = 4,          /* PhaseInitialized value once the effect has started */
+    SNAKE_ARM_START_FLAGS = 0x10000,
+    SNAKE_ARM_SOUND = 0x74 + 0xFF,
+    SNAKE_ARM_KIND_LOCAL = 0x4C,          /* effect kind when the alliance is not network-inverted */
+    SNAKE_ARM_KIND_INVERTED = 0x50,
+    SNAKE_ARM_CHIP_RANGE_FIRST = 0xDD,
+    SNAKE_ARM_CHIP_RANGE_LAST_OFFSET = 0x3B,
+    SNAKE_ARM_COUNTER_ENTRY_VALUE = 0xBA
+};
+
+/* First field (r0) of the table 2036720 entry for an alliance. */
+static u32 get_table_entry_first_field(u32 alliance) { /* register form: calls getTable2036720EntryFields_802CE78, which has no typed C interface yet (noted by the tool) */
+    R0 = alliance;
+    GUEST_CALL(getTable2036720EntryFields_802CE78);
+    return R0;
+}
+
+/* Move the object to another action (relative to the current one) and restart its phases. */
+static void snake_arm_change_action(u32 obj, s32 delta) {
+    ST8(obj + oBattleObject_CurAction, LD8(obj + oBattleObject_CurAction) + delta);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+}
+
+/* First phase: wait until both sides allow it, then show the chip's effect and play its sound. */
+static void snake_arm_start(u32 obj) {
+    if (call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance)) != 4) {
+        call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance), 2);
+
+        u32 opponentIndex =
+            call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance) ^ 1);
+        if (opponentIndex != 3 && opponentIndex != 0)
+            return;
+    }
+
+    call_flags_clearBits_eStruct2035280_801BED6(SNAKE_ARM_START_FLAGS);
+    call_dispatch_801DACC_result ui = call_dispatch_801DACC(SNAKE_ARM_START_FLAGS);
+
+    /* Damage and its saved extra value are only shown for chips with this flag bit. */
+    u32 chip = call_getChip8021DA8(LD16(obj + oBattleObject_ChipID)).r0;
+    u32 damage = 0;
+    u32 extra = 0;
+    if (LD8(chip + 9) & 2) {
+        damage = LD16(obj + oBattleObject_Damage);
+        extra = LD16(obj + oBattleObject_Z16Save);
+    }
+
+    u32 chipId = LD16(obj + oBattleObject_ChipID);
+    u32 inverted = call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance)).r0;
+    u32 kind = inverted ? SNAKE_ARM_KIND_INVERTED : SNAKE_ARM_KIND_LOCAL;
+    call_battle_dispatchKindEffect_801E792_result effect =
+        call_battle_dispatchKindEffect_801E792(kind, damage, extra, chipId,
+                                               ui.r4, ui.r5, ui.r6, ui.r7);
+
+    call_PlaySoundEffect_battleObject_stepSnakeArm_800BA8A(SNAKE_ARM_SOUND, effect.r2);
+    ST8(obj + oBattleObject_PhaseInitialized, SNAKE_ARM_PHASE_WAITING);
+}
+
+/* Later phase: once the link is ready and the opponent is in a suitable state,
+ * choose which action the snake arm continues with. */
+static void snake_arm_resolve(u32 obj) {
+    /* The original calls the same readiness check on both sides of this inversion test. */
+    call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance));
+    if (call_comm_checkCrossNetBattleReady_801E754().r0 != 0)
+        return;
+
+    if (call_sub_800B8C2(LD8(obj + oBattleObject_Alliance)) == 0) {
+        u32 opponentIndex =
+            call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance) ^ 1);
+        if (opponentIndex != 0 && opponentIndex != 5) {
+            call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance), 3);
+            return;
+        }
+    }
+
+    call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance), 4);
+
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance)).r0;
+    if (LD16(LD32(entry + 0xC) + 0x24) == 0) {
+        ST32(A_eFreezeCounterByAlliance + (LD8(obj + oBattleObject_Alliance) << 2), 1);
+        snake_arm_change_action(obj, 8);
+        return;
+    }
+
+    u32 chipOffset = (u32)LD16(obj + oBattleObject_ChipID) - SNAKE_ARM_CHIP_RANGE_FIRST;
+    if (chipOffset <= SNAKE_ARM_CHIP_RANGE_LAST_OFFSET &&
+        get_table_entry_first_field(LD8(obj + oBattleObject_Alliance) ^ 1) ==
+            SNAKE_ARM_COUNTER_ENTRY_VALUE) {
+        snake_arm_change_action(obj, -4);
+    } else {
+        snake_arm_change_action(obj, 4);
+    }
+}
+
+static void snake_arm_step(u32 obj) {
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0)
+        snake_arm_start(obj);
+    else
+        snake_arm_resolve(obj);
+}
+
+/* battleObject_stepSnakeArm_800BA8A(r5 = battle object) */
+Next battleObject_stepSnakeArm_800BA8A(void) {
+    snake_arm_step(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_undimScreen ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_getIndex_800B892 has no typed C interface yet */
@@ -423,6 +624,59 @@ static u32 undim_battle_object(u32 object) {
 
 Next object_undimScreen(void) {
     R5 = undim_battle_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_fadeScreenWaitDestroy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_getIndex_800B892 has no typed C interface yet */
+static inline u32 call_battleObject_getIndex_800B892_battleObject_fadeScreenWaitDestroy(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getIndex_800B892);
+    return R0;
+}
+
+typedef struct { u32 r2, r5; } call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy call_SetScreenFade_battleObject_fadeScreenWaitDestroy(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy){ R2, R5 };
+}
+
+typedef struct { u32 r0, r3; } call_IsScreenFadeActive_result_battleObject_fadeScreenWaitDestroy;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battleObject_fadeScreenWaitDestroy call_IsScreenFadeActive_battleObject_fadeScreenWaitDestroy(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battleObject_fadeScreenWaitDestroy){ R0, R3 };
+}
+
+/* Wait for the end-of-battle screen fade, then move the object to its destroy state.
+ * The fade is only started when the opposing side's index is 0 or 5; otherwise the
+ * object is destroyed right away. */
+static void fade_screen_wait_destroy(u32 obj) {
+    if (!LD8(obj + oBattleObject_PhaseInitialized)) {
+        u32 opponent = LD8(obj + oBattleObject_Alliance) ^ 1;
+        u32 index = call_battleObject_getIndex_800B892_battleObject_fadeScreenWaitDestroy(opponent);
+
+        if (index != 5 && index != 0) {
+            ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+            return;
+        }
+
+        call_SetScreenFade_battleObject_fadeScreenWaitDestroy(0x74, 0x80);
+        ST8(obj + oBattleObject_PhaseInitialized, 4);
+    }
+
+    /* Destroy once the fade has finished. */
+    if (!call_IsScreenFadeActive_battleObject_fadeScreenWaitDestroy().r0)
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+}
+
+/* battleObject_fadeScreenWaitDestroy(r5 = battle object) */
+Next battleObject_fadeScreenWaitDestroy(void) {
+    fade_screen_wait_destroy(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3161,6 +3415,131 @@ Next battleObject_applyHPAndHandleSpecial_800E2FC(void) {
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_applyHPRecovery ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; } call_getTable2036720EntryFields_802CE78_result_battle_applyHPRecovery;
+/* register form: generated wrapper: getTable2036720EntryFields_802CE78 has no typed C interface yet */
+static inline call_getTable2036720EntryFields_802CE78_result_battle_applyHPRecovery call_getTable2036720EntryFields_802CE78_battle_applyHPRecovery(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getTable2036720EntryFields_802CE78);
+    return (call_getTable2036720EntryFields_802CE78_result_battle_applyHPRecovery){ R0, R2, R3 };
+}
+
+/* register form: generated wrapper: object_addHP has no typed C interface yet */
+static inline void call_object_addHP_battle_applyHPRecovery(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_addHP);
+}
+
+typedef struct { u32 r3, r5; } call_spawn_t1_0x0_EffectObject_result_battle_applyHPRecovery;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_battle_applyHPRecovery call_spawn_t1_0x0_EffectObject_battle_applyHPRecovery(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_battle_applyHPRecovery){ R3, R5 };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6; } call_sub_80E37D2_result_battle_applyHPRecovery;
+/* register form: generated wrapper: sub_80E37D2 has no typed C interface yet */
+static inline call_sub_80E37D2_result_battle_applyHPRecovery call_sub_80E37D2_battle_applyHPRecovery(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_80E37D2);
+    return (call_sub_80E37D2_result_battle_applyHPRecovery){ R0, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r3, r4; } call_battle_queueEffectRequest_result_battle_applyHPRecovery;
+/* register form: generated wrapper: battle_queueEffectRequest has no typed C interface yet */
+static inline call_battle_queueEffectRequest_result_battle_applyHPRecovery call_battle_queueEffectRequest_battle_applyHPRecovery(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_queueEffectRequest);
+    return (call_battle_queueEffectRequest_result_battle_applyHPRecovery){ R3, R4 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sub_800ABC6_result_battle_applyHPRecovery;
+/* register form: generated wrapper: sub_800ABC6 has no typed C interface yet */
+static inline call_sub_800ABC6_result_battle_applyHPRecovery call_sub_800ABC6_battle_applyHPRecovery(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_800ABC6);
+    return (call_sub_800ABC6_result_battle_applyHPRecovery){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* register form: generated wrapper: battle_clearImpactSlot has no typed C interface yet */
+static inline void call_battle_clearImpactSlot_battle_applyHPRecovery(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearImpactSlot);
+}
+
+#define ANTI_RECOVERY_ID      0xBD        /* opponent's entry that turns healing into damage */
+#define ANTI_RECOVERY_FLAGS   0x1E0000    /* added to the amount when it is dealt as damage */
+#define RECOVERY_EFFECT_ID    6
+#define OBJECT_POSITION       0x34        /* x, y, z words of a battle object */
+
+/* Heal the battle object `object` by `amount`, with a recovery effect.
+ * If `can_be_countered` and the opposing side has AntiRecovery set, the heal is
+ * turned into an attack on the healer instead. Returns true if it was countered.
+ * `r4` is the caller's r4, which is handed on to the attack. */
+static bool apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, u32 object) {
+    if (can_be_countered != 0) {
+        u32 opponent = LD8(object + oBattleObject_Alliance) ^ 1;
+        call_getTable2036720EntryFields_802CE78_result_battle_applyHPRecovery trap =
+            call_getTable2036720EntryFields_802CE78_battle_applyHPRecovery(opponent);
+
+        if (trap.r0 == ANTI_RECOVERY_ID) {
+            /* spawn the counter-attack on the healer's panel */
+            call_sub_80E37D2_result_battle_applyHPRecovery attack = call_sub_80E37D2_battle_applyHPRecovery(
+                LD8(object + oBattleObject_PanelX),
+                LD8(object + oBattleObject_PanelY),
+                0,
+                trap.r3,
+                r4,
+                object,
+                amount + ANTI_RECOVERY_FLAGS,
+                trap.r0);
+
+            call_battle_queueEffectRequest_battle_applyHPRecovery(LD8(object + oBattleObject_Alliance), 1,
+                                           attack.r0, attack.r4, attack.r5);
+            call_sub_800ABC6_battle_applyHPRecovery(LD8(object + oBattleObject_PanelX),
+                             LD8(object + oBattleObject_PanelY));
+            call_battle_clearImpactSlot_battle_applyHPRecovery(LD8(object + oBattleObject_Alliance) ^ 1);
+            return true;
+        }
+    }
+
+    /* normal recovery: add the HP and show the effect at the object's position */
+    call_object_addHP_battle_applyHPRecovery(amount, object);
+    call_spawn_t1_0x0_EffectObject_battle_applyHPRecovery(LD32(object + OBJECT_POSITION),
+                                   LD32(object + OBJECT_POSITION + 4),
+                                   LD32(object + OBJECT_POSITION + 8),
+                                   RECOVERY_EFFECT_ID);
+    return false;
+}
+
+/* battle_applyHPRecovery(r0 = amount, r1 = can be countered, r5 = battle object) -> r0 = countered */
+Next battle_applyHPRecovery(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R0 = apply_hp_recovery(R0, R1, R4, R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

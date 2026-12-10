@@ -1309,6 +1309,62 @@ Next chatbox_stateMaybeFinishText_8026E4C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_chipSelectTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38_battleObject_chipSelectTick(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battleObject_chipSelectTick;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battleObject_chipSelectTick call_PlaySoundEffect_battleObject_chipSelectTick(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battleObject_chipSelectTick){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_battleObject_chipSelectTick;
+/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
+static inline call_battleObject_chipSelectAnimTick_8029C08_result_battleObject_chipSelectTick call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
+    return (call_battleObject_chipSelectAnimTick_8029C08_result_battleObject_chipSelectTick){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    CHIP_SELECT_CHATBOX_FLAG = 0x80,
+    CHIP_SELECT_SOUND        = 0x9E,
+    CHIP_SELECT_NEXT_STATE   = 0x54,
+
+    /* byte offsets in the chip select object */
+    CHIP_SELECT_STATE        = 1,
+    CHIP_SELECT_STATE_DATA   = 2,
+};
+
+/* Per-frame chip select update: while the chatbox flag is clear, play a sound
+ * and move to the next state. The animation is ticked either way.
+ * sound_r2 is the caller's r2, which PlaySoundEffect also takes. */
+static void chip_select_tick(u32 self, u32 sound_r2) {
+    if (call_chatbox_mask_eFlags2009F38_battleObject_chipSelectTick(CHIP_SELECT_CHATBOX_FLAG).r0 == 0) {
+        call_PlaySoundEffect_battleObject_chipSelectTick(CHIP_SELECT_SOUND, sound_r2);
+        ST8(self + CHIP_SELECT_STATE, CHIP_SELECT_NEXT_STATE);
+        ST16(self + CHIP_SELECT_STATE_DATA, 0);
+    }
+    call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectTick(self);
+}
+
+/* battleObject_chipSelectTick(r5 = self, r2); output registers and flags are
+ * those left by the animation tick. */
+Next battleObject_chipSelectTick(void) {
+    chip_select_tick(R5, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateObjectByKind_8026E98 ── */
 /* battle_updateObjectByKind_8026E98(self = R5): one update step for a battle object.
  *
@@ -1912,6 +1968,44 @@ Next chatbox_resetTextStateIfHidden_80273EC(void) {
         ST16(R5 + 2, 0);
     }
     GUEST_CALL(battleObject_chipSelectAnimTick_8029C08); /* self stays in r5 */
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObjectStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_battleObjectStep;
+/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
+static inline call_battleObject_chipSelectAnimTick_8029C08_result_battleObjectStep call_battleObject_chipSelectAnimTick_8029C08_battleObjectStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
+    return (call_battleObject_chipSelectAnimTick_8029C08_result_battleObjectStep){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run one state handler through its code address.
+ * The handler is entered with r0 = its table offset and r1 = its own address,
+ * and r5 still pointing at the battle object. */
+static void call_state_handler(u32 stateOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = stateOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame battle object update: run the handler for the current state,
+ * then advance the chip select animation. */
+static void battle_object_step(u32 self) {
+    /* The byte at +2 is the current state, stored as a byte offset into the handler table:
+     * sub_8027618, t4_waitThenFadeScreen, objectWaitFramesThenSetStateC,
+     * sub_8027672, battle_runFirstTutorialChatboxStep. */
+    u32 stateOffset = LD8(self + 2);
+    u32 handler = LD32(A_off_8027604 + stateOffset);
+
+    call_state_handler(stateOffset, handler);
+    call_battleObject_chipSelectAnimTick_8029C08_battleObjectStep(self);
+}
+
+/* battleObjectStep(r5 = battle object) */
+Next battleObjectStep(void) {
+    battle_object_step(R5);
     RETURN_TO_CALLER();
 }
 

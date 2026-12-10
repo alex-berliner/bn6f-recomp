@@ -2841,6 +2841,29 @@ Next battle_objectSetExtraVar3_80E341E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleTrapObjectMaybe_80E34C0 ── */
+/* Run the handler for the trap object's current state. All three handlers are
+ * time-freeze steps (begin, screen dim update, end). */
+static void call_trap_state_handler(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Dispatch on CurState, which is a byte offset into the handler table. */
+static void update_trap_object(u32 battleObject) {
+    u32 state = LD8(battleObject + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E34D4 + state);
+
+    call_trap_state_handler(state, handler);
+}
+
+/* battleTrapObjectMaybe_80E34C0(r5 = battle object) */
+Next battleTrapObjectMaybe_80E34C0(void) {
+    update_trap_object(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objWaitThenSetAnim3Action4 ── */
 /* battle_objWaitThenSetAnim3Action4 (0x080E38C8): one step of a wait-then-animate state.
  * On the first step (CurPhase == 0) it enters phase 4 with a timer of 9. Each step
@@ -5661,6 +5684,31 @@ Next ai_setAttackParamCooldown(void) {
     u32 flagResult = set_attack_param_cooldown(R0, &cooldown);
     R1 = cooldown;
     SET_FLAGS_NZ(flagResult);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_dispatchCurActionNoop_80E8F5C ── */
+/* Call a current-action handler through its code address. The original leaves the
+ * action's table offset in r0 and the handler address in r1 for the callee. */
+static void call_action_handler_battleObject_dispatchCurActionNoop_80E8F5C(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = action;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the battle object's current action. CurAction is a byte
+ * offset into the table of handler pointers. The handler works on the same
+ * object, which stays in r5. */
+static void dispatch_cur_action(u32 obj) {
+    u32 action = LD8(obj + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80E8F70 + action);
+
+    call_action_handler_battleObject_dispatchCurActionNoop_80E8F5C(action, handler);
+}
+
+/* battleObject_dispatchCurActionNoop_80E8F5C(r5 = battle object) */
+Next battleObject_dispatchCurActionNoop_80E8F5C(void) {
+    dispatch_cur_action(R5);
     RETURN_TO_CALLER();
 }
 

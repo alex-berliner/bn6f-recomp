@@ -6061,6 +6061,55 @@ Next ai_setChipUseDelay(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_megamanChargeShotBPrepAttack ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; bool c, v; } call_megamanChargeShotBPwrAtk_init_8011A26_result;
+/* register form: generated wrapper: megamanChargeShotBPwrAtk_init_8011A26 has no typed C interface yet */
+static inline call_megamanChargeShotBPwrAtk_init_8011A26_result call_megamanChargeShotBPwrAtk_init_8011A26(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(megamanChargeShotBPwrAtk_init_8011A26);
+    return (call_megamanChargeShotBPwrAtk_init_8011A26_result){ R0, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offset in AIData of the queue of charge shot B steps, indexed by the step counter. */
+#define AI_DATA_CHARGE_SHOT_STEPS 0x6C
+
+/* Prepare the next hit of Mega Man's charge shot B.
+ * With no queued steps left, the attack is set up by the power attack init instead
+ * (which also supplies the result and may change r3 and r5).
+ * Otherwise take the next step off the queue and fill in its attack variables. */
+static u32 prep_charge_shot_b_attack(u32 navi, u32 ai_data, u32 attack_vars) {
+    u32 steps_left = LD8(ai_data + oAIData_ChargeShotStepIndex);
+    if (steps_left == 0)
+        return call_megamanChargeShotBPwrAtk_init_8011A26(navi, attack_vars).r0;
+
+    steps_left--;
+    ST8(ai_data + oAIData_ChargeShotStepIndex, steps_left);
+
+    /* Pack the step into the low half and its table value into the high half. */
+    u32 step = LD8(ai_data + AI_DATA_CHARGE_SHOT_STEPS + steps_left);
+    u32 step_param = LD16(A_byte_80E98C0 + (step & 0xF) * 2);
+    ST32(attack_vars + oAIAttackVars_ScratchVar, step | (step_param << 16));
+
+    ST16(attack_vars + oAIAttackVars_Damage, 200);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0x94);
+    ST8(attack_vars + oAIAttackVars_InitFlag, 0);
+    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0);
+    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
+    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, 2);
+
+    return 0x11;
+}
+
+/* ai_megamanChargeShotBPrepAttack(r5 = navi, r6 = AI data, r7 = attack vars) -> r0 */
+Next ai_megamanChargeShotBPrepAttack(void) {
+    R0 = prep_charge_shot_b_attack(R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setupBeastPwrAttackVars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_setupBeastPwrAttackVars;

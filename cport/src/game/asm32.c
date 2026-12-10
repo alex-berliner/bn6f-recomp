@@ -3790,6 +3790,39 @@ Next ai_sweepAttackDispatch(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleAiChooseScript ── */
+/* Byte in the battle object that this routine checks and resets
+ * (presumably advanced elsewhere, once per AI action). */
+#define AI_SCRIPT_COUNTER_OFFSET 0x67
+
+enum {
+    AI_COUNTER_LIMIT   = 4,
+    AI_SCRIPT_AT_LIMIT = 4,
+    AI_SCRIPT_DEFAULT  = 8
+};
+
+/* Choose the AI's next script: normally the default one, but once the object's
+ * counter reaches the limit, reset it and switch to the other script.
+ * Returns the counter value after the choice. */
+static u32 choose_ai_script(u32 object, u32 aiState) {
+    u32 counter = LD8(object + AI_SCRIPT_COUNTER_OFFSET);
+
+    if (counter >= AI_COUNTER_LIMIT) {
+        counter = 0;
+        ST8(object + AI_SCRIPT_COUNTER_OFFSET, counter);
+        ST8(aiState + oAIState_ScriptId, AI_SCRIPT_AT_LIMIT);
+    } else {
+        ST8(aiState + oAIState_ScriptId, AI_SCRIPT_DEFAULT);
+    }
+    return counter;
+}
+
+/* battleAiChooseScript(r5 = battle object, r6 = AI state) -> r1 = counter */
+Next battleAiChooseScript(void) {
+    R1 = choose_ai_script(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_setRandomPanelTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r6, r7; bool c, v; } call_sub_8015C48_result;
@@ -9852,6 +9885,58 @@ static u32 attack_on_flag_frame(u32 object, u32 attackVars) {
 /* ai_attackOnFlagFrame(r5 = battle object, r7 = AI attack vars) -> r1; r3 is left by the callee */
 Next ai_attackOnFlagFrame(void) {
     R1 = attack_on_flag_frame(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_animEvent ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion_battle_animEvent(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_animEvent;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_battle_animEvent call_sprite_getFrameParameters_battle_animEvent(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_battle_animEvent){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_setCollisionRegion_result_battle_animEvent;
+/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
+static inline call_object_setCollisionRegion_result_battle_animEvent call_object_setCollisionRegion_battle_animEvent(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionRegion);
+    return (call_object_setCollisionRegion_result_battle_animEvent){ R1 };
+}
+
+#define FRAME_FLAG_ANIM_END 0x80  /* frame-parameter bit: last frame of the animation */
+#define NEXT_ANIM           4
+#define NEXT_EXTRA_VALUE    8
+
+/* Clear the object's collision region. Once its current animation reaches the
+ * final frame, switch to animation 4, enable collision region 1 and set the
+ * first extra variable to 8.
+ * Returns the value the original leaves in r1. */
+static u32 battle_anim_event(u32 object) {
+    call_object_clearCollisionRegion_battle_animEvent(object);
+
+    u32 frameParams = call_sprite_getFrameParameters_battle_animEvent(object).r0;
+    if (!(frameParams & FRAME_FLAG_ANIM_END))
+        return FRAME_FLAG_ANIM_END;
+
+    ST8(object + oBattleObject_CurAnim, NEXT_ANIM);
+    u32 regionR1 = call_object_setCollisionRegion_battle_animEvent(1, object).r1;
+    ST32(object + oBattleObject_ExtraVars, NEXT_EXTRA_VALUE);
+    return regionR1;
+}
+
+/* battle_animEvent(r5 = battle object) -> r1 (r3 is left as the callees set it) */
+Next battle_animEvent(void) {
+    R1 = battle_anim_event(R5);
     RETURN_TO_CALLER();
 }
 

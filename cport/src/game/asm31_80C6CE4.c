@@ -722,6 +722,48 @@ Next battle_highlightCrossPanels(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_aiHookForcedActionOnHitElement ── */
+enum {
+    AI_DATA_ATTACK_VARS = 0xA0,   /* offset of the attack variables in the AI data */
+    HIT_ELEMENT_FORCING = 0x14,   /* hit element that forces the reaction */
+    FORCED_ACTION       = 8
+};
+
+typedef struct {
+    u32 r0;          /* hit element, or 0 if the action was forced */
+    u32 related;     /* the object's related object */
+    u32 attackVars;  /* that object's AI attack variables */
+    u32 hitElement;  /* value compared against HIT_ELEMENT_FORCING */
+} ForcedActionResult;
+
+/* If the related object was hit by the forcing element, switch this battle object
+ * to the forced action and restart its phase. */
+static ForcedActionResult force_action_on_hit_element(u32 object) {
+    ForcedActionResult result;
+
+    result.related = LD32(object + oBattleObject_RelatedObject1Ptr);
+    result.attackVars = LD32(result.related + oBattleObject_AIDataPtr) + AI_DATA_ATTACK_VARS;
+    result.hitElement = LD8(result.attackVars + oAIAttackVars_HitElement);
+    result.r0 = result.hitElement;
+
+    if (result.hitElement == HIT_ELEMENT_FORCING) {
+        ST8(object + oBattleObject_CurAction, FORCED_ACTION);
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        result.r0 = 0;
+    }
+    return result;
+}
+
+/* battle_aiHookForcedActionOnHitElement(r5 = battle object) -> r0, r1, r2, flags */
+Next battle_aiHookForcedActionOnHitElement(void) {
+    ForcedActionResult result = force_action_on_hit_element(R5);
+    R0 = result.r0;
+    R1 = result.related;
+    R2 = result.attackVars;
+    SET_FLAGS_CMP(result.hitElement, HIT_ELEMENT_FORCING);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x1c_80C7C18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0x1c_80C7C18;
@@ -13259,6 +13301,26 @@ Next sub_80CE7EE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleResetObjectToAppearingPhase ── */
+enum {
+    APPEARING_PHASE_TIMER = 8,
+    APPEARING_PHASE = 4  /* CurPhase = 4, PhaseInitialized = 0 */
+};
+
+/* Send a battle object back to its appearing phase: restart its timer,
+ * reload ExtraVars from Param4 and mark the new phase as not yet initialized. */
+static void reset_object_to_appearing_phase(u32 object) {
+    ST16(object + oBattleObject_Timer, APPEARING_PHASE_TIMER);
+    ST32(object + oBattleObject_ExtraVars, LD8(object + oBattleObject_Param4));
+    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, APPEARING_PHASE);
+}
+
+/* battleResetObjectToAppearingPhase(r5 = battle object) */
+Next battleResetObjectToAppearingPhase(void) {
+    reset_object_to_appearing_phase(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x5d_80D00A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0x5d_80D00A0;
@@ -19712,6 +19774,48 @@ Next battle_spawnLinkedType3Object(void) {
     R2 = panel_y;
     R3 = res.r3;
     R5 = linked;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObjectInitRecoverablePhase ── */
+enum {
+    RECOVERABLE_ANIM = 5,
+    RECOVERABLE_LINKED_STATE = 9,
+    RECOVERABLE_TIMER = 0x20,
+    RECOVERABLE_PHASE = 8,
+};
+
+/* Byte in the structure pointed to by ExtraVars+8 */
+#define LINKED_STATE_OFFSET 0x10
+
+typedef struct {
+    u32 phase;        /* left in r0 */
+    u32 linked_state; /* left in r1 */
+} RecoverablePhaseResult;
+
+/* Put a battle object into its recoverable phase: switch animation, update the
+ * linked data's state, start the phase timer and select the new phase. */
+static RecoverablePhaseResult init_recoverable_phase(u32 object) {
+    RecoverablePhaseResult result = { RECOVERABLE_PHASE, RECOVERABLE_LINKED_STATE };
+
+    ST8(object + oBattleObject_CurAnim, RECOVERABLE_ANIM);
+
+    u32 linked_data = LD32(object + (oBattleObject_ExtraVars + 8));
+    ST8(linked_data + LINKED_STATE_OFFSET, RECOVERABLE_LINKED_STATE);
+
+    ST16(object + oBattleObject_Timer2, RECOVERABLE_TIMER);
+    /* also clears the "phase initialized" byte */
+    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, RECOVERABLE_PHASE);
+
+    return result;
+}
+
+/* battleObjectInitRecoverablePhase(r5 = battle object) -> r0, r1, nz */
+Next battleObjectInitRecoverablePhase(void) {
+    RecoverablePhaseResult result = init_recoverable_phase(R5);
+    R0 = result.phase;
+    R1 = result.linked_state;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

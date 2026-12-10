@@ -1867,6 +1867,61 @@ Next expireBattleFlag_802A646(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_advancePhase14Wipe ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_ow_wipeBg2Columns_result;
+/* register form: generated wrapper: ow_wipeBg2Columns has no typed C interface yet */
+static inline call_ow_wipeBg2Columns_result call_ow_wipeBg2Columns(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ow_wipeBg2Columns);
+    return (call_ow_wipeBg2Columns_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r5; } call_battle_stateGotoPhase14_800AABC_result;
+/* register form: generated wrapper: battle_stateGotoPhase14_800AABC has no typed C interface yet */
+static inline call_battle_stateGotoPhase14_800AABC_result call_battle_stateGotoPhase14_800AABC(void) {
+    GUEST_CALL(battle_stateGotoPhase14_800AABC);
+    return (call_battle_stateGotoPhase14_800AABC_result){ R1, R5 };
+}
+
+/* Value strb'd into the byte at r5 once the wipe has finished. */
+#define WIPE_DONE_NEXT_STATE 8
+
+typedef struct {
+    u32 r0;      /* r0 on return */
+    u32 nzValue; /* value whose N/Z flags match the ones on return */
+} WipePhaseResult;
+
+/* Run one step of the BG2 column wipe. When ow_wipeBg2Columns reports Z (wipe finished),
+ * move the battle to phase 14 and write the next state byte. */
+static WipePhaseResult advance_phase14_wipe(u32 statePtr) {
+    WipePhaseResult result;
+    call_ow_wipeBg2Columns_result wipe = call_ow_wipeBg2Columns(statePtr);
+
+    if (!wipe.z) {
+        /* Still wiping: keep the wipe's r0 and N flag (Z is clear). */
+        result.r0 = wipe.r0;
+        result.nzValue = wipe.n ? 0x80000000u : 1u;
+        return result;
+    }
+
+    /* The phase change hands back the r5 that the state byte is written through. */
+    call_battle_stateGotoPhase14_800AABC_result phase = call_battle_stateGotoPhase14_800AABC();
+    ST8(phase.r5, WIPE_DONE_NEXT_STATE);
+
+    result.r0 = WIPE_DONE_NEXT_STATE;
+    result.nzValue = WIPE_DONE_NEXT_STATE;
+    return result;
+}
+
+/* battle_advancePhase14Wipe(r5 = state pointer) -> r0, N/Z; C/V and r1-r7 are left by the callees */
+Next battle_advancePhase14Wipe(void) {
+    WipePhaseResult result = advance_phase14_wipe(R5);
+    R0 = result.r0;
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initChipSelect_802BD60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_battle_getStateTableEntryPtr_802C8EA_result;
@@ -4623,6 +4678,46 @@ Next GetBattlePanelColumnPattern(void) {
  * returns the panel column pattern byte (offset 6) from the battle settings. */
 Next GetBattlePanelColumnPatternFromBattleSettings(void) {
     R0 = LD8(R0 + 6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_aiPickRandomRowObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_pickRandomRowObjectFields_810971A_result;
+/* register form: generated wrapper: battle_pickRandomRowObjectFields_810971A has no typed C interface yet */
+static inline call_battle_pickRandomRowObjectFields_810971A_result call_battle_pickRandomRowObjectFields_810971A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_pickRandomRowObjectFields_810971A);
+    return (call_battle_pickRandomRowObjectFields_810971A_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Fields of the AI state block pointed to by r6. */
+#define AI_STATE_ACTION 0   /* u16: always set to 8 here */
+#define AI_STATE_COUNTER 4  /* u16: reset once it exceeds the limit or the picker returns non-zero */
+
+#define AI_COUNTER_LIMIT_battle_aiPickRandomRowObject 2
+
+/* Try to pick a random object in this object's panel row.
+ * Returns 2 (and resets the counter) if the counter has passed its limit or the
+ * picker returned non-zero, otherwise 0. The limit check skips the picker. */
+static u32 ai_pick_random_row_object(u32 obj, u32 ai_state) {
+    ST16(ai_state + AI_STATE_ACTION, 8);
+
+    if (LD16(ai_state + AI_STATE_COUNTER) <= AI_COUNTER_LIMIT_battle_aiPickRandomRowObject) {
+        u32 panel_y = LD8(obj + oBattleObject_PanelY);
+        if (call_battle_pickRandomRowObjectFields_810971A(panel_y, obj).r0 == 0)
+            return 0;
+    }
+
+    ST16(ai_state + AI_STATE_COUNTER, 0);
+    return 2;
+}
+
+/* battle_aiPickRandomRowObject(r5 = battle object, r6 = AI state) -> r0, flags */
+Next battle_aiPickRandomRowObject(void) {
+    R0 = ai_pick_random_row_object(R5, R6);
+    SET_FLAGS_CMP(R0, 0);  /* N/Z from the result; C set and V clear on every path */
     RETURN_TO_CALLER();
 }
 
