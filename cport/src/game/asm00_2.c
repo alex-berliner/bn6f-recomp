@@ -961,6 +961,148 @@ Next clearEntryOfBattleStateBattleObjectList_800F656(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectTimerCountdown ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result call_battle_isBattleOver(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result){ R0, R3 };
+}
+
+typedef struct { bool z, n; } call_battle_isTimeStop_result_battle_objectTimerCountdown;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_objectTimerCountdown call_battle_isTimeStop_battle_objectTimerCountdown(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_objectTimerCountdown){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_battle_isPaused_result_battle_objectTimerCountdown;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_battle_objectTimerCountdown call_battle_isPaused_battle_objectTimerCountdown(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_battle_objectTimerCountdown){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+}
+
+#define TIMER_BLINK_FRAMES 0xB4   /* the object blinks during its last 180 frames */
+#define OBJECT_VISIBLE_FLAG 0x02
+
+/* register form: callers read V. On the paths that tick the timer it comes from this
+ * subtraction, and it must be set before the expiry call; the other paths must keep
+ * the V left by the callees, so the adapter cannot set it. */
+static u32 tick_timer(u32 timer) {
+    SET_FLAGS_CMP(timer, 1);
+    return timer - 1;
+}
+
+/* Remove the object: drop its collision region and zero its HP. */
+static void expire_object(u32 object) {
+    call_object_clearCollisionRegion(object);
+    ST16(object + oBattleObject_HP, 0);
+}
+
+/* Count down a battle object's lifetime timer. The object expires when the timer
+ * reaches zero or the battle is over, and blinks shortly before that.
+ * The timer is frozen during time stop and pause. */
+static void count_down_object_timer(u32 object) {
+    u32 framesLeft;
+
+    if (call_battle_isBattleOver().r0 != 0) {
+        expire_object(object);
+        return;
+    }
+    if (!call_battle_isTimeStop_battle_objectTimerCountdown().z)
+        return;
+    if (!call_battle_isPaused_battle_objectTimerCountdown().z)
+        return;
+
+    framesLeft = tick_timer(LD16(object + oBattleObject_Timer));
+    ST16(object + oBattleObject_Timer, framesLeft);
+    if (framesLeft == 0) {
+        expire_object(object);
+        return;
+    }
+
+    /* Blink: hide the object for two frames out of every four. */
+    if (framesLeft <= TIMER_BLINK_FRAMES && (framesLeft & 2) != 0) {
+        u32 flags = LD8(object + oObjectHeader_Flags);
+        ST8(object + oObjectHeader_Flags, flags & ~OBJECT_VISIBLE_FLAG);
+    }
+}
+
+/* battle_objectTimerCountdown(r5 = battle object) -> v, r3 (both left by the calls above) */
+Next battle_objectTimerCountdown(void) {
+    count_down_object_timer(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objectDestroyBlinkStep ── */
+/* Bit of the status word in r0 that asks for the blink-out. */
+#define DESTROY_BLINK_REQUEST 0x40000
+#define DESTROY_BLINK_FRAMES  20
+/* Object header flag that shows the sprite; also the timer bit that drives the blinking. */
+#define BLINK_VISIBLE_FLAG    0x02
+#define BLINK_TIMER_BIT       0x02
+
+enum {
+    BLINK_RUNNING = 0,
+    BLINK_FINISHED = 1,
+    BLINK_NOT_REQUESTED = 2
+};
+
+typedef struct {
+    u32 state;   /* one of the BLINK_* values */
+    u32 scratch; /* value the original leaves in r1 */
+} BlinkResult;
+
+/* Advance a destroyed battle object's blink-out by one frame. The first call
+ * starts a 20-frame timer; the sprite is shown for two frames out of every four. */
+static BlinkResult destroy_blink_step(u32 status, u32 object) {
+    BlinkResult result;
+    u32 timer;
+
+    if (!(status & DESTROY_BLINK_REQUEST)) {
+        result.state = BLINK_NOT_REQUESTED;
+        result.scratch = DESTROY_BLINK_REQUEST;
+        return result;
+    }
+
+    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+        ST8(object + oBattleObject_PhaseInitialized, 1);
+        ST16(object + oBattleObject_Timer, DESTROY_BLINK_FRAMES);
+    }
+
+    /* Show the sprite, then hide it again on the "off" frames. */
+    ST8(object + oObjectHeader_Flags,
+        LD8(object + oObjectHeader_Flags) | BLINK_VISIBLE_FLAG);
+    if (!(LD16(object + oBattleObject_Timer) & BLINK_TIMER_BIT)) {
+        ST8(object + oObjectHeader_Flags,
+            LD8(object + oObjectHeader_Flags) & ~BLINK_VISIBLE_FLAG);
+    }
+
+    /* Count down; finished once the new value is no longer positive. */
+    timer = LD16(object + oBattleObject_Timer);
+    ST16(object + oBattleObject_Timer, timer - 1);
+
+    result.state = (s32)timer > 1 ? BLINK_RUNNING : BLINK_FINISHED;
+    result.scratch = BLINK_VISIBLE_FLAG;
+    return result;
+}
+
+/* battle_objectDestroyBlinkStep(r0 = status flags, r5 = battle object) -> r0 = blink state, r1 */
+Next battle_objectDestroyBlinkStep(void) {
+    BlinkResult result = destroy_blink_step(R0, R5);
+    R0 = result.state;
+    R1 = result.scratch;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_tryGetNextPanelInFacingDirection_800F964 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_getFlag has no typed C interface yet */
@@ -1828,6 +1970,31 @@ Next chip_class_lookup_800FC9E(void) {
     u32 flag;
     R2 = chip_class_lookup(R0, R1, &flag);
     R1 = flag;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_mulTableLookup ── */
+typedef struct {
+    u32 product;
+    u32 param1;
+} MulTableResult;
+
+/* Look up a base value by index and scale it by the multiplier for the
+ * battle object's Param1. Also hands back Param1, which callers read. */
+static MulTableResult mul_table_lookup(u32 index, u32 object) {
+    MulTableResult result;
+    u32 base = LD8(A_byte_80212BB + index);
+
+    result.param1 = LD8(object + oBattleObject_Param1);
+    result.product = base * LD8(A_byte_800FD5C + result.param1);
+    return result;
+}
+
+/* battle_mulTableLookup(r0 = table index, r5 = battle object) -> r0 = product, r2 = Param1 */
+Next battle_mulTableLookup(void) {
+    MulTableResult result = mul_table_lookup(R0, R5);
+    R0 = result.product;
+    R2 = result.param1;
     RETURN_TO_CALLER();
 }
 

@@ -10066,6 +10066,40 @@ Next battle_animEvent(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectClearFlagAndRestartAction ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+static inline u32 call_battle_getStateUnk5c_800139A_battle_objectClearFlagAndRestartAction(void) {
+    GUEST_CALL(battle_getStateUnk5c_800139A);
+    return R0;
+}
+
+enum {
+    HIDE_FLAG_MASK = 0x02,        /* object header flag cleared here (visible bit) */
+    STATE_UNK5C_RESTART = 0x02,   /* bit of the battle state's unk5c that requests a restart */
+    RESTART_ACTION = 1
+};
+
+/* Clear the object's flag bit 1, and if the battle state asks for it, restart the
+ * object at action 1 from phase 0. Returns the cleared mask (left in r1). */
+static u32 clear_flag_and_restart_action(u32 object) {
+    u8 flags = LD8(object + oObjectHeader_Flags);
+    ST8(object + oObjectHeader_Flags, flags & ~HIDE_FLAG_MASK);
+
+    if (call_battle_getStateUnk5c_800139A_battle_objectClearFlagAndRestartAction() & STATE_UNK5C_RESTART) {
+        ST8(object + oBattleObject_CurAction, RESTART_ACTION);
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    }
+
+    return HIDE_FLAG_MASK;
+}
+
+/* battle_objectClearFlagAndRestartAction(r5 = battle object) -> r1 */
+Next battle_objectClearFlagAndRestartAction(void) {
+    R1 = clear_flag_and_restart_action(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_destroyActor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: relatedToIsBattleOver_800A11C has no typed C interface yet */

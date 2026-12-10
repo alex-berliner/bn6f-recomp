@@ -13611,6 +13611,37 @@ Next battle_pickChipAttr_80AA910(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_collectRewardRarityMask ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getRewardTableRow_80AAE98 has no typed C interface yet */
+static inline u32 call_battle_getRewardTableRow_80AAE98(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getRewardTableRow_80AAE98);
+    return R0;
+}
+
+#define REWARD_ROW_ENTRIES 0x14
+#define REWARD_RARITY_SHIFT 14   /* top two bits of a reward entry */
+
+/* Returns a mask with bit N set if any entry of the selected reward table row
+ * has rarity N (0-3). */
+static u32 collect_reward_rarity_mask(u32 rowSelector) {
+    u32 row = call_battle_getRewardTableRow_80AAE98(rowSelector);
+    u32 mask = 0;
+
+    for (s32 i = 0; i < REWARD_ROW_ENTRIES; i++) {
+        u32 rarity = LD16(row + i * 2) >> REWARD_RARITY_SHIFT;
+        mask |= 1u << rarity;
+    }
+    return mask;
+}
+
+/* battle_collectRewardRarityMask(r0 = row selector) -> r0 = rarity mask */
+Next battle_collectRewardRarityMask(void) {
+    R0 = collect_reward_rarity_mask(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_pickRandomRewardId_80AAA3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3; } call_GetPositiveSignedRNG_result_sub_80AAA3C;

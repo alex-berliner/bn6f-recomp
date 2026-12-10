@@ -2348,6 +2348,53 @@ Next sub_80E1D7A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectPhaseWait60Frames ── */
+enum {
+    WAIT_FRAMES_battle_objectPhaseWait60Frames = 60,
+    PHASE_RUNNING = 4,      /* PhaseInitialized value once the timer is set up */
+    ACTION_AFTER_WAIT_battle_objectPhaseWait60Frames = 0xC
+};
+
+typedef struct {
+    u32 r0;          /* value left in r0 */
+    u32 timerBefore; /* timer value before this frame's decrement (for the C/V flags) */
+} WaitResult_battle_objectPhaseWait60Frames;
+
+/* Battle object phase: wait 60 frames, then switch to the next action
+ * and reset the phase state. */
+static WaitResult_battle_objectPhaseWait60Frames wait_60_frames(u32 object) {
+    WaitResult_battle_objectPhaseWait60Frames result;
+    u32 remaining;
+
+    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+        ST16(object + oBattleObject_Timer, WAIT_FRAMES_battle_objectPhaseWait60Frames);
+        ST8(object + oBattleObject_PhaseInitialized, PHASE_RUNNING);
+    }
+
+    result.timerBefore = LD16(object + oBattleObject_Timer);
+    remaining = result.timerBefore - 1;
+    ST16(object + oBattleObject_Timer, remaining);
+
+    /* The timer has run out once it drops below zero. */
+    if ((s32)remaining < 0) {
+        ST8(object + oBattleObject_CurAction, ACTION_AFTER_WAIT_battle_objectPhaseWait60Frames);
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        remaining = 0;
+    }
+
+    result.r0 = remaining;
+    return result;
+}
+
+/* battle_objectPhaseWait60Frames(r5 = battle object) -> r0, flags */
+Next battle_objectPhaseWait60Frames(void) {
+    WaitResult_battle_objectPhaseWait60Frames result = wait_60_frames(R5);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.timerBefore, 1); /* C and V from the timer decrement */
+    SET_FLAGS_NZ(result.r0);              /* N and Z always match r0 */
+    RETURN_TO_CALLER();
+}
+
 /* ── t4_0x28_80E32B8 ── */
 /* Battle object task step (task type 0x28): run the handler selected by the
  * object's CurState byte. r5 holds the battle object and r10 passes through
@@ -3644,6 +3691,49 @@ Next battle_objectCheckPanelSideAndMark_80E3D1A(void) {
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.alliance;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objectPhaseWait90 ── */
+enum {
+    WAIT90_FRAMES = 0x5A,
+    WAIT90_PHASE_STARTED = 4,
+    WAIT90_NEXT_ACTION = 0xC
+};
+
+typedef struct {
+    u32 r0;       /* value left in r0: the new timer, or 0 once the wait is over */
+    u32 oldTimer; /* timer before this frame's tick; determines the C and V flags */
+} Wait90Result;
+
+/* Battle object phase: wait while the timer counts down from 90, then switch
+ * to the next action and reset the phase state. */
+static Wait90Result object_phase_wait90(u32 object) {
+    Wait90Result result;
+
+    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+        ST16(object + oBattleObject_Timer, WAIT90_FRAMES);
+        ST8(object + oBattleObject_PhaseInitialized, WAIT90_PHASE_STARTED);
+    }
+
+    result.oldTimer = LD16(object + oBattleObject_Timer);
+    result.r0 = result.oldTimer - 1;
+    ST16(object + oBattleObject_Timer, result.r0);
+
+    if ((s32)result.r0 < 0) {
+        ST8(object + oBattleObject_CurAction, WAIT90_NEXT_ACTION);
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        result.r0 = 0;
+    }
+    return result;
+}
+
+/* battle_objectPhaseWait90(r5 = battle object) -> r0, flags */
+Next battle_objectPhaseWait90(void) {
+    Wait90Result result = object_phase_wait90(R5);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.oldTimer, 1); /* C and V come from the timer decrement */
+    SET_FLAGS_NZ(R0);                  /* N and Z match r0 on both paths */
     RETURN_TO_CALLER();
 }
 
@@ -5758,6 +5848,47 @@ Next battleObject_dispatchCurActionNoop_80E8F5C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_linkBigEnemySubobject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r7; } call_object_spawnType4_result_battle_linkBigEnemySubobject;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_linkBigEnemySubobject call_object_spawnType4_battle_linkBigEnemySubobject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_linkBigEnemySubobject){ R5, R7 };
+}
+
+#define BIG_ENEMY_SUBOBJECT_ID    0x78
+#define BIG_ENEMY_SUBOBJECT_FLAGS 0x14
+
+/* Spawn the extra type-4 object belonging to a big enemy and attach it to its parent,
+ * facing the same way and on the same side. Returns the new object, or 0 if the
+ * spawn failed. */
+static u32 link_big_enemy_subobject(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 parent) {
+    u32 child = call_object_spawnType4_battle_linkBigEnemySubobject(BIG_ENEMY_SUBOBJECT_ID, arg1, arg2, arg3, arg4).r5;
+
+    if (child != 0) {
+        ST32(child + oBattleObject_RelatedObject1Ptr, parent);
+        ST16(child + oBattleObject_AllianceAndDirectionFlip,
+             LD16(parent + oBattleObject_AllianceAndDirectionFlip));
+        ST8(child + oObjectHeader_Flags,
+            LD8(child + oObjectHeader_Flags) | BIG_ENEMY_SUBOBJECT_FLAGS);
+    }
+    return child;
+}
+
+/* battle_linkBigEnemySubobject(r1..r4 = spawn arguments, r5 = parent object) -> r0 = child */
+Next battle_linkBigEnemySubobject(void) {
+    u32 parent = R5;
+    R0 = link_big_enemy_subobject(R1, R2, R3, R4, parent);
+    R5 = parent;    /* the spawn call leaves the child in r5; the caller keeps its parent */
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_freeAttackObjects ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_syncSpriteFlip_result;
@@ -5785,6 +5916,39 @@ static void sync_attack_object_flips(u32 ai) {
 Next ai_freeAttackObjects(void) {
     SET_FLAGS_ADD(R0, 0);   /* the original's `mov r5, r0` clears C and V before the calls */
     sync_attack_object_flips(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objDispatchPhaseUpdate ── */
+/* register form: the phase handler is reached through a code address, and the
+ * dispatcher keeps r4/r6/r7 intact for its caller whatever the handler does with them.
+ * The handler's r0-r3 and flags are left as the dispatcher's own results. */
+static void call_phase_handler_battle_objDispatchPhaseUpdate(u32 phase, u32 handler) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* Run this frame's update for the battle object's current phase. CurPhase is a
+ * byte offset into the handler table (0, 4, 8, 12). */
+static void dispatch_phase_update_battle_objDispatchPhaseUpdate(u32 obj) {
+    u32 phase = LD8(obj + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80E9368 + phase);
+
+    call_phase_handler_battle_objDispatchPhaseUpdate(phase, handler);
+}
+
+/* battle_objDispatchPhaseUpdate(r5 = battle object) */
+Next battle_objDispatchPhaseUpdate(void) {
+    dispatch_phase_update_battle_objDispatchPhaseUpdate(R5);
     RETURN_TO_CALLER();
 }
 

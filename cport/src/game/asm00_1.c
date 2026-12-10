@@ -574,6 +574,30 @@ Next UpdateBattleObjectLinkedList(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectListPushFront ── */
+/* Insert a battle object at the front of the battle object list, right after the
+ * list head. Each object's list node (prev/next links) sits just before the
+ * object itself in memory. */
+static void push_battle_object_front(u32 battleObject) {
+    u32 node = battleObject - oBattleObject_LinkedList_Size;
+    u32 listHead = A_eBattleObjectsLinkedListStart;
+    u32 oldFirst = LD32(listHead + oBattleObjectsLinkedListStart_Next);
+
+    /* head -> node -> old first */
+    ST32(listHead + oBattleObjectsLinkedListStart_Next, node);
+    ST32(node + oBattleObject_LinkedList_Next, oldFirst);
+
+    /* head <- node <- old first */
+    ST32(node + oBattleObject_LinkedList_Prev, listHead);
+    ST32(oldFirst + oBattleObject_LinkedList_Prev, node);
+}
+
+/* battle_objectListPushFront(r5 = battle object) */
+Next battle_objectListPushFront(void) {
+    push_battle_object_front(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_freeMemory ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_makeUnscalable_result;
