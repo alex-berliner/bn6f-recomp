@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One conversion batch, end to end (the `batch` command of tools/claude_convert.py; docs/PROCESS.md §4).
 
-  tools/claude_convert.py batch [--retype N] [--idiomatic N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [-j 8]
+  tools/claude_convert.py batch [--retype N] [--idiomatic N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [--order unlock|address] [-j 8]
                                 [--stock N] [--names NAME... | --names-file FILE] [--batches K]
 
 What one batch does, in order (each step is restartable; state is build-claude-convert/_batch/state.json):
@@ -723,7 +723,8 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["names"] += p["convert_retype"]
         p["parts"].append(f"retype {len(rows)}")
     if getattr(a, "idiomatic", 0):
-        rows = [r for r in pick(["--idiomatic", "--limit", str(a.idiomatic), "--max-bytes", str(a.max_bytes)], a.blocked)
+        rows = [r for r in pick(["--idiomatic", "--limit", str(a.idiomatic), "--max-bytes", str(a.max_bytes),
+                         "--order", a.order], a.blocked)
                 if r[0] not in p["names"]]
         p["convert_idiomatic"] = [n for n, _, _ in rows]
         IDIOM.update(p["convert_idiomatic"])
@@ -733,18 +734,21 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         sources = [x for x in (a.source or "auto").split(",") if x]
         rows = []
         if sources == ["auto"]:
-            every = pick(["--max-bytes", str(a.max_bytes)], a.blocked)
-            by: dict[str, list[str]] = {}
-            for n, _, src in every:
-                by.setdefault(src, []).append(n)
-            for src, ns in sorted(by.items(), key=lambda kv: -len(kv[1])):
-                if len(rows) >= a.new:
-                    break
-                rows += [(n, src) for n in ns[:a.new - len(rows)]]
+            every = pick(["--max-bytes", str(a.max_bytes), "--order", a.order], a.blocked)
+            if a.order == "unlock":      # pick's order is the unlock order: take it as it is
+                rows = [(n, src) for n, _, src in every[:a.new]]
+            else:
+                by: dict[str, list[str]] = {}
+                for n, _, src in every:
+                    by.setdefault(src, []).append(n)
+                for src, ns in sorted(by.items(), key=lambda kv: -len(kv[1])):
+                    if len(rows) >= a.new:
+                        break
+                    rows += [(n, src) for n in ns[:a.new - len(rows)]]
         else:
             for src in sources:
                 rows += [(n, src) for n, _, _ in pick(["--source", src, "--max-bytes", str(a.max_bytes),
-                                                        "--limit", str(a.new - len(rows))], a.blocked)]
+                                                        "--order", a.order, "--limit", str(a.new - len(rows))], a.blocked)]
                 if len(rows) >= a.new:
                     break
         p["convert_new"] += [n for n, _ in rows]

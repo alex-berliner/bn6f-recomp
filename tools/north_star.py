@@ -165,6 +165,21 @@ def untyped_callees(name: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def unlock_counts() -> dict[str, tuple[int, float]]:
+    """Callee -> (typed parts that lose their last GUEST_CALL if the callee gets a typed interface, the sum of
+    1/k over the parts that call it among k untyped callees). Counted over the parts that are blocked only on
+    callees: rewritten() passes, there is a call, and none is through a code address (that one never goes)."""
+    out: dict[str, tuple[int, float]] = {}
+    for name in typed_parts():
+        callees = untyped_callees(name)
+        if not callees or "(code address)" in callees or not rewritten(name):
+            continue
+        for c in callees:
+            last, share = out.get(c, (0, 0.0))
+            out[c] = (last + (len(callees) == 1), share + 1 / len(callees))
+    return out
+
+
 def failures(fn) -> list[str]:
     """The idiomatic() criteria one typed function breaks."""
     out = []

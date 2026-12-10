@@ -171,8 +171,15 @@ def queue_order() -> list[str]:
     return [l.split("\t")[0] for l in lines]
 
 
+def unlock_key(name: str, counts: dict[str, tuple[int, float]]) -> tuple[int, float]:
+    """Sort key (ascending) that puts the functions whose conversion unlocks the most callers first: the parts that
+    lose their last GUEST_CALL (north_star.unlock_counts()), then the share of the parts that lose one of several."""
+    last, share = counts.get(name, (0, 0.0))
+    return (-last, -share)
+
+
 def candidates(source: str | None = None, prefix: str | None = None, max_bytes: int = 400,
-               retype: bool = False) -> list[Candidate]:
+               retype: bool = False, order: str = "unlock") -> list[Candidate]:
     """Executed (by the routes' execution maps), not readable, with captured calls, at most MAX_BYTES long.
     With RETYPE: the executed register-form bodies instead (queue rows first, then bn6f source order)."""
     import coverage
@@ -201,6 +208,10 @@ def candidates(source: str | None = None, prefix: str | None = None, max_bytes: 
     if retype:
         queued = {n: i for i, n in enumerate(queue_order())}
         return sorted(out, key=lambda c: (c.name not in queued, queued.get(c.name, 0), c.source, c.address))
+    if order == "unlock":
+        import north_star
+        counts = north_star.unlock_counts()
+        return sorted(out, key=lambda c: (unlock_key(c.name, counts), c.address))
     return sorted(out, key=lambda c: c.address)
 
 
@@ -217,10 +228,13 @@ def typed_file_parts() -> dict[str, tuple[str, layout.Part]]:
     return found
 
 
-def idiomatic_candidates(source: str | None = None, prefix: str | None = None, max_bytes: int = 400) -> list[Candidate]:
+def idiomatic_candidates(source: str | None = None, prefix: str | None = None, max_bytes: int = 400,
+                         order: str = "unlock") -> list[Candidate]:
     """Typed parts that fail north_star.idiomatic() and that a route executes (execution maps), with captured calls,
     at most MAX_BYTES long, and the only function of their part. Order: those that fail on register names only,
-    then on bare offsets only, then the rest; smallest first (lifted bytes), then bn6f order."""
+    then on bare offsets only, then the rest; smallest first (lifted bytes), then bn6f order. ORDER "unlock":
+    a rewrite that ends at level 1 on its own (the part calls nothing through a wrapper) comes first, then the
+    part's unlock count (the callers that lose their last GUEST_CALL wrapper), then the order above."""
     import coverage
     import north_star
     parts = typed_file_parts()
@@ -243,6 +257,10 @@ def idiomatic_candidates(source: str | None = None, prefix: str | None = None, m
             continue
         rank[name] = {("register-named value",): 0, ("bare numeric offset in LD/ST",): 1}.get(tuple(fails), 2)
         out.append(Candidate(name, unit.hi - unit.lo, src, unit.lo))
+    if order == "unlock":
+        counts = north_star.unlock_counts()
+        return sorted(out, key=lambda c: (bool(north_star.untyped_callees(c.name)), unlock_key(c.name, counts),
+                                          rank[c.name], c.size, c.source, c.address))
     return sorted(out, key=lambda c: (rank[c.name], c.size, c.source, c.address))
 
 
@@ -721,9 +739,9 @@ def pick(args: argparse.Namespace) -> list[Candidate]:
         units = funcindex.lifted_units(funcindex.LIFTED_DIR)
         return [Candidate(n, units[n].hi - units[n].lo, (units[n].asm or "?").split(":")[0], units[n].lo) for n in args.names]
     if args.idiomatic:
-        found = [c for c in idiomatic_candidates(args.source, args.prefix, args.max_bytes) if not extra_entries(c.name)]
+        found = [c for c in idiomatic_candidates(args.source, args.prefix, args.max_bytes, args.order) if not extra_entries(c.name)]
     else:
-        found = [c for c in candidates(args.source, args.prefix, args.max_bytes, args.retype) if not extra_entries(c.name)]
+        found = [c for c in candidates(args.source, args.prefix, args.max_bytes, args.retype, args.order) if not extra_entries(c.name)]
     if not args.redo:
         found = [c for c in found if not (r := load_result(c.name)) or not r["passed"] and args.retry_failed]
     return found[: args.limit] if args.limit else found
@@ -734,6 +752,9 @@ def cmd_pick(args: argparse.Namespace) -> None:
     import north_star
     for c in pick(args):
         why = f"\t{'; '.join(north_star.reasons(c.name))}" if args.reasons else ""
+        if args.reasons and not args.idiomatic:
+            last, share = north_star.unlock_counts().get(c.name, (0, 0.0))
+            why = f"\tunlocks {last} parts ({share:.1f} shares)"
         print(f"{c.name}\t{c.size}\t{c.source}{why}")
 
 
@@ -897,6 +918,9 @@ def main() -> None:
         p.add_argument("--retype", action="store_true", help="the executed register-form bodies, not lifted functions")
         p.add_argument("--idiomatic", action="store_true", help="the executed typed parts that fail idiomatic(), rewritten")
         p.add_argument("--retry-failed", action="store_true", help="also functions that failed before")
+        p.add_argument("--order", choices=("unlock", "address"), default="unlock",
+                       help="new and idiomatic picks: the functions whose conversion unlocks the most callers first "
+                            "(north_star.unlock_counts()), or by address")
         p.set_defaults(fn=fn)
         if name == "pick":
             p.add_argument("--reasons", action="store_true", help="idiomatic: a column with the criteria each part breaks")
@@ -926,6 +950,7 @@ def main() -> None:
     p.add_argument("--names", nargs="*", default=[], help="named functions (a passing result is reused, a taken-out one put back)")
     p.add_argument("--names-file", help="the same, one name per line")
     p.add_argument("--max-bytes", type=int, default=400)
+    p.add_argument("--order", choices=("unlock", "address"), default="unlock", help="see pick --order")
     p.add_argument("-j", "--jobs", type=int, default=8)
     p.add_argument("--models", default=",".join(DEFAULT_MODELS))
     p.add_argument("--batches", type=int, default=1, help="batches to run one after the other")
