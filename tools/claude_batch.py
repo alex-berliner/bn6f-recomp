@@ -576,9 +576,18 @@ def after_renames(applied: list[tuple[str, str]]) -> None:
                 rj.write_text(changed)
     if not applied:
         return
-    # the suite stage sends only cport/src/game; the renames also changed bn6f (built here: its ELF names the A_
-    # constants the build lifts) and the other paths rename_symbol.py edits
-    for d in ("bn6f/", "cport/src/gba/", "cport/src/runtime/", "cport/host/", "tools/lifter/", "tools/abi/", "symbols/"):
+    # the suite stage sends only cport/src/game; the renames also changed bn6f and the other paths rename_symbol.py
+    # edits. The spare's build.sh starts with `git submodule update --init bn6f`, which checks out the commit the
+    # spare's index records: push bn6f's new commit there, record it in that index and check it out
+    sha = sh("git -C bn6f rev-parse HEAD").stdout.strip()
+    r = sh(f"git -C bn6f push -f {SPARE}:recomp/bn6f HEAD:refs/heads/claude-sync", 1800)
+    if r.returncode:
+        raise Stop("pushing bn6f to the spare failed after the renames: " + r.stderr[-300:])
+    r = ssh(f"cd ~/recomp && git update-index --cacheinfo 160000,{sha},bn6f && git -C bn6f checkout -q -f {sha} "
+            f"&& git -C bn6f rev-parse HEAD", 600)
+    if sha not in r.stdout:
+        raise Stop("checking out bn6f on the spare failed after the renames: " + (r.stdout + r.stderr)[-300:])
+    for d in ("cport/src/gba/", "cport/src/runtime/", "cport/host/", "tools/lifter/", "tools/abi/", "symbols/"):
         r = sh(f"rsync -a --exclude=.git --exclude=__pycache__ {d} {SPARE}:recomp/{d}", 1800)
         if r.returncode:
             raise Stop(f"rsync of {d} to the spare failed after the renames: {r.stderr[-300:]}")
