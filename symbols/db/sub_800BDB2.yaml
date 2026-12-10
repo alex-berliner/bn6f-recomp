@@ -2,7 +2,8 @@ name: sub_800BDB2
 address: '0x0800BDB2'
 kind: function
 status: confirmed
-summary: Dispatches to a battle object's per-phase handler based on its current phase byte.
+summary: 'Proposed name: battleObject_dispatchPhaseHandler_800BDB2. Dispatches to a battle object''s per-phase
+  handler based on its current phase byte.'
 interface: 'void sub_800BDB2(void) // in: r5 = battle object, r10 = (passed through to handler); out: r5, r8, r9,
   r10, r11, r12 (handler''s results); flags: handler''s nz/c/v'
 details: "Reads the battle object's current phase from oBattleObject_CurPhase (a single byte\non the object in r5),\
@@ -47,6 +48,23 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^0800bdb2 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the phase byte from the object in r5, indexes the table at off_800BDC4, and
+    jumps to the handler with a mov lr, pc / bx r1 sequence followed by pop {pc}, so the handler's results
+    return to the caller.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers sub_80E1808, battleObject_snakeArmStepAction and snakearm_stepCurAction each dispatch
+    a battle object's current action through a jump table in the same way, so this is a generic per-state
+    dispatcher for battle objects.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BDB2|battleObject_dispatchPhaseHandler_800BDB2'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/object.c

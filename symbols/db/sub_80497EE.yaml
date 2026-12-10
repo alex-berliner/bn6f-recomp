@@ -2,8 +2,9 @@ name: sub_80497EE
 address: '0x080497EE'
 kind: function
 status: hypothesis
-summary: 'Per-frame state driver for an object: tests flag 0x80 of eFlags2009F38; if unset, calls sub_803BB80 and,
-  on a non-zero result, sets state byte 1 to 0xC, then always runs battle_moduleInit_803A820.'
+summary: 'Proposed name: chatbox_gatedSubstateStep_80497EE. Per-frame state driver for an object: tests
+  flag 0x80 of eFlags2009F38; if unset, calls sub_803BB80 and, on a non-zero result, sets state byte 1
+  to 0xC, then always runs battle_moduleInit_803A820.'
 interface: 'void sub_80497EE(void);
 
   // no in/out regs (r5 points to object, r10 to caller context); preserves r4-r9,r12
@@ -58,6 +59,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^080497ee ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is sub_804971C, which dispatches the chatbox state machine, so this is
+    one per-state step of that machine.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80497EE|chatbox_gatedSubstateStep_80497EE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It tests the 0x80 bit of eFlags2009F38 through chatbox_mask_eFlags2009F38, calls sub_803BB80
+    when the bit is clear, writes 0x0C to [r5+1] on a nonzero result, and always tail-calls battle_moduleInit_803A820.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c

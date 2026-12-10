@@ -2,8 +2,9 @@ name: sub_801E4B0
 address: '0x0801E4B0'
 kind: function
 status: hypothesis
-summary: Walks the custom-chip slot table on a struct and dispatches each filled slot to the IWRAM chip handler
-  twice (modes 0 and 3), then clears the "0x2000" bit of the global state flag word.
+summary: 'Proposed name: chip_runCustomSlotTable_801E4B0. Walks the custom-chip slot table on a struct
+  and dispatches each filled slot to the IWRAM chip handler twice (modes 0 and 3), then clears the "0x2000"
+  bit of the global state flag word.'
 interface: 'void sub_801E4B0(void);  /* in: r5 = owner struct, r10 and lr pass through; clobbers r0-r3, r4-r7, NZCV
   */'
 details: 'Walks four u16 slots at +0x28 of the struct whose address is in r5. A slot
@@ -74,6 +75,22 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^0801e4b0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads four u16 slots at offset 0x28 of the struct in r5, stops at 0xFF, clamps
+    values to 8, and calls call_sub_3005EBA twice per slot with modes 0 and 3. It ends by calling flags_clearBits_20352C4_801BEC2
+    with bit 13.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is dispatch_801DACC, which passes flags and also calls the neighbouring
+    bit-14 thunks, so it sits in a small flag-driven dispatch group.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E4B0|chip_runCustomSlotTable_801E4B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c

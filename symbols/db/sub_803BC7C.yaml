@@ -2,8 +2,8 @@ name: sub_803BC7C
 address: '0x0803BC7C'
 kind: function
 status: confirmed
-summary: Draws the left/right half-tiles of a per-element overlay frame and advances the column counter (wraps at
-  0x18).
+summary: 'Proposed name: submenu_drawOverlayFrameTiles_803BC7C. Draws the left/right half-tiles of a per-element
+  overlay frame and advances the column counter (wraps at 0x18).'
 interface: 'void sub_803BC7C(u32 style, void *overlayState);  // r0=style flag, r5->overlay block; out: r0=new column
   index, NZCV from final CMP'
 details: 'r5 points to a per-element overlay state block: offset 0x08 holds the current base
@@ -67,6 +67,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^0803bc7c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads a frame index from the overlay block, looks up a 4-byte tile descriptor,
+    and calls sprite_queueOamEntryThunk_802FE28 twice, once for the left half and once at column plus
+    2 for the right half. It then advances a counter at +0x0A and wraps it at 0x18.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers are chip-select and guest-library menu frame updates, which draw the overlay frame
+    after polling input and advancing the scene. This fits a per-frame menu overlay drawing step.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BC7C|submenu_drawOverlayFrameTiles_803BC7C'
+    bn6f | grep -v '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_1.c

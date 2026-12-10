@@ -2,9 +2,10 @@ name: sub_80FD548
 address: '0x080FD548'
 kind: function
 status: confirmed
-summary: 'AI attack state: when the post-attack timer in `oAIAttackVars_Unk_10` reaches zero, play the recovery
-  animation, commit the object to its future (panelX, panelY), refresh collision panels, and advance the AI state
-  word to its next phase (`oAIAttackVars_Unk_10` = 4, `oAIAttackVars_Unk_00` = 8).'
+summary: 'Proposed name: aiAttack_recoverCommit_80FD548. AI attack state: when the post-attack timer in
+  `oAIAttackVars_Unk_10` reaches zero, play the recovery animation, commit the object to its future (panelX,
+  panelY), refresh collision panels, and advance the AI state word to its next phase (`oAIAttackVars_Unk_10`
+  = 4, `oAIAttackVars_Unk_00` = 8).'
 interface: "void aiAttack_recoverCommit(r5 = BattleObject* this, r7 = AIAttackVars* vars, lr = return);\n  // clobbers\
   \ r0, r1, r2, r3, lr, N, Z, C, V\n  // preserves r4, r6\n  // no return value\n"
 details: "Operates on the per-object battle struct (R5) and the per-attack AI vars struct (R7).\nDecrements the\
@@ -56,6 +57,28 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080fd548 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FD4C8 dispatches enemy AI attacks by attack index, so this function is one step of an
+    attack state machine. Its existing name aiAttack_recoverCommit matches the code.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD548|aiAttack_recoverCommit_80FD548'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function decrements the step timer at oAIAttackVars_StepTimer and returns early while it
+    is positive. On expiry it sets the animation to 3, copies the future panel X and Y into the current
+    panel fields, then calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the commit it reloads the step timer with 4 and the hit element with 8, which sets up
+    the next phase.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

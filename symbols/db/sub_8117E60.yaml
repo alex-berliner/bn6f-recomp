@@ -2,8 +2,8 @@ name: sub_8117E60
 address: '0x08117E60'
 kind: function
 status: confirmed
-summary: Picks a battle sprite's animation index from its and the object's facing/lane, swaps it in if changed,
-  then runs the per-frame sprite update.
+summary: 'Proposed name: sprite_pickAnimByOwnerFacing_8117E60. Picks a battle sprite''s animation index
+  from its and the object''s facing/lane, swaps it in if changed, then runs the per-frame sprite update.'
 interface: void sub_8117E60(void *battleSprite /* r5 */, void *battleObj /* r7 */); clobbers r0,r1; r2/r3 returned
   via sprite_update; NZCV clobbered
 details: 'Operates on a battle sprite struct at r5 and a battle object/state struct at r7.
@@ -67,6 +67,23 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08117e60 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine compares the owner's facing lane (facing >> 1) with a key in the sprite, adds offsets
+    to a base animation index depending on the owner's facing and flag, and writes the result to the sprite's
+    current animation field. It reloads the animation only when the index changes, then calls sprite_update.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow and sprite_update
+    are all sprite routines. The per-frame sprite refresh in submenu_updateSprites calls this routine,
+    so it is part of the sprite update path.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117E60|sprite_pickAnimByOwnerFacing_8117E60'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32.c

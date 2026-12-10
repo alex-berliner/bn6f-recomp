@@ -2,7 +2,8 @@ name: sub_80A4C5C
 address: '0x080A4C5C'
 kind: function
 status: confirmed
-summary: Tail-call wrapper that invokes FreeOverworldMapObject and immediately returns to its caller.
+summary: 'Proposed name: ow_freeOverworldMapObject_80A4C5C. Tail-call wrapper that invokes FreeOverworldMapObject
+  and immediately returns to its caller.'
 interface: void Next(void) // GUEST_CALL to FreeOverworldMapObject; no register I/O of note
 details: 'The routine is a thin shim: it pushes lr, branches to FreeOverworldMapObject, and
 
@@ -51,6 +52,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus2, story4.'
   reproduce: grep -l '^080a4c5c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The body is only push lr, bl FreeOverworldMapObject, pop pc. It does no other work, so its whole
+    purpose is the call to FreeOverworldMapObject.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is a tail-call target of menu_stateDispatch_80A4BDC, a phase dispatcher. The dispatcher uses
+    it as one of its phase actions, which fits a step that removes the object when its phase ends.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A4C5C|ow_freeOverworldMapObject_80A4C5C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm29.c

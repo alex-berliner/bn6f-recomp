@@ -2,8 +2,8 @@ name: sub_810DCCE
 address: '0x0810DCCE'
 kind: function
 status: confirmed
-summary: Lazily instantiates a type-4 auxiliary entity (param 0x10B04) for a battle object on first call, caching
-  its handle at ExtraVars+8.
+summary: 'Proposed name: battleObject_spawnOwnedObjectOnce_810DCCE. Lazily instantiates a type-4 auxiliary
+  entity (param 0x10B04) for a battle object on first call, caching its handle at ExtraVars+8.'
 interface: 'void sub_810DCCE(BattleObject* r5); // r4, r5 preserved; nz/c/v/r0-r5,r7/lr updated by creator
 
   '
@@ -60,6 +60,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story4, story6, story9.'
   reproduce: grep -l '^0810dcce ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads a cached handle at ExtraVars+8. If it is zero, it calls battle_spawnOwnedObject54
+    with kind 0x10B04 and stores the returned handle back in the same slot. Otherwise it returns at once.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleInitObjectExtraVarsFromVersion, sub_810D98C and sub_810D8EA are the listed callers, and
+    they are initialization-style code that would need the helper to exist.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DCCE|battleObject_spawnOwnedObjectOnce_810DCCE'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c

@@ -2,7 +2,8 @@ name: sub_803BA64
 address: '0x0803BA64'
 kind: function
 status: hypothesis
-summary: Thin wrapper around sub_803BA84 that forwards a constant (0x30, 0x50, 0x20, 0x10) argument tuple.
+summary: 'Proposed name: chatbox_copyScriptStandardFrame_803BA64. Thin wrapper around sub_803BA84 that
+  forwards a constant (0x30, 0x50, 0x20, 0x10) argument tuple.'
 interface: void sub_803BA64(void);  // r5 in; r1,r2,r3,r5 out; r0,lr,nzcv clobbered; r4,r6,r7 preserved
 details: 'A four-instruction wrapper: sets r0..r3 to fixed constants 0x30/0x50/0x20/0x10 and tail-calls
 
@@ -57,6 +58,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^0803ba64 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The wrapper only loads four constants into r0 to r3 and calls chatbox_copyScriptExpandEndMarkers,
+    with no other work.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers are battle scene bootstrap and module init routines (sub_803A7B8, sub_803A7EC, battle_moduleInit_803A820),
+    which suggests a one-time chatbox setup step.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA64|chatbox_copyScriptStandardFrame_803BA64'
+    bn6f | grep -v '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

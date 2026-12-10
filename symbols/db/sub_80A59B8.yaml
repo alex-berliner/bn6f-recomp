@@ -1,0 +1,37 @@
+name: sub_80A59B8
+address: '0x080A59B8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_selectDirectionTableValue_80A59B8. Picks a direction-dependent value
+  from a two-entry table by the object''s angle, and stores the alternate value on the object when the
+  joypad or an event flag selects it.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: git log -1 --format=%h -S'Next sub_80A59B8(' -- cport/src/game
+  result: ea6a29c6
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is owPlayer_setupPrologue_80A58E0, which runs overworld player direction-animation
+    setup, so the returned value is likely an animation or direction setting.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A59B8|battleObject_selectDirectionTableValue_80A59B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It computes an angle from the object's current and destination X/Y fields via calcAngle_800117C,
+    uses 0x20 or 0xA0 to choose the second table entry, then returns a table word. The alternate case
+    is gated by joypad low nibble 2 or event flag 0x1716.
+  refs:
+  - cport/src/game/asm29.c
+readable_c: cport/src/game/asm29.c
+open_questions:
+- The exact game meaning of the two tables and of the 0x34 field is not shown in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

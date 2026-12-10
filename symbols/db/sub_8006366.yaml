@@ -2,8 +2,9 @@ name: sub_8006366
 address: '0x08006366'
 kind: function
 status: confirmed
-summary: per-frame update of one entry in the eScreenFade screen-fade array, ticking its counter down and repainting
-  its two palettes with a fading grey until the end counter is hit
+summary: 'Proposed name: screenFade_advanceAndRepaint_8006366. per-frame update of one entry in the eScreenFade
+  screen-fade array, ticking its counter down and repainting its two palettes with a fading grey until
+  the end counter is hit'
 interface: void sub_8006366(u32 r5 /* fade entry */);
 details: "Acts on a fade struct (size 0x20) whose fields are the screen-fade-array entry. Layout:\n  +0x2 u8  started\
   \ (latched to 1 on entry)\n  +0x4 u16 step   (amount subtracted from counter each frame)\n  +0x6 u16 counter (fade\
@@ -52,6 +53,27 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
     story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^08006366 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads a counter, step, and end counter from the fade entry, subtracts step from
+    the counter with a floor at zero, and stores it back.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: While the counter is above the end value, it builds a grey colour from the counter and calls
+    sub_8002378 twice, once per palette slot at base +0x12 and +0x13. Otherwise it calls screenFade_StopAndFreePalettes_8006330.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: resetGameStateToOpening_8005F84 refers to it, which is consistent with a per-frame fade driver
+    in the main scene loop.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006366|screenFade_advanceAndRepaint_8006366'
+    bn6f | grep -v '// symdb:'
+  result: '19 lines in 1 files: bn6f/asm/asm00_1.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_1_8005C04.c

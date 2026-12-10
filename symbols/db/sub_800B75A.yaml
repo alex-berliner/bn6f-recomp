@@ -2,8 +2,8 @@ name: sub_800B75A
 address: '0x0800B75A'
 kind: function
 status: hypothesis
-summary: Writes 0xFF to the single byte at byte_203C960, apparently flagging a "cancel / back out" state for whatever
-  menu or screen owns that byte.
+summary: 'Proposed name: battle_setCancelRequestByte_800B75A. Writes 0xFF to the single byte at byte_203C960,
+  apparently flagging a "cancel / back out" state for whatever menu or screen owns that byte.'
 interface: void sub_800B75A(void); // clobbers r0, r1 and the NZ flags; returns via lr (never touches lr otherwise)
 details: 'Three-instruction thunk: loads the address of byte_203C960 (IWRAM) with a literal-pool LDR, stores 0xFF
   into it, and returns.
@@ -59,6 +59,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2.'
   reproduce: grep -l '^0800b75a ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It is a three-instruction routine that writes 0xFF to byte_203C960 and returns, and 0xFF is
+    used elsewhere as a none or back sentinel.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller is the battle structure initialization routine, which suggests it resets a flag
+    at setup.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B75A|battle_setCancelRequestByte_800B75A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

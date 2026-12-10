@@ -2,8 +2,9 @@ name: sub_804900C
 address: '0x0804900C'
 kind: function
 status: confirmed
-summary: Tear down the current scene (close chatbox, blank LCD, release palette and graphics state) and write the
-  next scene state (0xC or 0x8) into the caller's struct.
+summary: 'Proposed name: scene_teardownAndSetNextState_804900C. Tear down the current scene (close chatbox,
+  blank LCD, release palette and graphics state) and write the next scene state (0xC or 0x8) into the
+  caller''s struct.'
 interface: 'void sub_804900C(void); // in: r5=scene state struct; out: r3, flags c,v'
 details: "Called as part of a scene/area-transition path. Performs a full graphics-teardown\nsequence in order:\n\
   \  1. chatbox_8040818 (close any open chatbox/textarea)\n  2. SetRenderInfoLCDControl(0x40) then renderInfo_8001788\
@@ -50,6 +51,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0804900c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller cb_8048FD4 is a subsystem tick callback that runs during the scene's completion path,
+    which fits a transition step that resets the scene.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804900C|scene_teardownAndSetNextState_804900C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine calls chatbox_8040818, SetRenderInfoLCDControl with 0x40, the renderInfo blanking
+    routines, toolkit_applyOverlayPalette_80015FC with 0x11, and resetAllGraphicsState_8005F40, then stores
+    0xC or 0x8 into the struct at r5 depending on a flag and a halfword at offset 0x22.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

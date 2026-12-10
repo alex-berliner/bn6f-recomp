@@ -2,7 +2,8 @@ name: sub_811B3F4
 address: '0x0811B3F4'
 kind: function
 status: confirmed
-summary: Dispatches an object's per-frame update through a 3-way jump table keyed by the byte at [object+8].
+summary: 'Proposed name: object_dispatchFrameUpdate_811B3F4. Dispatches an object''s per-frame update
+  through a 3-way jump table keyed by the byte at [object+8].'
 interface: 'void sub_811B3F4(void);  // in: r5=object pointer; out: r2,r3,r5,r10,r11 (whatever handler leaves);
   clobbers NZCV,r0,r1,r4,r6-r9,r12,lr'
 details: "The function pushes only lr, reads a pointer to jt_811B408 from off_811B404,\nuses the byte at r5+8 as\
@@ -48,6 +49,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3, story2.'
   reproduce: grep -l '^0811b3f4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The byte at object+8 selects one of three handler addresses from jt_811B408, and the function
+    calls that handler with an interworking call.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8046450 uses the same pattern, dispatching an entity to a per-state handler by indexing
+    a table with its state byte.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B3F4|object_dispatchFrameUpdate_811B3F4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c

@@ -2,9 +2,9 @@ name: sub_8027CCC
 address: '0x08027CCC'
 kind: function
 status: confirmed
-summary: Stamps a width×height rectangle of running u16 tile indices into the 0x02035000 grid buffer at the given
-  starting cell, optionally numbering down columns rather than across rows, and returns the next index after the
-  block.
+summary: 'Proposed name: tilemap_stampTileIndexRect_8027CCC. Stamps a width×height rectangle of running
+  u16 tile indices into the 0x02035000 grid buffer at the given starting cell, optionally numbering down
+  columns rather than across rows, and returns the next index after the block.'
 interface: 'in: r0 column, r1 row, r2 firstTile, r3 width, r4 height, r5 numberingOrder (1 = column-wise); out:
   r2 tile index following the rectangle; r6 and r7 also nominally preserved by push/pop; clobbers: n z c v; preserved:
   r0, r1, r3-r7'
@@ -62,6 +62,23 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08027ccc ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its three callers are the custom screen init, sub_8027834 (which works on the custom screen
+    object) and initBackgroundTilemap, which chains the returned index from one call into the next. That
+    points to building tilemap or attribute grids for screen backgrounds.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027CCC|tilemap_stampTileIndexRect_8027CCC'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loops over a width and height, stores halfwords at a 0x1E-byte row stride into unk_2035000,
+    and advances the index by height or by 1 depending on a numbering flag. The return value is the index
+    following the block.
+  refs:
+  - cport/src/game/asm03_0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c

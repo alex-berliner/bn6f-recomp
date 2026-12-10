@@ -1,0 +1,42 @@
+name: sub_80AA374
+address: '0x080AA374'
+kind: function
+status: hypothesis
+summary: 'Proposed name: npc_dispatchHandlerBySelector_80AA374. Reads the selector byte at offset 8 of
+  a record and calls the matching handler from a jump table.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: git log -1 --format=%h -S'Next sub_80AA374(' -- cport/src/game
+  result: ea6a29c6
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads the byte at record+8, uses it as an offset into the table at off_80AA388, and calls
+    the handler found there, restoring r4 to r7 and lr afterwards.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed caller is npc_clearOverworldNpcStateWord_8004702, an overworld NPC routine, which
+    suggests the table belongs to NPC state handling.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA374|npc_dispatchHandlerBySelector_80AA374'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: One of its three handlers, sub_80AA394, is described as initialising a CopyBot work area, so
+    the table may serve CopyBot-related objects rather than plain NPCs.
+  refs:
+  - cport/src/game/asm29.c
+readable_c: cport/src/game/asm29.c
+open_questions:
+- 'The owning subsystem is unclear: the caller points to overworld NPCs and one handler points to CopyBot.
+  The handler table''s role is not confirmed.'
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

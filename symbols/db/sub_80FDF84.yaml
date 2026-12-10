@@ -2,8 +2,8 @@ name: sub_80FDF84
 address: '0x080FDF84'
 kind: function
 status: hypothesis
-summary: Trivial wrapper that invokes helper sub_800FE28 with a pointer to a constant one-word table (0x02020202),
-  passing the helper's results straight through.
+summary: 'Proposed name: battle_ai_getFixedTierValueA_80FDF84. Trivial wrapper that invokes helper sub_800FE28
+  with a pointer to a constant one-word table (0x02020202), passing the helper''s results straight through.'
 interface: void sub_80FDF84(void /* r5 passed in per caller contract, not read here */) -> returns helper results
   in r0 and r2
 details: Pushes lr, loads the address of dword_80FDF94 (a single aligned word containing 0x02020202, i.e. four bytes
@@ -46,6 +46,21 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^080fdf84 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FDE04 calls this function as part of the DiveMan AI step, so it returns one of several
+    fixed lookup values used by that step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF84|battle_ai_getFixedTierValueA_80FDF84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the address of the constant word 0x02020202 into r0, calls sub_800FE28, and
+    returns its r0 and r2 directly. It does not read r5 or write memory.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_9.c

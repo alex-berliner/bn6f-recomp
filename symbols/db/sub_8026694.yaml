@@ -2,8 +2,8 @@ name: sub_8026694
 address: '0x08026694'
 kind: function
 status: hypothesis
-summary: Trivial thunk that tail-calls battle_checkFacingOffsets with a fixed pointer argument (byte_8026791), passing
-  r4-r7 straight through.
+summary: 'Proposed name: battle_runFixedFacingOffsetCheck_8026694. Trivial thunk that tail-calls battle_checkFacingOffsets
+  with a fixed pointer argument (byte_8026791), passing r4-r7 straight through.'
 interface: void sub_8026694(r4, r5, r6, r7); // returns callee's r0, r1, r5
 details: 'The function does nothing on its own: it loads the address byte_8026791 (0x08026791, inside this same
   code region) into r0 and tail-calls battle_checkFacingOffsets with r4-r7 forwarded unchanged. Everything the caller
@@ -49,6 +49,21 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^08026694 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the constant address byte_8026791 into r0 and tail-calls battle_checkFacingOffsets
+    with r4 to r7 unchanged, so it is a thin wrapper around that check.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller battle_beastJumpLockOn_8026554 dispatches Beast Out jump lock-on checks by id, which
+    suggests this wrapper is one of the variants used for that purpose.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026694|battle_runFixedFacingOffsetCheck_8026694'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_0.c

@@ -2,8 +2,8 @@ name: sub_80A55CC
 address: '0x080A55CC'
 kind: function
 status: confirmed
-summary: Thin wrapper that frees an overworld map object by index (r5) via FreeOverworldMapObject, forwarding its
-  r2/r5 outputs to the caller.
+summary: 'Proposed name: freeMapObject_80A55CC. Thin wrapper that frees an overworld map object by index
+  (r5) via FreeOverworldMapObject, forwarding its r2/r5 outputs to the caller.'
 interface: 'void freeMapObject_80A55CC(U in: r5 object_index; out: r2, r5; clobbers: nzcv r0 r1 r3 lr)'
 details: 'Single-call tail wrapper: pushes lr, calls FreeOverworldMapObject with r5 as the object identifier, then
   returns via pop {pc}. All real work lives in FreeOverworldMapObject; this function only forwards the caller''s
@@ -43,6 +43,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story5, story6.'
   reproduce: grep -l '^080a55cc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function pushes lr, calls FreeOverworldMapObject with r5 unchanged, and returns, so it is
+    a pure forwarding wrapper.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee FreeOverworldMapObject clears the object's allocation bit and frees its slot, which
+    matches the name freeMapObject from the existing interface line.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A55CC|freeMapObject_80A55CC' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm29.c

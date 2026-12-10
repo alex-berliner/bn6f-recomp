@@ -2,7 +2,8 @@ name: sub_81130E4
 address: '0x081130E4'
 kind: function
 status: hypothesis
-summary: Trivial sequence that calls sub_8113114 then sub_8016B02, then returns to the caller.
+summary: 'Proposed name: battleObject_clearRelatedAndRunAI_81130E4. Trivial sequence that calls sub_8113114
+  then sub_8016B02, then returns to the caller.'
 interface: void callAndReturn_81130E4(void) /* uses r4 r5 r10 from caller; clobbers most regs; no preserved regs
   */
 details: 'A two-call tail wrapper. The function pushes only LR, calls sub_8113114, then calls sub_8016B02, and uses
@@ -47,6 +48,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, battlesweep.'
   reproduce: grep -l '^081130e4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls sub_8113114 and then battleObject_initAndRunAI_8016B02 with the same register
+    arguments, then returns.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8113114 is described as clearing the battle object's RelatedObject1Ptr, and battleObject_initAndRunAI_8016B02
+    is a per-frame handler that initializes and runs the object's AI. Its only caller is ai_8113038, an
+    attack state tick.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81130E4|battleObject_clearRelatedAndRunAI_81130E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32.c

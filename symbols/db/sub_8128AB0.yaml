@@ -2,9 +2,9 @@ name: sub_8128AB0
 address: '0x08128AB0'
 kind: function
 status: hypothesis
-summary: Builds an interleaved two-buffer tile-ID lookup table in the sprite staging area (unk_201C040), filling
-  0x170 halfwords with blank tile 0x7200 and overlaying 0x7201+ tile pairs whose row count is gated by the sprite's
-  row/skip fields.
+summary: 'Proposed name: sprite_buildStagingTileIdTable_8128AB0. Builds an interleaved two-buffer tile-ID
+  lookup table in the sprite staging area (unk_201C040), filling 0x170 halfwords with blank tile 0x7200
+  and overlaying 0x7201+ tile pairs whose row count is gated by the sprite''s row/skip fields.'
 interface: void sub_8128AB0(struct sprite *r5 /* in/out, preserved */);
 details: "Operates on a sprite (or similarly-shaped object) at r5; reads:\n  - [r5+0x1E] u16 total_rows (zero short-circuits\
   \ the entire overlay pass)\n  - [r5+0x24] u16 skip_rows (shifted left by 1)\nComputes `remaining = total_rows\
@@ -52,6 +52,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08128ab0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function first calls HalfwordFill on SpriteStagingTileIds with 0x170 halfwords of 0x7200,
+    then writes 0x7201 and up into two interleaved buffers. The row count comes from the object's fields
+    at +0x1E and +0x24.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both callers, sub_8128750 (screen initialisation) and menu_gridCursorScreenUpdate (a menu screen
+    update), run it while setting up a screen. This fits a one-time table build for sprite tiles.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128AB0|sprite_buildStagingTileIdTable_8128AB0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

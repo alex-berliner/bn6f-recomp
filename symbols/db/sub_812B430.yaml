@@ -2,8 +2,9 @@ name: sub_812B430
 address: '0x0812B430'
 kind: function
 status: hypothesis
-summary: Renders two eTextScript201BA20 text GFX panels into VRAM slots 0x20/0x21, propagates a source panel's tile
-  dimensions to its destination, and copies two background tile blocks.
+summary: 'Proposed name: screens3_redrawTextPanels_812B430. Renders two eTextScript201BA20 text GFX panels
+  into VRAM slots 0x20/0x21, propagates a source panel''s tile dimensions to its destination, and copies
+  two background tile blocks.'
 interface: 'void sub_812B430(void);
 
   // inputs: r10 (pointer to a panel struct containing sub-pointers at +0x38 and +0x40), lr
@@ -98,6 +99,23 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0812b430 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: screens3_loadBackgroundTiles calls this function right after copying the full background tilemap,
+    and its own summary says it renders the two text GFX panels, so this function is the panel step of
+    that setup.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B430|screens3_redrawTextPanels_812B430'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls renderTextGfx_8045F8C twice into VRAM slots 0x20 and 0x21, copies the panel width and
+    height from the source record at +0x40 into the destination record at +0x38, and then calls CopyBackgroundTiles
+    twice with tile block IDs 0x10 and 0x11.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

@@ -2,7 +2,8 @@ name: sub_811A6DC
 address: '0x0811A6DC'
 kind: function
 status: hypothesis
-summary: Picks the Custom Gauge button (L/R/A/B) for a navi based on the nav-list index and forwards it for recording.
+summary: 'Proposed name: navCustButtonFromIndex_811A6DC. Picks the Custom Gauge button (L/R/A/B) for a
+  navi based on the nav-list index and forwards it for recording.'
 interface: void navCustButtonFromIndex_811A6DC(u32 r1 /* nav_index */, void* r7 /* unit_block */, void* r10 /* set
   up for caller */); // clobbers r0,r1-r4,r12,lr; preserves r5-r9; returns via r10/r11
 details: 'Inspects the unit block at offset 0x1B (a per-unit flag byte). When the requested
@@ -66,6 +67,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0811a6dc ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The existing interface line names this function navCustButtonFromIndex. Its caller sub_811A640
+    dispatches submenu input to the action handler for the current selection, which fits a button lookup
+    by index.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6DC|navCustButtonFromIndex_811A6DC'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the index is 2 and bit 1 of the unit flag byte at +0x1B is clear, the index is bumped to
+    3. The result is then read from the four-byte table at 0x0811A700 and passed to sub_811A718.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c

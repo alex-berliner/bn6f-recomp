@@ -2,8 +2,8 @@ name: sub_801CE28
 address: '0x0801CE28'
 kind: function
 status: confirmed
-summary: Advances the shared state-machine step counter and dispatches to the current mode's per-frame tick handler
-  via a 4-entry jump table.
+summary: 'Proposed name: stateMachine_stepDispatch_801CE28. Advances the shared state-machine step counter
+  and dispatches to the current mode''s per-frame tick handler via a 4-entry jump table.'
 interface: void stateMachine_stepDispatch_801CE28(void /* lr = caller return */); /* reads/writes byte_2036840 state
   block; clobbers r0-r12, nzcv; preserves r5, r10 */
 details: "State block base pointer stored in r5 from off_801CE54 (=byte_2036840).\nLayout of the state block:\n\
@@ -53,6 +53,27 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^0801ce28 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_dispatchFlaggedUpdates_801BEE0 calls it as one of the per-frame update handlers, which
+    fits a per-frame step dispatcher.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CE28|stateMachine_stepDispatch_801CE28'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It increments the step byte at byte_2036847, holds the counter at 5 when mode 4 and the sub-phase
+    byte are 2 or 4, then indexes a 4-entry jump table by the mode byte and calls the chosen tick handler.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The table entries point to a screen fade step, a text printer step, a word slice clear step
+    and a flag dispatch step, so the handlers are per-mode ticks of one state machine.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c

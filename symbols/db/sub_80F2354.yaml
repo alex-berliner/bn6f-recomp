@@ -3,8 +3,9 @@ address: '0x080F2354'
 kind: function
 previous_names: []
 status: probable
-summary: 'Navi battle object main dispatch: indexes four AI tables by AIData.AIIndex * 4 — actions off_80F2410,
-  the ai_eventuallyRunsAIAttack_801AF44 flag table off_80F23AC, off_80F2474, off_80F25A0 — and decrements AIData.ChipLockoutTimer.'
+summary: 'Proposed name: battleObject_runTableDrivenAiTick_80F2354. Navi battle object main dispatch:
+  indexes four AI tables by AIData.AIIndex * 4 , actions off_80F2410, the ai_eventuallyRunsAIAttack_801AF44
+  flag table off_80F23AC, off_80F2474, off_80F25A0 , and decrements AIData.ChipLockoutTimer.'
 details: 'Body (asm31.s:124253-124292): long-calls [off_80F2410 + AIIndex*4], then ai_eventuallyRunsAIAttack_801AF44([off_80F23AC
   + AIIndex*4]), then [off_80F2474 + ...] and [off_80F25A0 + ...]; GetBattleMode == 10 -> sub_800E9FA; ChipLockoutTimer
   countdown; object_presentCollisionData.'
@@ -14,6 +15,28 @@ evidence:
   detail: Body read directly.
   reproduce: awk 'index($0,"sub_80F2354:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: the body above (asm31.s:124253-124292) with the four table loads and the ChipLockoutTimer decrement
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes four per-AI tables by AIData.AIIndex * 4 and calls the entries from off_80F2410,
+    off_80F2474 and off_80F25A0, with ai_eventuallyRunsAIAttack_801AF44 run in between. It then decrements
+    AIData.ChipLockoutTimer and calls object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When GetBattleMode returns 10, sub_800E9FA is called as an extra step. This matches the per-frame
+    AI tick pattern in the readable C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80F2330 runs a battle object's per-state update and calls this function, so it is one frame
+    step of the object's update loop.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2354|battleObject_runTableDrivenAiTick_80F2354'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

@@ -2,8 +2,9 @@ name: sub_80C0EE2
 address: '0x080C0EE2'
 kind: function
 status: confirmed
-summary: Battle-object sub-state that waits 4 frames after a one-shot setup/teardown call on its related object,
-  then triggers an effect tied to the related object's NameID and queues itself for destruction.
+summary: 'Proposed name: battleObject_timedTeardownState_80C0EE2. Battle-object sub-state that waits 4
+  frames after a one-shot setup/teardown call on its related object, then triggers an effect tied to the
+  related object''s NameID and queues itself for destruction.'
 interface: void sub_80C0EE2(void);  // r5 = this battle object, r10 = caller state ctx, lr = return; outputs r5/r8-r12;
   clobbers nz,c,v,r0-r3,r6,r7,lr; preserves r4
 details: "Two-phase state tied to a battle object (r5):\n  - On first entry (PhaseInitialized == 0), if Param4 !=\
@@ -78,6 +79,27 @@ evidence:
     cport/build-pa/bn6f_lifted.elf build-wf-pa/port-20261206-preserves/ && tools/verify/suite.sh -j 7 --routes <every route
     in tools/traces/routes.tsv, comma separated> --tag pa-preserves --out check/pa-preserves build-wf-pa/port-20261206-preserves/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag pa-preserves)
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On first entry it may call a setup or cleanup helper on the related object, then sets Timer
+    and PhaseInitialized to 4 and decrements Timer each frame until it reaches zero.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the timer expires, it clears the object's flag bit 2, runs battle_runObjectTeardownByNameID
+    using the related object's NameID, and sets the state to CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is dispatched from the state table in t1_0x2d_80C0E04 and handed off to from battleObject_spawnOrUpdateFromRelated_80C0E24,
+    which are both battle object state machines.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0EE2|battleObject_timedTeardownState_80C0EE2'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c

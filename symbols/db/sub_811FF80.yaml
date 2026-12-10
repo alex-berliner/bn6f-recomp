@@ -2,8 +2,9 @@ name: sub_811FF80
 address: '0x0811FF80'
 kind: function
 status: confirmed
-summary: Classifies a chip into one of several categories based on its element flags (offset 9 of the chip data)
-  and returns the category code along with a boolean flag.
+summary: 'Proposed name: classifyChipElement_811FF80. Classifies a chip into one of several categories
+  based on its element flags (offset 9 of the chip data) and returns the category code along with a boolean
+  flag.'
 interface: u32 classifyChipElement_811FF80(u32 which_chip, out u32 r1) -> u32 category
 details: 'Looks up the chip via getChip8021DA8. If element flag 0x10 at chip+9 is set, returns category 1 with r1=1.
   If element flag 0x02 is set instead, takes the chip id (u16 at chip+0x1A), and if it exceeds 0x3E7 it calls sub_8010C76(which_chip)
@@ -47,6 +48,28 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, battlesweep, fuzz, maps, menus3, story4, story6, story8, story9.'
   reproduce: grep -l '^0811ff80 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It fetches the chip record with getChip8021DA8, tests flag 0x10 at chip+9 to return category
+    1, then tests flag 0x02 and returns category 5 when it is clear.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: For the secondary class it reads the 16-bit value at chip+0x1A, returns it directly if it is
+    0x3E7 or less, and otherwise calls getChipScaleOrRaw to get a rescaled value.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called by battle_buildChipPackFromFolderEntries_811FCB8, which fills a chip pack from
+    folder entries, and by buildChipSearchTable_811FE7C, which builds a chip index table. Both uses fit
+    a chip category lookup.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811FF80|classifyChipElement_811FF80' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_811CAEC.c

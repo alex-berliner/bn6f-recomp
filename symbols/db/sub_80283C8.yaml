@@ -2,8 +2,8 @@ name: sub_80283C8
 address: '0x080283C8'
 kind: function
 status: confirmed
-summary: Sets the OBPalette index on each of the ten active-chip icon sprites on the custom-screen based on the
-  slot's chip kind.
+summary: 'Proposed name: recolorActiveChipIcons_80283C8. Sets the OBPalette index on each of the ten active-chip
+  icon sprites on the custom-screen based on the slot''s chip kind.'
 interface: void recolorActiveChipIcons_80283C8(void); // returns in r0/r1/r2 various leftovers (see details); clobbers
   r6,r7; preserves r4,r5; returns via lr
 details: "Iterates the ten active-chip slot records returned by getLocOfActiveChips_8027E1C (stride 0xC).\nFor each\
@@ -53,6 +53,23 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^080283c8 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_customScreenReloadFromChipEntries_8028250 calls it as the recolor branch after reloading
+    the chip grid, and bg_ReloadTileBlock3Screen_80283B0 runs it as a companion setup step. Both fit a
+    custom screen refresh.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80283C8|recolorActiveChipIcons_80283C8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls getLocOfActiveChips_8027E1C to get the ten 12-byte slot records, reads each kind byte,
+    picks one of three palette values, and writes that palette into the top bits of four OBJ attribute
+    halfwords per icon.
+  refs:
+  - cport/src/game/asm03_0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c

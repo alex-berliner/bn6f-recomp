@@ -2,8 +2,8 @@ name: sub_8046450
 address: '0x08046450'
 kind: function
 status: confirmed
-summary: Dispatches an entity to its per-state handler by indexing a table at dword_8046464 with the entity's byte-1
-  state field.
+summary: 'Proposed name: entity_runStateHandler_8046450. Dispatches an entity to its per-state handler
+  by indexing a table at dword_8046464 with the entity''s byte-1 state field.'
 interface: "void entity_runStateHandler_8046450(void *entity /* r0 */);\n    input:  r0 = entity pointer\n    output:\
   \ r0, r3, r8, r10, r11, r12 from the dispatched handler\n    clobbered by dispatcher: r1, r2, r4, r5, r6, r9,\
   \ lr; flags N/Z reflect state<<2, C clear, V undefined\n    preserved: r3, r7 (pushed/popped across the bx dispatch)\n"
@@ -77,6 +77,23 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^08046450 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads byte 1 of the entity as a state index, shifts it by 2, loads a function pointer
+    from the table at dword_8046464, and calls it via mov lr, pc / bx r1. The handler receives the entity
+    pointer in r0.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The dispatch table holds many per-state handlers of sprite and battle object routines, such
+    as sprite_dispatchStateHandler and battleObject_beastOutDispatch, so this is a generic state dispatch
+    used across subsystems.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046450|entity_runStateHandler_8046450'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c

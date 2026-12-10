@@ -2,7 +2,8 @@ name: sub_80FD7F2
 address: '0x080FD7F2'
 kind: function
 status: confirmed
-summary: Ticks one AI attack (init on first call, fires handler every 8 frames until timer expires)
+summary: 'Proposed name: aiAttack_boostStepTick_80FD7F2. Ticks one AI attack (init on first call, fires
+  handler every 8 frames until timer expires)'
 interface: void sub_80FD7F2(void);  /* r5 = oBattleObject*, r7 = oAIAttackVars*; outputs only r1; clobbers r0 r2
   r3 lr, flags */
 details: "Operates on a battle object (r5) and its companion AI attack-vars struct (r7).\nFields touched:\n  [r7\
@@ -51,6 +52,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080fd7f2 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FD718 dispatches the AI attack script to this handler, which makes it one of the per-step
+    attack routines.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD7F2|aiAttack_boostStepTick_80FD7F2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first call it sets AttackElement to 4, clears CurAnim and loads a 10-step timer. Later
+    it calls sub_80FDCA4 with the AttackBoost2 value whenever timer bit 2 is clear, which is every 8 frames,
+    then counts the timer down and sets HitElement to 0x10 at zero.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

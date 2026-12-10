@@ -2,8 +2,8 @@ name: sub_8134F40
 address: '0x08134F40'
 kind: function
 status: confirmed
-summary: For the actor in r5, scans its hit-counter table and bumps the per-entry counter for every entry whose
-  id matches r0, returning 1 if any entry was bumped.
+summary: 'Proposed name: battle_incHitCounter_8134F40. For the actor in r5, scans its hit-counter table
+  and bumps the per-entry counter for every entry whose id matches r0, returning 1 if any entry was bumped.'
 interface: void battle_incHitCounter_8134F40(u16 id /*in r0*/, void *owner /*in r5*/) -> u8 found /*out r0*/; clobbers
   r1,r2,NZCV; preserves r4-r7,lr
 details: 'Reads the table length from r5+0x28 and walks unk_202A3E0 (stride 0x20) while
@@ -59,6 +59,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, menus3, story4, story6, story8, story9.'
   reproduce: grep -l '^08134f40 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed callers are sub_8134ADC and folder_moveChipEntry, which both handle chip moves in
+    the folder UI, so the lookup is used when a chip moves.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134F40|battle_incHitCounter_8134F40' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It walks unk_202A3E0 in 0x20-byte records up to the owner's count at +0x28, stops at an unused
+    slot, and increments the counter at +0x16 when the key at +0x1C matches.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm36.c

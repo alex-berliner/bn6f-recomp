@@ -3,8 +3,8 @@ address: '0x08127ACC'
 kind: function
 previous_names: []
 status: probable
-summary: 'Email menu state 1 (HandleEmailMenu81279F8''s table): run the sub-state handler (off_8127AF8 by byte 2),
-  then the common updates.'
+summary: 'Proposed name: emailMenu_runSubStateTick_8127ACC. Email menu state 1 (HandleEmailMenu81279F8''s
+  table): run the sub-state handler (off_8127AF8 by byte 2), then the common updates.'
 interface: (r5 = menu state) -> handler entered with r0 = handler, r1 = sub-state (sub_8127B94 reads r1); then sub_81281E0,
   sub_8127F54, sub_8127FE4, sub_8128280, sub_80465BC, sub_80465F8
 details: Its r2/r3 at exit are what sprite_queueFramePieces leaves (compare=r5,r10,r11); the lifted original shows
@@ -75,6 +75,22 @@ evidence:
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: HandleEmailMenu81279F8 calls this for email menu state 1, and the existing summary says its
+    table selects the sub-state handler.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127ACC|emailMenu_runSubStateTick_8127ACC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The byte at offset 2 of the object indexes the table off_8127AF8, whose entries are setFadeModeIfFading_8127B08,
+    submenu_HandleInput_8127B18, chatbox_completeCutsceneStep and sub_8127BE4. The function then runs
+    six common update calls.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_misc.c

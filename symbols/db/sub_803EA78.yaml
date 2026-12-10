@@ -2,8 +2,8 @@ name: sub_803EA78
 address: '0x0803EA78'
 kind: function
 status: confirmed
-summary: Dispatches to one of three mode handlers indexed by a byte in the engine struct eStruct200BC30, preserving
-  r4-r7 for the caller.
+summary: 'Proposed name: link_dispatchModeHandlerByByte_803EA78. Dispatches to one of three mode handlers
+  indexed by a byte in the engine struct eStruct200BC30, preserving r4-r7 for the caller.'
 interface: void next_sub_803EA78(void) /* reads eStruct200BC30[0]; r5 = eStruct200BC30, r1 = off_803EA8C table base;
   clobbers r0-r3, r8-r12, lr, nzcv; returns via lr */
 details: 'Acts as a thunk: the first byte at eStruct200BC30 (byte offset 0) selects a handler
@@ -57,6 +57,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0803ea78 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first byte of eStruct200BC30 is loaded and used as an offset into the three-entry table
+    at off_803EA8C, then the handler is called through bx r0 with r4 to r7 saved and restored.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Most callers are RFU or e-Link session routines, such as rfu_tryInitSessionStateStep and rfu_initOrRestartSession,
+    which points to link state dispatch. submenu_resetCursor also calls it, so the dispatch is not limited
+    to link code.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EA78|link_dispatchModeHandlerByByte_803EA78'
+    bn6f | grep -v '// symdb:'
+  result: '9 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

@@ -2,8 +2,9 @@ name: sub_8129870
 address: '0x08129870'
 kind: function
 status: confirmed
-summary: Handles D-pad selection (up/down among 3 items), A confirm, and B cancel on a small vertical choice menu,
-  writing the resulting sub-state into the menu struct.
+summary: 'Proposed name: menu_verticalListTickInput_8129870. Handles D-pad selection (up/down among 3
+  items), A confirm, and B cancel on a small vertical choice menu, writing the resulting sub-state into
+  the menu struct.'
 interface: void sub_8129870(u32 r5, u32 r6, u32 r7, u32 r10 /*toolkit*/); // returns r4 r5 r6 r10; clobbers NZCV
   r0-r3 lr
 details: 'Reads the currently-pressed buttons at r10->toolkit->joypad->Pressed and the current
@@ -65,6 +66,28 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08129870 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the pressed-button word from the joypad, calls menu_moveCursorUpDown_811FA22
+    with max 3 and step 1, and stores the new index at r5+0x12. It then checks JOYPAD_A and JOYPAD_B with
+    IsButtonPressed, plays a select or exit sound, and writes a sub-state code to r5+3.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the cursor moves, the code saves the index and calls sub_812B39C to refresh the menu. This
+    matches a list menu that redraws on cursor change.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller, sub_81297DC, is a battle-state dispatcher that reads a state byte and jumps
+    through a table. That fits this function being one of the state handlers that runs each frame.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129870|menu_verticalListTickInput_8129870'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

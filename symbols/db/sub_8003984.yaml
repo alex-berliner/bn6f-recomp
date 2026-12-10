@@ -1,0 +1,35 @@
+name: sub_8003984
+address: '0x08003984'
+kind: function
+status: probable
+summary: 'Proposed name: pet_setEffectStateFlagIfActive_8003984. Sets the top bit of the scenario effect
+  state byte, but only when that byte is already non-zero.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm00_1.c, installed by recomp 478e2c83; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_1.c
+  reproduce: git log -1 --format=%h -S'Next sub_8003984(' -- cport/src/game
+  result: 478e2c83
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The PET effect routines pet_runEffect0AndChatbox30, pet_endState and e_playPetEffectStoreBugFragsAndSetFlag
+    all call it while handling a PET effect, which fits a flag tied to the active PET effect.
+  refs:
+  - cport/src/game/asm00_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8003984|pet_setEffectStateFlagIfActive_8003984'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm28_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads a byte from eScenarioEffectState2000780, returns early if the byte is zero, and otherwise
+    ORs in 0x80 and returns 0x80.
+  refs:
+  - cport/src/game/asm00_1.c
+readable_c: cport/src/game/asm00_1.c
+open_questions:
+- The exact meaning of the 0x80 bit in the scenario effect state is not stated in the context.
+sources:
+- tools/name_data.py functions 20261209-224057 (claude haiku; nothing run, so at most probable)

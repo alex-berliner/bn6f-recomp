@@ -2,9 +2,9 @@ name: sub_800A86E
 address: '0x0800A86E'
 kind: function
 status: hypothesis
-summary: Iterates the battle state's 8 "alive battle actor" slots, reading each occupied actor's AI-data unk_0e
-  byte and HP, but writes nothing back — an apparent leftover/stub whose only visible effect is the last slot's
-  values left in registers.
+summary: 'Proposed name: battle_scanAliveActorSlots_800A86E. Iterates the battle state''s 8 "alive battle
+  actor" slots, reading each occupied actor''s AI-data unk_0e byte and HP, but writes nothing back , an
+  apparent leftover/stub whose only visible effect is the last slot''s values left in registers.'
 interface: 'in: r10 = toolkit (battle state read via oToolkit_BattleStatePtr), r2 = fallback AI-data pointer (kept
   if no slot is occupied); out: r0 = oAIData_Unk_0e of the last occupied slot''s actor, r1 = its HP (skipped when
   unk_0e == 0xFF), r2 = AI-data pointer of last occupied slot (or incoming r2), r3 = raw contents of the last slot
@@ -50,6 +50,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story2.'
   reproduce: grep -l '^0800a86e ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from battle_state_tick_8007CA0, the per-frame battle tick that handles Navi bookkeeping,
+    so it runs as part of the regular battle update.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A86E|battle_scanAliveActorSlots_800A86E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads the alive-actor array from the battle state, reads each non-null actor's AI data byte
+    and HP halfword, and performs no stores to memory.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

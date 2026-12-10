@@ -2,8 +2,8 @@ name: sub_8046154
 address: '0x08046154'
 kind: function
 status: confirmed
-summary: Dispatches an animation opcode stream against the Toolkit's animation state, decoding commands until a
-  finalizer is run.
+summary: 'Proposed name: sprite_runAnimationOpcodeStream_8046154. Dispatches an animation opcode stream
+  against the Toolkit''s animation state, decoding commands until a finalizer is run.'
 interface: "void sub_8046154(u32 r0 /* stream ptr */,\n                 u32 r2 /* src data */,\n               \
   \  u32 r3 /* finalizer arg */,\n                 u32 r4 /* stream ID */,\n                 u32 r5 /* bank */,\n\
   \                 u32 r6 /* base ptr */,\n                 u32 r7 /* dest buf */,\n                 u32 r10 /*\
@@ -94,6 +94,22 @@ evidence:
   reproduce: make -C cport BUILD=build-lo && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
     comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag leftovers)
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sprite_runAnimationScript selects an animation entry and passes its opcode stream straight into
+    this function, and the existing summary says it decodes commands until a finalizer runs.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046154|sprite_runAnimationOpcodeStream_8046154'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It fills the Toolkit animation-state block from its arguments, then loops reading opcodes. Opcodes
+    at or above 0xE5 go through a jump table, 0xE4 takes a two-byte form, and other bytes call sprite_blitTileEntryToBitBuffer.
+    It ends by calling sub_8046290.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c

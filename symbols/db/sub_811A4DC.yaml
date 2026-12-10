@@ -2,8 +2,8 @@ name: sub_811A4DC
 address: '0x0811A4DC'
 kind: function
 status: confirmed
-summary: Dispatches to a per-state sprite update handler picked by the state field at r5+4, then runs the shared
-  sprite_update.
+summary: 'Proposed name: submenuSlotIcon_updateStateSprite_811A4DC. Dispatches to a per-state sprite update
+  handler picked by the state field at r5+4, then runs the shared sprite_update.'
 interface: void sub_811A4DC(struct Sprite* r5 /* work pointer */);  // clobbers r0,r1,r2,r3,r4,r6,r7,r8,r9,r10,r11,r12,lr;
   flags NZ C V
 details: 'Reads the 1-byte state index at offset 4 of the r5 sprite/work object, doubles it
@@ -57,6 +57,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0811a4dc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Picks one of two handlers from the state byte at r5+4, calls it, then calls sprite_update and
+    returns.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_811A434 calls this function as its final step after setting up the sprite, so it is the
+    per-frame sprite update for the same icon.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A4DC|submenuSlotIcon_updateStateSprite_811A4DC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_8119438.c

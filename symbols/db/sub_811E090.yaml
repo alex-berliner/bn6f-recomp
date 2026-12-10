@@ -3,8 +3,9 @@ address: '0x0811E090'
 kind: function
 previous_names: []
 status: hypothesis
-summary: 'Beast-out battle object per-frame hook: toggles a flag bit on the object''s header flags based on its
-  element, then sets sprite coords to (0xbc, 0xa) and runs sprite_update.'
+summary: 'Proposed name: battle_beastOut_setFlagPlaceAndUpdateSprite_811E090. Beast-out battle object
+  per-frame hook: toggles a flag bit on the object''s header flags based on its element, then sets sprite
+  coords to (0xbc, 0xa) and runs sprite_update.'
 interface: (r5 = battleObjectPtr, r6 = AIDataPtr) -> r5 = battleObjectPtr ; side effects write to *(r5+0), sprite
   coords and sprite state via r5
 details: "- Reads byte [r5] into r4 (object header flags at offset 0).\n  - Reads byte [r6+0xe] (AIData.Element\
@@ -35,6 +36,22 @@ evidence:
 
     '
   result: beastsp
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_beastOutInitSprite_811E048 chains into this routine as the Beast-out per-frame sprite
+    update hook, and battle_dispatchObjectState_811E024 dispatches object states, so this is a state handler
+    for Beast-out battle objects.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E090|battle_beastOut_setFlagPlaceAndUpdateSprite_811E090'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the owner byte at +0x0E, sets or clears bit 0x02 in the sprite flags byte, calls sprite_setCoordinates
+    with (0xBC, 0x0A), then calls sprite_update.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 open_questions:
 - Exact meaning of toggling OBJECT_FLAG_VISIBLE (bit 0x02) based on Element==0 is unclear — why would visibility
   depend on the actor's element?

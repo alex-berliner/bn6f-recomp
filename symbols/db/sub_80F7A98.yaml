@@ -1,0 +1,38 @@
+name: sub_80F7A98
+address: '0x080F7A98'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_tickWindUpAndActivePhase_80F7A98. Advances an enemy AI attack by one
+  frame, handling the wind-up phase and then the active phase until the attack is exited.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f8202096; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: git log -1 --format=%h -S'Next sub_80F7A98(' -- cport/src/game
+  result: f8202096
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ai_attackStepDispatch_80F79F0 dispatches to this function as one of three attack-step handlers
+    chosen by the state byte, which places it in the per-frame attack update.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7A98|aiAttack_tickWindUpAndActivePhase_80F7A98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the attack element is 0, the function counts down the step timer, then clears the animation,
+    clears flag 0x40, sets the currently-moving flag, loads the attack duration, and moves the element
+    to 4. For any other element it counts down the timer and calls object_exitAttackState when it reaches
+    zero.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- The exact game meaning of attack element 0 (wind-up) and element 4 (active) is inferred from the code
+  and not from a documented name.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

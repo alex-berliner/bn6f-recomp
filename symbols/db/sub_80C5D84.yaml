@@ -2,8 +2,9 @@ name: sub_80C5D84
 address: '0x080C5D84'
 kind: function
 status: hypothesis
-summary: On battle-object destruction, spawns a sword-flavor (Param1==1) or wind-flavor (Param1==2) panel-area hit
-  using the object's panel/element/damage fields, then sets state to destroy.
+summary: 'Proposed name: battleObject_destroyAndSpawnPanelHit_80C5D84. On battle-object destruction, spawns
+  a sword-flavor (Param1==1) or wind-flavor (Param1==2) panel-area hit using the object''s panel/element/damage
+  fields, then sets state to destroy.'
 interface: "void sub_80C5D84(void);\n    // inputs:  r4, r5 (oBattleObject*), lr\n    // outputs: r1, r5\n    //\
   \ clobbers: NZ CV, r0, r2, r3, r4, r6, lr\n"
 details: "Clears the object's collision region via object_clearCollisionRegion().\nBranches on oBattleObject_Param1:\n\
@@ -60,6 +61,29 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story6.'
   reproduce: grep -l '^080c5d84 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_processCollisionEvent_80C5C40 handles collision hits and destroys the object when needed,
+    and this function is the destruction path that it refers to.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5D84|battleObject_destroyAndSpawnPanelHit_80C5D84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function calls object_clearCollisionRegion first, then branches on oBattleObject_Param1:
+    value 1 calls object_spawnType3PanelHit and value 2 calls object_spawnType17PanelHit, both fed with
+    the panel X/Y, element and damage fields of the object. It finishes by writing CUR_STATE_DESTROY into
+    the object''s state field.'
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee names object_spawnType3PanelHit and object_spawnType17PanelHit describe panel-area
+    hit spawners, which matches the sword and wind hit flavors selected by Param1.
+  refs:
+  - cport/src/game/asm31.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c

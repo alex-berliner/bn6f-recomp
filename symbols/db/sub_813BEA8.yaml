@@ -2,8 +2,9 @@ name: sub_813BEA8
 address: '0x0813BEA8'
 kind: function
 status: confirmed
-summary: 'NaviCust colour count: the distinct colours (entry byte 3) of the placed programs; 5 colours add 1 to
-  bug counter 0xB, more add 2 to counter 0xC.'
+summary: 'Proposed name: battle_naviCustCountDistinctColours_813BEA8. NaviCust colour count: the distinct
+  colours (entry byte 3) of the placed programs; 5 colours add 1 to bug counter 0xB, more add 2 to counter
+  0xC.'
 interface: void sub_813BEA8(void /* r10 = toolkit ptr */); /* r7 preserved; clobbers r0/r2, NZCV */
 details: 'Zero-fills the 0x31-byte scratch buffer at byte_2006D30 with 0xFF (the
 
@@ -74,6 +75,23 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
     story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^0813bea8 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_initState_813BBD4 rebuilds the NaviCust state, zeroing the bug counters and then filling
+    them from the board and placed programs. This function is one of those steps and updates the bug counters
+    at offsets 0xB and 0xC.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BEA8|battle_naviCustCountDistinctColours_813BEA8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It fills a 0x31-byte buffer with 0xFF using ByteFill, then reads byte 3 of each live entry's
+    info structure and appends each new value to the buffer. If more than four distinct values are found,
+    it adds 1 to counter 0xB for exactly five, or 2 to counter 0xC for more.
+  refs:
+  - cport/src/game/asm37_0.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm37_0.c

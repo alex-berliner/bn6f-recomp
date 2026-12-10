@@ -2,8 +2,9 @@ name: sub_80FD8B0
 address: '0x080FD8B0'
 kind: function
 status: confirmed
-summary: 'Drives a timed AI-attack sub-state: on first call arms a countdown from Unk_18 into Unk_10 and resets
-  the object''s animation; on subsequent calls ticks the countdown and exits the attack state when it elapses.'
+summary: 'Proposed name: aiAttack_runDurationTick_80FD8B0. Drives a timed AI-attack sub-state: on first
+  call arms a countdown from Unk_18 into Unk_10 and resets the object''s animation; on subsequent calls
+  ticks the countdown and exits the attack state when it elapses.'
 interface: void aiAttackTimedSubState_80FD8B0(battleObject* r5, ? r6, AIAttackVars* r7); // returns r1, clobbers
   r0 r2 r3 r6 r7 lr, NZCV
 details: 'Operates on an AI-attack state record at r7 (fields oAIAttackVars_Unk_01, _Unk_10, _Unk_18)
@@ -61,6 +62,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080fd8b0 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FD718 dispatches the AI attack-script steps to handlers like this one, so it is a per-frame
+    step of the attack script.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD8B0|aiAttack_runDurationTick_80FD8B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first call (AttackElement == 0) it sets the element to 4, clears the object's CurAnim
+    to 0, and copies AttackDuration into StepTimer.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On later calls it decrements StepTimer and, when the result is not greater than zero, calls
+    object_exitAttackState, which ends the attack state.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

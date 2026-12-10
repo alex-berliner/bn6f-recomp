@@ -2,8 +2,8 @@ name: sub_809F5B0
 address: '0x0809F5B0'
 kind: function
 status: confirmed
-summary: Rebuilds an overworld NPC's interaction/collision area around its next position, unless the NPC has collision
-  disabled, then clears its Unk_54 slot.
+summary: 'Proposed name: npc_rebuildInteractionArea_809F5B0. Rebuilds an overworld NPC''s interaction/collision
+  area around its next position, unless the NPC has collision disabled, then clears its Unk_54 slot.'
 interface: void sub_809F5B0(OverworldNPCObject *r5 npc, u32 r2 pass_through) -> u32 r2 (createOWObjectInteractionArea
   result, or the pass-through value when skipped), u32 r5 (npc, unchanged)
 details: 'Takes an overworld NPC object in r5. First checks oOverworldNPCObject_UnkFlags_60 for the
@@ -70,6 +70,22 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, fuzz, maps, menus2, menus3, story1, story2, story3,
     story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^0809f5b0 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: npc_nonCutsceneMovementInit_809E704 and npc_nonCutsceneMovementUpdate_809E7D8 both call it while
+    an NPC walks, so it refreshes the NPC's collision area after each step.
+  refs:
+  - cport/src/game/npc.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809F5B0|npc_rebuildInteractionArea_809F5B0'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/npc.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It checks the disable-collision flag, computes the NPC center from the next position plus signed
+    center offsets, calls createOWObjectInteractionArea_80037ac, and then zeroes the interaction area
+    pointer.
+  refs:
+  - cport/src/game/npc.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/npc.c

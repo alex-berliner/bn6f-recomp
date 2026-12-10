@@ -2,9 +2,9 @@ name: sub_80C6964
 address: '0x080C6964'
 kind: function
 status: confirmed
-summary: 'Spawn-time initialization for a battle object: places it on its panel, points ExtraVars at its 6-byte
-  type record, sets its movement direction, and sets up collision data (ID 0x3D) before switching to the update
-  state.'
+summary: 'Proposed name: battle_objectInitSpawnCollision_80C6964. Spawn-time initialization for a battle
+  object: places it on its panel, points ExtraVars at its 6-byte type record, sets its movement direction,
+  and sets up collision data (ID 0x3D) before switching to the update state.'
 interface: 'void battle_objectInitSpawnCollision_80C6964(BattleObject* r5, /* r8, r10 passed through untouched */
   void); out: r5, r8 preserved'
 details: 'Takes the battle object in r5. Reads PanelX/PanelY, converts them to pixel coordinates via object_getCoordinatesForPanels,
@@ -55,6 +55,23 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, battlesweep, chips, story2, story6, story7.'
   reproduce: grep -l '^080c6964 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function converts PanelX and PanelY to pixel coordinates and stores them in X and Y, points
+    ExtraVars at a 6-byte per-type record, and sets XVelocity from object_getFrontDirection. It then creates
+    collision data, frees the object if that fails, and otherwise sets up and presents the collision data
+    before setting the update state.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is t3_0x12_80C6946, and the callees are all collision and placement helpers,
+    which fits a one-time spawn initializer.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6964|battle_objectInitSpawnCollision_80C6964'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31.c

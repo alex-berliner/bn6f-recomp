@@ -2,8 +2,9 @@ name: sub_81284A4
 address: '0x081284A4'
 kind: function
 status: hypothesis
-summary: Writes the state pair (7, 4) into the two-byte state/work buffer at byte_2000FE0, presumably switching
-  some subsystem to mode 7 with sub-state 4.
+summary: 'Proposed name: gameState_resetModeSevenPhaseFour_81284A4. Writes the state pair (7, 4) into
+  the two-byte state/work buffer at byte_2000FE0, presumably switching some subsystem to mode 7 with sub-state
+  4.'
 interface: void sub_81284A4(void)
 details: 'Loads the fixed pointer to byte_2000FE0 (an IWRAM work area) and stores two bytes:
 
@@ -55,6 +56,20 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, fuzz, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^081284a4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller is initNewGameData_8004DF0, which resets game state to a fresh-save baseline,
+    so this likely sets a default starting mode.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81284A4|gameState_resetModeSevenPhaseFour_81284A4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes the constant 7 to byte_2000FE0 and 4 to byte_2000FE1 with no reads, flags, or branches.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c

@@ -2,8 +2,8 @@ name: sub_812453C
 address: '0x0812453C'
 kind: function
 status: confirmed
-summary: Renders the next character of the active chatbox text into the text-box tile buffer and then runs the chatbox
-  follow-up update.
+summary: 'Proposed name: chatbox_renderNextChar_812453C. Renders the next character of the active chatbox
+  text into the text-box tile buffer and then runs the chatbox follow-up update.'
 interface: Next chatbox_renderNextChar_812453C(ChatboxState *r5); // r5 = chatbox/text state pointer in and out
   (preserved); r10 passed in but unused here; result state of the follow-up call arrives in r8-r12; flags clobbered
 details: 'Clears the "glyph rendered" flag at state+0x0E, then if the chatbox-active flag at state+0x0C is nonzero:
@@ -52,6 +52,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, fuzz, maps, menus3, story4, story6.'
   reproduce: grep -l '^0812453c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Clears the rendered flag at +0xE, and when the active flag at +0xC is set, looks up a character
+    code from the text table using the index at +0x14 and calls renderTextGfx_8045F8C with the glyph buffer
+    and VRAM address 0x6007000.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Ends by calling sub_8124588, the background refresh routine, and the existing interface line
+    already gives the name chatbox_renderNextChar_812453C.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812453C|chatbox_renderNextChar_812453C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33.c

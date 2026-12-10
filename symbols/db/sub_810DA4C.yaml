@@ -2,8 +2,8 @@ name: sub_810DA4C
 address: '0x0810DA4C'
 kind: function
 status: confirmed
-summary: AI step that picks a movement-target X for a battle object by probing the front tile and locating the opposing-side
-  object.
+summary: 'Proposed name: ai_selectMovementTarget_810DA4C. AI step that picks a movement-target X for a
+  battle object by probing the front tile and locating the opposing-side object.'
 interface: void ai_selectMovementTarget_810DA4C(void) /* r5 = battle object, r6 = AI state, r10, lr in; r1 = range
   lo, r5 preserved out; clobbers r0,r2,r3,lr,NZCV */
 details: 'Battle-object AI helper. Reads the object''s facing via object_getFrontDirection and
@@ -67,6 +67,29 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story4, story6, story9.'
   reproduce: grep -l '^0810da4c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_810DA24 dispatches to this function through its AI sub-state jump table (entry 0), so it
+    is one of the AI movement sub-states.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DA4C|ai_selectMovementTarget_810DA4C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the front panel is blocked, the function writes script 0x0C and returns. When it is free,
+    it finds the closest enemy with battleObject_findClosestEnemyBattleObject_80103F8 using the opposing
+    alliance, computes a panel X range from the facing direction and ExtraVars, and writes TurnCounter
+    from the enemy position. It then sets SubState to 4.
+  refs:
+  - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The existing interface name ai_selectMovementTarget_810DA4C matches what the code does: it
+    selects a target X for movement.'
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c

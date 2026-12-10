@@ -2,7 +2,8 @@ name: sub_81252C0
 address: '0x081252C0'
 kind: function
 status: confirmed
-summary: Loads the static and scene-specific background tilemaps into VRAM, blanking target tile-block slots first.
+summary: 'Proposed name: scene_loadBackgrounds_81252C0. Loads the static and scene-specific background
+  tilemaps into VRAM, blanking target tile-block slots first.'
 interface: void scene_loadBackgrounds(u32 scene_ptr /*r5*/);
 details: "Called with a per-scene state pointer in r5. Procedure:\n1. Calls sub_3005EBA twice to blank 32x32 tile-block\
   \ slots 2 and 3 in VRAM\n   (tileset region 0, block indices 2/3, size 0x1E wide, heights 0x11 and 2),\n   clearing\
@@ -46,6 +47,27 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: maps, story2.'
   reproduce: grep -l '^081252c0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Calls call_sub_3005EBA twice to blank tile-block slots 2 and 3, then calls CopyBackgroundTiles
+    to copy the fixed tilemap from eTextScript201BA20 and the scene tilemap from eTextScript201BF20.
+  refs:
+  - cport/src/game/asm33.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Derives the scene tileset index as [scene + 0x74] minus 0x95, which means the tilemap choice
+    depends on the per-scene state.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Called by battle_init_8124B5C during battle setup and by battle_runTransition_8125444 during
+    transitions, which matches a routine that loads the battle background.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81252C0|scene_loadBackgrounds_81252C0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33.c

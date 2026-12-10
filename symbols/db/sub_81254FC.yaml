@@ -2,8 +2,8 @@ name: sub_81254FC
 address: '0x081254FC'
 kind: function
 status: confirmed
-summary: Renders five pre-rendered text-graphic strips into consecutive VRAM tiles via renderTextGfx_8045F8C, likely
-  for a fixed UI label/message box.
+summary: 'Proposed name: battle_drawLabelTextStrips_81254FC. Renders five pre-rendered text-graphic strips
+  into consecutive VRAM tiles via renderTextGfx_8045F8C, likely for a fixed UI label/message box.'
 interface: void sub_81254FC(void); // reads r10 (passed through to renderTextGfx_8045F8C), clobbers r0-r3, lr, flags;
   preserves r4, r6, r7; returns r5 (caller's value restored), r8-r12 (tail values of the final renderTextGfx call)
 details: "Calls renderTextGfx_8045F8C five times in a fixed order (character indices 0, 1, 2, 5, 3),\neach time\
@@ -49,6 +49,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: maps, story2.'
   reproduce: grep -l '^081254fc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls renderTextGfx_8045F8C five times with the same font buffer, glyph width,
+    row count and palette. Only the glyph source and the VRAM destination change, at 0x400-byte steps
+    from 0x6009000.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_init_8124B5C calls it during battle scene setup, which fits drawing fixed UI text once
+    at startup.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81254FC|battle_drawLabelTextStrips_81254FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33.c

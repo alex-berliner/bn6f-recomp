@@ -2,7 +2,8 @@ name: sub_80E1332
 address: '0x080E1332'
 kind: function
 status: hypothesis
-summary: Tail-call wrapper that forwards its arguments to sub_80C0F52 and returns whatever sub_80C0F52 returns.
+summary: 'Proposed name: battleObject_spawnLinkedType2d_80E1332. Tail-call wrapper that forwards its arguments
+  to sub_80C0F52 and returns whatever sub_80C0F52 returns.'
 interface: 'void sub_80E1332(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4); // returns: flags c/v set by sub_80C0F52,
   all callee-saved regs preserved; r0 clobbered, r1-r4 forwarded as outputs'
 details: 'Implements a pure tail call: pushes LR, branches into sub_80C0F52, and the callee''s normal epilogue pops
@@ -51,6 +52,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080e1332 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function is a pure tail call into battle_spawnLinkedObjType2d, passing its five arguments
+    through unchanged.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee spawns a type 0x2D object attached to a parent object, and the wrapper's callers
+    are phase handlers that advance battle objects, which fits creating a linked child during a phase.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1332|battleObject_spawnLinkedType2d_80E1332'
+    bn6f | grep -v '// symdb:'
+  result: '11 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c

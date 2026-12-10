@@ -2,8 +2,8 @@ name: sub_81130F0
 address: '0x081130F0'
 kind: function
 status: confirmed
-summary: 'Per-frame tick for a battle object: runs an internal update (sub_8113114) then drives the battle object''s
-  state machine (battleObjectStateDispatcher_8016CE8).'
+summary: 'Proposed name: battleObject_clearRelatedAndDispatchState_81130F0. Per-frame tick for a battle
+  object: runs an internal update (sub_8113114) then drives the battle object''s state machine (battleObjectStateDispatcher_8016CE8).'
 interface: void sub_81130F0(void);  // uses r4, r5, r10, lr in; clobbers r0-r12, nzcv
 details: '
 
@@ -43,6 +43,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, story4, story9.'
   reproduce: grep -l '^081130f0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls sub_8113114 and then battleObjectStateDispatcher_8016CE8 with the same argument
+    registers, then returns. It is a thin two-call wrapper with no other logic.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The state dispatcher reads the object's state byte and jumps to one of three per-state handlers.
+    Its only caller is ai_8113038, which advances the attack state each frame, so this wrapper runs the
+    state step for that frame.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81130F0|battleObject_clearRelatedAndDispatchState_81130F0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32.c

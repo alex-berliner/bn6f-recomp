@@ -3,8 +3,8 @@ address: '0x0803B91C'
 kind: function
 previous_names: []
 status: probable
-summary: Copies one of a small palette/toolkit BG-tile-id entry (loaded from a 12-byte table) into the toolkit's
-  iBGTileIdBlocks blit buffer via sub_8001890.
+summary: 'Proposed name: toolkit_blitBgTileTableEntry_803B91C. Copies one of a small palette/toolkit BG-tile-id
+  entry (loaded from a 12-byte table) into the toolkit''s iBGTileIdBlocks blit buffer via sub_8001890.'
 interface: '(r0 = table index) -> r0 = 0 ; side effects: writes to one of the toolkit''s BG tile-id block buffers
   through sub_8001890.'
 details: '- The base of the table is at unk_2028204 (loaded via off_803B93C -> .word unk_2028204), each entry is
@@ -41,6 +41,23 @@ evidence:
 
     '
   result: the body read as described above
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function multiplies the index by 12, reads five argument bytes and one pointer from the
+    table, and tail-calls sub_8001890 with them. That callee is described as blitting a rectangle of BG
+    tile ids into a toolkit tile-id block.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers such as t3_loadToolkitBgTile10 and chatbox_screenWipeStep load a numbered table entry
+    (entry 6 and entry 10 are named in their descriptions) and fill the toolkit BG layers, which matches
+    a table-driven blit.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B91C|toolkit_blitBgTileTableEntry_803B91C'
+    bn6f | grep -v '// symdb:'
+  result: '21 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 open_questions:
 - The semantic role of each table entry (BG block index / tile offset / pal bank) is not directly visible; only
   that it's a 12-byte record passed wholesale into the BG tile-id blit. Decoding the per-field meaning would require

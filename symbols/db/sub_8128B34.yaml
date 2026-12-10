@@ -2,7 +2,8 @@ name: sub_8128B34
 address: '0x08128B34'
 kind: function
 status: confirmed
-summary: Copies the 23x8 tile ID block at unk_201C040 into background tile block 2 at column 4, row 3.
+summary: 'Proposed name: sprite_copyStagingTilesToBg_8128B34. Copies the 23x8 tile ID block at unk_201C040
+  into background tile block 2 at column 4, row 3.'
 interface: void sub_8128B34(void);  // (no register args; uses r10/lr only as caller convention)
 details: 'Thin wrapper around CopyBackgroundTiles. Loads arguments from literals and
 
@@ -57,6 +58,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08128b34 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads fixed arguments (position 4,3, block 2, size 0x17 by 8) and the SpriteStagingTileIds
+    pointer, then tail-calls CopyBackgroundTiles. It does no other work.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from sub_8128750, which initialises a screen, and from sub_81287B4, a battle scene
+    step dispatcher. Both fit a step that uploads prepared tile data to the background.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128B34|sprite_copyStagingTilesToBg_8128B34'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

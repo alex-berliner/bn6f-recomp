@@ -2,8 +2,9 @@ name: sub_80EC350
 address: '0x080EC350'
 kind: function
 status: confirmed
-summary: 'AI battle attack resolver: computes the attack outcome from AI vars and, when the opposing alliance slot
-  is empty, may invoke a follow-up effect before exiting the attack state.'
+summary: 'Proposed name: aiAttack_resolveDamage_80EC350. AI battle attack resolver: computes the attack
+  outcome from AI vars and, when the opposing alliance slot is empty, may invoke a follow-up effect before
+  exiting the attack state.'
 interface: "void aiAttack_resolveDamage_80EC350(\n    /* in */\n    u8  r5  panelX (unused directly here, forwarded),\n\
   \    u8  r5  panelY,\n    u8  r5  alliance,\n    u32 r7  aiAttackVars ptr (unk02, unk03, unk0c, damage, attackBoost(u16),\
   \ unk14(u16)),\n    /* modified */\n    r1, r5, r10\n);\nclobbers r0,r2,r3,r7,LR; preserves r4,r6,r10; flags nz/c/v\
@@ -65,6 +66,23 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080ec350 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function packs the attack boost and chip ID, calls sub_80E192C with the panel position and
+    damage values, then reads the alliance entry through byte_203CF00_getEntryPtr_800BF5C. It calls battle_queueEffectRequest
+    only when the entry flag word is zero, and then calls object_exitAttackState.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed caller is nullsub_105, which sits in the AI attack jumptable region. That places
+    this function among the per-state AI attack handlers, and the callee object_exitAttackState ends the
+    attack state.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC350|aiAttack_resolveDamage_80EC350'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

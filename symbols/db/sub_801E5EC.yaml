@@ -2,8 +2,8 @@ name: sub_801E5EC
 address: '0x0801E5EC'
 kind: function
 status: hypothesis
-summary: One-argument thunk that calls sub_801BEB8 with r0 = 0x4000 (1 << 14), passing the callee's results straight
-  back to the caller.
+summary: 'Proposed name: flags_setBit14Thunk_801E5EC. One-argument thunk that calls sub_801BEB8 with r0
+  = 0x4000 (1 << 14), passing the callee''s results straight back to the caller.'
 interface: 'void sub_801E5EC(void); /* in: lr only; out: r0-r2, N/Z/C and lr as produced by sub_801BEB8 */'
 details: 'Trivial wrapper: pushes lr, loads r0 with 1 << 14 = 0x4000 via "mov r0,#1; lsl r0,r0,#14", tail-calls
   sub_801BEB8, and returns with pop {pc}. It contributes no logic of its own; r0-r2 and the N/Z/C flags the caller
@@ -73,6 +73,21 @@ evidence:
     comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   # from
     ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
   result: 0 of 118 routes failed (suite tag preserves-pv2)
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads r0 with 1 << 14 and calls flagSetBits_eStruct2035280_801BEB8, then returns.
+    It contains no other logic.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed caller dispatch_801DA48 takes a routine bit mask, which suggests this thunk sets
+    the bit that matches the clear thunk sub_801E5E0 on the other path.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5EC|flags_setBit14Thunk_801E5EC' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

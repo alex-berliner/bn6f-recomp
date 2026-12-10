@@ -2,8 +2,9 @@ name: sub_80ECF48
 address: '0x080ECF48'
 kind: function
 status: confirmed
-summary: Apply the staged AI attack's boost to its damage, set the attack animation, refresh the counter timer,
-  spawn a temporary attack child object, and seed AI bookkeeping fields.
+summary: 'Proposed name: aiAttack_startTempObjectAttack_80ECF48. Apply the staged AI attack''s boost to
+  its damage, set the attack animation, refresh the counter timer, spawn a temporary attack child object,
+  and seed AI bookkeeping fields.'
 interface: 'void sub_80ECF48(void); // r3 r5 r7 r10 lr in -> r1 r5 out, r0 r2 r3 lr clobbered, r4 r6 r7 saved
 
   '
@@ -66,6 +67,28 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080ecf48 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Adds the attack boost (u16) into the attack damage word, stores target panel X from battle_findFilteredPanelCountAhead
+    and fixed row 3, then sets the parent object's animation to 0x0A. This is the setup of an attack action.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Calls spawn_t1_0x5_tempAttackObject_80B8E30 to create an attack child object, then sets object
+    flag 0x400000 and seeds the sub-step index to 9, the scratch variable to -1 and the hit element to
+    4. These seed the per-frame state that the next handler continues.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80ECF2E calls this function as the state 0 handler, so it is the first step of the attack,
+    and sub_80ECF8E is the follow-up step that runs the bouncing panel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECF48|aiAttack_startTempObjectAttack_80ECF48'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

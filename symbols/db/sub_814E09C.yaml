@@ -2,8 +2,8 @@ name: sub_814E09C
 address: '0x0814E09C'
 kind: function
 status: hypothesis
-summary: Copies a fixed 36-word table (at off_81C0418) into a caller-supplied buffer, passing each word through
-  a converter routine before storing it.
+summary: 'Proposed name: copyConvertedWordTable_814E09C. Copies a fixed 36-word table (at off_81C0418)
+  into a caller-supplied buffer, passing each word through a converter routine before storing it.'
 interface: void copyConvertedWordTable_814E09C(u32 *dest /* r0 */); returns via r12 (return address is stashed in
   r12 instead of using lr normally)
 details: 'Takes a destination pointer in r0, then loops exactly 0x24 (36) times over the source table whose address
@@ -54,6 +54,22 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battle, battles1, fuzz, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^0814e09c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop runs 0x24 times over the table at battleObjectScriptOpcodeTable_81C0418. Each word
+    is passed through battleObject_validateScriptPointer_814E0B6 and stored with a post-increment store
+    to the destination.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The existing description already names it copyConvertedWordTable, and the callee is a script
+    pointer validator, which matches the conversion step in the name.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E09C|copyConvertedWordTable_814E09C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_8.c

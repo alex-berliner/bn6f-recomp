@@ -2,7 +2,8 @@ name: sub_802D150
 address: '0x0802D150'
 kind: function
 status: hypothesis
-summary: Zeroes the 32-bit word at dword_2006740 (some counter or state flag) and returns.
+summary: 'Proposed name: state_clearCounterWord_802D150. Zeroes the 32-bit word at dword_2006740 (some
+  counter or state flag) and returns.'
 interface: void sub_802D150(void); /* clobbers r0, r1, NZ flags; tail-free "return to caller" via mov pc, lr */
 details: 'Single-purpose setter: loads the address dword_2006740 (IWRAM) into r1, stores 0 into it, and returns
   immediately with mov pc, lr (no stack use, no other registers touched). The target is a bare 32-bit IWRAM word;
@@ -43,6 +44,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^0802d150 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads dword_2006740, stores 0 into it, and returns. It uses no stack and touches
+    no other registers.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: initStateBlock_803C352 zeroes its 0x48-byte state block and then calls this routine, so the
+    cleared word is likely part of that initial state.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D150|state_clearCounterWord_802D150'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

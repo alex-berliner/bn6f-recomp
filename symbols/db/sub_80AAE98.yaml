@@ -2,7 +2,8 @@ name: sub_80AAE98
 address: '0x080AAE98'
 kind: function
 status: confirmed
-summary: Returns byte_80AAEA8 + index * 0x28 — the enemy's 20-halfword battle reward table row (not a sprite table).
+summary: 'Proposed name: battle_getRewardTableRow_80AAE98. Returns byte_80AAEA8 + index * 0x28 , the enemy''s
+  20-halfword battle reward table row (not a sprite table).'
 interface: void* getBattleSpriteEntry_80AAE98(uint32_t index);
 details: 'Computes &byte_80AAEA8[index * 0x28] (mul by 0x28, add). Meaning corrected per BN6F_SYMBOLS.md: damage_jitter_80AAA98
   reads halfwords from this row as packed reward ids (sub_80AA910 calls it with the enemy id chosen by sub_80AAA3C);
@@ -42,6 +43,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles1, battles2, menus3, story2, story4, story5, story6, story7, story8, story9.'
   reproduce: grep -l '^080aae98 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function multiplies the index by 0x28 and adds the base address of byte_80AAEA8, returning
+    a pointer into a table of 0x28-byte rows.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_collectRewardRarityMask reads the rarity values from an enemy's reward row, and battle_pickChipAttr_80AA910
+    uses this lookup while selecting rewards.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAE98|battle_getRewardTableRow_80AAE98'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm29.c

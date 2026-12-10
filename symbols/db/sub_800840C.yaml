@@ -2,8 +2,9 @@ name: sub_800840C
 address: '0x0800840C'
 kind: function
 status: confirmed
-summary: Pre-battle intro step that copies intro graphics, waits for a busy flag, then runs both player BattleObjects
-  through sub_8015A38 and marks the controller state as 4.
+summary: 'Proposed name: battle_introControllerTick_800840C. Pre-battle intro step that copies intro graphics,
+  waits for a busy flag, then runs both player BattleObjects through sub_8015A38 and marks the controller
+  state as 4.'
 interface: 'void sub_800840C(struct IntroState *r5 /* clobbered as outputs: id, phase=+3, phase=+2 */)'
 details: "Drive-by function operating on a small control struct in r5 (fields at +0, +2, +3).\nPhase byte at r5+3:\n\
   \  - 0 -> first call only: calls sub_80147E4(byte_203F558, byte_203F658) (a VRAM/buffer copy,\n    given the A_\
@@ -50,6 +51,22 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^0800840c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Called from battle_runMainStep_800801C, the per-frame main battle step dispatcher, so it runs
+    as one step of the battle loop.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800840C|battle_introControllerTick_800840C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Calls sub_80147E4 on first run with the intro buffers, polls battle_runControllerStep_801483C
+    until idle, starts a timer once, then passes battle_findPlayer(0) and battle_findPlayer(1) to sub_8015A38
+    before writing 4 to the object.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_1_800801C.c

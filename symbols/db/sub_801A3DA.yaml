@@ -1,0 +1,37 @@
+name: sub_801A3DA
+address: '0x0801A3DA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_checkAndMarkContact_801A3DA. Checks an object for a contact and, if it
+  qualifies, sets its contact flag and contact state to 2.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm00_2_801728E.c, installed by recomp 07c94114; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+  reproduce: git log -1 --format=%h -S'Next sub_801A3DA(' -- cport/src/game
+  result: 07c94114
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: object_tickIcePanelFreeze_801A36A is the only listed caller. It handles frozen objects on cracked
+    panels, which suggests this function is a panel-state check run on the same objects.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801A3DA|object_checkAndMarkContact_801A3DA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the collision data, skips element 2, tests flags with object_getFlag, and
+    on a match calls object_setFlag2 with 0x10 and stores 2 to the contact state field. The name follows
+    that sequence.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+readable_c: cport/src/game/asm00_2_801728E.c
+open_questions:
+- The meaning of the 0x2000000 timer bit and the 0x10 flag is not established by the context, so the word
+  contact is a guess.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

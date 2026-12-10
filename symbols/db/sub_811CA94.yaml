@@ -2,8 +2,8 @@ name: sub_811CA94
 address: '0x0811CA94'
 kind: function
 status: confirmed
-summary: Drives a battle object's 7-state dispatch loop, then sets flag bit 1 based on a 0x1150 timer threshold
-  and refreshes the sprite.
+summary: 'Proposed name: battleObject_runStateMachineTick_811CA94. Drives a battle object''s 7-state dispatch
+  loop, then sets flag bit 1 based on a 0x1150 timer threshold and refreshes the sprite.'
 interface: void sub_811CA94(void *r5 /* battle object */); // uses nz flags from sub_811CC68 each step, loops while
   handler leaves NZ, then returns
 details: 'Acts as the per-tick state-machine runner for a battle object. Each iteration calls sub_811CC68 to fetch
@@ -53,6 +53,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: maps, menus2, story1, story2, story4, story5, story8.'
   reproduce: grep -l '^0811ca94 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop repeats while the handler leaves the Z flag clear. After the loop it clears or sets
+    bit 1 of the flags byte depending on whether the u16 timer at +0x1A reaches 0x1150, then calls sprite_update.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_811C9FC and install_object_state_handler_811CA1C call this function, and it calls battleObject_getUnk_0cPtr_811CC68
+    to pick the handler from a seven-entry table, so it is the per-tick state runner for battle objects.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CA94|battleObject_runStateMachineTick_811CA94'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c

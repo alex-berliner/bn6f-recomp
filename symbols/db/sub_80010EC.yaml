@@ -2,7 +2,8 @@ name: sub_80010EC
 address: '0x080010EC'
 kind: function
 status: confirmed
-summary: Clamps a requested value for PET navi stat 0x40 to the existing cap held in stat 0x42, then stores it.
+summary: 'Proposed name: pet_clampNaviStatToCap_80010EC. Clamps a requested value for PET navi stat 0x40
+  to the existing cap held in stat 0x42, then stores it.'
 interface: u8 which_navi (r0), s32 requested_value (r1) -> void (returns via pop {pc}); r4-r7 preserved.
 details: 'Reads the current PET/Navi stat at index 0x42 via GetCurPETNaviStatsHword (r0 = navi, r1 = 0x42) and uses
   it as a cap for the value in r6. The cap comparison is performed with ble using the signed-result flags from the
@@ -46,6 +47,23 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story6.'
   reproduce: grep -l '^080010ec ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads stat 0x42 with GetCurPETNaviStatsHword, compares the requested value against
+    it with a signed ble, replaces the value with the limit when it is larger, and writes the result to
+    stat 0x40 with SetCurPETNaviStatsHword.
+  refs:
+  - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: pet_awardOverflowHPStatOnce grants stat 0x40 a value derived from max HP, and ow_dealDamageToCurrentNavi
+    changes navi HP. Both fit a clamped stat write for a current value bounded by a cap.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80010EC|pet_clampNaviStatToCap_80010EC'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 5 files: bn6f/asm/asm00_0.s, bn6f/asm/asm24.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s,
+    and 1 more'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_0.c

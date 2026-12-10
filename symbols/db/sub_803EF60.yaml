@@ -2,7 +2,8 @@ name: sub_803EF60
 address: '0x0803EF60'
 kind: function
 status: hypothesis
-summary: Calls sub_803EF7C to (re)initialize some state and then zero-fills the 0x100-byte buffer it returns.
+summary: 'Proposed name: clearStateBuffer256_803EF60. Calls sub_803EF7C to (re)initialize some state and
+  then zero-fills the 0x100-byte buffer it returns.'
 interface: void clearStateBuffer256_803EF60(void) // takes nothing meaningful in r2/r3 (preserved through); clobbers
   r0/r1, returns garbage in r1
 details: 'A tiny two-call wrapper. It first invokes sub_803EF7C, which returns a pointer in r0
@@ -58,6 +59,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, fuzz, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^0803ef60 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls sub_803EF7C to get a buffer pointer in r0, loads 0x100 into r1, and tail-calls
+    ZeroFillByEightWords. That is a clear clear-256-bytes sequence.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers such as sub_8129F48, startLinkSceneSetup and e_setupE5rbSceneAfterFade are e-Link scene
+    setup and startup routines, which fits clearing state before a scene begins.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF60|clearStateBuffer256_803EF60' bn6f
+    | grep -v '// symdb:'
+  result: '11 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

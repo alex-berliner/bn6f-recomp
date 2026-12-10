@@ -2,8 +2,9 @@ name: sub_8127990
 address: '0x08127990'
 kind: function
 status: hypothesis
-summary: 'Pet-submenu completion handler: preps the pet menu to be redrawn on return, and if the caller''s pointer
-  is non-NULL, flags sSubmenu.unk_0D = 1 to actually draw it.'
+summary: 'Proposed name: pet_markSubmenuPendingOnReturn_8127990. Pet-submenu completion handler: preps
+  the pet menu to be redrawn on return, and if the caller''s pointer is non-NULL, flags sSubmenu.unk_0D
+  = 1 to actually draw it.'
 interface: void sub_8127990(u32 somePtr /* r0 */, u32 unused /* r10 */, u32 ret /* lr */); /* r2 preserved */
 details: 'Pushes r4/lr; saves r0 in r4. Calls pet_prepareMenuOnReturn_811F6C0 to ready
 
@@ -54,6 +55,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story8.'
   reproduce: grep -l '^08127990 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine saves r0, calls pet_prepareMenuOnReturn_811F6C0, and if the saved pointer is nonzero
+    writes 1 to sSubmenu+0xD.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only callee is pet_prepareMenuOnReturn_811F6C0, which re-enters the PET menu, so this wrapper
+    prepares the menu and marks the submenu to be drawn on return.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127990|pet_markSubmenuPendingOnReturn_8127990'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

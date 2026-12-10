@@ -2,8 +2,9 @@ name: sub_813BC98
 address: '0x0813BC98'
 kind: function
 status: confirmed
-summary: 'NaviCust slots off the command line: a program (type 0) there counts a bug of its category (unk_200431C),
-  a plus part (type 1 or 2) is listed in unk_2006C88 (slot + 1 at its index) and runs.'
+summary: 'Proposed name: battle_naviCustScanEntriesAndCountRanks_813BC98. NaviCust slots off the command
+  line: a program (type 0) there counts a bug of its category (unk_200431C), a plus part (type 1 or 2)
+  is listed in unk_2006C88 (slot + 1 at its index) and runs.'
 interface: void sub_813BC98(u32 r0 /* rank counter array base */); // clobbers r0,r1,r2,r3,lr and N/Z/C/V flags;
   preserves r4,r5,r6,r7; R5 (r7) is the "outputs" the contract notes but is just the saved scratch
 details: "Builds a 7-entry reserved-id table on the stack by calling sub_813B9B4(partner, 3) and subtracting 1.\n\
@@ -84,6 +85,23 @@ evidence:
   reproduce: make -C cport BUILD=build-lo && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
     comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag leftovers)
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_initState_813BBD4 zeroes the bug counters and run lists, then fills them from the board
+    and placed programs. This function is one of those fill steps and writes the rank counter array and
+    the marker array at 0x2006C88.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BC98|battle_naviCustScanEntriesAndCountRanks_813BC98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls battle_checkItemFlagFor_813B9B4 seven times to reserve partner ids, then loops over
+    entries 0 to 0x30. Non-empty records are mapped through battleObject_getByIndex_813B780. A type byte
+    of 0 increments a per-index counter, and any other type stores entry plus one in the marker array.
+  refs:
+  - cport/src/game/asm37_0.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm37_0.c

@@ -3,14 +3,36 @@ address: '0x0810C2B2'
 kind: function
 previous_names: []
 status: probable
-summary: 'Quaker panel picker: three GetAllianceDependentPanelParamArgs + object_getPanelsInRowFiltered candidate
-  sets, then one GetPositiveSignedRNG % count roll (svc 6).'
+summary: 'Proposed name: battle_pickRandomPanelNearRow_810C2B2. Quaker panel picker: three GetAllianceDependentPanelParamArgs
+  + object_getPanelsInRowFiltered candidate sets, then one GetPositiveSignedRNG % count roll (svc 6).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_810C2B2:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG at body line 32 with svc 6 at line 34
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ai_initBeastOutAttack is the only listed caller and sets up an enemy AI attack that needs a
+    target panel, which fits a panel picker.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C2B2|battle_pickRandomPanelNearRow_810C2B2'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code calls object_getPanelsInRowFiltered for the object's row, then the row above and the
+    row below if the first call finds nothing. It rolls GetPositiveSignedRNG modulo the count (svc 6)
+    and reads one stored panel entry. If no row has a match, it falls back to sub_8015C48.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The entry byte packs the row in the high nibble and the column in the low 3 bits, so the return
+    values are panel coordinates. The existing entry already marks this as a probable panel picker.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

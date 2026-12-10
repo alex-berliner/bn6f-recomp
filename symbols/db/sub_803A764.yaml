@@ -2,7 +2,8 @@ name: sub_803A764
 address: '0x0803A764'
 kind: function
 status: hypothesis
-summary: Iterates slot indices 0x1D-0x20 inclusive, calling sub_803B674 for each.
+summary: 'Proposed name: battle_loadBackgroundTileRange_803A764. Iterates slot indices 0x1D-0x20 inclusive,
+  calling sub_803B674 for each.'
 interface: void callSub_0x1D_to_0x20_803A764(void);  /* takes r10/lr from caller, returns r0-r3,r5,lr,nz,c,v; r4,r6,r7
   preserved */
 details: 'Loop body uses r4 as the index (0x1D..0x20), moves it to r0 and invokes sub_803B674, then increments r4
@@ -47,6 +48,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0803a764 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop sets r4 to 0x1D, calls sub_803B674 with r4 as the argument, increments r4, and repeats
+    while r4 is at most 0x20. That is four calls covering indices 0x1D to 0x20.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_803B674 is described as loading a 32x32 background tile block by index from a ROM table
+    and blitting it. The wrapper therefore loads a contiguous range of such blocks.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A764|battle_loadBackgroundTileRange_803A764'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: submenu_toggleMode reconfigures menu slots, and sub_8049770 is a scene entry that sets up display
+    state. Both fit a routine that prepares a batch of background tiles.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

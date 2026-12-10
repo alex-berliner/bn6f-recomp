@@ -2,7 +2,8 @@ name: sub_813D5DC
 address: '0x0813D5DC'
 kind: function
 status: hypothesis
-summary: Thin thunk that tail-calls sub_814692C with no arguments.
+summary: 'Proposed name: rfu_callVBlankHandler_813D5DC. Thin thunk that tail-calls sub_814692C with no
+  arguments.'
 interface: void sub_813D5DC(void); // tail-call to sub_814692C, no params, no return value
 details: 'A three-instruction wrapper. It pushes lr, branches-and-links to
 
@@ -61,6 +62,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0813d5dc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function is a three-instruction thunk: it pushes lr, calls sub_814692C, and pops pc. It
+    passes no arguments and does no work of its own.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee sub_814692C is described as the RFU (wireless) VBlank handler trampoline, so this
+    thunk exists only to run that handler.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D5DC|rfu_callVBlankHandler_813D5DC'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/asm/asm38.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm37_0.c

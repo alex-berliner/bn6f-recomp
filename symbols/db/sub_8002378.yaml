@@ -3,8 +3,8 @@ address: '0x08002378'
 kind: function
 previous_names: []
 status: probable
-summary: Fill slot r3 of the software palette table ePalette20097a0 (only when r1 and r2 are nonzero); its flag
-  byte says whether it was filled.
+summary: 'Proposed name: palette_fillSoftwareSlot_8002378. Fill slot r3 of the software palette table
+  ePalette20097a0 (only when r1 and r2 are nonzero); its flag byte says whether it was filled.'
 interface: (r0 byte, r1 = palette data, r2 = colour count, r3 = slot, r4 word) -> slot fields 1/4/2/8 = r0/r1/r2/r4;
   byte 0 = r3 = filled
 evidence:
@@ -74,6 +74,22 @@ evidence:
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Several palette users, including sprite_loadPalettes, fade_tick_80064BE and e_stepColorCycle,
+    call it to write palette slots, which fits a slot setter for the software palette table.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002378|palette_fillSoftwareSlot_8002378'
+    bn6f | grep -v '// symdb:'
+  result: '22 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It indexes ePalette20097a0 by slot times the entry size, writes the priority, source, color
+    count and pointer fields, and stores an active flag that is 1 only when both source and color count
+    are nonzero.
+  refs:
+  - cport/src/game/asm00_0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_misc.c

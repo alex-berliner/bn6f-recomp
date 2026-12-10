@@ -2,8 +2,8 @@ name: sub_80CE178
 address: '0x080CE178'
 kind: function
 status: confirmed
-summary: 'Per-frame action dispatcher for a battle object: jumps to the handler selected by the object''s current
-  action, then refreshes its sprite animation.'
+summary: 'Proposed name: battleObject_runAction_80CE178. Per-frame action dispatcher for a battle object:
+  jumps to the handler selected by the object''s current action, then refreshes its sprite animation.'
 interface: 'void battleObject_runAction_80CE178(void);
 
   // inputs:  r2 (context, passed through to handler), r5 (battle object pointer), r10, lr
@@ -66,6 +66,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080ce178 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads the object's CurAction byte, indexes the two-entry table off_80CE190 and calls
+    the chosen handler, then calls object_updateSprite once per frame.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleObject_spawnEntry_80CE138 hands the object off to its update state, and t3_0x4e_80CE118
+    dispatches on a state byte in the same way, so this is the per-frame driver for the object's actions.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE178|battleObject_runAction_80CE178'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

@@ -2,7 +2,7 @@ name: sub_803E8F8
 address: '0x0803E8F8'
 kind: function
 status: confirmed
-summary: Returns the address of the eLinkState global.
+summary: 'Proposed name: link_getELinkStateAddress_803E8F8. Returns the address of the eLinkState global.'
 interface: 'Next* get_eLinkState(void); // out: r0 = &eLinkState'
 details: 'Tail-call helper that loads the address of the eLinkState global (A_eLinkState) into r0 and immediately
   returns via mov pc, lr. No clobbers beyond r0.
@@ -43,6 +43,23 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0803e8f8 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function only loads the address of the eLinkState global into r0 and returns. It is a pure
+    address getter.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: All listed callers are link or RFU routines that compare or check eLinkState fields, such as
+    link_verifyChecksumAndMatchPartner and camera_checkLinkConnectionType, so the global is the link state
+    record.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E8F8|link_getELinkStateAddress_803E8F8'
+    bn6f | grep -v '// symdb:'
+  result: '65 lines in 6 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s,
+    and 2 more'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

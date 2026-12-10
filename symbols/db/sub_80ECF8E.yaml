@@ -2,8 +2,8 @@ name: sub_80ECF8E
 address: '0x080ECF8E'
 kind: function
 status: confirmed
-summary: Per-frame AI attack state that bounces a target panel across the battlefield, spawning an effect object
-  at each bounce until an iteration counter expires.
+summary: 'Proposed name: aiAttack_bouncePanelTick_80ECF8E. Per-frame AI attack state that bounces a target
+  panel across the battlefield, spawning an effect object at each bounce until an iteration counter expires.'
 interface: "void sub_80ECF8E(u32 r5 /* BattleObject* */, u32 r6 /* scratch */, u32 r7 /* AIAttackVars* */)\n  //\
   \ r5/r6/r7/lr in; r1/r5 out; r4/r5/r6 preserved; nz/c/v/r0/r2/r3/r7/lr clobbered\n"
 details: "Drives a \"bouncing panel\" attack from AI attack vars attached to a BattleObject.\nr5 = BattleObject,\
@@ -58,6 +58,29 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080ecf8e ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Runs a state byte with three cases. Case 2 sets up the next bounce, calls sub_80C5F2C, converts
+    the panel to screen coordinates and spawns an effect object with spawn_t1_0x0_EffectObject. Each bounce
+    ticks a step timer and then moves the target panel row or column.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Bounce logic reverses the scratch direction when the row leaves the 1 to 3 range, and uses battle_findFilteredPanelCountAhead
+    to pick the next column. The sub-step counter counts down, and when it reaches zero the function clears
+    the related object pointers and calls object_exitAttackState.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80ECF2E dispatches to this function as the state 1 handler, the second step after sub_80ECF48
+    sets up the attack, so it is the repeating part of the attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECF8E|aiAttack_bouncePanelTick_80ECF8E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

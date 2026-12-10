@@ -2,9 +2,10 @@ name: sub_812982C
 address: '0x0812982C'
 kind: function
 status: confirmed
-summary: In a battle, scan three object slot pointers at unk_20251A0; if none have a pending byte at offset +7,
-  clear their active flags, mark the battle-state stage as 8, advance the state machine via sub_812B39C, and clear
-  the battle-state's bit-0 flag at +0x1B.
+summary: 'Proposed name: battleState_clearSlotsAndAdvanceStage_812982C. In a battle, scan three object
+  slot pointers at unk_20251A0; if none have a pending byte at offset +7, clear their active flags, mark
+  the battle-state stage as 8, advance the state machine via sub_812B39C, and clear the battle-state''s
+  bit-0 flag at +0x1B.'
 interface: void sub_812982C(u32* r4 OUT, u32* r5 OUT, u32* r6 OUT, u32* r5 = battle_state IN, u32 r10 = ?, lr =
   return); clobbers NZCV, r0-r3, lr; preserves r7. r5 is in-out (caller- preserved base of the battle-state struct;
   same value is observed after, but ldr/str pass the same register through). r4 is the slots pointer (unk_20251A0),
@@ -81,6 +82,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0812982c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loops over the three 4-byte entries at unk_20251A0, returning early if any object has a nonzero
+    byte at +7. Otherwise it clears bit 31 on all three entries, writes 8 to battle_state+3, calls sub_812B39C
+    and clears bit 0 at +0x1B.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller in the context is sub_81297DC, the battle phase dispatcher, which places it
+    among the battle phase handlers.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812982C|battleState_clearSlotsAndAdvanceStage_812982C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

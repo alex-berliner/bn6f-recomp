@@ -3,7 +3,7 @@ address: '0x08001D64'
 kind: function
 previous_names: []
 status: confirmed
-summary: Copy 8 words (0x20 bytes) from r4 to r5.
+summary: 'Proposed name: gfx_copy32ByteBlock_8001D64. Copy 8 words (0x20 bytes) from r4 to r5.'
 interface: (r4 = source, r5 = destination) -> r0 = last word
 evidence:
 - method: assembly-reading
@@ -72,6 +72,21 @@ evidence:
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: gfx_renderAnimTileSheet_8001C94 decodes tile descriptors into a scratch buffer and queues a
+    word-aligned copy to the destination, which matches a fixed 32 byte block copy.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001D64|gfx_copy32ByteBlock_8001D64' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads and stores eight consecutive words from [r4] to [r5] with no branches, so
+    it is a plain fixed-size block copy.
+  refs:
+  - cport/src/game/asm00_0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_misc.c

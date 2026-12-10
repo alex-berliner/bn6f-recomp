@@ -2,8 +2,9 @@ name: sub_8124C94
 address: '0x08124C94'
 kind: function
 status: confirmed
-summary: 'Per-frame update for a menu state: clears input flags, handles Start/D-Pad only when no screen fade is
-  active, refreshes its two sprites, and runs the standard end-of-frame menu helpers.'
+summary: 'Proposed name: battle_tickMenuStateFrame_8124C94. Per-frame update for a menu state: clears
+  input flags, handles Start/D-Pad only when no screen fade is active, refreshes its two sprites, and
+  runs the standard end-of-frame menu helpers.'
 interface: void sub_8124C94(void /* r5 = menu state, r10 = ? */)
 details: "Operates on a menu-state struct pointed to by R5 (offsets touched: 0xD byte cleared, 0x14 copied to 0x16,\
   \ 0x18 copied to 0x1A, 0x12 and 0x1C halfwords used as the source frame indices, 0x58 and 0x5C hold the two attached\
@@ -53,6 +54,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: maps, story2.'
   reproduce: grep -l '^08124c94 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine calls IsScreenFadeActive and only calls menu_handleStartAndDpad_8125594 when no
+    fade is active. It then calls battle_runTransition_8125444, battle_drawCustFolderSlots_8125D10 and
+    sprite_queueBattleOamEntry in sequence.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8124C30 dispatches to this routine by phase byte, so it is one per-frame phase handler of
+    the battle sequence.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124C94|battle_tickMenuStateFrame_8124C94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33.c

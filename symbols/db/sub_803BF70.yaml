@@ -2,8 +2,8 @@ name: sub_803BF70
 address: '0x0803BF70'
 kind: function
 status: hypothesis
-summary: Appends one 16-bit script entry to an object's animation/frame queue, looking up the entry from a double-indexed
-  pointer table at off_803C208.
+summary: 'Proposed name: menu_appendScriptHalfwordEntry_803BF70. Appends one 16-bit script entry to an
+  object''s animation/frame queue, looking up the entry from a double-indexed pointer table at off_803C208.'
 interface: "void sub_803BF70(u8 indexOffset, u32 baseOffset, struct* obj);\n  // r0 = byte offset within obj of\
   \ the write-index counter (read/byte, incremented)\n  // r1 = extra base offset added to obj for the halfword\
   \ write target\n  // r5 = obj pointer (returned untouched)\n  // clobbers r0, r1, flags (NZCV); preserves r4,\
@@ -55,6 +55,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^0803bf70 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both callers are menu handlers (shop buy confirm and menu list select), which suggests the function
+    queues entries into a menu or script list.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BF70|menu_appendScriptHalfwordEntry_803BF70'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a halfword from a two-level pointer table, stores it at base plus dest offset indexed
+    by a byte counter, then increments that counter.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

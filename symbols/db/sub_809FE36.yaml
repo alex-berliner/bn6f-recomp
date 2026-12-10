@@ -2,8 +2,8 @@ name: sub_809FE36
 address: '0x0809FE36'
 kind: function
 status: hypothesis
-summary: Increments a caller-supplied counter when r4 equals the halfword index/state field at byte_2000210+6; otherwise
-  returns the counter unchanged.
+summary: 'Proposed name: bumpCounterIfMatchesWord2000210_6_809FE36. Increments a caller-supplied counter
+  when r4 equals the halfword index/state field at byte_2000210+6; otherwise returns the counter unchanged.'
 interface: int bumpCounterIfMatchesWord2000210_6(int counter /* r0 */, int value /* r4 */)
 details: Loads the u16 at byte_2000210+6 (offset 6 of the block at byte_2000210 in IWRAM, apparently some selection/index
   state shared with other routines) and compares it to the value passed in r4. On a match it returns r0+1, otherwise
@@ -46,6 +46,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: maps, story1, story2.'
   reproduce: grep -l '^0809fe36 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads the halfword at byte_2000210+6, compares it with r4, and adds 1 to r0 only
+    when they match. Otherwise it returns r0 as it was.
+  refs:
+  - cport/src/game/asm28_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: mysteryData_registerNpcVisit is the only listed caller, and it uses the result as a count that
+    depends on matching a selection value.
+  refs:
+  - cport/src/game/asm28_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE36|bumpCounterIfMatchesWord2000210_6_809FE36'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_1.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c

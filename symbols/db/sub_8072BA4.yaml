@@ -1,0 +1,36 @@
+name: sub_8072BA4
+address: '0x08072BA4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: toolkit_resetS2001c04Fields_8072BA4. Resets two fields of the S2001c04 work struct,
+  setting one to 0x10 and the other to 0.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/data.c, installed by recomp 69866550; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/data.c
+  reproduce: git log -1 --format=%h -S'Next sub_8072BA4(' -- cport/src/game
+  result: '69866550'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the S2001c04 pointer from the toolkit at oToolkit_S2001c04_Ptr, stores 0x10
+    at offset 0x3C, then stores 0 at offset 0x38. It is a short reset routine with no other logic.
+  refs:
+  - cport/src/game/data.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: No callers or referrers are listed, so the trigger for the reset is unknown. The two callees
+    have no descriptions, so they cannot confirm what the S2001c04 struct holds.
+  refs:
+  - cport/src/game/data.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8072BA4|toolkit_resetS2001c04Fields_8072BA4'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/maps/CentralArea/data.s'
+readable_c: cport/src/game/data.c
+open_questions:
+- What the S2001c04 work struct represents, what the values 0x10 and 0 mean, and what the callees sub_8073EE4
+  and sub_8073EFC do.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

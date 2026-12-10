@@ -2,8 +2,9 @@ name: sub_8034E3C
 address: '0x08034E3C'
 kind: function
 status: confirmed
-summary: Searches one of three hardcoded u16 lists for the halfword at [r7,#4] and returns the byte offset of the
-  match (or of the 0xFFFF terminator if absent), with the Z flag marking "not found".
+summary: 'Proposed name: cutscene_findTriggerListEntryOffset_8034E3C. Searches one of three hardcoded
+  u16 lists for the halfword at [r7,#4] and returns the byte offset of the match (or of the 0xFFFF terminator
+  if absent), with the Z flag marking "not found".'
 interface: 'u32 sub_8034E3C(u32 listIndex /*r1*/, /*r7*/ struct with u16 field at +4); out: r0 = r2 = byte offset
   of match or terminator, Z set when NOT found (NZ from notFound flag); r1/r3 clobbered, r4/r6 preserved despite
   r4 being written locally'
@@ -51,6 +52,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: fuzz, maps, story1, story3, story4, story8.'
   reproduce: grep -l '^08034e3c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is cutscene_runTriggeredOverworldCutscene_8034DB0, which picks a cutscene
+    from the overworld interaction value. This matches a lookup that maps a trigger value to a list position.
+  refs:
+  - cport/src/game/asm03_1_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8034E3C|cutscene_findTriggerListEntryOffset_8034E3C'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_1_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function selects a 0xFFFF-terminated u16 list by index, compares each entry with the halfword
+    at record+4, and returns the byte offset of the match or the terminator position, setting Z when nothing
+    is found.
+  refs:
+  - cport/src/game/asm03_1_0.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_0.c

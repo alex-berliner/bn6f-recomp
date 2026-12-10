@@ -2,7 +2,8 @@ name: sub_804634C
 address: '0x0804634C'
 kind: function
 status: hypothesis
-summary: Thin trampoline that calls sub_8046356 and returns with r3 forced to 0.
+summary: 'Proposed name: sprite_advanceColumnRevealStep_804634C. Thin trampoline that calls sub_8046356
+  and returns with r3 forced to 0.'
 interface: void sub_804634C(void); // clobbers r0,r1,r2,r3,r4,r6,r7,lr; NZCV
 details: 'Only meaningful instructions are `bl sub_8046356` followed by `mov r3, #0`
 
@@ -55,6 +56,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^0804634c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The body is only a call to sub_8046356 followed by mov r3, #0 and a return. The existing entry
+    says that sub_8046356 advances the byte_200A220 column-reveal effect, so this is a wrapper around
+    that step.'
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sprite_queueTileGrid calls this entry point while drawing a grid of sprite metatiles, which
+    suggests the reveal step runs during tile grid drawing.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804634C|sprite_advanceColumnRevealStep_804634C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

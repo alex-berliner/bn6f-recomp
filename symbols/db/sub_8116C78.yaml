@@ -2,8 +2,9 @@ name: sub_8116C78
 address: '0x08116C78'
 kind: function
 status: confirmed
-summary: Advance the per-frame palette animation of a battle sprite when its alliance matches the caller's, then
-  apply the resulting sub-palette bank and palette.
+summary: 'Proposed name: sprite_tickMatchPaletteAnim_8116C78. Advance the per-frame palette animation
+  of a battle sprite when its alliance matches the caller''s, then apply the resulting sub-palette bank
+  and palette.'
 interface: 'void sprite_tickMatchPaletteAnim_8116C78(u32 r5 /*sprite_ptr*/, u32 r7 /*related_ptr*/);
 
   /* r5 preserved on exit; clobbers r0-r3, r6, lr, NZCV */
@@ -74,6 +75,22 @@ evidence:
   detail: 'Executed by: battles1, battles2, battlesweep, fuzz, maps, menus2, menus3, story1, story2, story3, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08116c78 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine compares the alliance byte of the sprite with that of a related object. On a match
+    it steps a 2-entry frame table with a countdown timer, then calls sprite_setSubEntryPaletteBank_800304A
+    and sprite_setPalette with the chosen bank and palette.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller battleObject_sprOutWindTick_8116BFC is a per-frame tick for a SprOut wind record
+    and advances the allied sprite's palette animation, which matches the alliance-based palette cycling.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116C78|sprite_tickMatchPaletteAnim_8116C78'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c

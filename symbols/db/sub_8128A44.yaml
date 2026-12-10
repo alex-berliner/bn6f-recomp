@@ -2,8 +2,9 @@ name: sub_8128A44
 address: '0x08128A44'
 kind: function
 status: confirmed
-summary: Renders up to 8 consecutive text glyphs from a script into one row of VRAM tile data, using the chatbox/textbox
-  state's start-index and total character count.
+summary: 'Proposed name: chatbox_renderTextRowToVram_8128A44. Renders up to 8 consecutive text glyphs
+  from a script into one row of VRAM tile data, using the chatbox/textbox state''s start-index and total
+  character count.'
 interface: "void sub_8128A44(struct ChatboxState* r5 /*in: state ptr, +0x1E = char count, +0x24 = start idx */,\n\
   \                 u32 /*in*/ r10);\n// clobbers r0,r1,r2,r3,r12,NZCV; preserves r4,r6,r7; trashes r8,r9,r11,r12\
   \ via callee\n// returns via r5 (state), r8, r9, r10, r11, r12 from renderTextGfx_8045F8C\n"
@@ -64,6 +65,23 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08128a44 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop runs at most 8 times and calls renderTextGfx_8045F8C once per glyph. Each glyph's attribute
+    byte is read from the text script table with a stride of 2, and each tile is written 0x280 bytes apart
+    starting at VRAM 0x6004020.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8128750 is a screen init routine that starts a fade, and menu_gridCursorScreenUpdate is
+    a per-frame cursor menu handler. Both use this routine to render text, which fits a text row drawing
+    helper.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128A44|chatbox_renderTextRowToVram_8128A44'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

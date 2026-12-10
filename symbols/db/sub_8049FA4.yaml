@@ -2,8 +2,8 @@ name: sub_8049FA4
 address: '0x08049FA4'
 kind: function
 status: confirmed
-summary: Top-level dispatcher that runs the current menu/battle substate handler and then refreshes the submenu
-  and battle object.
+summary: 'Proposed name: battleObj_dispatchSubstateAndRefresh_8049FA4. Top-level dispatcher that runs
+  the current menu/battle substate handler and then refreshes the submenu and battle object.'
 interface: void sub_8049FA4(void)
 details: "Reads the active substate id by calling sub_803AFC2(1); when the id is non-zero it\nindexes a small jump\
   \ table at dword_8049FC8 to invoke the matching handler:\n  1 -> handleExitSubmenu_803AA24 (exit submenu)\n  2\
@@ -49,6 +49,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps.'
   reproduce: grep -l '^08049fa4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls submenu_chipSelectCursorMove(1) to get a substate id, uses it to index a
+    jump table of handlers, and then always calls sub_8049F50 and sub_803BC7C.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8049E84 is the chatbox, scene, or fade state dispatcher that calls this function. The callees
+    include the battle object substate dispatcher and the move-step advance routine, which fits a per-frame
+    dispatcher.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049FA4|battleObj_dispatchSubstateAndRefresh_8049FA4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

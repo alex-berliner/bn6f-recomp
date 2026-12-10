@@ -2,8 +2,8 @@ name: sub_811CC3A
 address: '0x0811CC3A'
 kind: function
 status: hypothesis
-summary: Clears bit 1 of an object/status byte, dispatches command 2 through sub_811CC60, and always reports success
-  (returns 1).
+summary: 'Proposed name: battleObject_clearStatusBitAndCount_811CC3A. Clears bit 1 of an object/status
+  byte, dispatches command 2 through sub_811CC60, and always reports success (returns 1).'
 interface: int sub_811CC3A(void* statusByte /* r5 */); /* always returns 1; sets NZ,C,V from r0=1; r1 and lr are
   clobbered */
 details: Takes a pointer in r5 to a one-byte status/state field, reads it, clears the 0x02 bit (bic r0,#2), and
@@ -47,6 +47,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: maps, menus2, story1, story2.'
   reproduce: grep -l '^0811cc3a ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller sub_811CA94 drives a battle object 7-state dispatch loop and sets bit 1 of a flag
+    based on a timer, so this routine plausibly releases that same bit when the state is finished.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC3A|battleObject_clearStatusBitAndCount_811CC3A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads the byte at r5, clears bit 0x02, stores it back, then calls counter_addU32_r5Plus0C_811CC60
+    with r0 = 2 and r5 = the same pointer, returning 1.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

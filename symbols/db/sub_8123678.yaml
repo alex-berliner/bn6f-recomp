@@ -2,8 +2,9 @@ name: sub_8123678
 address: '0x08123678'
 kind: function
 status: hypothesis
-summary: Runs a check (sub_81190F8 with argument 0); on success sets the object's state byte to 4 and advances the
-  object via sub_8123D70, otherwise does nothing.
+summary: 'Proposed name: battleObject_advanceStateIfSpriteFlagged_8123678. Runs a check (sub_81190F8 with
+  argument 0); on success sets the object''s state byte to 4 and advances the object via sub_8123D70,
+  otherwise does nothing.'
 interface: void sub_8123678(r5 = object pointer); outputs r0 and flags from the last callee; preserves r4-r7
 details: Tail-call-style state handler for an object (likely an NPC or interactable) whose state machine byte lives
   at offset +3. It calls sub_81190F8 with r0 = 0, which appears to be a shared check/routine whose nonzero result
@@ -46,6 +47,20 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battles1, fuzz, maps.'
   reproduce: grep -l '^08123678 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls sprite_testFrameParamsMaskC0_81190F8 with r0 = 0. On success it stores 4 at [r5,#3]
+    and calls sub_8123D70. On failure it returns without changes.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_812365C calls it as the mode 0 handler, so it is one state of the object's state machine.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123678|battleObject_advanceStateIfSpriteFlagged_8123678'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c

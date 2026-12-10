@@ -2,8 +2,9 @@ name: sub_8129A98
 address: '0x08129A98'
 kind: function
 status: confirmed
-summary: One step of the opponent's battle-menu state machine; dispatches on a phase byte to a per-phase AI handler,
-  then runs a shared follow-up with command 0x12.
+summary: 'Proposed name: battle_aiMenuRunPhaseStep_8129A98. One step of the opponent''s battle-menu state
+  machine; dispatches on a phase byte to a per-phase AI handler, then runs a shared follow-up with command
+  0x12.'
 interface: void battle_aiStep_8129A98(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10); /* returns r5, r8, r9, r10, r11,
   r12; clobbers r0-r4, r6, r7, lr, n, z, c, v */
 details: "Reads the battle object's phase byte at r5+0x3 and uses it to index the\nsix-entry Thumb dispatch table\
@@ -50,6 +51,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08129a98 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code loads the phase byte at r5+3, indexes a six-entry Thumb table at off_8129AB0, and calls
+    the selected handler with mov lr, pc and bx r0. It then sets r0 to 0x12 and calls battle_runFrameUpdate.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller menu_screens3Dispatch dispatches the menus3 state machine by state byte, so this
+    routine is one of the step handlers in that machine.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129A98|battle_aiMenuRunPhaseStep_8129A98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

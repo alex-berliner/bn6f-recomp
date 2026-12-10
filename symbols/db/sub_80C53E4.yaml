@@ -2,7 +2,8 @@ name: sub_80C53E4
 address: '0x080C53E4'
 kind: function
 status: confirmed
-summary: BattleObject destructor that optionally cracks the panel beneath it before generic teardown.
+summary: 'Proposed name: object_destroyWithPanelCrack_80C53E4. BattleObject destructor that optionally
+  cracks the panel beneath it before generic teardown.'
 interface: void object_destroyWithPanelCrack_80C53E4(BattleObject* r5)
 details: 'A custom destroy hook for a BattleObject (r5). Reads a per-object flag at
 
@@ -57,6 +58,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story4, story6.'
   reproduce: grep -l '^080c53e4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads the flag at oBattleObject_Param3. When it is non-zero, it passes the object's
+    panel X and Y to object_crackPanel. It then always tail-calls object_genericDestroy.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller t3_0x4_80C53C0 is a per-frame state dispatcher, which fits a state handler that runs
+    when an object is removed. The existing entry for this function also names it object_destroyWithPanelCrack.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C53E4|object_destroyWithPanelCrack_80C53E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c

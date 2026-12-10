@@ -2,8 +2,9 @@ name: sub_811794C
 address: '0x0811794C'
 kind: function
 status: confirmed
-summary: 'Per-frame step for the in-battle HP/shield bar UI tile: picks the tile variant from the current battle-chip
-  art, repositions the sprite, advances its frame animation, and commits the new frame.'
+summary: 'Proposed name: sprite_refreshAnimationAndPosition_811794C. Per-frame step for the in-battle
+  HP/shield bar UI tile: picks the tile variant from the current battle-chip art, repositions the sprite,
+  advances its frame animation, and commits the new frame.'
 interface: void sub_811794C(u8* state /* r5 */, struct* chipOrPanelCtx /* r7 */);  /* uses lr; clobbers r0,r1,r2,r3,r4;
   preserved r5,r6,r7; flags NZCV */
 details: "Variant selection: r4 starts as 0x23 (normal). Calls sub_8047D84 (battle-chip art resolver);\nif its first\
@@ -51,6 +52,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles1, battles2, story2.'
   reproduce: grep -l '^0811794c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sprite_slotInitKind23_81178FC initializes the slot and then jumps to this function, and object_dispatchModeHandler_81178D8
+    dispatches to it, so it is the per-frame update step for the sprite slot.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811794C|sprite_refreshAnimationAndPosition_811794C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function writes an animation byte to [r5], positions the sprite with sprite_setCoordinates
+    from the object height at [r7+8], and calls sprite_setAnimation and sprite_loadAnimationData only
+    when the new index differs from [r5+5], then calls sprite_update.
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32.c

@@ -2,8 +2,8 @@ name: sub_8046356
 address: '0x08046356'
 kind: function
 status: confirmed
-summary: Advances a per-step "column-reveal" bitmap effect (byte_200A220) one column, OR-ing a pixel pattern into
-  12 row-words of a bitmap and bumping its step counter.
+summary: 'Proposed name: bitmapRevealStep_8046356. Advances a per-step "column-reveal" bitmap effect (byte_200A220)
+  one column, OR-ing a pixel pattern into 12 row-words of a bitmap and bumping its step counter.'
 interface: void bitmapRevealStep_8046356(void); /* pushes caller r0, returns caller_r0+1 in r0; clobbers r1,r2,r3,r4,r6,r7;
   C/V set by the final ADD r0,#1, N/Z forced from r3=1 */
 details: "Operates on a 5-field state block rooted at A_byte_200A220:\n  +0x00 u8   row stride (in bytes)\n  +0x01\
@@ -51,6 +51,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^08046356 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads a packed bit position from its state block, ORs a shifted mask into 12 row
+    words spaced by a stride, then increments a step byte and rewrites the packed position as stride *
+    14 * 8 * counter. That is a per-step reveal of a bitmap.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_804634C is a thin trampoline that calls this routine, so it is a step entry point reached
+    from a wrapper rather than a one-off helper.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046356|bitmapRevealStep_8046356' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c

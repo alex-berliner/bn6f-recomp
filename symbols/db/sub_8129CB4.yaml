@@ -1,0 +1,37 @@
+name: sub_8129CB4
+address: '0x08129CB4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_releaseSlotsWhenIdle_8129CB4. Releases a battle object''s slot table
+  entries once none of its slot records is busy, then sets its state to 8.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm33_81263D0.c, installed by recomp afdc958c; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: git log -1 --format=%h -S'Next sub_8129CB4(' -- cport/src/game
+  result: afdc958c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function scans the slot pointers in unk_20251A0 and returns early if any record has a nonzero
+    byte at +7. Otherwise it clears the top tag bit of each slot, writes 8 to the state byte at +3, calls
+    sub_812B3E4, and clears bit 0 of the flag byte at +0x1B.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8129C28 dispatches to this routine as a state handler, so it is one of the per-state steps
+    of the object.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129CB4|battleObject_releaseSlotsWhenIdle_8129CB4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+readable_c: cport/src/game/asm33_81263D0.c
+open_questions:
+- The context does not say what the slot records are, and sub_812B3E4 is only described as running a chatbox
+  line, so the release purpose is inferred.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

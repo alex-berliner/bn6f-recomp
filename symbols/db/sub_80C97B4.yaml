@@ -2,8 +2,9 @@ name: sub_80C97B4
 address: '0x080C97B4'
 kind: function
 status: confirmed
-summary: 'Battle object phase: one-shot init that copies an animation + timer from its extra-vars init blob, then
-  ticks the timer down and queues the object for destruction when it expires.'
+summary: 'Proposed name: battleObject_tickTimedLifetime_80C97B4. Battle object phase: one-shot init that
+  copies an animation + timer from its extra-vars init blob, then ticks the timer down and queues the
+  object for destruction when it expires.'
 interface: 'void sub_80C97B4(void); /* in: r5 = battle object, lr = return; clobbers r0, r1, NZCV */'
 details: 'Reads the battle object pointed to by r5. On first entry (oBattleObject_PhaseInitialized == 0) it sets
   bit 1 (0x02) of the generic oObjectHeader_Flags, then reads a pointer out of oBattleObject_ExtraVars+4 (the init
@@ -48,6 +49,28 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, story8, story9.'
   reproduce: grep -l '^080c97b4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first call (phase byte is zero) it sets flag 0x02, reads a pointer from ExtraVars+4,
+    copies byte 3 into the current animation and byte 4 into the timer, then sets the phase to 4 so this
+    init runs only once.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Every call decrements the 16-bit timer, and when the timer was already zero it writes CUR_STATE_DESTROY
+    into the object's state word, so the object is removed after its countdown.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80C9726 dispatches the object's current action handler through a jump table, so this routine
+    is one of the per-action handlers rather than a general update.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C97B4|battleObject_tickTimedLifetime_80C97B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

@@ -2,8 +2,9 @@ name: sub_81287B4
 address: '0x081287B4'
 kind: function
 status: hypothesis
-summary: Dispatches the battle menu/scene step handler chosen by a state byte in the r5 struct, then runs the common
-  HP-update queueing and a per-frame fixup.
+summary: 'Proposed name: battle_menuSceneRunStepHandler_81287B4. Dispatches the battle menu/scene step
+  handler chosen by a state byte in the r5 struct, then runs the common HP-update queueing and a per-frame
+  fixup.'
 interface: "/* full-register dispatch: caller passes R0..R12 (R5 points to a struct\n * whose byte at offset 2 selects\
   \ one of three Thumb handlers reachable\n * via the table at 0x081287d0); R5, R8..R12 are returned; R0..R4, R6,\n\
   \ * R7 and LR are clobbered; NZCV are clobbered. */\nvoid battleSceneStep_81287B4(void);\n"
@@ -51,6 +52,23 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^081287b4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads the byte at [r5+2], uses it to index a three-entry jump table, and calls the
+    chosen Thumb handler with mov lr, pc and bx r0. It then unconditionally calls battle_queueHpUpdate_8128C20
+    and sub_8128B34.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: HandleKeyItemMenu8128730 dispatches to one of three step handlers based on a state byte at r5+1,
+    which is the same pattern. The three table entries are a scene step, a cursor-driven menu update,
+    and a chatbox commit step.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81287B4|battle_menuSceneRunStepHandler_81287B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

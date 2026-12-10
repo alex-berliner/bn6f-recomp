@@ -2,8 +2,9 @@ name: sub_8126524
 address: '0x08126524'
 kind: function
 status: hypothesis
-summary: Parameterless wrapper that invokes sub_8126570 with a fixed argument set (a 40x12 rect at x=90, y=32, two
-  data pointers, and flag 0x40000000); game meaning unknown until sub_8126570 is identified.
+summary: 'Proposed name: battle_queueFixedAnimOamSize40_8126524. Parameterless wrapper that invokes sub_8126570
+  with a fixed argument set (a 40x12 rect at x=90, y=32, two data pointers, and flag 0x40000000); game
+  meaning unknown until sub_8126570 is identified.'
 interface: void sub_8126524(void); // no meaningful inputs; r2/r3 are callee leftovers that callers of this wrapper
   see as outputs
 details: 'Thin trampoline: sets r0-r3 to the constants 0x5A (90), 0x20 (32), 0x28 (40), 0x0C (12),
@@ -59,6 +60,22 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: story2.'
   reproduce: grep -l '^08126524 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads r0-r3 with 0x5A, 0x20, 0x28, 0x0C, sets the same fixed table and flag values
+    as its sibling wrappers, and calls battle_queueAnimatedOamEntry, then pops the saved registers.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from sprite_stage2InitBattleState_8124E7C, a sprite initialization step, and from
+    battle_drawIntroScene, which also queues an OAM entry. This fits a one-shot queue call used during
+    battle setup or the intro draw.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126524|battle_queueFixedAnimOamSize40_8126524'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c

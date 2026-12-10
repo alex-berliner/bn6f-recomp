@@ -2,8 +2,8 @@ name: sub_801DB6C
 address: '0x0801DB6C'
 kind: function
 status: hypothesis
-summary: Tiny thunk that invokes sub_801BEC2 with the constant argument 2; effect depends entirely on what sub_801BEC2
-  does with its argument.
+summary: 'Proposed name: flags_clearBitMaskTwo_801DB6C. Tiny thunk that invokes sub_801BEC2 with the constant
+  argument 2; effect depends entirely on what sub_801BEC2 does with its argument.'
 interface: void sub_801DB6C(void) /* trashes r0-r2, lr and the flags; passes r0=2 to sub_801BEC2 */
 details: 'Pushes lr, builds the constant 2 as 1 << 1 (mov r0, #1 ; lsl r0, r0, #1), then tail-calls sub_801BEC2
   via bl and returns with pop {pc}. No other work is done: the whole function is a fixed-argument wrapper around
@@ -49,6 +49,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story2.'
   reproduce: grep -l '^0801db6c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function builds the constant 2 as 1 shifted left by 1, then tail-calls flags_clearBits_20352C4_801BEC2
+    with nothing else done.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dispatch_801DACC calls this wrapper next to sub_801DB54, which clears mask 1, so the pair clears
+    two fixed flag bits.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB6C|flags_clearBitMaskTwo_801DB6C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

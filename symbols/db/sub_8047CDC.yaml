@@ -2,8 +2,8 @@ name: sub_8047CDC
 address: '0x08047CDC'
 kind: function
 status: hypothesis
-summary: Multiplies a passed value by 100 unless some global mode word equals 1, in which case the value is returned
-  unchanged.
+summary: 'Proposed name: menu_scaleValueUnlessModeOne_8047CDC. Multiplies a passed value by 100 unless
+  some global mode word equals 1, in which case the value is returned unchanged.'
 interface: u32 sub_8047CDC(u32 value /* r1 in, r1 out; all other registers preserved, flags clobbered */)
 details: 'Reads a pointer from [r5 + 0x1C] (so r5 is a context/global struct whose 0x1C field points to a settings/mode
   record) and dereferences it once. If that first word equals 1, r1 is left untouched; otherwise r1 is multiplied
@@ -48,6 +48,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battles1, story2.'
   reproduce: grep -l '^08047cdc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads a pointer from [r5 + 0x1C], dereferences it, and compares the word to 1.
+    If it is not 1, r1 is multiplied by 0x64 (100). All other registers are restored by the push and pop.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8047790 draws a row strip and publishes an entry value halfword, and battleMenu_showChipInfo
+    runs during chip info display. Both are menu display paths, which fits a value being scaled for display.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CDC|menu_scaleValueUnlessModeOne_8047CDC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c

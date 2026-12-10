@@ -2,7 +2,8 @@ name: sub_80E199A
 address: '0x080E199A'
 kind: function
 status: confirmed
-summary: Converts an attack-bait slot index to a byte offset (3 bytes per entry) in the bait table.
+summary: 'Proposed name: battle_baitSlotToByteOffset_80E199A. Converts an attack-bait slot index to a
+  byte offset (3 bytes per entry) in the bait table.'
 interface: u32 sub_80E199A(u32 slot /* r0 */) -> u32 offset /* r0 */; clobbers r1; sets NZ from result
 details: 'The slot index is masked with 0x87FF (the only stored constant in the function). The masked value is
 
@@ -59,6 +60,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080e199a ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80E192C calls it with a value in r6 and then adds 0x1E0000 to the result to form an effect
+    position, which fits a table index to offset conversion. sub_80C0C48 also calls it.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E199A|battle_baitSlotToByteOffset_80E199A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function masks the input with 0x87FF, optionally doubles it when bit 15 is set, and multiplies
+    by 3, so the result is an offset into 3-byte records.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c

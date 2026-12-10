@@ -2,8 +2,9 @@ name: sub_812B3B4
 address: '0x0812B3B4'
 kind: function
 status: hypothesis
-summary: Looks up a script number from a small table indexed by a byte in the calling struct and runs it on the
-  eTextScript201BA20 script via the chatbox subsystem.
+summary: 'Proposed name: chatbox_runObjectScriptFromTable_812B3B4. Looks up a script number from a small
+  table indexed by a byte in the calling struct and runs it on the eTextScript201BA20 script via the chatbox
+  subsystem.'
 interface: 'void sub_812B3B4(void); /* in: r4 r5 r10 lr; out: c v r2 r3 r4 r5 r6 lr; clobber: r0 r1 nz; preserved:
   r6 r7 */'
 details: 'r5 points at a caller struct; only offset 0x12 (low byte) is read. That byte indexes into
@@ -55,6 +56,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0812b3b4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine has the same shape as sub_812B39C: it reads the byte at +0x12 of the object in
+    r5, indexes dword_812B3C8 with it, and calls chatbox_runScript_803FD9C_on_eTextScript201BA20 with
+    the result.'
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers include chatbox_runScriptIfSlotsFree, which runs chatbox scripts, and sub_8129B34, a
+    folder-style menu tick. This fits a chat line triggered from a menu or text state.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B3B4|chatbox_runObjectScriptFromTable_812B3B4'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

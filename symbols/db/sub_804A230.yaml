@@ -2,7 +2,8 @@ name: sub_804A230
 address: '0x0804A230'
 kind: function
 status: confirmed
-summary: Copies 0x20 bytes of chip data into the chip queue slot, indexed by chip ID via a per-chip slot table.
+summary: 'Proposed name: battle_copyChipDataToQueueSlot_804A230. Copies 0x20 bytes of chip data into the
+  chip queue slot, indexed by chip ID via a per-chip slot table.'
 interface: void sub_804A230(u8 chipId /* r0 */);
 details: 'Looks up an 8-bit slot index in a per-chip table at dword_804A25C using the
 
@@ -57,6 +58,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps.'
   reproduce: grep -l '^0804a230 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function takes a chip ID in r0, reads a slot byte from a table indexed by that ID, adds
+    it to unk_2001850 to form the source, and calls CopyBytes with a fixed length of 0x20 into eS200A290
+    plus 0x70.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller, sceneUpdate_804A078, is a scene-update hook, so the link to battle code
+    is only indirect. The chip data and queue naming comes from the existing entry, not from the callers.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A230|battle_copyChipDataToQueueSlot_804A230'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

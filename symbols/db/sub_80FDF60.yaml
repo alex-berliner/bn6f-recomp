@@ -1,0 +1,35 @@
+name: sub_80FDF60
+address: '0x080FDF60'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_ai_getFlagAdjustedTierValue_80FDF60. Looks up a base value from the AI
+  difficulty table for an object, and adds 0x3C when the object has flag 0xA000 set.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: git log -1 --format=%h -S'Next sub_80FDF60(' -- cport/src/game
+  result: f78f8d01
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FDE04, the DiveMan AI step, calls this function. The step guards on the state byte and
+    then rolls a random value to decide an attack, so this helper supplies a value used in that decision.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF60|battle_ai_getFlagAdjustedTierValue_80FDF60'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls sub_800FE28 with the table at A_off_80FDF80 and the object, then calls object_getFlag
+    and tests the result against 0xA000. When the bit is set, it adds 0x3C to the base value before returning.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- What the table values mean and what the 0x3C offset represents in game terms.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

@@ -2,8 +2,9 @@ name: sub_80FDEC4
 address: '0x080FDEC4'
 kind: function
 status: confirmed
-summary: Per-BattleObject end-of-turn housekeeping that re-locates the opposing player into the object's sub-block
-  at +0x60, clears one extra var, and records the object's packed panel position.
+summary: 'Proposed name: battleObject_attackOpponentAndCachePanel_80FDEC4. Per-BattleObject end-of-turn
+  housekeeping that re-locates the opposing player into the object''s sub-block at +0x60, clears one extra
+  var, and records the object''s packed panel position.'
 interface: void sub_80FDEC4(BattleObject* obj /* r5, with r3/r10 as pass-through context */) ; leaves r0 = obj->PanelX
   | (obj->PanelY << 4), r1 = obj->PanelY << 4, NZ from that ORR, C clear; preserves r4/r5/r6/r7
 details: 'Reads the AI difficulty tier (battle_getAiDifficultyTier_800FE36, result kept live in r4 as the original
@@ -53,6 +54,28 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^080fdec4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from sub_80F2354, the Navi battle object main dispatch, which runs per-object AI
+    actions.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDEC4|battleObject_attackOpponentAndCachePanel_80FDEC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It looks up the opposing player with battle_findPlayer using the alliance XOR 1, then calls
+    sub_80CAC58, which spawns a battle object (type 0x36) linked to the attacker. This is an attack launch
+    aimed at the opponent.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the AI difficulty tier and passes it on, then writes the packed panel position (PanelX
+    | PanelY << 4) into ExtraVars+8, which is the panel cache that sub_80FDEFC reads back.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

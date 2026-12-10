@@ -2,8 +2,8 @@ name: sub_81195E4
 address: '0x081195E4'
 kind: function
 status: confirmed
-summary: Zeros the header and body tile blocks of an object's tiles in `vObjectTiles`, sized 0xA00 and 0x780 bytes,
-  preserving the caller's r0.
+summary: 'Proposed name: clearObjectTileBlocks_81195E4. Zeros the header and body tile blocks of an object''s
+  tiles in `vObjectTiles`, sized 0xA00 and 0x780 bytes, preserving the caller''s r0.'
 interface: void clearObjectTileBlocks_81195E4(void /* r5 = object, r0 preserved, r1/r2/lr/NZCV clobbered */);
 details: "Uses r5 as a pointer to an object/entity structure. Reads `r5+5` as an index\ninto the descriptor table\
   \ at `off_8119128`, where each entry is a pointer to\na small descriptor struct:\n  - desc->+0 : header tile-block\
@@ -48,6 +48,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, maps, menus3, story2, story4, story6, story8, story9.'
   reproduce: grep -l '^081195e4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_spriteInit_8119384 initializes a battle sprite object, and chipPanel_renderChipGfxAndText_8119438
+    redraws panel graphics, so clearing the object's tile sheets fits both setup and refresh.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81195E4|clearObjectTileBlocks_81195E4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads byte +5 of the object as an index into a descriptor table, computes two tile addresses
+    in vObjectTiles, and calls ZeroFillByEightWords for 0xA00 and 0x780 bytes.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_8119438.c

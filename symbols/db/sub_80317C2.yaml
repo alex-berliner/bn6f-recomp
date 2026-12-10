@@ -1,0 +1,37 @@
+name: sub_80317C2
+address: '0x080317C2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: textbox_sumCursorEntryHeader_80317C2. Finds the target''s relative position,
+  computes the cursor blink step from it, then returns the sum of the first two header bytes of the current
+  table entry.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: git log -1 --format=%h -S'Next sub_80317C2(' -- cport/src/game
+  result: d7d53ba2
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls battle_calcRelPosToTarget_803172E, then textbox_computeCursorBlinkAdvance_80315B8
+    with fixed cursor parameters, then table_GetCurrentEntryHeader_8031760, and finally adds the returned
+    header values r0 and r1.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is checkZCoordModifiers_8031612, which refers to this function. The textbox
+    cursor blink callee suggests a cursor-related table lookup.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80317C2|textbox_sumCursorEntryHeader_80317C2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+readable_c: cport/src/game/asm03_0_802F2C8.c
+open_questions:
+- The purpose of the summed header values and the caller's use of the result are not shown in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

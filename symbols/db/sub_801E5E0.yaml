@@ -2,8 +2,8 @@ name: sub_801E5E0
 address: '0x0801E5E0'
 kind: function
 status: hypothesis
-summary: One-line wrapper that invokes sub_801BEC2 with the fixed argument 0x4000 (1<<14), contributing nothing
-  else.
+summary: 'Proposed name: flags_clearBit14Thunk_801E5E0. One-line wrapper that invokes sub_801BEC2 with
+  the fixed argument 0x4000 (1<<14), contributing nothing else.'
 interface: void sub_801E5E0(void) — tail-behaves as Next sub_801BEC2(int arg /* 0x4000 */); callers pass only lr,
   and see through r0-r2, NZC and lr from the callee.
 details: 'Sets r0 = 1 << 14 = 0x4000 using the Thumb "mov r0,#1; lsl r0,#14" idiom, then branches to
@@ -85,6 +85,21 @@ evidence:
     comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   # from
     ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
   result: 0 of 118 routes failed (suite tag preserves-pv2)
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads r0 with 1 << 14 and calls flags_clearBits_20352C4_801BEC2, then returns.
+    It contains no other logic.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed caller dispatch_801DACC is a flag dispatcher that also calls the slot-table function,
+    so the bit 14 clear is part of that dispatch.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5E0|flags_clearBit14Thunk_801E5E0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

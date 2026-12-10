@@ -2,8 +2,8 @@ name: sub_80C8100
 address: '0x080C8100'
 kind: function
 status: confirmed
-summary: Per-frame collision update for a battle object (refresh, run action, publish hit data; tear down on battle
-  end or pending hit).
+summary: 'Proposed name: battleObject_updateCollisionPerFrame_80C8100. Per-frame collision update for
+  a battle object (refresh, run action, publish hit data; tear down on battle end or pending hit).'
 interface: 'void sub_80C8100(void); // in: r5 = battle object; clobbers r0-r4,r6-r7,flags; preserves r5,r8-r12'
 details: 'First strips the previous frame''s collision data via object_removeCollisionData and plays
 
@@ -62,6 +62,24 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080c8100 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: t3_0x1f_80C8098 dispatches the battle object's current state to its handler, so this function
+    is the per-frame step for the active state. The existing entry for this address describes the same
+    per-frame collision update.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8100|battleObject_updateCollisionPerFrame_80C8100'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It removes old collision data, spawns the collision effect, and checks battle_isBattleOver and
+    the collision flags. If either ends the object, it clears the collision region and sets the state
+    to DESTROY. Otherwise, unless time is stopped, it calls the action handler from a table indexed by
+    CurAction and then calls object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

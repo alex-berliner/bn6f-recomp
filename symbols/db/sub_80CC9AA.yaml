@@ -2,9 +2,10 @@ name: sub_80CC9AA
 address: '0x080CC9AA'
 kind: function
 status: confirmed
-summary: 'Per-step cleanup for a battle object that just collided: tears down live collision data, decrements the
-  collision linger timer, and switches the object to its destroy state when the battle ends, an opposing collision
-  flag appears, the related object stops its action, or the timer runs out.'
+summary: 'Proposed name: battleObject_updateActionHitbox_80CC9AA. Per-step cleanup for a battle object
+  that just collided: tears down live collision data, decrements the collision linger timer, and switches
+  the object to its destroy state when the battle ends, an opposing collision flag appears, the related
+  object stops its action, or the timer runs out.'
 interface: "void sub_80CC9AA(void);\n  // inputs:  r4 r5 r7 r8 r10 lr (r5 = battle object, oBattleObject_*)\n  //\
   \ outputs: r5 r8 (preserved through the call)\n  // clobbers: nz c v r0 r1 r2 r3 lr\n  // preserved: r4 r6 r7\n"
 details: "- Reads oBattleObject_CollisionDataPtr -> oCollisionData_FlagsFromCollision and indexes\n  A_byte_80CC9F4\
@@ -53,6 +54,28 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080cc9aa ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is t3_0x44_80CC944, the state dispatcher for type 0x44 battle objects,
+    so this is the per-frame update state for those objects.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC9AA|battleObject_updateActionHitbox_80CC9AA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It checks battle_isBattleOver, tests the collision flags against a per-alliance table, compares
+    the related object's current action with ExtraVars+0xC, and decrements oBattleObject_Timer. Any failing
+    check leads to object_clearCollisionRegion and CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When every check passes, it calls object_presentCollisionData to keep the hitbox active for
+    this frame.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

@@ -2,7 +2,8 @@ name: sub_8049F70
 address: '0x08049F70'
 kind: function
 status: hypothesis
-summary: Initializes a battle/scene state by queuing several setup actions and resuming script playback.
+summary: 'Proposed name: battle_runSceneInitSequence_8049F70. Initializes a battle/scene state by queuing
+  several setup actions and resuming script playback.'
 interface: void sub_8049F70(void);
 details: "Thin dispatcher that fires four scripted actions in sequence and returns. The\ncallees and their arguments\
   \ strongly suggest a battle/scene initialization:\n- sub_803BA64() with no argument: appears to be an unconditional\
@@ -50,6 +51,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps.'
   reproduce: grep -l '^08049f70 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Seven callers include screenFadeUpdateTick_8049F32, t3_waitChatboxThenFadeout and sceneUpdate_804A078,
+    which all handle fade or scene transitions. This suggests the function runs as a scene setup step
+    after those transitions.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F70|battle_runSceneInitSequence_8049F70'
+    bn6f | grep -v '// symdb:'
+  result: '9 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls sub_803BA64, sub_803B522 with 0x0A, sub_803B674 with 0x28, and sub_803A8B4 with 1.
+    This is nearly the same sequence as sub_8049F50 without the sub_803BAE2 call.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

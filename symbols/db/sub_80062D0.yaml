@@ -2,7 +2,8 @@ name: sub_80062D0
 address: '0x080062D0'
 kind: function
 status: hypothesis
-summary: Zero-argument entry stub that sets r0 = 0 and tail-branches into the shared routine at loc_80062DA.
+summary: 'Proposed name: screenFade_runSharedStepZero_80062D0. Zero-argument entry stub that sets r0 =
+  0 and tail-branches into the shared routine at loc_80062DA.'
 interface: (u32 arg3 in r3, u32 arg5 in r5) -> (u32 out r3, u32 out r5); clobbers r0-r2, lr and flags, preserves
   r3
 details: 'Two-instruction stub: pushes {r5, lr} so the shared epilogue at the end of loc_80062DA (pop {r5, pc})
@@ -47,6 +48,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^080062d0 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller sub_80062EC is a tiny sequencer that runs this stub and sub_80062D6 back to back,
+    and it is proposed as screenFade_resetSecondSlot_80062EC, so this stub is one fade step.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062D0|screenFade_runSharedStepZero_80062D0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The stub pushes r5 and lr, sets r0 to 0, and branches into loc_80062DA, so it is an alternate
+    entry into a shared body selected by a mode value.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

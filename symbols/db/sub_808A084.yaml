@@ -1,0 +1,37 @@
+name: sub_808A084
+address: '0x0808A084'
+kind: function
+status: hypothesis
+summary: 'Proposed name: cutsceneObject_tickStepAndCountdown_808A084. Runs one step of a cutscene object,
+  counts down its timer, and moves it to state 2 once the step target is reached and the timer has run
+  out.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/dat23.c
+  reproduce: git log -1 --format=%h -S'Next sub_808A084(' -- cport/src/game
+  result: f8202096
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The jump table off_808A048 lists this routine as one of the handlers for the cutscene object,
+    and it sets the same state byte that the table dispatches on.
+  refs:
+  - cport/src/game/dat23.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A084|cutsceneObject_tickStepAndCountdown_808A084'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls sub_808A0BE, decrements the halfword timer at +0x18 without going below zero, and writes
+    state 2 at +0x00 when the step result equals the target at +0x14 and the timer is zero.
+  refs:
+  - cport/src/game/dat23.c
+readable_c: cport/src/game/dat23.c
+open_questions:
+- sub_808A0BE has no name yet, so what the step itself does is unknown, and the timer's meaning is inferred
+  only from this routine.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,35 @@
+name: sub_8098950
+address: '0x08098950'
+kind: function
+status: hypothesis
+summary: 'Proposed name: cutsceneScript_copyLinkedStateToObject_8098950. Copies one state byte from the
+  struct linked to the toolkit into the object and returns that linked struct.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/dat27.c, installed by recomp f8202096; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: git log -1 --format=%h -S'Next sub_8098950(' -- cport/src/game
+  result: f8202096
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is CutsceneScriptAskJackOut_80988E4, so the cutscene script prefix is
+    taken from it. The purpose of the copied byte is not described there.
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098950|cutsceneScript_copyLinkedStateToObject_8098950'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code loads the pointer at toolkit+0x3C, reads byte 9 of that struct, and stores it to byte
+    4 of the object. It then returns the source pointer in r3 with flags set from zero.
+  refs:
+  - cport/src/game/dat27.c
+readable_c: cport/src/game/dat27.c
+open_questions:
+- What the byte at offset 9 means and what the object's byte 4 controls for the Ask Jack Out cutscene.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

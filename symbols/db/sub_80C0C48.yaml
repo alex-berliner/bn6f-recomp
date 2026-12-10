@@ -2,8 +2,9 @@ name: sub_80C0C48
 address: '0x080C0C48'
 kind: function
 status: confirmed
-summary: Initializes a battle-object sub-phase by transforming its Damage field and propagating two bytes to a related
-  object, then runs a 90-frame timer before destroying the object.
+summary: 'Proposed name: battleObject_spawnSubObjectThenTimedDestroy_80C0C48. Initializes a battle-object
+  sub-phase by transforming its Damage field and propagating two bytes to a related object, then runs
+  a 90-frame timer before destroying the object.'
 interface: void sub_80C0C48(void r2 u32 a, void r3 u32 b, void r4 u32 c, void r5 oBattleObject* obj) -> preserves
   r4/r5/r6/r7; clobbers r0/r1/r2/r3/lr + nz/c/v; uses lr for return
 details: "Operates on a battle object at `r5`.\nOn the first invocation (PhaseInitialized == 0):\n  - Reads `obj->Damage`\
@@ -50,6 +51,28 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080c0c48 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is a phase handler reached from sub_80C0C04 through the phase table, so it is one stage of
+    the battle object's phase sequence.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0C48|battleObject_spawnSubObjectThenTimedDestroy_80C0C48'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On first entry (PhaseInitialized == 0) it calls sub_80CE224 with the related object pointer,
+    which the callee description says spawns battle object 0x4E at a panel and copies the owner's alliance
+    and back-pointer, then sets Timer to 0x5A and PhaseInitialized to 4.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On later entries it decrements Timer and, when it reaches zero or below, writes CUR_STATE_DESTROY
+    to the object's state field.
+  refs:
+  - cport/src/game/asm31.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c

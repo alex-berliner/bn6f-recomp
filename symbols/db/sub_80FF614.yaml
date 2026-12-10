@@ -3,13 +3,31 @@ address: '0x080FF614'
 kind: function
 previous_names: []
 status: probable
-summary: 'CircusMan picker (second): GetPositiveSignedRNG % count (svc 6) over the candidates.'
+summary: 'Proposed name: ai_circusManPickRandomColumnPanel_80FF614. CircusMan picker (second): GetPositiveSignedRNG
+  % count (svc 6) over the candidates.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80FF614:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG / svc 6 at body lines 28-30
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls object_getPanelsInColumnIgnoreRowFiltered and, if that finds nothing, object_getPanelsInColumnFiltered.
+    It then draws a random index with GetPositiveSignedRNG and SWI 6 modulo the count, and returns the
+    packed list byte split into low 3 bits and high nibble.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'Three CircusMan AI routines reference it: ai_circusManAttackInit and sub_80FEB64 both set up
+    attack state, and ai_circusManLoadAttackParams stores attack data, so it is a CircusMan targeting
+    helper.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF614|ai_circusManPickRandomColumnPanel_80FF614'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm31.s'
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

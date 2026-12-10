@@ -2,7 +2,8 @@ name: sub_803DEAC
 address: '0x0803DEAC'
 kind: function
 status: hypothesis
-summary: Trivial tail-call wrapper that immediately invokes sub_8144240 and returns its result to the caller.
+summary: 'Proposed name: link_runInitAndReset_803DEAC. Trivial tail-call wrapper that immediately invokes
+  sub_8144240 and returns its result to the caller.'
 interface: Next sub_803DEAC(void) — entry with lr as return address; r4-r7 are passed through and preserved by the
   callee; flags (nz c v) clobbered by the callee.
 details: The routine pushes r4-r7 and lr, then tail-calls sub_8144240 (the push/pop exist only to satisfy the ABI;
@@ -45,6 +46,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^0803deac ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine only saves r4-r7 and lr, calls link_initAndReset_8144240, and restores the registers,
+    so it adds no logic of its own.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both callers, battle_resetStateForNewBattle_803F6B0 and sub_8129F48, are reset or initialization
+    routines, which fits a wrapper that resets link state.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DEAC|link_runInitAndReset_803DEAC' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

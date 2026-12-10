@@ -2,8 +2,8 @@ name: sub_804C074
 address: '0x0804C074'
 kind: function
 status: confirmed
-summary: Clears battle event flag (flag id 4, bit 0xFE) and turns off the 0x400 render/info bit in the toolkit's
-  render-info word.
+summary: 'Proposed name: chatbox_clearEventAndRenderFlag_804C074. Clears battle event flag (flag id 4,
+  bit 0xFE) and turns off the 0x400 render/info bit in the toolkit''s render-info word.'
 interface: 'void sub_804C074(void) /* in: r10 toolkit ptr, lr return; out: r2=0x400, r3, r5; clobbers r0,r1,lr +
   nz,c,v */'
 details: "First calls ClearEventFlagFromImmediate with an immediate flag id of 4 and bit 0xFE\n(clear that bit in\
@@ -51,6 +51,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story5, story6.'
   reproduce: grep -l '^0804c074 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_startDispatchEntry stores this function's address in the chatbox scratch struct as its
+    dispatch handler, and off_8083FBC is the literal pool word that points to it. That places it in the
+    chatbox dispatch path.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C074|chatbox_clearEventAndRenderFlag_804C074'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat21.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls ClearEventFlagFromImmediate with flag 4 and bit 0xFE, then reads the render info pointer
+    from the toolkit, ANDs the 16-bit flags with ~0x400, and writes them back.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

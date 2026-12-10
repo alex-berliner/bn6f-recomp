@@ -2,8 +2,8 @@ name: sub_8031122
 address: '0x08031122'
 kind: function
 status: hypothesis
-summary: Zeroes two counter/flag words of the global state struct at dword_200F3E0 and then continues processing
-  it via sub_80310EC.
+summary: 'Proposed name: camera_resetFlagsAndWorldToScreen_8031122. Zeroes two counter/flag words of the
+  global state struct at dword_200F3E0 and then continues processing it via sub_80310EC.'
 interface: u32 resetStateAndStep_8031122(u32 stateObj /*r0*/, u32 arg /*r5, forwarded to callee*/); returns r0 =
   result of sub_80310EC
 details: 'Saves the caller''s r0 (a state object pointer/handle) into r6, loads the base pointer from off_80311F0
@@ -49,6 +49,21 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: fuzz, maps, story3.'
   reproduce: grep -l '^08031122 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: camera_initAndActivate_803123E calls this function while initializing a camera, which fits a
+    reset step before the camera is snapped to its center.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031122|camera_resetFlagsAndWorldToScreen_8031122'
+    bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It stores zero into two words of the state struct at dword_200F3E0 and then tail-calls sprite_worldToScreenPos_80310EC
+    with that struct as the argument.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_9.c

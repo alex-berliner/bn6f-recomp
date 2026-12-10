@@ -2,8 +2,9 @@ name: sub_8109820
 address: '0x08109820'
 kind: function
 status: confirmed
-summary: 'Per-step AI attack panel selector: validate and reserve the AI''s chosen destination panel, set the cannot-slide
-  flag, dispatch to one of two next-step routines, then advance the AI attack state.'
+summary: 'Proposed name: aiAttackStep_panelSelect_8109820. Per-step AI attack panel selector: validate
+  and reserve the AI''s chosen destination panel, set the cannot-slide flag, dispatch to one of two next-step
+  routines, then advance the AI attack state.'
 interface: "void aiAttackStep_panelSelect_8109820(\n    /* battle object */ void *r5,\n    /* unknown */      void\
   \ *r6,\n    /* AI attack vars */void *r7)\n/* preserves r4-r7; returns void; flags NZ/C/V left meaningful after\
   \ object_canMove */\n"
@@ -51,6 +52,28 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story4, story6, story9.'
   reproduce: grep -l '^08109820 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller sub_8109804 is a tail-call dispatcher that picks one of two AI attack handlers, so
+    this routine is one of those handlers.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109820|aiAttackStep_panelSelect_8109820'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It checks object_canMove and object_checkPanelParameters on the target panel, then copies the
+    target X/Y into the future panel slot and calls object_reservePanel. On failure it clears HasMoved
+    and calls object_exitAttackState_801171C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On success it sets the cannot-slide flag, sets the hit element to 4, and calls sub_81098C4 (slide
+    setup) or sub_810990E depending on AiDifficultyTier, then advances the move.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

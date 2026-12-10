@@ -2,8 +2,9 @@ name: sub_80CAEC8
 address: '0x080CAEC8'
 kind: function
 status: confirmed
-summary: Spawns a type-3 battle object (kind 0x37) on a given panel carrying an element and damage value, inheriting
-  the source object's alliance/direction, e.g. an attack's lingering damage or hit-effect entity.
+summary: 'Proposed name: battle_spawnDamageObjectOnPanel_80CAEC8. Spawns a type-3 battle object (kind
+  0x37) on a given panel carrying an element and damage value, inheriting the source object''s alliance/direction,
+  e.g. an attack''s lingering damage or hit-effect entity.'
 interface: 'BattleObject* battle_spawnDamageObjectOnPanel(u32 panelX /*r0*/, u32 panelY /*r1*/, u32 element /*r2*/,
   BattleObject* source /*r5*/, u32 damage /*r6*/); returns the new object pointer in r5, or the unchanged source
   pointer in r5 if spawning failed. Flags: Z from object_spawnType3 is consumed (BEQ on failure).'
@@ -52,6 +53,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^080caec8 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_applyElementAttackModIfEnabled_80CAD14 calls this function while forwarding an element,
+    an attack parameter and a damage-counter-disable word, which matches the arguments the spawn takes.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAEC8|battle_spawnDamageObjectOnPanel_80CAEC8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls object_spawnType3 with type 0x37, then stores PanelX, PanelY, Element and the damage-counter-disabler
+    word in the new object, copies AllianceAndDirectionFlip from the template object, and sets flag 0x10.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

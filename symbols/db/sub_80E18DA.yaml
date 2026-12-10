@@ -2,7 +2,8 @@ name: sub_80E18DA
 address: '0x080E18DA'
 kind: function
 status: hypothesis
-summary: Tick a battle object's timed phase, advancing to phase 0x0C after a 0x1E-frame countdown.
+summary: 'Proposed name: battleObject_waitThirtyFramesToPhaseC_80E18DA. Tick a battle object''s timed
+  phase, advancing to phase 0x0C after a 0x1E-frame countdown.'
 interface: void sub_80E18DA(battleObject_t *r5); /* clobbers r0, sets N/Z based on timer-1 */
 details: 'On first entry (phase-init byte == 0) seeds oBattleObject_Timer with 0x1E and writes
 
@@ -53,6 +54,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080e18da ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80E1830 dispatches per-phase handlers by CurPhase, and this function is one of those handlers.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E18DA|battleObject_waitThirtyFramesToPhaseC_80E18DA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It seeds the timer with 0x1E and PhaseInitialized with 4 on first entry, decrements the timer
+    on every call, and writes 0x0C to the phase field when the timer goes negative. It makes no notify
+    call.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c

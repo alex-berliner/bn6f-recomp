@@ -2,8 +2,9 @@ name: sub_81297DC
 address: '0x081297DC'
 kind: function
 status: hypothesis
-summary: Battle-state dispatcher that reads a phase/handler index from r5+3, jumps through the off_81297F4 table
-  to handle the corresponding action, then posts battle message 0x12 via sub_812B25C.
+summary: 'Proposed name: battleState_dispatchPhaseHandler_81297DC. Battle-state dispatcher that reads
+  a phase/handler index from r5+3, jumps through the off_81297F4 table to handle the corresponding action,
+  then posts battle message 0x12 via sub_812B25C.'
 interface: 'void sub_81297DC(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) -> u32 r5, u32 r8, u32 r9, u32 r10, u32 r11,
   u32 r12. Clobbers: n, z, c, v, r0, r1, r2, r3, r4, r6, r7, lr. Preserves: none.'
 details: 'Pushes lr for the tail call. Loads the base of the handler table at off_81297F4 (= off_81297F4),
@@ -65,6 +66,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^081297dc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads the byte at r5+3, indexes the five-entry table off_81297F4 with it, and indirect-calls
+    the chosen handler. It then calls battle_runFrameUpdate with r0 = 0x12.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its table entries include sub_8129808 and sub_812982C, which both work on battle objects or
+    battle state. The caller menu_screens3Dispatch is a menu state dispatcher, so the wider context is
+    not fully clear.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81297DC|battleState_dispatchPhaseHandler_81297DC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

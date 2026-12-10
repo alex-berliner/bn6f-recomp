@@ -2,8 +2,9 @@ name: sub_80C69AC
 address: '0x080C69AC'
 kind: function
 status: confirmed
-summary: 'Per-tick update for a battle object: manages collision data lifecycle, detects landing on a panel, dispatches
-  movement or phase handler via jump table, and destroys the object if it moves off a valid panel.'
+summary: 'Proposed name: battle_object_stepTick_80C69AC. Per-tick update for a battle object: manages
+  collision data lifecycle, detects landing on a panel, dispatches movement or phase handler via jump
+  table, and destroys the object if it moves off a valid panel.'
 interface: void battle_object_stepTick(u32 r4, BattleObject *obj /* r5 */, u32 r7, u32 r8, u32 r10) -> r5, r8, r9,
   r10, r11, r12 modified; r7 preserved
 details: 'Called each battle frame for every active object. Sequence: (1) object_removeCollisionData clears last-frame
@@ -51,6 +52,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, battlesweep, chips, story2, story6, story7.'
   reproduce: grep -l '^080c69ac ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function clears last frame's collision data, respawns the hit effect, and on first contact
+    sets the landed flag and moves the object to action 4. It then calls a jump table on CurAction and
+    finishes by presenting the collision data.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The jump table targets are a sideways movement step that destroys the object off a valid panel
+    and a phase dispatcher. Both are per-frame logic, which matches a step tick called every battle frame.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C69AC|battle_object_stepTick_80C69AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31.c

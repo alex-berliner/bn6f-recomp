@@ -2,8 +2,8 @@ name: sub_8030E14
 address: '0x08030E14'
 kind: function
 status: confirmed
-summary: line-vs-point hit test; on hit returns the segment/line crossing offset (rx,ry) relative to a reference
-  point, on miss returns (0,0)
+summary: 'Proposed name: battleObject_segmentHitTestOffset_8030E14. line-vs-point hit test; on hit returns
+  the segment/line crossing offset (rx,ry) relative to a reference point, on miss returns (0,0)'
 interface: "u32 sub_8030E14(u32 matrix, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 r9_in)\n    /* r0: matrix\
   \ ptr (ref0 = +0/+4, ref1 = +0xC/+0x10) */\n    /* r2: x1, r4: y1, r3: x2, r5: y2 */\n    /* r6: mode (1 = one-sided,\
   \ ignore ref1) */\n    /* returns: r0 = rx (crossing x relative to ref0; 0 on miss) */\n    /*          r1 = ry\
@@ -82,6 +82,22 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, chips, fuzz, maps, story1, story2, story3, story4, story5, story6,
     story8, story9, wander.'
   reproduce: grep -l '^08030e14 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers are camera and shake routines, including battleObject_applyFullscreenShakeAndCameraBump_8031388
+    and battle_scrollStep_80314CC, which use it as a line-versus-point test for camera motion.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8030E14|battleObject_segmentHitTestOffset_8030E14'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It computes the segment's line equation, checks the signed side of two stored reference points,
+    and on a hit calls battleObject_collisionProjectRay_8031048 once per axis to solve the crossing point,
+    otherwise returning (0,0).
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0_802F2C8.c

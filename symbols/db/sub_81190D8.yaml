@@ -2,8 +2,9 @@ name: sub_81190D8
 address: '0x081190D8'
 kind: function
 status: confirmed
-summary: Tail-call stub that forwards the sprite object pointer in r5 to sprite_clearScaleCounterAndMakeUnscalable_804668A,
-  resetting the sprite's scale counter and marking it unscalable.
+summary: 'Proposed name: sprite_resetScaleAndMakeUnscalable_81190D8. Tail-call stub that forwards the
+  sprite object pointer in r5 to sprite_clearScaleCounterAndMakeUnscalable_804668A, resetting the sprite''s
+  scale counter and marking it unscalable.'
 interface: void sub_81190D8(u32 sprite /* r5 */); // outputs r2 r3; clobbers r0 r1, lr, NZCV; preserves r4 r5 r6
   r7
 details: 'Bare push {lr}/pop {pc} wrapper around sprite_clearScaleCounterAndMakeUnscalable_804668A. No body of its
@@ -45,6 +46,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles2, fuzz, maps.'
   reproduce: grep -l '^081190d8 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The body is a bare push lr, bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, pop pc.
+    It passes the sprite pointer in r5 unchanged and does no work of its own.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8118F24 is a sprite update trampoline that dispatches to one of three handlers, so this
+    stub is one handler entry point reached from the sprite update path.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81190D8|sprite_resetScaleAndMakeUnscalable_81190D8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c

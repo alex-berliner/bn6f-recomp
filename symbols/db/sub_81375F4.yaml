@@ -2,8 +2,8 @@ name: sub_81375F4
 address: '0x081375F4'
 kind: function
 status: hypothesis
-summary: Selects one of two u32 values (0x40000000 or 0x50000000) by index and passes them, plus fixed constants
-  0x2E40/1/2, to the common handler at loc_8001048.
+summary: 'Proposed name: dispatchSelectedParam_81375F4. Selects one of two u32 values (0x40000000 or 0x50000000)
+  by index and passes them, plus fixed constants 0x2E40/1/2, to the common handler at loc_8001048.'
 interface: void dispatchSelectedParam_81375F4(u32 arg0, u32 arg1, u32 tableIndex /*0|1*/); /* r0,r1 passed through
   to callee; r10 preserved */
 details: 'r2 is used as a 0-based index into a 2-entry u32 array at byte_813760C
@@ -55,6 +55,23 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^081375f4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function shifts r2 left by 2, loads a word from the table at byte_813760C (0x40000000 or
+    0x50000000), and sets r3 to 0x2E40, r4 to 1, and r5 to 2. It then branches to loc_8001048 and restores
+    r4 and r5 on return.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers are the NaviCust dialog routines navicust_advanceBeastEventDialog, navicust_runOnceDialog,
+    and navicust_queueBeastOutDialog, so it serves as a thin dialog-side wrapper that selects one parameter
+    set.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375F4|dispatchSelectedParam_81375F4'
+    bn6f | grep -v '// symdb:'
+  result: '9 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm36.c

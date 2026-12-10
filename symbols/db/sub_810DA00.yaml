@@ -2,8 +2,8 @@ name: sub_810DA00
 address: '0x0810DA00'
 kind: function
 status: hypothesis
-summary: AI step that probes the panel directly in front of the battle object and transitions AI state based on
-  the result.
+summary: 'Proposed name: aiProbeForward_810DA00. AI step that probes the panel directly in front of the
+  battle object and transitions AI state based on the result.'
 interface: 'void aiProbeForward_810DA00(void); /* in: r5=battle object, r6=AI state struct; clobbers r0,r1,r2,r3,lr,NZCV;
   preserves r4,r7 */'
 details: 'Reads the object''s facing direction from object_getFrontDirection, combines it with oBattleObject_PanelX/Y
@@ -48,6 +48,28 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story4, story6, story9.'
   reproduce: grep -l '^0810da00 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_810D998 runs the battle enemy AI state machine and invokes this function as one of its per-state
+    steps, so it is an AI decision step rather than a rendering or input routine.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DA00|aiProbeForward_810DA00' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function adds the facing direction from object_getFrontDirection to the object's panel X,
+    then calls sub_8109708 with the panel coordinates and ExtraVars+4. A nonzero result writes script
+    0x0C, and a zero result clears SubState and writes script 0x08.
+  refs:
+  - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee sub_8109708 is described as a panel lookup relative to the object's position, which
+    fits a walkability or occupancy test on the panel ahead.
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32.c

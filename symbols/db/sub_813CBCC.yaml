@@ -2,8 +2,9 @@ name: sub_813CBCC
 address: '0x0813CBCC'
 kind: function
 status: confirmed
-summary: 'NaviCust bug dispatch: for bug categories 1-15 with a count in unk_200431C, calls byte_813CC18[16 * category
-  + 4 * min(count, 3)]; with BugStop (NaviStats byte 0x1F = 1) it zeroes them instead.'
+summary: 'Proposed name: pet_processPETNaviStatSlots_813CBCC. NaviCust bug dispatch: for bug categories
+  1-15 with a count in unk_200431C, calls byte_813CC18[16 * category + 4 * min(count, 3)]; with BugStop
+  (NaviStats byte 0x1F = 1) it zeroes them instead.'
 interface: void processPETNaviStatSlots(void); /* preserves r4-r7; clobbers r0,r1,r2,r3; handlers may write r8-r12;
   flags clobbered */
 details: 'Clears event flag EVENT_1720 (page 0x17, bit 0x20) then calls checkCurPETNaviStats1FIsOne_813C490. If
@@ -62,6 +63,22 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
     story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^0813cbcc ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: applyNaviStatsMaybe_813C458 rebuilds the equipped NaviCust programs and stock PET navi stats,
+    which matches a step that applies per-slot bug effects.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CBCC|pet_processPETNaviStatSlots_813CBCC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function checks byte 0x1F of the current PETNavi stats and calls pet_zeroStatSlotBuffer
+    when it equals 1. Otherwise it loops over slots 1 to 15, reads a capped type byte per slot, and indirect-calls
+    the handler from the byte_813CC18 table.
+  refs:
+  - cport/src/game/asm37_0.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm37_0.c

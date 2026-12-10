@@ -1,0 +1,36 @@
+name: sub_80F8540
+address: '0x080F8540'
+kind: function
+status: probable
+summary: 'Proposed name: ai_fireLaserAttackAtOpponent_80F8540. Fires a linked laser shot at the opposing
+  player from the attacker''s side, then spawns a species 0x41 object at the same starting panel.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: git log -1 --format=%h -S'Next sub_80F8540(' -- cport/src/game
+  result: f78f8d01
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the AI difficulty tier, finds the player object on the opposite alliance, looks up
+    a starting panel pair per alliance, then calls battle_spawnLinkedLaserShot and battle_spawnSpecies41ObjectAtPanelWithAlliance.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is reached from sub_80F2354, the Navi battle object main dispatch that indexes the AI action
+    tables, so it is one of the enemy's selectable actions.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8540|ai_fireLaserAttackAtOpponent_80F8540'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- The species 0x41 object's role is not described in the context, and the cut-off part of the C may hold
+  more detail.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

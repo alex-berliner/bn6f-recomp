@@ -2,7 +2,8 @@ name: sub_8109794
 address: '0x08109794'
 kind: function
 status: confirmed
-summary: Object handler that cracks the tile under an object if the panel parameters allow it.
+summary: 'Proposed name: object_crackPanelIfAllowed_8109794. Object handler that cracks the tile under
+  an object if the panel parameters allow it.'
 interface: void sub_8109794(u32 r0_lo, u32 r1_hi /* = object handle */); clobbers r0 (NZCV), preserves r4 r5 r6
   r7 r10, returns via pop {pc}.
 details: 'Pushes the incoming r0/r1 object handle onto the stack, calls object_getPanelParameters, then pops the
@@ -47,6 +48,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story9.'
   reproduce: grep -l '^08109794 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls object_getPanelParameters, tests bit 0x40 of the result, and calls object_crackPanel
+    only when that bit is clear. Otherwise it returns unchanged.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers such as battleObject_panelBreakEffectTimer_80C5E84, ai_chargeAndStrikeStep and battleObject_initPanelBreakBounce_80CA568
+    all break or crack panels under battle objects, which matches a guarded crack step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109794|object_crackPanelIfAllowed_8109794'
+    bn6f | grep -v '// symdb:'
+  result: '9 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

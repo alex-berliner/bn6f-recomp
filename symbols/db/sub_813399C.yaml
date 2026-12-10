@@ -2,8 +2,9 @@ name: sub_813399C
 address: '0x0813399C'
 kind: function
 status: hypothesis
-summary: Reads a state byte from an object at r5+2, calls its state handler through a two-entry dispatch table (both
-  entries currently point to the same handler), then tail-calls a fixed follow-up routine.
+summary: 'Proposed name: petNavi_updateAndDrawSubmenuBox_813399C. Reads a state byte from an object at
+  r5+2, calls its state handler through a two-entry dispatch table (both entries currently point to the
+  same handler), then tail-calls a fixed follow-up routine.'
 interface: void sub_813399C(void) /* r5 = object pointer; corrupts r0/r1/r3+ and lr per called code */
 details: 'Small trampoline-style dispatcher. It loads the byte at [r5+2] (a state/mode selector on the
 
@@ -64,6 +65,22 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battles1, maps.'
   reproduce: grep -l '^0813399c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads the byte at [r5+2], looks up a handler in a two-entry table, and calls it.
+    Both table entries point to petNavi_perFrameUpdate_81339BC, so the selector has no effect on which
+    function runs.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: After the table call it tail-calls menu_drawSubmenuBox_8134490, and it is called from battleObject_dispatchUpdateByState_8133200,
+    a per-frame state dispatcher.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813399C|petNavi_updateAndDrawSubmenuBox_813399C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_7.c

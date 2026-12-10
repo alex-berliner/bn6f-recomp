@@ -2,8 +2,8 @@ name: sub_811BDEC
 address: '0x0811BDEC'
 kind: function
 status: hypothesis
-summary: Thin tail-call trampoline that immediately branches to sub_811BE9C and returns its results; no work of
-  its own.
+summary: 'Proposed name: sprite_repositionByTypeOffset_811BDEC. Thin tail-call trampoline that immediately
+  branches to sub_811BE9C and returns its results; no work of its own.'
 interface: void sub_811BDEC(r5 arg); /* tail-calls sub_811BE9C(r5), propagating r0-r3 and NZCV to the original caller
   */
 details: 'The entire body is `bl sub_811BE9C` followed by `pop {pc}`, i.e. a
@@ -61,6 +61,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: story2.'
   reproduce: grep -l '^0811bdec ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The body is a bare bl to adjustSpriteByOffset_811BE9C followed by pop {pc}, so it is a tail-call
+    wrapper with no logic of its own.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sprite_dispatchObjectUpdate_811BDCC calls this wrapper, and the callee's description says it
+    repositions a sprite by its per-type (x,y) offset.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BDEC|sprite_repositionByTypeOffset_811BDEC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

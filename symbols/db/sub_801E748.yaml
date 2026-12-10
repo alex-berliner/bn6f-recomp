@@ -2,7 +2,8 @@ name: sub_801E748
 address: '0x0801E748'
 kind: function
 status: hypothesis
-summary: One-line wrapper that tail-calls sub_801BEB8 with argument 0x8000 (bit 15 set).
+summary: 'Proposed name: flags_setBit15_801E748. One-line wrapper that tail-calls sub_801BEB8 with argument
+  0x8000 (bit 15 set).'
 interface: void sub_801E748(void); /* tail-calls sub_801BEB8(0x8000); r0-r2, NZC and LR returned through from the
   callee */
 details: 'Sets r0 = 1 << 15 = 0x8000 (via "mov r0,#1; lsl r0,r0,#15") and immediately tail-calls
@@ -56,6 +57,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story2.'
   reproduce: grep -l '^0801e748 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads 0x8000 into r0 and tail-calls flagSetBits_eStruct2035280_801BEB8, which ORs
+    the mask into the flag word at eStruct2035280+0x44. It is the set counterpart of sub_801E73C.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed caller is dispatch_801DA48, which takes a routine bit mask, so this is a single-bit
+    set step in a dispatch routine.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E748|flags_setBit15_801E748' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

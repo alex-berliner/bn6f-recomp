@@ -2,8 +2,8 @@ name: sub_8049770
 address: '0x08049770'
 kind: function
 status: confirmed
-summary: Scene/transition entry that configures LCD/palette/fade, zeroes several state bytes in the r5 struct, and
-  enables chatbox layers 0 and 1 with state 4.
+summary: 'Proposed name: sceneEnter_8049770. Scene/transition entry that configures LCD/palette/fade,
+  zeroes several state bytes in the r5 struct, and enables chatbox layers 0 and 1 with state 4.'
 interface: void sceneEnter_8049770(struct *r5) -> *r0 [c/v set, *r3 *r8 *r9 *r10 *r11 *r12 written, r4 r5 r6 r7
   r8 r9 r12 preserved, r0 r1 r2 lr clobbered]
 details: 'Sets the render-info LCD control to 0x1F40, runs the renderInfo_8001788 / renderInfo_80017A0 refresh pair,
@@ -50,6 +50,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08049770 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is a handler in the chatbox dispatch table called from sub_804971C, so it runs as one state
+    of that machine.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049770|sceneEnter_8049770' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes the LCD control value, refreshes render info, applies overlay palette 0x13, starts
+    a screen fade with SetScreenFade, zeroes several state bytes in r5, and enables chatbox layers 0 and
+    1.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It ends by writing state 4 to the state byte at offset 1, which hands control to the next state.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

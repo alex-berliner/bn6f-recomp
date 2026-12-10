@@ -2,8 +2,9 @@ name: sub_811A434
 address: '0x0811A434'
 kind: function
 status: confirmed
-summary: Initialise a slot-list icon sprite in the submenu, picking sprite/animation art from the submenu mode and
-  slot flag, then queue the next state step.
+summary: 'Proposed name: submenuSlotIcon_initSprite_811A434. Initialise a slot-list icon sprite in the
+  submenu, picking sprite/animation art from the submenu mode and slot flag, then queue the next state
+  step.'
 interface: void submenuSpriteSlot_init_811A434(u8* slot /* r5 */, void* scratch /* r10 */); clobbers r0-r3,r8,r9,r11,r12,lr;
   preserves r4,r6,r7; flags NZCV trashed
 details: 'Writes sprite-id 0x23 into slot->kind (offset 0). Picks the sprite kind byte (0x24 or 0x23) and the GUI
@@ -53,6 +54,25 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0811a434 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Chooses sprite kind 0x23 or 0x24 and a GUI art descriptor from the submenu mode byte at sSubmenu+1
+    and the slot flag at offset 4, then calls initGuiSprite_8002770 to build the sprite.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Sets the state byte at r5+8 to 4 and calls sub_811A4DC, which is the next state step.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Reached through sub_811A414 as state 0, the initial state of a slot-list icon object.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A434|submenuSlotIcon_initSprite_811A434'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c

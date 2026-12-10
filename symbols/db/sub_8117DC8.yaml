@@ -2,8 +2,8 @@ name: sub_8117DC8
 address: '0x08117DC8'
 kind: function
 status: confirmed
-summary: Tail-dispatches to a battle object's mode handler, selected by the mode byte at [r5+5] through the off_8117DDC
-  jump table.
+summary: 'Proposed name: battleObject_dispatchModeHandler_8117DC8. Tail-dispatches to a battle object''s
+  mode handler, selected by the mode byte at [r5+5] through the off_8117DDC jump table.'
 interface: void sub_8117DC8(u32 r5 /*object*/); // returns the handler's r2/r3/r5/r10/r11; clobbers r0-r1,r4,r6-r9,r12,flags
 details: 'Tiny trampoline: reads the mode byte at [r5+5], shifts it left by 2, loads the corresponding Thumb handler
   address from the table at off_8117DDC (only one entry, sub_8117DE0, is present here), and calls it with "mov lr,
@@ -47,6 +47,23 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: maps, menus3, story2.'
   reproduce: grep -l '^08117dc8 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads the mode byte at [r5+5], shifts it by 2, loads a handler address from a jump
+    table, and calls it with a tail-style return. This is a plain table dispatch keyed on the object's
+    mode.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleObject_initDmgNumberCounter_8117D4C dispatches into the per-mode update handler after
+    setting up the object, and objectStateDispatcher_8117D2C dispatches per-state handlers in the same
+    way. Both are battle object dispatchers, which matches the name.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117DC8|battleObject_dispatchModeHandler_8117DC8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c

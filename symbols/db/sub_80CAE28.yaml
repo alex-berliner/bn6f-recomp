@@ -1,0 +1,44 @@
+name: sub_80CAE28
+address: '0x080CAE28'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runEffectTimerStep_80CAE28. Advances a battle effect object each
+  frame: spawns the effect and plays its start sound on the first frame, counts down its timer, turns
+  off collision at a set time, rises in Z, and ends the animation with an end sound.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CAE28(' -- cport/src/game
+  result: ea6a29c6
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleObject_updateCollisionAndState_80CADE0 is a per-frame battle object update that dispatches
+    to action handlers, so this function is one such handler for an effect object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAE28|battleObject_runEffectTimerStep_80CAE28'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On phase 0 it calls object_getFlip, spawn_t1_0x0_EffectObject and PlaySoundEffect with 0xEB,
+    then sets the timer to 0x2A. Later frames decrement the timer, call object_setCollisionRegion at 0x24,
+    and add ZVelocity to Z between 0x1E and 0x23.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: At timer zero it sets CurAnim to 0x18, plays sound 0xFF, and sets CurAction to 4, which marks
+    the effect as finished.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact visual effect spawned by spawn_t1_0x0_EffectObject and the meaning of the Z16 field are not
+  shown in this context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

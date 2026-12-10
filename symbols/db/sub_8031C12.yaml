@@ -1,0 +1,36 @@
+name: sub_8031C12
+address: '0x08031C12'
+kind: function
+status: hypothesis
+summary: 'Proposed name: textbox_targetSideCursorBlink_8031C12. Gets the target''s position relative to
+  the caller, tests which side of a box at the origin it lies on, and returns the chatbox cursor blink
+  state for that side.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: git log -1 --format=%h -S'Next sub_8031C12(' -- cport/src/game
+  result: d7d53ba2
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function chains three calls: battle_calcRelPosToTarget_803172E, then math_pointCrossHalfPlaneTest_8031594
+    against a 0x10-wide box, then chatbox_getCursorBlinkState_8031B7C. It returns the blink state.'
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: checkCoordinateTrigger_8031a7a calls this function, which fits a coordinate trigger test that
+    uses a half-plane check and a cursor blink state.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031C12|textbox_targetSideCursorBlink_8031C12'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+readable_c: cport/src/game/asm03_0_802F2C8.c
+open_questions:
+- The meaning of the blink state returned to checkCoordinateTrigger_8031a7a is not shown in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

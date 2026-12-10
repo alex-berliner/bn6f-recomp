@@ -2,7 +2,8 @@ name: sub_80FD6A6
 address: '0x080FD6A6'
 kind: function
 status: confirmed
-summary: Battle AI attack step machine — winds up the attack then launches a hit at the panel in front of the object.
+summary: 'Proposed name: aiAttack_windupAndFireAtFrontPanel_80FD6A6. Battle AI attack step machine , winds
+  up the attack then launches a hit at the panel in front of the object.'
 interface: void sub_80FD6A6(u32 r1, u32 r3 /*ctx?*/, BattleObject* r5, AIAttackVars* r7) -> r1, r5
 details: 'Operates on a battle object''s AI attack variables (r7 -> AIAttackVars) and the object itself (r5).
 
@@ -61,6 +62,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080fd6a6 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FD5AE dispatches to this as one of the AI attack handlers, and the callees show a windup-then-launch
+    pattern.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD6A6|aiAttack_windupAndFireAtFrontPanel_80FD6A6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first tick sets animation 5 and arms a 0x18-tick timer. When the timer expires, it reads
+    the front direction, takes the panel position, and calls sub_80C81A6 to spawn the attack projectile,
+    which is described as spawning a battle projectile at a given panel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

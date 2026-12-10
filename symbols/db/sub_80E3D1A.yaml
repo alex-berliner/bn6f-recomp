@@ -2,9 +2,10 @@ name: sub_80E3D1A
 address: '0x080E3D1A'
 kind: function
 status: confirmed
-summary: Converts a pixel coordinate to a panel position, reads that panel's parameter bits, and sets a battle object's
-  ExtraVars+8 flag to 1 when the panel type matches the object's alliance (normal panels for player-side, dark panels
-  for enemies).
+summary: 'Proposed name: battle_objectCheckPanelSideAndMark_80E3D1A. Converts a pixel coordinate to a
+  panel position, reads that panel''s parameter bits, and sets a battle object''s ExtraVars+8 flag to
+  1 when the panel type matches the object''s alliance (normal panels for player-side, dark panels for
+  enemies).'
 interface: int sub_80E3D1A(int x, int y, struct BattleObject* object /* r5, preserved */); returns x and y unchanged
   in r0/r1; also returns the alliance byte in r2; flags clobbered.
 details: 'Preserves r0, r1, r5 via push {r0,r1,lr} / pop {r0,r1,pc}. Calls convertXYToPanelXY_800E258 to turn pixel
@@ -50,6 +51,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles2, battlesweep, fuzz, menus3, story2, story4, story5, story8, story9.'
   reproduce: grep -l '^080e3d1a ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine converts (x, y) to a panel with convertXYToPanelXY_800E258, reads the panel parameters
+    with object_getPanelParameters, then tests bit 0x4000000 for alliance 0 or bit 0x8000000 otherwise.
+    A match stores 1 into ExtraVars+8.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_objectUpdatePosAndRunAction_80E3BEA calls it once per position update, so it acts as
+    a per-frame panel check on the moving object.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3D1A|battle_objectCheckPanelSideAndMark_80E3D1A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c

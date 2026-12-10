@@ -2,8 +2,8 @@ name: sub_8120348
 address: '0x08120348'
 kind: function
 status: confirmed
-summary: Fills two spans of a tilemap with the blank text-box tile ((palette<<12)|0x200), then hands the leftover
-  run to a continuation filler.
+summary: 'Proposed name: chatbox_fillBlankRowsAndExpandText_8120348. Fills two spans of a tilemap with
+  the blank text-box tile ((palette<<12)|0x200), then hands the leftover run to a continuation filler.'
 interface: void sub_8120348(u32 passthrough, u16 *tilemapDest, u32 palette, s32 runLength, s32 secondRunOffset /*
   in r4 */) — all registers r0-r7 preserved except that the two helper calls are invoked; contract lists r7 as an
   output because callers rely on it surviving unchanged.
@@ -55,6 +55,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, battlesweep, fuzz, maps, menus3, story4, story6, story8, story9.'
   reproduce: grep -l '^08120348 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It builds (palette << 12) | 0x200, the blank text-box tile, and writes it to two parallel halfword
+    runs, then calls chatbox_getTextScriptPointerByIndex_804A24C and sub_81202B4 to expand the text.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers pet_menu_drawCharacterStatBlock_8123C98, t4_drawPlayerBox, and menu_drawSubmenuBox_8134490
+    are all menu or window drawing routines, which fits clearing a text window and then printing into
+    it.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120348|chatbox_fillBlankRowsAndExpandText_8120348'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_811CAEC.c

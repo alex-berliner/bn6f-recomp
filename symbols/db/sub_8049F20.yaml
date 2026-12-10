@@ -2,8 +2,8 @@ name: sub_8049F20
 address: '0x08049F20'
 kind: function
 status: hypothesis
-summary: Loops indices 0x29..0x2C into sub_803B674, presumably initializing/tearing down a small set of slot-like
-  objects.
+summary: 'Proposed name: battle_loadBgTileBlockRange_8049F20. Loops indices 0x29..0x2C into sub_803B674,
+  presumably initializing/tearing down a small set of slot-like objects.'
 interface: 'void sub_8049F20(void) /* in: r10, lr (unused); out: r5 (forwarded from sub_803B674); clobbers N Z C
   V, r0-r3, lr; preserves r4-r7 */'
 details: 'A trivial for-loop that drives r0 through 0x29, 0x2A, 0x2B, 0x2C (inclusive) and
@@ -65,6 +65,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps.'
   reproduce: grep -l '^08049f20 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_initOverlayScene_8049EBC calls this function while it sets up the battle overlay scene,
+    so it runs as part of scene initialization.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F20|battle_loadBgTileBlockRange_8049F20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop calls sub_803B674 once for each index from 0x29 to 0x2C, and sub_803B674 is described
+    as loading a 32x32 background tile block by index from a ROM table.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

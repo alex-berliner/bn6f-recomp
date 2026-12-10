@@ -2,8 +2,8 @@ name: sub_803C3E0
 address: '0x0803C3E0'
 kind: function
 status: hypothesis
-summary: Reads the flag byte at word_2006770+2 (byte_2006772) and returns it in r0 with Z/N flags reflecting its
-  value.
+summary: 'Proposed name: submenu_readResultFlagByte_803C3E0. Reads the flag byte at word_2006770+2 (byte_2006772)
+  and returns it in r0 with Z/N flags reflecting its value.'
 interface: 'bool testByte_2006772(void) // in: lr only; out: r0 = byte value, Z set if zero, N set if bit7 set'
 details: Loads the pointer word_2006770 (IWRAM at 0x2006770), reads the byte at offset 2 (absolute 0x2006772), and
   returns it, setting NZ flags from the value via tst. This is a plain global-flag/state test with no side effects
@@ -43,6 +43,22 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, fuzz, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^0803c3e0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the pointer at 0x2006770, reads the byte at offset 2, and sets flags from
+    it with tst. It has no side effects beyond r0.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: submenu_showNetworkResultText and submenu_showScriptAndSetPhase2C test this byte to choose between
+    two text scripts (0x1A/0x18 and 0x1B/0x19). init_textScene and scenario_prepareEnterMap_8004D48 also
+    touch this state, which suggests a shared menu or scene flag.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E0|submenu_readResultFlagByte_803C3E0'
+    bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

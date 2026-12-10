@@ -2,7 +2,8 @@ name: sub_80498E4
 address: '0x080498E4'
 kind: function
 status: confirmed
-summary: Per-module battle initializer hook that defers module start until the chatbox clears its 0x80 flag.
+summary: 'Proposed name: battle_initModuleWaitChatboxFlag_80498E4. Per-module battle initializer hook
+  that defers module start until the chatbox clears its 0x80 flag.'
 interface: void sub_80498E4(u32 modulePtr /* r5 */); // returns via tail-call to battle_moduleInit_803A820, surfacing
   r3, r8-r12, c, v
 details: 'Reads the chatbox "eFlags" word at 0x2009F38 and tests bit 0x80 via chatbox_mask_eFlags2009F38.
@@ -54,6 +55,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^080498e4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller, sub_804971C, is the chatbox state machine dispatcher, so the routine runs as
+    part of chatbox-driven state handling.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80498E4|battle_initModuleWaitChatboxFlag_80498E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It tests the chatbox eFlags 0x80 bit through chatbox_mask_eFlags2009F38, writes byte 0x28 to
+    [r5+1] only when the bit is clear, then tail-calls battle_moduleInit_803A820 with the same r5.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c

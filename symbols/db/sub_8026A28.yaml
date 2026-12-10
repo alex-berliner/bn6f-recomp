@@ -2,7 +2,8 @@ name: sub_8026A28
 address: '0x08026A28'
 kind: function
 status: confirmed
-summary: Dispatches one tick of the eS20364C0 state machine via its jump table
+summary: 'Proposed name: battle_endSequenceDispatchStateTick_8026A28. Dispatches one tick of the eS20364C0
+  state machine via its jump table'
 interface: void sub_8026A28(void); /* uses r5 for the state object; passes state byte in r0 and jump-table entry
   in r1 to the handler; whatever r0,r2-r4,r6,r8-r12 the handler returns is returned to the caller; r5 is preserved;
   clobbers r1,r7,lr and flags nzcv */
@@ -47,6 +48,21 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08026a28 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8009338 is a per-frame tick of the battle end sequence that polls this function until it
+    finishes, which places it in the end sequence.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026A28|battle_endSequenceDispatchStateTick_8026A28'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the state byte from the object at eS20364C0, indexes a three-entry jump table,
+    and calls the chosen handler with r5 set to that object.
+  refs:
+  - cport/src/game/asm03_0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c

@@ -2,8 +2,9 @@ name: sub_80FDCA4
 address: '0x080FDCA4'
 kind: function
 status: confirmed
-summary: Highlights a row of battle-grid panels extending out from a battle object's own panel in the direction
-  it is facing (e.g. for an attack or attack-pattern that targets a line of panels).
+summary: 'Proposed name: object_highlightFrontPanelRow_80FDCA4. Highlights a row of battle-grid panels
+  extending out from a battle object''s own panel in the direction it is facing (e.g. for an attack or
+  attack-pattern that targets a line of panels).'
 interface: 'void sub_80FDCA4(u32 r0 /*panelCount*/, struct BattleObject* r5); /* out: r1 = last object_highlightPanel
   result; clobbers r0,r2,r3,lr; N,Z,C,V modified; r4,r6 preserved */'
 details: "Loops `count` times (r0, the number of panels to highlight, inclusive of the\nobject's current panel:\
@@ -51,6 +52,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080fdca4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FD7F2 and sub_80FD822 are per-frame AI attack ticks that call this function during a charging
+    or firing attack, so it marks the panels that the attack will cover.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDCA4|object_highlightFrontPanelRow_80FDCA4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop calls object_getFrontDirection for a +1 or -1 multiplier, multiplies it by a step counter
+    starting at 1, adds the result to the object's PanelX, reads PanelY, and calls object_highlightPanel
+    for each step up to the count in r0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

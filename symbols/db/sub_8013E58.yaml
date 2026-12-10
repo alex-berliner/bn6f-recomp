@@ -2,8 +2,9 @@ name: sub_8013E58
 address: '0x08013E58'
 kind: function
 status: confirmed
-summary: Reads the battle object's alliance navi stats byte 0x1A and dispatches one of nine handlers from a table,
-  randomizing among entries 1-4 or 5-8 when the byte is 9 or 10.
+summary: 'Proposed name: battle_dispatchNaviBattleEffectHandler_8013E58. Reads the battle object''s alliance
+  navi stats byte 0x1A and dispatches one of nine handlers from a table, randomizing among entries 1-4
+  or 5-8 when the byte is 9 or 10.'
 interface: void sub_8013E58(r5, r10); r5/r10 passed through to callees, r4 = 0 or 4 (half selector) on tail-call,
   r1 = table base; r4 preserved for caller
 details: 'First calls GetBattleEffects and, only if bit 3 (0x8) of the result is clear, GetBattleMode — but both
@@ -55,6 +56,22 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08013e58 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller, playerObject_init_80172F0, runs during player object setup. The handlers it
+    can call include battle_applyBlindStatus and object_giveInvulnerability5sec, which are effect routines.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013E58|battle_dispatchNaviBattleEffectHandler_8013E58'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads stat byte 0x1A for the battle object, maps value 9 or 10 to a random handler
+    in one of two groups using GetRNG, and then calls the table entry through a jump table at off_8013E9C.
+    The table lists effects such as blind and invulnerability.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2_8012BA2.c

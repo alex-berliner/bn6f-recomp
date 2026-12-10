@@ -2,8 +2,8 @@ name: sub_803C248
 address: '0x0803C248'
 kind: function
 status: hypothesis
-summary: Tests whether a range of 2-byte table slots starting at (base+index) contains only empty/placeholder entries,
-  walking until a 0xE6 terminator.
+summary: 'Proposed name: isSlotRangeEmpty_803C248. Tests whether a range of 2-byte table slots starting
+  at (base+index) contains only empty/placeholder entries, walking until a 0xE6 terminator.'
 interface: bool isSlotRangeEmpty_803C248(const void *base, u32 index); // r0=base, r5=index (bytes), returns r4=1
   if empty / 0 if occupied, sets nz from r4, r5 preserved
 details: 'Computes cursor = R0 + R5, then walks the table in 2-byte strides, examining only the first byte of each
@@ -58,6 +58,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^0803c248 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop skips 0xE5 and 0x00 bytes in 2-byte steps, returns 1 on reaching 0xE6, and clears the
+    result to 0 on any other byte.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both callers are pet accessory menu handlers that branch to success or failure paths, which
+    fits a check of whether a slot range is free.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C248|isSlotRangeEmpty_803C248' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

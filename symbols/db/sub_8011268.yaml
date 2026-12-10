@@ -2,7 +2,8 @@ name: sub_8011268
 address: '0x08011268'
 kind: function
 status: confirmed
-summary: Dispatches a mode index in r0 to one of 24 handler functions via a jump table
+summary: 'Proposed name: dispatchMode_8011268. Dispatches a mode index in r0 to one of 24 handler functions
+  via a jump table'
 interface: void dispatchMode_8011268(u32 mode /* r0 */, lr); clobbers r0-r3, r4-r12, nzcv; no preserved regs
 details: 'Tiny thunk that reads a 32-bit function pointer from jump table at 0x0801127C
 
@@ -62,6 +63,30 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08011268 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function shifts r0 left by 2, loads a 32-bit pointer from the table at off_801127C, sets
+    r2 to 0, and calls the handler with mov lr,pc / bx r0. This is a plain index-based jump table dispatch
+    with no logic of its own.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers are battle step functions (transformation intro, navi attack intro, AI attack steps,
+    forward charge). Each one passes a step or mode number and expects the chosen handler to run and return
+    its results.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011268|dispatchMode_8011268' bn6f | grep
+    -v '// symdb:'
+  result: '15 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Most table entries lead to battle object spawn helpers (battle_spawnObj56From10a, battle_spawnRelatedObject2
+    and its variants). So the handlers are the per-mode actions of a battle object, and this function
+    is the shared dispatcher for them.
+  refs:
+  - cport/src/game/asm00_2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2.c

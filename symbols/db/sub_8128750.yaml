@@ -2,8 +2,8 @@ name: sub_8128750
 address: '0x08128750'
 kind: function
 status: confirmed
-summary: 'Initialise a screen/scene: clear VRAM/OAM, set up render info and state block, run sub-init helpers, and
-  start a screen fade from black.'
+summary: 'Proposed name: keyItemMenu_initOverlayScreen_8128750. Initialise a screen/scene: clear VRAM/OAM,
+  set up render info and state block, run sub-init helpers, and start a screen fade from black.'
 interface: void sub_8128750(void) // uses r5 (state struct ptr), r10 (toolkit ptr)
 details: "Entry-point style \"init\" function for a non-battle screen (called from the\ngame's main state machine;\
   \ identified in the readable-C comment as a\ntitle/screen init). Steps performed in order:\n  1. Clears all GBA\
@@ -54,6 +54,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08128750 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: HandleKeyItemMenu8128730 is its caller and dispatches the key item menu, which matches a screen
+    initializer for that menu.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128750|keyItemMenu_initOverlayScreen_8128750'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It clears VRAM and the palette and GFX buffers, applies an overlay palette, resets render info,
+    loads screen assets, and calls submenu_buildKeyItemList before starting SetScreenFade.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

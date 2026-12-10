@@ -2,8 +2,9 @@ name: sub_803B674
 address: '0x0803B674'
 kind: function
 status: confirmed
-summary: Loads a 32x32 background tile block by index from a ROM table, building the tile-id list via fillOamTileStripes_8001930
-  and blitting it with CopyBackgroundTiles.
+summary: 'Proposed name: battle_loadBackgroundTileBlockByIndex_803B674. Loads a 32x32 background tile
+  block by index from a ROM table, building the tile-id list via fillOamTileStripes_8001930 and blitting
+  it with CopyBackgroundTiles.'
 interface: void sub_803B674(u32 backgroundIndex /* r0 */, void *unkPtr /* r10 */);
 details: "Indexed table byte_803B6AC in ROM holds 8-byte background-descriptor entries\nselected by r0 (entry =\
   \ byte_803B6AC + r0*8). Each entry's layout:\n  +0  u16 param0 -> r0 of fillOamTileStripes_8001930 (tile-id base/size)\n\
@@ -50,6 +51,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^0803b674 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads an 8-byte entry from byte_803B6AC at index r0*8, calls fillOamTileStripes_8001930
+    to build the tile-id list in unk_2030A00, then calls CopyBackgroundTiles with the doubled extents.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers loop over index ranges during setup (sub_803A752 runs indices 4 to 14, sub_803A764
+    runs 0x1D to 0x20, sub_8049F20 runs 0x29 to 0x2C), which fits loading a set of backgrounds.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B674|battle_loadBackgroundTileBlockByIndex_803B674'
+    bn6f | grep -v '// symdb:'
+  result: '16 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

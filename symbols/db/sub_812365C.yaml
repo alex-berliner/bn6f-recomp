@@ -2,8 +2,9 @@ name: sub_812365C
 address: '0x0812365C'
 kind: function
 status: hypothesis
-summary: Two-way tail dispatcher that reads a mode byte at [R5+3] and jumps to one of two handlers from a small
-  table, passing the caller's register state straight through.
+summary: 'Proposed name: battleObject_dispatchMenuFrameByState_812365C. Two-way tail dispatcher that reads
+  a mode byte at [R5+3] and jumps to one of two handlers from a small table, passing the caller''s register
+  state straight through.'
 interface: 'void sub_812365C(void); // in: r5 = pointer to an object/struct whose byte at +3 selects the branch;
   all registers except r0/r1 plus nz/c/v are forwarded to the selected handler and its results flow back to the
   original caller'
@@ -64,6 +65,21 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battles1, fuzz, maps.'
   reproduce: grep -l '^0812365c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller, battleObject_runUpdateHandlerByType_8123514, is the per-frame object
+    update dispatcher, so this stub is one branch of that per-frame work.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812365C|battleObject_dispatchMenuFrameByState_812365C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads the byte at [r5,#3], uses it as an index into a two-entry handler table, and branches
+    to sub_8123678 or petNaviMenuFrame_812368C. The callee names show the two menu-related targets.
+  refs:
+  - cport/src/game/asm33.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c

@@ -2,8 +2,9 @@ name: sub_810D970
 address: '0x0810D970'
 kind: function
 status: confirmed
-summary: Battle object per-phase hook that, on phase 0, clears an extra-var slot and optionally resets the object's
-  frame timer, then runs the standard per-phase dispatch.
+summary: 'Proposed name: battleObject_runPhaseUpdateWithTimerReset_810D970. Battle object per-phase hook
+  that, on phase 0, clears an extra-var slot and optionally resets the object''s frame timer, then runs
+  the standard per-phase dispatch.'
 interface: void sub_810D970(void /* R5 = oBattleObject* */);
 details: "Called per-phase on a battle object (R5 = battle object pointer, shared oBattleObject_* layout).\nIf oBattleObject_CurPhase\
   \ (byte) == 0:\n    * zero out the +0xC extra-var slot (oBattleObject_ExtraVars + 0xC = 0)\n    * if the +8 extra-var\
@@ -49,6 +50,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story4, story6, story9.'
   reproduce: grep -l '^0810d970 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When oBattleObject_CurPhase is 0, the routine zeroes ExtraVars+0xC and, if ExtraVars+8 is nonzero,
+    calls battle_ResetObjectTimerTo8_80C4072. It then always calls battle_objectUpdateDispatchPhase_80165C2,
+    which runs the object's current phase handler.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_810D910 refers to this routine, which fits it being a per-object update entry in the same
+    battle object dispatch table.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D970|battleObject_runPhaseUpdateWithTimerReset_810D970'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32.c

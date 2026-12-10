@@ -2,8 +2,9 @@ name: sub_80C90DC
 address: '0x080C90DC'
 kind: function
 status: confirmed
-summary: State handler that mirrors a battle object's position toward its related object by an indexed (dx,dy) offset,
-  ticking a timer and transitioning to state 0xC when it expires or the gate closes.
+summary: 'Proposed name: battleObject_followPartnerArmStep_80C90DC. State handler that mirrors a battle
+  object''s position toward its related object by an indexed (dx,dy) offset, ticking a timer and transitioning
+  to state 0xC when it expires or the gate closes.'
 interface: void sub_80C90DC(struct BattleObject *self /* r5 */);
 details: "Operates entirely on the caller-supplied `self` (r5) and the related object\npointed at by `oBattleObject_RelatedObject1Ptr`.\n\
   \n1. Copies bit 1 of the related object's `oObjectHeader_Flags` into the same\n   field on `self`, masking out\
@@ -82,6 +83,23 @@ evidence:
     cport/build-pa/bn6f_lifted.elf build-wf-pa/port-20261206-preserves/ && tools/verify/suite.sh -j 7 --routes <every route
     in tools/traces/routes.tsv, comma separated> --tag pa-preserves --out check/pa-preserves build-wf-pa/port-20261206-preserves/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag pa-preserves)
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller t3_0x28_80C8FFC dispatches the current-state update for type-0x28 objects, so this
+    is one of those per-state handlers.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C90DC|battleObject_followPartnerArmStep_80C90DC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It copies the partner's flag bit 1, and while checkBattleOrderMatch_802CE30 allows it, offsets
+    its position by the arm point from enemy_getArmPosition_800F26C and getIndexedSignedBytePair_8018842,
+    scaled by object_getFrontDirection. When the timer reaches zero or sync is not allowed, it detaches
+    from the alliance slot and sets state 0xC.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

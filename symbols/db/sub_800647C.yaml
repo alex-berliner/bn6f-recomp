@@ -3,8 +3,8 @@ address: '0x0800647C'
 kind: function
 previous_names: []
 status: probable
-summary: Step an effect counter (+6 by +4, up to the limit at +0xA, clearing byte 3 when reached) and apply its
-  grey shade through two sub_8002378 calls.
+summary: 'Proposed name: screenFade_stepGrayTwoSlots_800647C. Step an effect counter (+6 by +4, up to
+  the limit at +0xA, clearing byte 3 when reached) and apply its grey shade through two sub_8002378 calls.'
 interface: (r5 = effect work area)
 evidence:
 - method: assembly-reading
@@ -73,6 +73,27 @@ evidence:
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine adds the step value to the level and clamps it at the limit, clearing the active
+    byte when the limit is reached.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It converts the level to a grey colour by shifting it into the three colour fields, then calls
+    sub_8002378 twice for the slots at base +0x12 and +0x13, the same pattern as sub_8006366.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8006444 calls it, and resetGameStateToOpening_8005F84 refers to it, which places it in the
+    same screen fade family as sub_8006366.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800647C|screenFade_stepGrayTwoSlots_800647C'
+    bn6f | grep -v '// symdb:'
+  result: '19 lines in 1 files: bn6f/asm/asm00_1.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_misc.c

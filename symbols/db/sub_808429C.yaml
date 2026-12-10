@@ -1,0 +1,37 @@
+name: sub_808429C
+address: '0x0808429C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_drainPetNaviHp_808429C. Plays the HP drain sound and reduces the current
+  PET navi''s HP, by 100 in one map group and by 10 elsewhere, never going below 1.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: git log -1 --format=%h -S'Next sub_808429C(' -- cport/src/game
+  result: '69866550'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls PlaySoundEffect with 0x6B, reads the current and max HP of the equipped navi,
+    and picks a drain amount of 0x64 or 0x0A based on the game state byte at +4 being 0x85. It then sets
+    the new HP to 1 if the navi has that much HP or less, and otherwise subtracts the drain.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed caller CutsceneScriptNaviAffectedByMapAction_8083D04 refers to this routine, which
+    fits a navi being hurt by a map action during a cutscene.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808429C|battle_drainPetNaviHp_808429C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+readable_c: cport/src/game/dat21.c
+open_questions:
+- Whether the 0x85 map group check corresponds to a specific named map, and whether the cutscene caller
+  is the only user of this drain.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

@@ -2,8 +2,9 @@ name: sub_81245D4
 address: '0x081245D4'
 kind: function
 status: confirmed
-summary: Handles interacting with a map object, running its chatbox script on normal maps or dispatching to a special
-  per-type handler on maps with group >= 0x80.
+summary: 'Proposed name: mapObj_interactDispatch_81245D4. Handles interacting with a map object, running
+  its chatbox script on normal maps or dispatching to a special per-type handler on maps with group >=
+  0x80.'
 interface: void mapObj_interactDispatch_81245D4(MapObj* obj /* r5 */, Toolkit* toolkit /* r10, r4/r10 pass-through
   */); tail-calls or returns to caller with r2 = selected handler address
 details: 'Reads the current map group from gameState->MapGroup (via toolkit->GameStatePtr).
@@ -71,6 +72,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, fuzz, maps, menus3.'
   reproduce: grep -l '^081245d4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads the map group from the game state. Below 0x80 it sets the object state byte to 8 and runs
+    chatbox script 6. From 0x80 up it indexes a jump table by the object's script id and tail-calls the
+    chosen handler.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callees are all chatbox and NPC dialog routines, such as npc_runBeastOutDialog and npc_showTextByStoryFlag,
+    which fits an object interaction dispatcher that picks the dialog to show.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81245D4|mapObj_interactDispatch_81245D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33.c

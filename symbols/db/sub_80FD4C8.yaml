@@ -2,7 +2,8 @@ name: sub_80FD4C8
 address: '0x080FD4C8'
 kind: function
 status: confirmed
-summary: Dispatches an enemy AI attack by indexing a jump table with the attack index stored in the AI state block.
+summary: 'Proposed name: aiAttack_dispatchEnemyAttack_80FD4C8. Dispatches an enemy AI attack by indexing
+  a jump table with the attack index stored in the AI state block.'
 interface: 'void sub_80FD4C8(void); // in: r7 = AI attack state block; out/clobber: whatever the dispatched handler
   returns (r1, r5, r8-r12 are caller-visible from the handler, plus nz/c/v and r0,r2,r3,r4,r6,lr); r7 preserved.'
 details: 'Reads the byte at offset oAIAttackVars_Unk_00 of the AI attack state block
@@ -83,6 +84,21 @@ evidence:
     cport/build-pa/bn6f_lifted.elf build-wf-pa/port-20261206-preserves/ && tools/verify/suite.sh -j 7 --routes <every route
     in tools/traces/routes.tsv, comma separated> --tag pa-preserves --out check/pa-preserves build-wf-pa/port-20261206-preserves/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag pa-preserves)
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads a byte from the AI attack state block, indexes the jump table off_80FD4DC with it,
+    and calls the selected handler through a register indirect branch.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The three handlers it can reach are attack-move, post-attack recovery, and timer expiry states,
+    which together form an attack state machine that this dispatcher drives.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD4C8|aiAttack_dispatchEnemyAttack_80FD4C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

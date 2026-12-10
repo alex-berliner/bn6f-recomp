@@ -2,8 +2,9 @@ name: sub_8125198
 address: '0x08125198'
 kind: function
 status: confirmed
-summary: Advances an object's frame counter by 2 (with a clamp to 0x6A), finalizes the frame, and refreshes two
-  sprite slots based on the object's kind and animation state.
+summary: 'Proposed name: battle_tickObjectFrameRefreshSprites_8125198. Advances an object''s frame counter
+  by 2 (with a clamp to 0x6A), finalizes the frame, and refreshes two sprite slots based on the object''s
+  kind and animation state.'
 interface: 'void tickObjectFrame_8125198(struct Object* r5); // r5: pointer to an object struct; trashes r0–r4,
   r7, r10, r11, r12, lr; preserves r5, r6, r8, r9, r12 (note r12 is both clobbered and preserved per contract —
   indicates lr/ip reuse in a tail-pop)'
@@ -58,6 +59,28 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story2.'
   reproduce: grep -l '^08125198 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads the counter at +0x74, subtracts 2, and clamps it to 0x6A with a store of 0x30 to +0x02
+    when it goes below. It then writes 0xFF to +0x70 and calls the transition and arena-draw helpers.
+  refs:
+  - cport/src/game/asm33.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Makes two calls to sprite_setStructHalfwordPairOnThree_8117084, one with slot 4 and one with
+    slot 7, choosing the values from object kind fields at +0x60, +0x68 and +0x5C and from the offsets
+    +0x26, +0x1C and +0x3A.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is sub_8124C30, the battle-phase dispatcher, which suggests it is a per-frame
+    step for an object during a battle phase.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8125198|battle_tickObjectFrameRefreshSprites_8125198'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33.c

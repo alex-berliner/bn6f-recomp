@@ -2,8 +2,9 @@ name: sub_80C8232
 address: '0x080C8232'
 kind: function
 status: confirmed
-summary: Per-frame update for a battle object tethered to a leader object's current action (0xB), dispatching the
-  follower's phase-4 handler and self-destructing once the leader moves on.
+summary: 'Proposed name: battleObject_followLeaderActionTick_80C8232. Per-frame update for a battle object
+  tethered to a leader object''s current action (0xB), dispatching the follower''s phase-4 handler and
+  self-destructing once the leader moves on.'
 interface: '// r5 = BattleObject*, r10 = battle context (preserved across call)
 
   // reads  r5, r10; clobbers r0-r4, r6-r7, r8-r12, lr, nzcv
@@ -74,6 +75,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080c8232 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function checks battle_isBattleOver and destroys the object if the battle is over. It then
+    reads the related object pointer and destroys the object unless that leader's CurAction is 0xB. Otherwise
+    it checks battle_isTimeStop and dispatches the current action handler from a table.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: t3_0x20_80C81CC is the per-frame ticker that dispatches to this function by state byte, and
+    battleObject_runPhase4AndDestroy_80C8268 is a phase-4 runner that it can reach as a callee-style handler.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8232|battleObject_followLeaderActionTick_80C8232'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

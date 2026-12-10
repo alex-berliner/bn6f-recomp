@@ -3,7 +3,8 @@ address: '0x08031C5A'
 kind: function
 previous_names: []
 status: probable
-summary: Call sub_8031B7C with r0 = 1 and return its results.
+summary: 'Proposed name: chatbox_queryCursorBlinkVisible_8031C5A. Call sub_8031B7C with r0 = 1 and return
+  its results.'
 interface: () -> as sub_8031B7C(1)
 evidence:
 - method: assembly-reading
@@ -72,6 +73,21 @@ evidence:
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function only sets r0 = 1 and tail-calls chatbox_getCursorBlinkState_8031B7C, returning
+    its results unchanged.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee returns the blink visibility byte from global chatbox state for mode 1 and 0 for
+    other modes, so this wrapper is a query with a fixed mode.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031C5A|chatbox_queryCursorBlinkVisible_8031C5A'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_misc.c

@@ -2,8 +2,8 @@ name: sub_80AA394
 address: '0x080AA394'
 kind: function
 status: confirmed
-summary: Initialises a CopyBot-related work area, picking its slot from the CopyBot event flag and seeding values
-  for two helpers.
+summary: 'Proposed name: copyBot_initWorkArea_80AA394. Initialises a CopyBot-related work area, picking
+  its slot from the CopyBot event flag and seeding values for two helpers.'
 interface: void sub_80AA394(u32 work /* r5 */, void* passthrough_r2, void* passthrough_r10, void* passthrough_r11);
   clobbers r0 r1 r3 r4 r6 r7 lr, flags NZCV
 details: 'Writes a 3 to work[0]. Tests event flag EVENT_COPYBOT_ACTIVE via
@@ -55,6 +55,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story5.'
   reproduce: grep -l '^080aa394 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Writes 3 to work[0], tests EVENT_COPYBOT_ACTIVE with TestEventFlagFromImmediate, and stores
+    2 into work[5] only when the flag is set. It then writes the 0x5A timer, the step value 1 and the
+    byte 4 into the block before calling the two helpers.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller sub_80AA374 works on a record that shares this CopyBot setup, and the callees sub_80AA3C2
+    and sub_80AA402 operate on the same object, so the function is a one-time initialiser for that object.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA394|copyBot_initWorkArea_80AA394' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm29.c

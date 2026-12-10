@@ -1,0 +1,38 @@
+name: sub_8027834
+address: '0x08027834'
+kind: function
+status: probable
+summary: 'Proposed name: battle_customScreen_playOpenAnimStep_8027834. Runs one frame of the custom screen
+  opening animation: plays the select sound, redraws the background tiles, then hands off to the sprite
+  strip update once the timer runs out.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_8027834(' -- cport/src/game
+  result: 8c9631ed
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: custMenuMainMaybe_8026A88 calls it as one state of the custom-menu state machine, so it is a
+    per-state frame handler for the custom screen.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027834|battle_customScreen_playOpenAnimStep_8027834'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On first entry it plays SOUND_SELECT_7A and resets two counters. It then runs a timer to 0x14,
+    copies tile data, and stamps background tiles with CopyBackgroundTiles. When the timer ends it sets
+    the state byte to 0x54 and calls sub_802794A, which reads like a stage-in-then-advance sequence.
+  refs:
+  - cport/src/game/asm03_0.c
+readable_c: cport/src/game/asm03_0.c
+open_questions:
+- Whether this is specifically the opening or intro phase is inferred from the timer and the first-entry
+  sound, not from a string or label.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

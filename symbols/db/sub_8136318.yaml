@@ -1,0 +1,43 @@
+name: sub_8136318
+address: '0x08136318'
+kind: function
+status: hypothesis
+summary: 'Proposed name: navicust_getPlacementGridOffset_8136318. Computes the placement grid offset pair
+  for the current Navi Customizer part from the code entry''s grid margins and a row value.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: git log -1 --format=%h -S'Next sub_8136318(' -- cport/src/game
+  result: afdc958c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is navicust_handlePlacementCursorInput, a per-frame part-placement input
+    handler, so the result is used to position the held part on the board.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136318|navicust_getPlacementGridOffset_8136318'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It looks up a code entry from two object halfwords, rebases its first halfword by 0x90, asks
+    ai_getGridMargins for four margins, and returns 3 minus one margin plus another margin, 3, and the
+    caller's r0 minus 6.
+  refs:
+  - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Its sibling sub_813633C performs the same computation with the margins in r2 and r3, so the
+    pair is one lookup in two register forms.
+  refs:
+  - cport/src/game/asm36.c
+readable_c: cport/src/game/asm36.c
+open_questions:
+- The callee description refers to AI entity grids, which does not obviously match a Navi Customizer caller,
+  so the exact meaning of each returned value is unclear.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

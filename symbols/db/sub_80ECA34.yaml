@@ -2,8 +2,8 @@ name: sub_80ECA34
 address: '0x080ECA34'
 kind: function
 status: confirmed
-summary: Dispatches the AI's battle-attack state machine to one of two handlers selected by the AI block's selector
-  byte.
+summary: 'Proposed name: aiAttackDispatch_80ECA34. Dispatches the AI''s battle-attack state machine to
+  one of two handlers selected by the AI block''s selector byte.'
 interface: void aiAttackDispatch_80ECA34(u8 r0 * selector byte, u32 * r5 r6 r7 r10 lr passthrough); returns through
   r1 r5 r8 r9 r10 r11 r12 (NZ/C/V clobbered)
 details: 'Reads the selector byte at offset "oAIAttackVars_Unk_00" in the AI attack state block addressed via R7,
@@ -49,6 +49,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles2, story5, story6, story9.'
   reproduce: grep -l '^080eca34 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads a byte from oAIAttackVars_HitElement, uses it as an index into a two-entry table of Thumb
+    handler addresses, then calls the chosen handler with mov lr, pc; bx r1 and returns with pop {pc}.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its two callees are the buster-shot attack state (sub_80ECA50) and the timed wait-and-exit state
+    (sub_80ECAA4), so it is the switch between AI attack states. An existing interface line already gives
+    the name aiAttackDispatch.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECA34|aiAttackDispatch_80ECA34' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

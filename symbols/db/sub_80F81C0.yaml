@@ -1,0 +1,44 @@
+name: sub_80F81C0
+address: '0x080F81C0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_pickRandomPanelBehind_80F81C0. Collects the panels two and three steps behind
+  the object, relative to its enemy facing, that pass a panel check, and picks one of them at random,
+  falling back to any other free panel when none pass.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: git log -1 --format=%h -S'Next sub_80F81C0(' -- cport/src/game
+  result: f78f8d01
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls object_getEnemyDirection, negates it, and multiplies by 2 and then by 3 to
+    get the two offset panels. Each one is checked with object_checkPanelParameters and packed as col
+    | row<<4 into a local list.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If the list is empty, it falls back to object_getPanelsExceptCurrentFiltered. Then it calls
+    GetPositiveSignedRNG and uses a modulo through the BIOS Div SWI to index the list.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_aiGetVersionedPair is a named AI parameter lookup in the same AI subsystem, which suggests
+    this is AI panel selection logic, though it is not a direct caller.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F81C0|ai_pickRandomPanelBehind_80F81C0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- The name is inferred from the offsets and the callee names. The exact game meaning of the chosen panel
+  is not confirmed by the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

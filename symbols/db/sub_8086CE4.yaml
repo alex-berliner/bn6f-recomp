@@ -1,0 +1,35 @@
+name: sub_8086CE4
+address: '0x08086CE4'
+kind: function
+status: probable
+summary: 'Proposed name: battleEffect_clearBbsRequestFlag_8086CE4. Clears the bulletin-board request flag
+  and returns zero.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp f8202096; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: git log -1 --format=%h -S'Next sub_8086CE4(' -- cport/src/game
+  result: f8202096
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function is a thin wrapper: it calls reqBBS_clearFlag_8140A0C and then sets r0 to 0 before
+    returning.'
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only referrer is byte_8086AFE, a battle effect script stream, which suggests the function
+    is a step inside a battle effect script that completes a BBS request.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086CE4|battleEffect_clearBbsRequestFlag_8086CE4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+readable_c: cport/src/game/dat21.c
+open_questions:
+- Whether the BBS request is a battle-side or overworld-side concept is not shown in this context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

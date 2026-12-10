@@ -2,7 +2,8 @@ name: sub_8132358
 address: '0x08132358'
 kind: function
 status: hypothesis
-summary: Looks up a halfword from a 2-entry table indexed by a field at r5+0x13 and stores it at r2+0xA.
+summary: 'Proposed name: battleObject_mapFlagToHalfwordField_8132358. Looks up a halfword from a 2-entry
+  table indexed by a field at r5+0x13 and stores it at r2+0xA.'
 interface: 'void sub_8132358(u32 out_struct /*r2*/, u32 in_struct /*r5*/);
 
   '
@@ -61,6 +62,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08132358 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads the byte at r5+0x13, doubles it to index the halfword table at byte_8132368 (0x0020, 0x0021),
+    and stores the result at r2+0xA. It is a pure table lookup with no other effects.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8132310 is a dispatcher that forwards r2 and r5 to a handler chosen by a state byte, so
+    this routine is one of the small per-state helpers it can reach. The dispatcher reads its selector
+    at +0x12, not +0x13, so the link is only structural.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132358|battleObject_mapFlagToHalfwordField_8132358'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c

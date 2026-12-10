@@ -2,8 +2,8 @@ name: sub_8006580
 address: '0x08006580'
 kind: function
 status: confirmed
-summary: Tears down the cross-over/transform overlay effect, freeing its two BG palettes and clearing the render-info
-  bits it set up.
+summary: 'Proposed name: effectTransformTeardown_8006580. Tears down the cross-over/transform overlay
+  effect, freeing its two BG palettes and clearing the render-info bits it set up.'
 interface: 'void effectTransformTeardown_8006580(struct EffectState* r5, struct Toolkit* r10) -> r2 = 0x40
 
   '
@@ -61,6 +61,21 @@ evidence:
   detail: 'Executed by: battles1, battles2, fuzz, maps, menus2, menus3, story2, story4, story5, story6, story7,
     story8, story9.'
   reproduce: grep -l '^08006580 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls Terminate_ePalette20097a0_Transform for palettes 0x14 and 0x15, clears the
+    effect global state, and clears the 0x40 effect window bit from the toolkit render info fields.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The referrer fade_tick_80064BE advances a palette color fade, which fits a teardown step in
+    the transform effect's palette handling.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006580|effectTransformTeardown_8006580'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_1_8005C04.c

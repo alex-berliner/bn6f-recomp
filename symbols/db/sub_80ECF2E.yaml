@@ -2,8 +2,8 @@ name: sub_80ECF2E
 address: '0x080ECF2E'
 kind: function
 status: confirmed
-summary: Dispatches to one of two AI attack handlers based on the state byte stored in the AI attack variable block
-  pointed to by r7.
+summary: 'Proposed name: aiAttack_dispatchStateHandler_80ECF2E. Dispatches to one of two AI attack handlers
+  based on the state byte stored in the AI attack variable block pointed to by r7.'
 interface: 'void sub_80ECF2E(void /* r7 = AI attack vars */);
 
   // inputs: r3, r5, r6, r7 (AI attack vars pointer), r10, lr (return)
@@ -68,6 +68,29 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080ecf2e ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads the byte at oAIAttackVars_HitElement from the attack vars in r7, uses it to read a word
+    from the table at off_80ECF40, then does mov lr, pc and bx r1. This is a plain indirect dispatch on
+    a state value.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its two callees are the two attack state handlers, sub_80ECF48 (starts a temporary attack object)
+    and sub_80ECF8E (bounces a target panel). The dispatcher only picks between them, so its purpose is
+    to run the current attack step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECF2E|aiAttack_dispatchStateHandler_80ECF2E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: nullsub_105 is listed as sitting at the start of the same AI attack jump table region, so the
+    dispatcher belongs to the AI attack state machine.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

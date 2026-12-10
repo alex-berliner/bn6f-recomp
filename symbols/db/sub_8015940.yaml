@@ -2,8 +2,8 @@ name: sub_8015940
 address: '0x08015940'
 kind: function
 status: hypothesis
-summary: Resets the record at byte_203CED0 (marker byte and dword at +4 set to 0xFF) and stores the value returned
-  by sub_80103EC at +8.
+summary: 'Proposed name: battle_resetPlayerSlotsAndStoreObject_8015940. Resets the record at byte_203CED0
+  (marker byte and dword at +4 set to 0xFF) and stores the value returned by sub_80103EC at +8.'
 interface: void initRecord_203CED0(void) /* r4, r5, r6, r10 pass through untouched; caller sees the c/v flags left
   by sub_80103EC */
 details: 'Loads the base pointer byte_203CED0 into r5, then writes 0xFF to the first byte (offset 0) and to offset
@@ -50,6 +50,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2.'
   reproduce: grep -l '^08015940 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller, battle_initCustomScreen_8026840, is a one-time-per-run init of the chip-select
+    screen that resets battle state words. This fits a reset of the player slot state at setup.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015940|battle_resetPlayerSlotsAndStoreObject_8015940'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes 0xFF to the byte at byte_203CED0 and to the byte at dword_203CED4. It then calls battle_preUpdateAndGetPlayerObject_80103EC
+    and stores the returned pointer at byte_203CED8.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

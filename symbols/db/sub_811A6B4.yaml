@@ -2,8 +2,8 @@ name: sub_811A6B4
 address: '0x0811A6B4'
 kind: function
 status: hypothesis
-summary: Looks up a tile animation entry in a small table indexed by r1 and dispatches it to the tile-animation
-  handler.
+summary: 'Proposed name: chapterBlurb_showEntryB_811A6B4. Looks up a tile animation entry in a small table
+  indexed by r1 and dispatches it to the tile-animation handler.'
 interface: "u8 sub_811A6B4(int index /* r1 */, void *ctx /* r10 */);\n  // returns new value via r10/r11 (e.g. next-state\
   \ pointer or hw write);\n  // clobbers r0,r1-r4,r12,lr and N,Z,C,V.\n"
 details: 'Loads an 8-bit selector byte from a 2-word table anchored at dword_811A6C4
@@ -59,6 +59,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0811a6b4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads a byte from the table at dword_811A6C4 indexed by r1, passes it to sub_811A718 and returns
+    the r10 and r11 results from that call.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_811A640 calls this function as one of its submenu action handlers, the same pattern as the
+    sibling wrappers sub_811A6A0 and sub_811A6C8.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6B4|chapterBlurb_showEntryB_811A6B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c

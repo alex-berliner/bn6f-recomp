@@ -2,8 +2,8 @@ name: sub_808D25C
 address: '0x0808D25C'
 kind: function
 status: hypothesis
-summary: Pure glue routine that runs the worker at sub_8048F88 once and then sets r0 to 0 (Z set, N clear) before
-  returning.
+summary: 'Proposed name: shop_registerKind4StockEntry_808D25C. Pure glue routine that runs the worker
+  at sub_8048F88 once and then sets r0 to 0 (Z set, N clear) before returning.'
 interface: 'void sub_808D25C(void) // in: r10 (forwarded to the worker); out: flags N/Z from 0, r2/r3/r4/r5/r7/r8/r9/r12
   pass through from the worker'
 details: 'The whole body is three instructions: push {lr}, bl sub_8048F88, mov r0, #0, pop {pc}. It forwards r10
@@ -50,6 +50,22 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^0808d25c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The body is push lr, bl to shop_addStockEntry_kind4_8048F88, mov r0 #0, pop pc. The function
+    only forwards to the callee and clears r0.'
+  refs:
+  - cport/src/game/asm24.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee's description says it registers a single kind 4 shop stock entry pointing at the
+    item table. The wrapper inherits that purpose. The readable C calls the callee an unpacker, which
+    conflicts with the callee's description, so the callee's own description was followed.
+  refs:
+  - cport/src/game/asm24.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808D25C|shop_registerKind4StockEntry_808D25C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm24.s'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm24.c

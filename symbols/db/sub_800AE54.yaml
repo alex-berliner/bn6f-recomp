@@ -2,8 +2,9 @@ name: sub_800AE54
 address: '0x0800AE54'
 kind: function
 status: confirmed
-summary: Looks up an object in one of the battle-state's object pointer lists by a 2-byte key (bytes 0x12/0x13 of
-  the entry), returning the matching object or 0.
+summary: 'Proposed name: battle_findStateEntryByTagBytes_800AE54. Looks up an object in one of the battle-state''s
+  object pointer lists by a 2-byte key (bytes 0x12/0x13 of the entry), returning the matching object or
+  0.'
 interface: u32 battleStateFindObjectByKey_800AE54(u8 keyA, u8 keyB, u32 listSelector); // r0=keyA, r1=keyB, r2=listSelector;
   returns object in r0; NZCV set per tst/cmp; r4,r6,r7 preserved
 details: 'R10 holds the toolkit/Engine pointer; oToolkit_BattleStatePtr (0x4C) yields the battle state base.
@@ -63,6 +64,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, story5, story6, story9.'
   reproduce: grep -l '^0800ae54 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80C913C looks up another battle object sharing a panel with this routine, and battle_panelHasTargetableObject
+    checks objects on a panel. Both are lookups by panel side and key, which matches a keyed search.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AE54|battle_findStateEntryByTagBytes_800AE54'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads a table index, finds the matching slice of the battle state pointer list,
+    and walks it. For each non-zero pointer it compares byte 0x12 with the first key and byte 0x13 with
+    the second key, returning the first match.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_1_800801C.c

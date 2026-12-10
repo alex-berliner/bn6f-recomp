@@ -2,8 +2,9 @@ name: sub_8134F78
 address: '0x08134F78'
 kind: function
 status: hypothesis
-summary: Writes 0xFF into bytes 0 and 2 of the toolkit's S2001c04 work buffer and returns 0xFF, apparently flagging
-  a "no result / done" state for whatever subsystem reads that buffer.
+summary: 'Proposed name: folder_markMoveResultNone_8134F78. Writes 0xFF into bytes 0 and 2 of the toolkit''s
+  S2001c04 work buffer and returns 0xFF, apparently flagging a "no result / done" state for whatever subsystem
+  reads that buffer.'
 interface: 'void s2001c04_markResultNone(void); /* in: r10 = toolkit; out: r1 = 0xFF; clobbers r0, NZ flags */'
 details: Loads the S2001c04 pointer from the toolkit struct (oToolkit_S2001c04_Ptr at +offset from r10), then stores
   0xFF to byte 0 and byte 2 of that buffer, leaving bytes 1 and 3+ untouched. Sets r1 = 0xFF as its return value,
@@ -47,6 +48,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battles1.'
   reproduce: grep -l '^08134f78 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'Both callers are folder UI code: sub_8134ADC works on the folder edit menu, and folder_moveChipEntry
+    handles chip moves between or within folders. The function is called in that same flow.'
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134F78|folder_markMoveResultNone_8134F78'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads the S2001c04 buffer pointer from the toolkit struct, stores 0xFF to bytes 0 and 2,
+    and returns 0xFF in r1. This is a marker-style write with no other logic.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c

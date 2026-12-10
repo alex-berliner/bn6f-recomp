@@ -2,8 +2,8 @@ name: sub_803A752
 address: '0x0803A752'
 kind: function
 status: hypothesis
-summary: Calls sub_803B674 in a loop with r0 = 4..14 (inclusive), performing an 11-step setup or teardown across
-  that index range.
+summary: 'Proposed name: battle_loadBackgroundTileBlocks_803A752. Calls sub_803B674 in a loop with r0
+  = 4..14 (inclusive), performing an 11-step setup or teardown across that index range.'
 interface: void sub_803A752(u32 ignored_r10, void *lr);  /* r5 out, clobbers r0-r3, lr, nzcv; preserves r4-r7 */
 details: 'Tight loop initializing r4=4 and incrementing to 15 (ble), so r0 passed to sub_803B674 takes the values
   4,5,6,7,8,9,10,11,12,13,14. No return value is used; the only out-clause is r5, which is preserved across the
@@ -46,6 +46,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^0803a752 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: A loop starts r4 at 4 and calls sub_803B674 with each index, stopping after 15 (the comparison
+    is against 0xF). The callee's own description says it loads a 32x32 background tile block by index
+    from a ROM table.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from the scene setup routines battle_initOverlayScene_8049EBC and sub_8049770,
+    which fits a bulk load of background tiles at scene start.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A752|battle_loadBackgroundTileBlocks_803A752'
+    bn6f | grep -v '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

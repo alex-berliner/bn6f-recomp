@@ -2,7 +2,8 @@ name: sub_8135184
 address: '0x08135184'
 kind: function
 status: confirmed
-summary: Counts how many entries in a chip folder object match a given chip id.
+summary: 'Proposed name: countChipsInFolderById_8135184. Counts how many entries in a chip folder object
+  match a given chip id.'
 interface: u32 countChipsInFolderById_8135184(u32 chip_id /* r0 */, void *obj /* r5 */); // returns match count
   in r0; clobbers r1, r2, r3, lr; preserves r4, r5, r6, r7; flags clobbered
 details: 'Walks an object''s chip folder entries (counted by the u16 at obj+0x1E) rooted at
@@ -56,6 +57,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles2.'
   reproduce: grep -l '^08135184 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8135080 calls it with a value it then compares against navi limits, so the count feeds the
+    chip placement check.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135184|countChipsInFolderById_8135184'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It walks the entries counted by the u16 at owner+0x1E, reads each entry's chip index from the
+    word at base + i*0x20 + 0x1C, resolves it with getChip8021DA8 and increments a counter when byte +7
+    equals the wanted value.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm36.c

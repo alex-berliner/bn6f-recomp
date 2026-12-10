@@ -2,8 +2,9 @@ name: sub_80FFAA0
 address: '0x080FFAA0'
 kind: function
 status: hypothesis
-summary: Looks up a byte value from a small 4-entry table via sub_800FE28 using the object at r5, then adds 60 (0x3C)
-  if the object's 0xA000 status flag bits are set, returning the result.
+summary: 'Proposed name: ai_judgeMan_lookupTierValueWithBonus_80FFAA0. Looks up a byte value from a small
+  4-entry table via sub_800FE28 using the object at r5, then adds 60 (0x3C) if the object''s 0xA000 status
+  flag bits are set, returning the result.'
 interface: int sub_80FFAA0(void *obj /* r5 */); returns the computed value in r0; clobbers r1, r2, lr, flags; preserves
   r4
 details: 'Takes the object/entity pointer (or index) in r5. First calls sub_800FE28 with the pointer to dword_80FFAC0,
@@ -49,6 +50,22 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: battlesweep, beastsp, chips.'
   reproduce: grep -l '^080ffaa0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls sub_800FE28 with the table dword_80FFAC0 (bytes 0x24, 0x1E, 0x18, 0x12) and
+    keyed by r5, then calls object_getFlag and tests the result against 0xA000. If the bits are set, it
+    adds 0x3C to the base value.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from the JudgeMan AI step sub_80FF904 alongside the two sibling table readers,
+    so it is one of the tier value lookups for that AI.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAA0|ai_judgeMan_lookupTierValueWithBonus_80FFAA0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

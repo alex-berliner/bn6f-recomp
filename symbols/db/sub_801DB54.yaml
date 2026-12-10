@@ -2,7 +2,8 @@ name: sub_801DB54
 address: '0x0801DB54'
 kind: function
 status: hypothesis
-summary: One-line wrapper that invokes sub_801BEC2 with argument 1; its game meaning depends entirely on that callee.
+summary: 'Proposed name: flags_clearBitMaskOne_801DB54. One-line wrapper that invokes sub_801BEC2 with
+  argument 1; its game meaning depends entirely on that callee.'
 interface: 'void sub_801DB54(void); // trampoline: enters with lr only, returns whatever sub_801BEC2 leaves in r0-r2
   and flags'
 details: 'Immediately pushes lr, sets r0 = 1 (mov r0,#1), then executes a redundant
@@ -62,6 +63,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story2.'
   reproduce: grep -l '^0801db54 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the constant 1 into r0 and tail-calls flags_clearBits_20352C4_801BEC2, with
+    no other work of its own.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dispatch_801DACC calls this wrapper alongside sub_801DB6C, so it is one of a small set of fixed-mask
+    flag clears inside a dispatcher.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB54|flags_clearBitMaskOne_801DB54'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

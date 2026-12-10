@@ -2,8 +2,9 @@ name: sub_8026A50
 address: '0x08026A50'
 kind: function
 status: hypothesis
-summary: Queries some value via sub_802FE48, stores it on the object, starts sub_802FE7A with (0,0x40,0x40,value),
-  then moves the object to state 4 and returns 0.
+summary: 'Proposed name: battle_allocActorAndStartAffine_8026A50. Queries some value via sub_802FE48,
+  stores it on the object, starts sub_802FE7A with (0,0x40,0x40,value), then moves the object to state
+  4 and returns 0.'
 interface: u8 sub_8026A50(S20364C0* self /* r5 */); /* returns 0 in r0, sets Z=1 N=0, clobbers r1-r3 */
 details: Small state-machine step for an object whose struct pointer arrives in r5 (type S20364C0). It calls sub_802FE48
   with no visible arguments, saves the returned byte at self+0x0E (oS20364C0_Unk_0e), then calls sub_802FE7A with
@@ -48,6 +49,23 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2.'
   reproduce: grep -l '^08026a50 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls battle_allocateActorIndex_802FE48, stores the returned slot index at the
+    object's byte offset 0x0E, then calls sprite_setAffineTransform_802FE7A with that index as its last
+    argument. It ends by writing 4 to the object's state word.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8026A28 dispatches one tick of the same S20364C0 state machine through a jump table, so
+    this function is one state handler in that machine. Its callees name the allocation and affine sprite
+    steps.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026A50|battle_allocActorAndStartAffine_8026A50'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c

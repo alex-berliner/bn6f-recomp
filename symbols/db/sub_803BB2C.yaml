@@ -2,7 +2,8 @@ name: sub_803BB2C
 address: '0x0803BB2C'
 kind: function
 status: confirmed
-summary: Selects and displays a network-related text script based on the current main jump table phase.
+summary: 'Proposed name: chatbox_dispatchNetworkScript_803BB2C. Selects and displays a network-related
+  text script based on the current main jump table phase.'
 interface: void chatbox_dispatchNetworkScript_803BB2C(TextScriptArchive *archive /*r0*/, Toolkit *toolkit /*r10*/);
   // preserves r4-r7, clobbers r1-r3
 details: 'Reads a byte at (toolkit + oToolkit_MainJumptableIndexPtr) to determine which network protocol state the
@@ -49,6 +50,23 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^0803bb2c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the main jumptable index through the toolkit pointer. For states 0x28 and
+    0x30 it runs the connection request script. For state 0x4C it chooses a folder name script using sub_8123360.
+    Otherwise it runs a default script.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: network_advanceScriptAfterFade calls it with phase 0 during a network state machine update,
+    and the callees are chatbox script runners. Together these show it is the network text script selector
+    in the chatbox.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB2C|chatbox_dispatchNetworkScript_803BB2C'
+    bn6f | grep -v '// symdb:'
+  result: '49 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_1.c

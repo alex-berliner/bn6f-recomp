@@ -2,8 +2,9 @@ name: sub_80311F4
 address: '0x080311F4'
 kind: function
 status: hypothesis
-summary: Likely a small per-frame effect routine that, when sub_8031570 reports a hit/non-zero event, re-runs sub_8031122/sub_80311B6
-  setup, queries sub_8030E14 for a position delta, neg-halves it via neg;lsr
+summary: 'Proposed name: camera_nudgeOnPanelHit_80311F4. Likely a small per-frame effect routine that,
+  when sub_8031570 reports a hit/non-zero event, re-runs sub_8031122/sub_80311B6 setup, queries sub_8030E14
+  for a position delta, neg-halves it via neg;lsr'
 interface: "void sub_80311F4(u32* io /* r0 */, u32 arg1 /* r1 */, u32 arg2 /* r2 */, u32 arg5 /* r5 */, u32* ioFlags\
   \ /* r12, gets |=3 */)\n  -> sets r0/r1/r2/r5/r12; clobbers r4/r6/r7/r8/r9 and NZCV; preserves caller r0/r1/r2/r5\n"
 details: '- Saves {r0,r1,r2,r5,lr} on the stack and uses that frame as the implicit "context" pointer that callees
@@ -64,6 +65,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: fuzz, maps, story3, story4, story5.'
   reproduce: grep -l '^080311f4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Runs the panel rectangle hit test first. Only when it returns nonzero does it call sub_80311B6
+    and sub_8030E14, negate and halve both components, and call camera_moveByDelta_80310B0. Otherwise
+    it skips to the flag update.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is checkCollision_8030b6a, which suggests a collision-driven camera effect,
+    and the existing summary describes it as a shake on a hit event.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80311F4|camera_nudgeOnPanelHit_80311F4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0_802F2C8.c

@@ -1,0 +1,35 @@
+name: sub_80C59F6
+address: '0x080C59F6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnType6Copy_80C59F6. Spawns a type-6 battle object and copies
+  the source object''s direction flip into it, with element 2 and a counter value.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp ea6a29c6; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C59F6(' -- cport/src/game
+  result: ea6a29c6
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine calls object_spawnType3 with type 6. If the spawn returns an object, it copies AllianceAndDirectionFlip
+    from the source object, sets Element to 2, and stores the r6 value into DamageAndStaminaDamageCounterDisabler.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_810EE04, which is still unnamed, and its context mentions AI attack
+    variables. This gives little help with the purpose.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C59F6|battleObject_spawnType6Copy_80C59F6'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What the type-6 object is in game terms, and why its element is fixed to 2, are not shown in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

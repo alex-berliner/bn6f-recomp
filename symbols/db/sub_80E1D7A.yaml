@@ -1,0 +1,36 @@
+name: sub_80E1D7A
+address: '0x080E1D7A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_spawnPanelMoveEffect_80E1D7A. Spawns a type 4 effect object with fixed
+  parameter 0x14 for panel movement or landing, and keeps the caller''s r5 and return address intact.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp f8202096; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: git log -1 --format=%h -S'Next sub_80E1D7A(' -- cport/src/game
+  result: f8202096
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads the fixed value 0x14 as the first argument, calls object_spawnType4, and returns with
+    the original r5 and lr preserved.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers are battle_stepObjectForward, battle_updateFallingToPanel, object_landFlightOnTargetPanel,
+    battle_objectHandleDestroy and battle_panelTrailStepUpdate. These are all panel movement, falling,
+    landing or destruction routines, so the spawned object is probably a panel-related visual effect.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1D7A|battle_spawnPanelMoveEffect_80E1D7A'
+    bn6f | grep -v '// symdb:'
+  result: '13 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80E0F02.c
+open_questions:
+- The identity of object type 4 and what the 0x14 parameter selects are not stated in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

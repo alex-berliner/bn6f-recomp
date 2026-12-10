@@ -2,7 +2,8 @@ name: sub_812B39C
 address: '0x0812B39C'
 kind: function
 status: confirmed
-summary: Runs a chatbox script chosen by an object's text-variant byte.
+summary: 'Proposed name: chatbox_runVariantScriptForObject_812B39C. Runs a chatbox script chosen by an
+  object''s text-variant byte.'
 interface: 'void sub_812B39C(void); /* in: r4 r5 r10 lr; out: r4 r5 r6; clobbers NZCV r0 r1 r2 r3 lr */'
 details: 'Reads the u8 at r5+0x12, uses it as an index into the small lookup table at
 
@@ -55,6 +56,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0812b39c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads the byte at +0x12 of the object in r5, uses it as an index into the table
+    at dword_812B3B0, and passes the looked-up script id to chatbox_runScript_803FD9C_on_eTextScript201BA20.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers sub_812982C and sub_8129870 are battle menu and state routines, which fits a helper
+    that shows a chat line for the current object.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B39C|chatbox_runVariantScriptForObject_812B39C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

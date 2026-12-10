@@ -2,8 +2,8 @@ name: sub_8049F50
 address: '0x08049F50'
 kind: function
 status: hypothesis
-summary: Boots the guest-system runtime, resetting its queue/state, setting stack size 0x28, and enabling the guest
-  with flag 1.
+summary: 'Proposed name: battle_runSceneSetupSequence_8049F50. Boots the guest-system runtime, resetting
+  its queue/state, setting stack size 0x28, and enabling the guest with flag 1.'
 interface: void sub_8049F50(void);
 details: "Tail of a guest/multi-CPU bring-up sequence in bn6f. Calls:\n  - sub_803BA64: no-arg init/shutdown of\
   \ guest subsystem.\n  - sub_803BAE2(0): clears/initializes the guest's work queue or mail box to slot 0.\n  -\
@@ -47,6 +47,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps.'
   reproduce: grep -l '^08049f50 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8049FA4 is a top-level dispatcher that runs the current menu or battle substate handler,
+    and it calls this function.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F50|battle_runSceneSetupSequence_8049F50'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls five helpers in order with fixed arguments (0, 0x0A, 0x28, 1). It includes
+    sub_803B674, which loads a background tile block, and sub_803A8B4, which stamps a graphic onto the
+    background.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

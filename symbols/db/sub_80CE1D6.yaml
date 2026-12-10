@@ -2,8 +2,9 @@ name: sub_80CE1D6
 address: '0x080CE1D6'
 kind: function
 status: confirmed
-summary: Restores a battle object's HP (either by its stored Damage or the target's MaxHP) once, plays a sound,
-  spawns a recovery effect, then waits out a timer and destroys itself.
+summary: 'Proposed name: battleObject_healTargetThenDestroy_80CE1D6. Restores a battle object''s HP (either
+  by its stored Damage or the target''s MaxHP) once, plays a sound, spawns a recovery effect, then waits
+  out a timer and destroys itself.'
 interface: 'void sub_80CE1D6(void /* r5 = battleObject* */);
 
   // uses r5 (self object ptr), reads r5->oBattleObject_CurPhase, ->oBattleObject_Damage,
@@ -61,6 +62,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080ce1d6 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: In phase 0 the routine adds HP to the related object through object_addHP, using its Damage
+    value or its MaxHP when Damage is zero. It then plays SOUND_UNK_8A and spawns effect 6 at the target
+    position. In later phases it counts the timer down to zero and writes CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80CE178 calls it as one of the two action handlers, so it is the healing action of the object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE1D6|battleObject_healTargetThenDestroy_80CE1D6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

@@ -1,0 +1,35 @@
+name: sub_800C8F0
+address: '0x0800C8F0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_initRefreshPanelParams_800C8F0. Battle start step that forwards to the
+  routine that refreshes all panel parameters'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/object.c, installed by recomp 478e2c83; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/object.c
+  reproduce: git log -1 --format=%h -S'Next sub_800C8F0(' -- cport/src/game
+  result: 478e2c83
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_initEntry_8007A0C calls it while setting up a new battle, before the phase index advances
+    to 4.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C8F0|battle_initRefreshPanelParams_800C8F0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It does nothing except call sub_800C918 and return, so its only role is to pass control on.
+  refs:
+  - cport/src/game/object.c
+readable_c: cport/src/game/object.c
+open_questions:
+- Whether the battle init sequence needs this extra wrapper layer, and what the phase index 4 stage does,
+  is not shown.
+sources:
+- tools/name_data.py functions 20261209-224250 (claude haiku; nothing run, so at most probable)

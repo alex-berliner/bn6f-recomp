@@ -2,8 +2,8 @@ name: sub_8003374
 address: '0x08003374'
 kind: function
 status: confirmed
-summary: Spawns a battle object of type 3 with a 5-word context taken from r0-r4, linking it into the battle object
-  list on success.
+summary: 'Proposed name: battleObject_spawnType3AndLink_8003374. Spawns a battle object of type 3 with
+  a 5-word context taken from r0-r4, linking it into the battle object list on success.'
 interface: 'BattleObject* spawnBattleObjectType3WithCtx(u32 ctx0, u32 ctx1, u32 ctx2, u32 ctx3, u32 ctx4); // in:
   r0-r4=context words; out: r5=BattleObject* or NULL; clobbers r0-r3,LR,flags; preserves r4,r6,r7'
 details: 'Stashes r0..r4 onto the stack as a context block, then calls SpawnBattleObjectCommon
@@ -59,6 +59,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles2, story5, story6, story9.'
   reproduce: grep -l '^08003374 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine stores r0 to r4 on the stack, calls SpawnBattleObjectCommon with type 3 and that
+    stack block, and calls UpdateBattleObjectLinkedList only when the returned pointer is nonzero.
+  refs:
+  - cport/src/game/asm00_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80C9184 allocates and initialises a battle object at a panel, which is consistent with this
+    being a typed spawn wrapper used when creating battle objects.
+  refs:
+  - cport/src/game/asm00_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8003374|battleObject_spawnType3AndLink_8003374'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_1.c

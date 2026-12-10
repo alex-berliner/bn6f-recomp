@@ -2,8 +2,9 @@ name: sub_8049DDC
 address: '0x08049DDC'
 kind: function
 status: confirmed
-summary: Zeroes the 0x1B0-byte work block at eS200A290, advances the toolkit's main jumptable to state 0x4C, and
-  seeds the block's +0x22/+0x24/+0x26 fields.
+summary: 'Proposed name: chatbox_resetWorkBlockToState4C_8049DDC. Zeroes the 0x1B0-byte work block at
+  eS200A290, advances the toolkit''s main jumptable to state 0x4C, and seeds the block''s +0x22/+0x24/+0x26
+  fields.'
 interface: void sub_8049DDC(u16 fieldValue /* r0 */, struct Toolkit *toolkit /* r10 */); preserves r2-r7; clobbers
   r0, r1, lr, NZCV
 details: "Targets the global/eS200A290 scratch/control block (size 0x1B0), clearing it via ZeroFillByWord.\nThen\
@@ -51,6 +52,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps.'
   reproduce: grep -l '^08049ddc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It zero-fills 0x1B0 bytes at eS200A290 through ZeroFillByWord, writes 0x4C into the toolkit
+    main jumptable index, and then seeds the block fields at +0x22, +0x24 and +0x26 with the caller's
+    value, 8 and 1.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller, sub_8123790, restores a chatbox from a pending snapshot while the screen
+    fades out, which suggests this is a reset and handoff step for chatbox state.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049DDC|chatbox_resetWorkBlockToState4C_8049DDC'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/include/structs/S200A290.inc'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

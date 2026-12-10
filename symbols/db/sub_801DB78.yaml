@@ -2,7 +2,8 @@ name: sub_801DB78
 address: '0x0801DB78'
 kind: function
 status: hypothesis
-summary: One-line tail-call wrapper that invokes sub_801BEB8 with the constant argument 2.
+summary: 'Proposed name: flags_setBitMaskTwo_801DB78. One-line tail-call wrapper that invokes sub_801BEB8
+  with the constant argument 2.'
 interface: void sub_801DB78(void) -> returns whatever sub_801BEB8 returns in r0-r2, with N/Z/C as left by sub_801BEB8;
   callers read r0, r1, r2, NZ, C and lr, and pass no registers in.
 details: 'Trivial thunk: pushes lr, builds the constant 2 in r0 (mov r0,#1; lsl r0,#1 —
@@ -84,6 +85,21 @@ evidence:
     comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   # from
     ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
   result: 0 of 118 routes failed (suite tag preserves-pv2)
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function builds the constant 2 as 1 shifted left by 1, then tail-calls flagSetBits_eStruct2035280_801BEB8,
+    which ORs its argument into the flag word.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dispatch_801DA48 calls this wrapper with a routine bit mask, so this is the set-side counterpart
+    of the clear wrappers sub_801DB54 and sub_801DB6C.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB78|flags_setBitMaskTwo_801DB78' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

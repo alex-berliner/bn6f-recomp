@@ -3,10 +3,11 @@ address: '0x080EC8A0'
 kind: function
 previous_names: []
 status: hypothesis
-summary: 'Runs one frame of a battle object AI attack routine: phase 0 starts a charge, plays a sound, sets flags
-  and spawns a type-1 temp attack object; phase 5 spawns the actual projectile via type-3 spawn at the panel in
-  front of the attacker; in either case increments an `Unk_10` tick and writes `0x4` to `AIAttackVars.Unk_00` once
-  it reaches `0xA`, treating the routine as done.'
+summary: 'Proposed name: aiAttack_chargeAndFireStep_80EC8A0. Runs one frame of a battle object AI attack
+  routine: phase 0 starts a charge, plays a sound, sets flags and spawns a type-1 temp attack object;
+  phase 5 spawns the actual projectile via type-3 spawn at the panel in front of the attacker; in either
+  case increments an `Unk_10` tick and writes `0x4` to `AIAttackVars.Unk_00` once it reaches `0xA`, treating
+  the routine as done.'
 interface: (r0/r1 caller-saved scratch) -> r0 = branch state (1/2/4 per captured exit) ; writes AIAttackVars.Unk_01,
   Unk_00, Unk_10 on r7 and the working object's CollisionData flags via object_setFlag1
 details: '- r5 = current BattleObject, r7 = its AIAttackVars (r5->AIDataPtr + 0xA0), r10 = toolkit (per project
@@ -58,6 +59,23 @@ evidence:
   note: 'Proposed name (pending rename): battle_AIAttackVars_ChargeSnakeArmOrShockWave_80EC8A0
 
     '
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_aiAttackStateDispatch_80EC884 tail-calls this routine as one of the attack state handlers,
+    so it is a per-frame step of an AI attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC8A0|aiAttack_chargeAndFireStep_80EC8A0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first frame it sets animation 9, resets the counter timer, sets a collision flag, spawns
+    a type-1 temp attack object and plays a sound. At timer 5 it uses object_getFrontDirection and the
+    panel position to call battle_SpawnAndInitObjectType3_80C4FFE, and when the timer reaches 10 it sets
+    the hit element to 4.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - Which chip/attack this actually is. The `0x13` payload and 0xAF SFX could be any of multiple "charge-then-fire"
   Navi/virus attacks; the caller list is empty in the inputs, so identification is shallow.

@@ -2,8 +2,8 @@ name: sub_813D62C
 address: '0x0813D62C'
 kind: function
 status: hypothesis
-summary: Stores an 8-bit value passed in r0 into byte 0x200BC55 (offset 5 of the IWRAM struct at 0x200BC50) and
-  returns the struct's base address in r1.
+summary: 'Proposed name: rfu_setLinkStatusByte_813D62C. Stores an 8-bit value passed in r0 into byte 0x200BC55
+  (offset 5 of the IWRAM struct at 0x200BC50) and returns the struct''s base address in r1.'
 interface: 'u32 setByte200BC55(u8 value); /* in: r0 = value to store, lr = return address; out: r1 = struct base
   0x200BC50 */'
 details: Trivial one-byte setter. It pushes lr, loads the fixed address eS200BC50 (=0x200BC50 in IWRAM), stores
@@ -45,6 +45,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^0813d62c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_tryInitLink writes 0 to byte 0x200BC55 through this function after a failed link initialization,
+    so the byte is part of the RFU link state.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D62C|rfu_setLinkStatusByte_813D62C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the fixed struct base, stores the low byte of r0 at offset 5, and returns
+    the base in r1. It does nothing else.
+  refs:
+  - cport/src/game/asm37_0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c

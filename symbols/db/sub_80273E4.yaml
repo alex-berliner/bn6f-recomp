@@ -2,8 +2,8 @@ name: sub_80273E4
 address: '0x080273E4'
 kind: function
 status: hypothesis
-summary: Sets the byte pointed to by r5 to the constant 8 and returns 8, likely writing a state/enum value into
-  some object field.
+summary: 'Proposed name: battleObject_setStateByteTo8_80273E4. Sets the byte pointed to by r5 to the constant
+  8 and returns 8, likely writing a state/enum value into some object field.'
 interface: u8 setByteTo8(void *stateByte) — takes r5 = pointer to a byte; stores 8 there, returns r0 = 8 with NZ
   flags set from it; does not touch r5's caller value.
 details: A two-instruction setter plus return. The only observable effect is `strb
@@ -41,6 +41,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battlesweep, menus2.'
   reproduce: grep -l '^080273e4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80273A4 lists this function as entry 4 in its five-entry mode jump table, and passes the
+    object pointer in r5. The function therefore runs as the handler for mode 4.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80273E4|battleObject_setStateByteTo8_80273E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function is two instructions plus return: it sets r0 to 8, stores that byte at [r5], and
+    returns. It does not read any other field.'
+  refs:
+  - cport/src/game/asm03_0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

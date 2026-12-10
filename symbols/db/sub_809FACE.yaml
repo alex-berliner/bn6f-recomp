@@ -2,7 +2,8 @@ name: sub_809FACE
 address: '0x0809FACE'
 kind: function
 status: probable
-summary: Writes a 16-bit value into the mystery-data event-flag buffer entry for a given offset.
+summary: 'Proposed name: mysteryData_writeFlagPairAtOffset_809FACE. Writes a 16-bit value into the mystery-data
+  event-flag buffer entry for a given offset.'
 interface: (r0 = offset from 0x1400 into the 0x02004xxx flags buffer, r1 = low byte value, r2 = high byte value)
   -> r0 = address of the written halfword; no flags of interest
 details: Saves the two value arguments across the call with push {r1,r2}, then calls sub_809FADE, which maps the
@@ -28,6 +29,21 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
     investigate-20261018-182231; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
     proposal broke the naming style)'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It saves r1 and r2, calls sub_809FADE to get the address of a halfword entry from the offset,
+    then stores r1 at [r0] and r2 at [r0+1]. It returns with the entry address in r0.
+  refs:
+  - cport/src/game/asm28_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both callers, mysteryData_processMapGroups_809F9DC and clearMysteryDataEventFlags_809FB04, handle
+    mystery data map entries and event flags, which fits writing a flag value for an entry.
+  refs:
+  - cport/src/game/asm28_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FACE|mysteryData_writeFlagPairAtOffset_809FACE'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm28_1.s'
 coverage:
 - battle
 - battles1

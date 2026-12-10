@@ -3,7 +3,8 @@ address: '0x081202B4'
 kind: function
 previous_names: []
 status: probable
-summary: Expand a text string into pairs of font tile indices (two u16 arrays), offset by a base tile.
+summary: 'Proposed name: text_encodeStringToTileIndexPairs_81202B4. Expand a text string into pairs of
+  font tile indices (two u16 arrays), offset by a base tile.'
 interface: (r0 = string, r2/r3 = left/right tile arrays, r4 = base tile, r5 = slots) -> bytes < 0xE4 characters,
   0xE4 widened, 0xE5 skipped, >= 0xE6 ends
 evidence:
@@ -72,6 +73,23 @@ evidence:
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers are chatbox_expandStringById, t3_renderIndexedText, and t4_drawNaviChipNameTiles,
+    which all turn text script strings into tile buffers, and battle_drawChipSelectFighterNames_81200EC,
+    which fills a name row with chip-name tiles.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81202B4|text_encodeStringToTileIndexPairs_81202B4'
+    bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads bytes until a terminator at 0xE6 or above, skips 0xE5, widens 0xE4 into a two-byte
+    code, and writes base plus 2*code into one table and that value plus 1 into the second table, then
+    zero-pads up to the slot count.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_misc.c

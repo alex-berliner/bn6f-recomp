@@ -2,8 +2,9 @@ name: sub_80AA3C2
 address: '0x080AA3C2'
 kind: function
 status: confirmed
-summary: (Re)loads the sprite + animation for an overworld object using its 5th-byte sprite-entry index, applies
-  the OW layer effect and priority, returning a 0xFF sentinel in r1 when the slot is unused.
+summary: 'Proposed name: overworldObject_loadSprite_80AA3C2. (Re)loads the sprite + animation for an overworld
+  object using its 5th-byte sprite-entry index, applies the OW layer effect and priority, returning a
+  0xFF sentinel in r1 when the slot is unused.'
 interface: "void overworldObject_loadSprite_80AA3C2(\n    u8 spriteTableIdx /* r0 */,\n    OverworldObject* obj\
   \ /* r5 */,\n    u32 unused /* r10 */);\n// returns r1 = byte_80AA430[tableIdx<<3 | obj->spriteEntry] + 4 (0xFF\
   \ sentinel if no sprite)\n// clobbers: r0,r2,r3,r4,r11,r12,lr,nzcv\n"
@@ -76,6 +77,24 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story5.'
   reproduce: grep -l '^080aa3c2 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads the sprite pair from byte_80AA430 using the object's byte 5, returns 0xFF when the category
+    is 0xFF, and otherwise calls sprite_load with VRAM bank 0x80. It halves the animation index unless
+    the category is 0x18, then calls sprite_setAnimation, sprite_loadAnimationData, sprite_hasShadow,
+    the layer effect and sprite_setPriority_8002E14.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Called from sub_80AA394 and sub_80AA402, which both pass an overworld-style object, and its
+    callees are the standard sprite load, animation, shadow and priority routines, so it is the sprite
+    setup step for an overworld object.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA3C2|overworldObject_loadSprite_80AA3C2'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm29.c

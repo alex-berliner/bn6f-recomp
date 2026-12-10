@@ -2,7 +2,8 @@ name: sub_80A5494
 address: '0x080A5494'
 kind: function
 status: confirmed
-summary: Tail-call wrapper that simply invokes sprite_update and returns.
+summary: 'Proposed name: sprite_runUpdateTrampoline_80A5494. Tail-call wrapper that simply invokes sprite_update
+  and returns.'
 interface: 'void sub_80A5494(void); /* inputs: r5 lr; outputs: r2 r5; clobbers nz,c,v,r0,r1,r3,lr */'
 details: 'Extremely thin trampoline: push {lr}; bl sprite_update; pop {pc}. No register
 
@@ -51,6 +52,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: maps, story5, story6, story7.'
   reproduce: grep -l '^080a5494 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The body is push {lr}, bl sprite_update, pop {pc} with no register changes, so it only tail-forwards
+    to sprite_update.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80A5448 initializes a battle cursor sprite and then enters its per-frame handler, and sub_80A5428
+    dispatches per-mode object handlers. Both fit a per-frame sprite update step.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5494|sprite_runUpdateTrampoline_80A5494'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm29.c

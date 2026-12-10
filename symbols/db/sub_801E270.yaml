@@ -2,8 +2,8 @@ name: sub_801E270
 address: '0x0801E270'
 kind: function
 status: confirmed
-summary: 'Window panel update: dispatches any pending open request, refreshes timer/visible state, and renders script
-  text into the window''s VRAM tiles.'
+summary: 'Proposed name: window_updatePanelTimerAndText_801E270. Window panel update: dispatches any pending
+  open request, refreshes timer/visible state, and renders script text into the window''s VRAM tiles.'
 interface: 'void sub_801E270(u32 r10, u32 lr);
 
   // returns: r0 = final dispatch_801DA48 result, r2/r5/r7/r8/r9/r10/r11/r12 also clobbered
@@ -55,6 +55,23 @@ evidence:
   detail: 'Executed by: battles1, battles2, battlesweep, fuzz, menus2, story2, story4, story5, story6, story7, story8,
     story9.'
   reproduce: grep -l '^0801e270 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It tests bit 0x100 in the state dword at +0x40. If set and the visible byte at +0xC is nonzero,
+    it calls dispatch_801DACC with 0x100. It then stores 0x3C to the timer byte at +0xB and 1 to the visible
+    byte at +0xC, calls renderTextGfx_8045F8C with text script TextScript86F0374 and VRAM destination
+    0x6009560, and finishes by setting the request bit and calling dispatch_801DA48.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The referrer battle_handleCollisionCrouchSlideReset_801A45C calls it from a collision result
+    handler. This suggests the panel is refreshed as part of a battle event.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E270|window_updatePanelTimerAndText_801E270'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c

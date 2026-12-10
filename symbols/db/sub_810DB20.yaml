@@ -2,8 +2,8 @@ name: sub_810DB20
 address: '0x0810DB20'
 kind: function
 status: confirmed
-summary: AI helper that picks the next valid panel one step closer to its target along the Y axis (preferred) or
-  X axis, validated via object_checkPanelParameters.
+summary: 'Proposed name: aiStepPanelTowardTarget_810DB20. AI helper that picks the next valid panel one
+  step closer to its target along the Y axis (preferred) or X axis, validated via object_checkPanelParameters.'
 interface: 'void aiStepPanelTowardTarget_810DB20(u32 /*r5*/ battle_obj, u32 /*r6*/ ai_state); // out: r0 = candidate
   panel X (0 if none valid), r1 = candidate panel Y; clobbers r2, r3, lr; flags NZCV clobbered'
 details: "Reads battle_obj->PanelY (r5+oBattleObject_PanelY) and ai_state->Unk_05 (r6+oAIState_Unk_05).\n  If they\
@@ -54,6 +54,28 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battlesweep, story4, story6, story9.'
   reproduce: grep -l '^0810db20 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ai_targetOrApproach calls sub_810DB20 when no target panel is found ahead, and the caller treats
+    the result as a one-panel step closer to the target.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DB20|aiStepPanelTowardTarget_810DB20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code nudges PanelY by one toward the target value, then PanelX by one, and accepts each
+    candidate only if object_checkPanelParameters returns non-zero. It returns (0, y) when neither axis
+    gives a valid step.
+  refs:
+  - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The panel parameter table lookup uses the battle object's alliance through GetAllianceDependentPanelParamArgs,
+    which fits a panel-validity check for movement.
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c

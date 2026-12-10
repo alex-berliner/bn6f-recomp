@@ -2,8 +2,8 @@ name: sub_800B79A
 address: '0x0800B79A'
 kind: function
 status: hypothesis
-summary: Range-checked dispatcher that jumps to one of five handlers based on a command id in r0 (valid ids 0x11E-0x122),
-  ignoring any other value.
+summary: 'Proposed name: dispatchScriptCommand_800B79A. Range-checked dispatcher that jumps to one of
+  five handlers based on a command id in r0 (valid ids 0x11E-0x122), ignoring any other value.'
 interface: void dispatchScriptCommand_800B79A(int id /* r0 */); tail-calls handler via lr; r2-r5, r8-r12 pass through
   untouched to the handler
 details: 'Takes a command/opcode id in r0 and bounds-checks it against 0x122 (upper) and 0x11E (lower); if it falls
@@ -51,6 +51,28 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battles1, battlesweep, chips, fuzz, menus2, story2.'
   reproduce: grep -l '^0800b79a ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function compares r0 against 0x11E and 0x122, subtracts 0x11E, scales by 4, and loads a
+    handler pointer from a table before a mov lr, pc / bx r0 call. Any id outside the range returns at
+    once.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is useChipRelated_80127C0, so it is probably a command dispatch point
+    reached from chip use logic.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B79A|dispatchScriptCommand_800B79A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The handlers include a saturating increment of NaviStats byte 0x18 and a set-to-7 write, which
+    fits command effects applied to a navi.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_25.c

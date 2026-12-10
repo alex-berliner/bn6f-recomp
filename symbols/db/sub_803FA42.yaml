@@ -2,8 +2,9 @@ name: sub_803FA42
 address: '0x0803FA42'
 kind: function
 status: probable
-summary: At title-screen init, verifies the ROM's version string and checksum of a data blob against saved values;
-  on mismatch clears a story flag and reinitializes the state block.
+summary: 'Proposed name: save_validateInfoBlockFromSram_803FA42. At title-screen init, verifies the ROM''s
+  version string and checksum of a data blob against saved values; on mismatch clears a story flag and
+  reinitializes the state block.'
 interface: () -> r0 = 0 if the version string and checksum match (EVENT_1737 set), r0 = 1 otherwise (EVENT_1737
   cleared, state block reinitialized)
 details: Calls sub_814D8F0 with (src 0xE007E80, dst dword_2006740, len 0x78), apparently copying/decoding a 120-byte
@@ -30,6 +31,28 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
     investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
     proposal broke the naming style)'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: startScreen_initGfx_802F574 is the title screen setup and init_textScene is a scene initializer.
+    Both are plausible points for validating saved data at startup, which fits the function's role.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803FA42|save_validateInfoBlockFromSram_803FA42'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function copies 0x78 bytes from SRAM 0xE007E80 into RAM, compares a 20-byte timestamp against
+    the InfoText string, and compares a byte sum against a stored checksum. A match sets event flag 0x1737
+    and returns 0. A mismatch clears the flag, calls initStateBlock_803C352 and returns 1.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callees SetEventFlagFromImmediate, ClearEventFlagFromImmediate and initStateBlock_803C352
+    are all called only on the match or mismatch branches of this check.
+  refs:
+  - cport/src/game/asm03_1_1.c
 coverage:
 - battle
 - battles1

@@ -2,7 +2,8 @@ name: sub_80D1EE8
 address: '0x080D1EE8'
 kind: function
 status: hypothesis
-summary: Resets an object's HP gauge/display state, storing state id 8 and clearing its value halfword.
+summary: 'Proposed name: battle_resetHpGaugeState_80D1EE8. Resets an object''s HP gauge/display state,
+  storing state id 8 and clearing its value halfword.'
 interface: void sub_80D1EE8(void *obj /* r0 */)
 details: 'Tiny two-write setter on a structure passed in r0: writes byte 8 to offset +9 (a state/kind field) and
   stores 0 into the halfword at offset +0xA (a value/amount field). The state value 8 plausibly means "empty/hidden"
@@ -45,6 +46,21 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^080d1ee8 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine writes byte 8 at offset 9 and zero to the halfword at offset 0xA of the struct passed
+    in r0. It makes no other calls and touches nothing else.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_objectCleanupExtraAllocsAndDispatch calls it on phase 0 while it frees extra-var pointers,
+    so the reset is part of object cleanup.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1EE8|battle_resetHpGaugeState_80D1EE8'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

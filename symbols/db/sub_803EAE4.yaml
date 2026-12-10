@@ -2,9 +2,9 @@ name: sub_803EAE4
 address: '0x0803EAE4'
 kind: function
 status: confirmed
-summary: Dispatches based on the mode byte at the start of "eStruct200BC30" to one of three handlers (mode 0/1/2
-  -> sub_803EB04/sub_803EB14/sub_803EB60), forwarding the handler's full register/flag result to the caller and
-  only restoring r4-r7.
+summary: 'Proposed name: link_dispatchModeHandler_803EAE4. Dispatches based on the mode byte at the start
+  of "eStruct200BC30" to one of three handlers (mode 0/1/2 -> sub_803EB04/sub_803EB14/sub_803EB60), forwarding
+  the handler''s full register/flag result to the caller and only restoring r4-r7.'
 interface: 'void Next_sub_803EAE4(void /* r4,r5,r6,r7 caller-saved; r0,r1,r2,r3,r8,r9,r10,r11,r12,lr,N,Z,C,V from
   caller */);
 
@@ -66,6 +66,23 @@ evidence:
   detail: "Modes 4 and 8 (off_803EAF8+4/+8) never reach this for a single player: of its 63 bl callers, 50 are excluded link, submenu_waitCancelButton runs only in mode 0 (sub_8129F04 sends 4/8 to sub_8129FE0), battle_tutorialStepCheckChipSelection and the ten off_8130938 handlers are Comm states 0x10/0x1C, sub_81291D8 is lobby sub-state 0x48 (never stored) and submenu_linkResultHandler hangs under sub_8131F20 (no reference). 10 RFU helpers excluded link."
   reproduce: "python3 tools/rom_refs.py 0x0803EAE4 0x08131F20"
   result: "docs/reviews/never-run-roots.md \"RFU session modes\"; python3 tools/never_run_kill.py --reach build/repro/w4p_rfu_kill.json build/repro/never.tsv"
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers include link_stepCommState, chatbox_runLinkPairSceneStep and e_beastLinkGateFrameHandler,
+    all of which are link or comm sequence drivers that run it once per step.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EAE4|link_dispatchModeHandler_803EAE4'
+    bn6f | grep -v '// symdb:'
+  result: '66 lines in 6 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s,
+    and 2 more'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads a byte from eStruct200BC30, uses it as an index into a three-entry handler table, and
+    calls the selected handler with mov lr,pc; bx r0. It then restores r4 to r7, so the handler's registers
+    and flags are the result.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_1.c

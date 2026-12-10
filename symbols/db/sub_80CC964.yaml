@@ -2,9 +2,9 @@ name: sub_80CC964
 address: '0x080CC964'
 kind: function
 status: confirmed
-summary: Initializes a battle object's collision (placing it on the grid, allocating the collision buffer, configuring
-  geometry/hit effect/damage/optional status, finalizing it) and transitions the object into its CUR_STATE_UPDATE
-  phase.
+summary: 'Proposed name: battleObject_setupAttackHitbox_80CC964. Initializes a battle object''s collision
+  (placing it on the grid, allocating the collision buffer, configuring geometry/hit effect/damage/optional
+  status, finalizing it) and transitions the object into its CUR_STATE_UPDATE phase.'
 interface: "void sub_80CC964(BattleObject *r5);\n  // uses r8, lr. Sets/uses r5 in/out. Clobbers r0-r3 and nzcv.\
   \ Preserves r4, r5, r6, r7.\n  // Calls BL helpers and ends by setting oBattleObject_CurStateActionPhaseAndPhaseInitialized\n\
   \  // to CUR_STATE_UPDATE.\n"
@@ -71,6 +71,28 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080cc964 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller t3_0x44_80CC944 dispatches type 0x44 battle objects by state, and this function is
+    the setup step that the type 0x44 objects run before their update phase.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC964|battleObject_setupAttackHitbox_80CC964'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls object_createCollisionData and, if that returns nothing, object_freeMemory. Otherwise
+    it fills the hit effect, damage and optional status effect from the object's Param fields, then sets
+    the state to CUR_STATE_UPDATE.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It copies the spawn timer from ExtraVars+8 into oBattleObject_Timer, which matches a hitbox
+    that lasts for a set time after it is created.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

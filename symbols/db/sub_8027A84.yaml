@@ -2,8 +2,8 @@ name: sub_8027A84
 address: '0x08027A84'
 kind: function
 status: hypothesis
-summary: Resets a battle-actor work counter to 0 and writes 4 into its halfword field at +2, likely a phase/state
-  marker.
+summary: 'Proposed name: battleObject_resetTimerAndSetPhase4_8027A84. Resets a battle-actor work counter
+  to 0 and writes 4 into its halfword field at +2, likely a phase/state marker.'
 interface: void sub_8027A84(void)  /* r5 = actor struct pointer; no return value, flags clobbered */
 details: 'Trivial two-store routine taking the actor/entity struct in r5 (not on the stack, so it is effectively
   a caller-arranged "this" pointer). It stores 0 as a word at r5+0x40 — most likely a countdown/timer or repeated-action
@@ -47,6 +47,21 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^08027a84 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleObject_tickPhaseDispatch_8027A58 is the per-frame dispatcher for the same custom-screen
+    battle object, so this routine is a phase transition helper called from it.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027A84|battleObject_resetTimerAndSetPhase4_8027A84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It stores 0 at +0x40 (the frame timer used by sub_802794A) and writes 4 as a halfword at +2
+    (the phase byte checked by sub_802794A and sub_8027834).
+  refs:
+  - cport/src/game/asm03_0.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_0.c

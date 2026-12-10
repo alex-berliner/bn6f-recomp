@@ -2,7 +2,8 @@ name: sub_80E1854
 address: '0x080E1854'
 kind: function
 status: confirmed
-summary: Waits 30 frames, then advances a battle object to phase 4, notifying its related object once.
+summary: 'Proposed name: battleObject_waitThirtyFramesToPhase4_80E1854. Waits 30 frames, then advances
+  a battle object to phase 4, notifying its related object once.'
 interface: void sub_80E1854(void);  // r2 r3 r4 r5 lr in; r5 out; clobbers nz c v r0 r1 r2 r3 lr; preserves r4 r5
   r6 r7
 details: 'Battle-object phase timer. On first entry (PhaseInitialized == 0): writes
@@ -58,6 +59,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080e1854 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80E1830 dispatches per-phase handlers through a table indexed by CurPhase, so this function
+    is one phase handler among several.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1854|battleObject_waitThirtyFramesToPhase4_80E1854'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On first entry it stores 0x1E in the timer, sets PhaseInitialized to 4, and calls sub_80E1332
+    with the related object unless the wobble or effect byte is 0x17. Each call decrements the timer and
+    writes phase 4 when it underflows.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c

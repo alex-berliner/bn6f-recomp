@@ -2,8 +2,8 @@ name: sub_809E3AA
 address: '0x0809E3AA'
 kind: function
 status: hypothesis
-summary: Clears the flag byte at offset 8 of the global struct eStruct2000aa0 (byte_2000AA8), returning that struct's
-  address.
+summary: 'Proposed name: ow_player_clearStateByte_809E3AA. Clears the flag byte at offset 8 of the global
+  struct eStruct2000aa0 (byte_2000AA8), returning that struct''s address.'
 interface: 'void sub_809E3AA(void); /* in: lr (return addr); out: r3 = &eStruct2000aa0; clobbers r0, NZ flags */'
 details: 'Two-instruction thunk: loads the fixed address of eStruct2000aa0 into r3, then stores 0 into the byte
   at offset +0x8 of that struct (byte_2000AA8) and returns. It does not touch any other field, and it leaves the
@@ -44,6 +44,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, fuzz, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^0809e3aa ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: initNewGameData_8004DF0 resets all save-dependent state to a fresh baseline, which fits a helper
+    that zeroes one persistent state byte during that reset.
+  refs:
+  - cport/src/game/ow_player.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E3AA|ow_player_clearStateByte_809E3AA'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/ow_player.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads the fixed address of eStruct2000aa0, stores 0 at offset +0x8, and returns.
+    It makes no calls and touches no other field.
+  refs:
+  - cport/src/game/ow_player.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_4.c

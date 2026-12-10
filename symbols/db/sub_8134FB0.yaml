@@ -2,8 +2,9 @@ name: sub_8134FB0
 address: '0x08134FB0'
 kind: function
 status: hypothesis
-summary: Clears the bitmask tied to a given member id from an object's status word at +0x4C, then triggers a re-update
-  if the result no longer has both 0x60 bits set.
+summary: 'Proposed name: clearMemberFlags_8134FB0. Clears the bitmask tied to a given member id from an
+  object''s status word at +0x4C, then triggers a re-update if the result no longer has both 0x60 bits
+  set.'
 interface: void clearMemberFlags_8134FB0(u32 memberId /* r0 */, void *obj /* r5 */);
 details: 'Walks a two-entry dispatch table at off_8135018 (slot offsets into the
 
@@ -74,6 +75,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, menus3, story4, story6, story8, story9.'
   reproduce: grep -l '^08134fb0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loops over two table entries. When the key matches the word at obj+offset, it clears the
+    mask from the status word at obj+0x4C using BIC. After the loop it tests the 0x60 bits and calls sub_8134FE0
+    if they are not both set.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from the folder UI functions sub_8134ADC and folder_moveChipEntry, which fits a
+    flag update during a folder edit or move.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134FB0|clearMemberFlags_8134FB0' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm36.c

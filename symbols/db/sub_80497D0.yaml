@@ -2,8 +2,8 @@ name: sub_80497D0
 address: '0x080497D0'
 kind: function
 status: confirmed
-summary: Drives the per-frame screen-fade update during battle, finalising the fade counter when a fade is still
-  in progress.
+summary: 'Proposed name: battle_fadeOutThenInitModule_80497D0. Drives the per-frame screen-fade update
+  during battle, finalising the fade counter when a fade is still in progress.'
 interface: void sub_80497D0(void);  /* r5 -> caller's fade state struct (byte at +1 is the counter); flags, r3,
   r8, r9, r10, r11, r12 returned from sub_803A820 */
 details: 'Polls IsScreenFadeActive; while a fade is ongoing, calls sub_803BB2C(0x14)
@@ -55,6 +55,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^080497d0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It checks IsScreenFadeActive, and if a fade is running it calls sub_803BB2C with 0x14, sub_803BB7C
+    with 0xF, and sets the state byte at +1 to 8.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It then always calls battle_moduleInit_803A820, so the fade step runs before the module init
+    step.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_804971C dispatches to it as a chatbox state handler, which places it in the battle transition
+    flow.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80497D0|battle_fadeOutThenInitModule_80497D0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

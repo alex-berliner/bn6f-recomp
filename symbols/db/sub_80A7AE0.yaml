@@ -1,0 +1,36 @@
+name: sub_80A7AE0
+address: '0x080A7AE0'
+kind: function
+status: probable
+summary: 'Proposed name: battle_aiScript_storeOperandOffset_80A7AE0. Script command that reads a 32-bit
+  operand and stores it as a byte offset into the enemy''s AI data, relative to the AI data''s base pointer.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: git log -1 --format=%h -S'Next sub_80A7AE0(' -- cport/src/game
+  result: ea6a29c6
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_beastSpStepper_80A7912 drives a per-action script with sub-handlers, and this function
+    is one of those script commands that reads an operand from the script pointer in r7.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7AE0|battle_aiScript_storeOperandOffset_80A7AE0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads a 32-bit value after the command byte with readU32Unaligned, looks up the
+    AI data for the enemy index at [object+4], subtracts the r7 script pointer from the operand, and stores
+    the result through r6 with storeByteAt_r6_80A7B9E. It always returns 1.
+  refs:
+  - cport/src/game/asm29.c
+readable_c: cport/src/game/asm29.c
+open_questions:
+- The exact meaning of the stored offset in the AI data is not shown in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

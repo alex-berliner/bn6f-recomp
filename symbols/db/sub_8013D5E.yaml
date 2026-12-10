@@ -2,8 +2,9 @@ name: sub_8013D5E
 address: '0x08013D5E'
 kind: function
 status: probable
-summary: 'Stat-gated weighted pick for the charge shot: builds a 16-entry list from NaviStats bytes 0x14
-  (1s) and 0x15 (2s), then one primary draw & 0xF picks from it; 0 when both stats are 0.'
+summary: 'Proposed name: battle_rollChargeShotOutcome_8013D5E. Stat-gated weighted pick for the charge
+  shot: builds a 16-entry list from NaviStats bytes 0x14 (1s) and 0x15 (2s), then one primary draw & 0xF
+  picks from it; 0 when both stats are 0.'
 details: Reads the battle object's navi stats bytes 0x14 and 0x15 via GetBattleNaviStatsByte_AllianceFromBattleObject,
   fills a 16-byte stack list with stat-0x14 entries of 1 followed by stat-0x15 entries of 2, draws one
   GetRNG and returns list[rng & 0xF]. With both stats at 0 the list is empty and the returns fall through
@@ -21,6 +22,22 @@ evidence:
     bn6f/asm/asm00_2.s | grep -c 'GetBattleNaviStatsByte\|GetRNG'
   result: 'GetBattleNaviStatsByte 0x14 (fills the 16-byte stack list with 1s) then 0x15 (with 2s), 1
     GetRNG, result = list[rng & 0xF] (asm00_2.s:11530-11565).'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both callers, megamanChargeShotBPwrAtk_init_8011A26 and battle_chargeShotSetup, are charge shot
+    setup code. Each uses the returned 0, 1 or 2 to choose a charge shot branch.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013D5E|battle_rollChargeShotOutcome_8013D5E'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads navi stat bytes 0x14 and 0x15 through GetBattleNaviStatsByte_AllianceFromBattleObject.
+    It builds a 16-slot table filled with 1s and 2s, then picks one slot with GetRNG & 0xF. The result
+    is a weighted random pick.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 related:
 - megamanChargeShotBPwrAtk_init_8011A26
 open_questions:

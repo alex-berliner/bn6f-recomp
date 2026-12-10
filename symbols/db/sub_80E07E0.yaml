@@ -2,8 +2,9 @@ name: sub_80E07E0
 address: '0x080E07E0'
 kind: function
 status: confirmed
-summary: Spawns a type-3 child BattleObject inheriting the caller's panel coordinates, element, alliance/direction,
-  and extra fields from a parent BattleObject passed in r5.
+summary: 'Proposed name: battleObject_spawnChildInheritingPanel_80E07E0. Spawns a type-3 child BattleObject
+  inheriting the caller''s panel coordinates, element, alliance/direction, and extra fields from a parent
+  BattleObject passed in r5.'
 interface: '// r0-r3 = panelX, panelY, element (byte each) for the new object
 
   // r4,r5 = parent object pointer / scratch (r5 is the parent; r4 preserved)
@@ -84,6 +85,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus2, menus3, story2.'
   reproduce: grep -l '^080e07e0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls object_spawnType4 with r0 set to 3, then copies the panel X, panel Y and element values
+    into the new object if the spawn returned a non-null pointer.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It stores the parent pointer in the new object's related object field and copies the parent's
+    alliance and direction word. It also copies r6 and r7 into the damage counter and chip ID fields.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_802CCAE is listed as the only caller, and the summary calls the new object a child of the
+    caller's object, which fits the parent-to-child copying.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E07E0|battleObject_spawnChildInheritingPanel_80E07E0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

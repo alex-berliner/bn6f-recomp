@@ -2,8 +2,9 @@ name: sub_80CAF9C
 address: '0x080CAF9C'
 kind: function
 status: confirmed
-summary: Per-frame tick for a battle object; marks it for destruction if the battle ended, skips if time is stopped,
-  otherwise dispatches its current action handler via a jump table.
+summary: 'Proposed name: battle_objectNextTick_80CAF9C. Per-frame tick for a battle object; marks it for
+  destruction if the battle ended, skips if time is stopped, otherwise dispatches its current action handler
+  via a jump table.'
 interface: void battle_objectNextTick(Object* obj /*r5*/)
 details: 'r5 holds the battle-object pointer. First calls battle_isBattleOver; if the result is non-zero the object''s
   combined state/phase field (oBattleObject_CurStateActionPhaseAndPhaseInitialized) is overwritten with CUR_STATE_DESTROY
@@ -51,6 +52,28 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^080caf9c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller t3_0x38_80CAEF0 is a per-frame object update that dispatches on the object's state,
+    which fits a per-frame tick for a battle object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAF9C|battle_objectNextTick_80CAF9C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function checks battle_isBattleOver and sets the destroy state if it returns nonzero. It
+    then checks battle_isTimeStop and returns early if time is stopped. Otherwise it indexes a jump table
+    by CurAction and calls the handler.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The jump table entry points to battleObject_throwProjectile_80CAFC8, a projectile action, so
+    the table holds per-action handlers as the name suggests.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

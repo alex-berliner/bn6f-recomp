@@ -2,7 +2,8 @@ name: sub_8012C34
 address: '0x08012C34'
 kind: function
 status: hypothesis
-summary: Merge two flag bits (0x4000 and 0x2000) into a value, selected by bits 2 and 4 of a mask argument
+summary: 'Proposed name: battle_mergeLayerEnableBits_8012C34. Merge two flag bits (0x4000 and 0x2000)
+  into a value, selected by bits 2 and 4 of a mask argument'
 interface: u32 sub_8012C34(u32 value /*r0*/, u32 selectorBits /*r1*/); returns value | 0x4000 (if selectorBits&2)
   | 0x2000 (if selectorBits&4); r3 trashed (=4)
 details: 'Tiny bit-merging helper: tests bit 2 of r1 and ORs 0x4000 into r0, then tests bit 4 of r1 and ORs 0x2000
@@ -44,6 +45,22 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battles1, battlesweep, chips, fuzz, menus2, story2.'
   reproduce: grep -l '^08012c34 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is useChipRelated_80127C0, so it is a small helper used while a chip
+    is being used. The caller context does not say what the returned flags do.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012C34|battle_mergeLayerEnableBits_8012C34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It tests bit 1 of the selector and ORs in 0x4000, then tests bit 2 and ORs in 0x2000, and returns
+    the merged value. The port comment calls these BG layer enable bits, but nothing in the context confirms
+    that.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

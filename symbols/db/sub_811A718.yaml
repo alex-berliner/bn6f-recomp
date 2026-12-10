@@ -2,8 +2,9 @@ name: sub_811A718
 address: '0x0811A718'
 kind: function
 status: hypothesis
-summary: Picks the destination VRAM buffer and layout flags for a chapter blurb (0..3) and dispatches renderTextGfx_8045F8C
-  against the script template eTextScript201BA20.
+summary: 'Proposed name: text_renderChapterBlurbToBank_811A718. Picks the destination VRAM buffer and
+  layout flags for a chapter blurb (0..3) and dispatches renderTextGfx_8045F8C against the script template
+  eTextScript201BA20.'
 interface: 'void sub_811A718(u32 text_ptr /*r0*/, u32 chapter /*r1*/);
 
   // clobbers: nz c v r0 r1 r2 r3 r10 r11 r12 lr
@@ -72,6 +73,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0811a718 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Several callers, including submenu_showChapterBlurbEntry, sub_811A6A0, and sub_811A68C, pass
+    a blurb id or table byte here, and the existing summary describes it as rendering a chapter blurb.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A718|text_renderChapterBlurbToBank_811A718'
+    bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a VRAM destination buffer from the table at off_811A740 and a layout word from byte_811A754,
+    both indexed by r1. It then calls renderTextGfx_8045F8C with fixed size and flag values.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c

@@ -2,8 +2,8 @@ name: sub_80062EC
 address: '0x080062EC'
 kind: function
 status: hypothesis
-summary: Tiny sequencer that runs two sub-steps (sub_80062D0 then sub_80062D6) back to back; its game meaning is
-  entirely inherited from those callees.
+summary: 'Proposed name: screenFade_resetSecondSlot_80062EC. Tiny sequencer that runs two sub-steps (sub_80062D0
+  then sub_80062D6) back to back; its game meaning is entirely inherited from those callees.'
 interface: void sub_80062EC(void) — callers pass values in r3 and r5 (forwarded to the callees), and read back r1,
   r2, r5 plus C/V flags produced by the second call; r3 is preserved through the wrapper.
 details: The whole function is push {lr}; bl sub_80062D0; bl sub_80062D6; pop {pc}. It adds no logic of its own
@@ -47,6 +47,27 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^080062ec ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function is only push lr, bl sub_80062D0, bl sub_80062D6, pop pc. It adds no logic of its
+    own, so its effect is that of its two callees in sequence.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: sub_80062D6 stops, frees the palettes of, and zero-fills the second screen fade slot, and sub_80062D0
+    is a stub that jumps into the same shared routine.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_pauseAndFadeOut and battle_showCommError both call it, which fits a screen fade reset
+    used during battle transitions and aborts.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062EC|screenFade_resetSecondSlot_80062EC'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/main.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

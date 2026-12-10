@@ -2,8 +2,8 @@ name: sub_8047D84
 address: '0x08047D84'
 kind: function
 status: confirmed
-summary: Computes the address of the currently-selected battle grid cell from the cursor's column and row in the
-  battle state block.
+summary: 'Proposed name: battle_getCursorCellAddress_8047D84. Computes the address of the currently-selected
+  battle grid cell from the cursor''s column and row in the battle state block.'
 interface: void sub_8047D84(void) -> r0 (cell address); preserves r4-r7; clobbers r1, flags nz/c/v
 details: 'Reads the 16-bit column index at "word_2011C24" and row index at "word_2011C28" (both halfwords inside
   the battle state struct at byte_2011C10), sums them, multiplies by 8 (the size of one battle cell entry), and
@@ -46,6 +46,23 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles1, battles2, story2.'
   reproduce: grep -l '^08047d84 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads a column halfword and a row halfword from the battle state block at byte_2011C10,
+    adds them, multiplies by 8 (the cell entry size), and adds the base of the cell table at byte_2019A00.
+    The result is a pointer into that table.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers include the per-frame HP and shield bar step (sub_811794C), a table offset helper (sub_8117998),
+    and a battle state dispatcher (dispatchStateHandler_81179AE). These are battle-frame routines that
+    need the currently highlighted cell.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047D84|battle_getCursorCellAddress_8047D84'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

@@ -3,8 +3,8 @@ address: '0x0801CA80'
 kind: function
 previous_names: []
 status: probable
-summary: Draw up to 4 two-row strips of 9 tiles with CopyBackgroundTiles, at columns 0x1E - [table at r5 + 0x28]
-  (0xFF ends the table).
+summary: 'Proposed name: background_drawTileStrips_801CA80. Draw up to 4 two-row strips of 9 tiles with
+  CopyBackgroundTiles, at columns 0x1E - [table at r5 + 0x28] (0xFF ends the table).'
 interface: (r5 = struct with a halfword column table at +0x28)
 evidence:
 - method: assembly-reading
@@ -72,6 +72,21 @@ evidence:
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: runFlaggedCallbacks_801BF64 calls it as one of its flagged callbacks, which fits a background
+    redraw routine.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CA80|background_drawTileStrips_801CA80'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It walks a u16 column table at r5+0x28 until 0xFF, builds two interleaved runs of tile ids from
+    0xD1DA, and passes them to CopyBackgroundTiles with a 9 by 2 size.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_misc.c

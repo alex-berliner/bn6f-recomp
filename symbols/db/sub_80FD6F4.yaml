@@ -2,7 +2,8 @@ name: sub_80FD6F4
 address: '0x080FD6F4'
 kind: function
 status: confirmed
-summary: AI attack behaviour that snapshots a duration on first call and exits the attack state once it elapses.
+summary: 'Proposed name: aiAttack_runDurationThenExit_80FD6F4. AI attack behaviour that snapshots a duration
+  on first call and exits the attack state once it elapses.'
 interface: 'void aiAttackTimerState_80FD6F4(void);  // in: r5=battle object, r7=AI attack vars; preserves R1, clobbers
   R0/R2/R3/R6/R7/lr, NZCV'
 details: 'Reads an "already-fired" flag at oAIAttackVars_Unk_01 (r7). On first call (flag==0),
@@ -54,6 +55,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080fd6f4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FD5AE dispatches to this as one of the AI attack handlers, and it calls object_exitAttackState,
+    which is the exit point for an attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD6F4|aiAttack_runDurationThenExit_80FD6F4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first call the function loads the step timer from the attack duration field. Later calls
+    count the timer down, and when it reaches zero the function clears the object's current animation
+    and calls object_exitAttackState.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

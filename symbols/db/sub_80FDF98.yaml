@@ -2,8 +2,8 @@ name: sub_80FDF98
 address: '0x080FDF98'
 kind: function
 status: hypothesis
-summary: Tiny wrapper that calls sub_800FE28 with a pointer to the fixed ROM constant 0x181E242A and returns its
-  result.
+summary: 'Proposed name: battle_ai_getFixedTierValueB_80FDF98. Tiny wrapper that calls sub_800FE28 with
+  a pointer to the fixed ROM constant 0x181E242A and returns its result.'
 interface: 'Next sub_80FDF98(void /* inputs: r5 (unused here), lr */); returns callee result in r0'
 details: Pushes lr, loads the address of dword_80FDFA8 (a single ROM word, 0x181E242A, little-endian bytes 2A 24
   1E 18, i.e. 42/36/30/24), passes it in r0 to sub_800FE28, and tail-returns with pop {pc}. It never touches the
@@ -46,6 +46,22 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^080fdf98 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FDE04 calls this function as part of the DiveMan AI step, alongside the sibling wrapper
+    sub_80FDF84, so it supplies another fixed lookup value to that step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF98|battle_ai_getFixedTierValueB_80FDF98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the address of the constant word 0x181E242A into r0, calls sub_800FE28, and
+    returns the result. The constant bytes 2A 24 1E 18 read as 42, 36, 30, 24, which suggests a set of
+    tier values.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_9.c

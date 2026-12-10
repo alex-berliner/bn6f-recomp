@@ -2,8 +2,9 @@ name: sub_800E994
 address: '0x0800E994'
 kind: function
 status: confirmed
-summary: Classifies a signed (dx, dy) delta between two points into one of six direction codes (0=origin, 1=up,
-  2=down, 3/4=other axes depending on r4 flag, 5=out of range) used to drive an entity toward/away from a target.
+summary: 'Proposed name: object_classifyPanelDeltaDirection_800E994. Classifies a signed (dx, dy) delta
+  between two points into one of six direction codes (0=origin, 1=up, 2=down, 3/4=other axes depending
+  on r4 flag, 5=out of range) used to drive an entity toward/away from a target.'
 interface: u32 sub_800E994(u32 ax, u32 ay, u32 bx, u32 by, u32 flag) -> r0=code (0..5), r1=dy (raw unsigned ay-by);
   preserves C/V from the final CMP against
 details: "Computes dx = (s32)(ax - bx) and dy = (s32)(ay - by). Any dx or dy whose signed\nvalue is >= 2 is treated\
@@ -52,6 +53,21 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^0800e994 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function subtracts two (x, y) pairs and returns codes 0 to 5 for origin, north, south, the
+    two horizontal directions, or out of range, with no callees.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: object_updateCollisionPanels recomputes an object's facing direction and ai_prepareTargetedAttack
+    computes attack geometry, both of which need a direction code from a position delta.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E994|object_classifyPanelDeltaDirection_800E994'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/object.c

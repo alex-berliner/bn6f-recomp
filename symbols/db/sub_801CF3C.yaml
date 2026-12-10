@@ -2,8 +2,8 @@ name: sub_801CF3C
 address: '0x0801CF3C'
 kind: function
 status: confirmed
-summary: Issues 5 DMA tile-map fills (incrementing row addresses) and optionally 1 BG-map fill, driven by a parameter
-  block at r7.
+summary: 'Proposed name: dmaFillMapTiles_801CF3C. Issues 5 DMA tile-map fills (incrementing row addresses)
+  and optionally 1 BG-map fill, driven by a parameter block at r7.'
 interface: 'void dmaFillMapTiles_801CF3C(u32 r7_paramBlock); /* outputs: r1=fill_count, r2=0, r3=0; preserves r4-r7
   */'
 details: 'Reads a parameter block at r7 with fields: byte 2 (tile column hi), byte 3 (tile column lo), byte 4 (BG-map
@@ -51,6 +51,26 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^0801cf3c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: eBgCounterDrawStep is described as DMA-filling tilemap rows, and it is listed as a caller, which
+    matches the name.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CF3C|dmaFillMapTiles_801CF3C' bn6f |
+    grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It builds a source address from the parameter block bytes at r7+2 to r7+6, then calls sprite_queueOamEntryThunk_802FE28
+    five times with the address stepping by 0x20 rows and the count stepping by 8.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When byte r7+8 equals 1 it makes one more fill call against the BG map base at 0x40000100.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c

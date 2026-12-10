@@ -2,8 +2,9 @@ name: sub_802BEB4
 address: '0x0802BEB4'
 kind: function
 status: confirmed
-summary: Trampoline that reads a battle object's type byte and tail-calls the matching per-type handler (input-queue
-  pop, tick countdown, or animation state picker) through the table at A_off_802BEC8.
+summary: 'Proposed name: battle_objectDispatchByType_802BEB4. Trampoline that reads a battle object''s
+  type byte and tail-calls the matching per-type handler (input-queue pop, tick countdown, or animation
+  state picker) through the table at A_off_802BEC8.'
 interface: "void battle_objectDispatchByType_802BEB4(void /* r5 = object pointer */);\n  reads:   r5 (object base),\
   \ [r5+3] (type byte), table at A_off_802BEC8\n  writes:  none of its own; output registers r5–r12 plus r0–r4 and\
   \ flags are\n           whatever the dispatched handler returns\n  status:  nz c v clobbered by the handler; lr\
@@ -49,6 +50,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles1, battles2, menus3, story2, story4, story5, story6, story7, story8, story9.'
   reproduce: grep -l '^0802beb4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_802BE90 uses this function as one of its four state handlers, so this layer sits under the
+    state dispatcher and chooses by a second byte.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802BEB4|battle_objectDispatchByType_802BEB4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the byte at object+3, indexes the three-entry table at A_off_802BEC8, and
+    tail-calls the selected handler, which is the standard jump-table dispatch pattern.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The three targets are an input-queue pop, a countdown tick, and an animation state picker. These
+    are different per-type behaviors, so the name refers to choosing a behavior by type.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0_80299B6.c

@@ -2,8 +2,9 @@ name: sub_8031420
 address: '0x08031420'
 kind: function
 status: confirmed
-summary: Drives the camera across a map edge into the adjacent map, in two half-scroll passes (first half via one
-  delta provider, second half via another), folding each pass's completion status into the caller's r12 accumulator.
+summary: 'Proposed name: camera_edgeScrollTwoPass_8031420. Drives the camera across a map edge into the
+  adjacent map, in two half-scroll passes (first half via one delta provider, second half via another),
+  folding each pass''s completion status into the caller''s r12 accumulator.'
 interface: void sub_8031420(u32 r0, u32 r1, u32 r2, u32 r5 /* camera anchor */, u32 r12 /* status accumulator */);
   leaves r0/r1/r2/r5 unchanged, returns r3 = status of the last camera move (0 = still scrolling, 1 = that pass
   finished) and r12 with bit0 = pass-1 status, bit1 = pass-2 status; clobbers r4/r6-r9, lr and the NZCV flags.
@@ -52,6 +53,29 @@ evidence:
   detail: 'Executed by: battles1, battles2, fuzz, maps, story1, story2, story3, story4, story5, story6, story8,
     story9, wander.'
   reproduce: grep -l '^08031420 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine runs two passes. Each pass calls battleObject_applyShakeOffsetAndProject_8031136
+    to re-anchor, gets a delta from sub_8030E14 or battle_runTextboxUpdateAndSetStateBit1_8030F04, and
+    applies it with camera_moveByDelta_80310B0. The move status is ORed into r12, and the second pass
+    is skipped when the first move returns 1.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed caller is checkCollision_8030b6a, the same caller as the sibling two-pass camera
+    routine sub_8031478, which suggests a collision-driven camera transition.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031420|camera_edgeScrollTwoPass_8031420'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The existing description states that the routine drives the camera across a map edge into the
+    adjacent map, which matches the two-pass structure and the scroll deltas used.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_0_802F2C8.c

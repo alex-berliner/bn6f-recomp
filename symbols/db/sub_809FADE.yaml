@@ -2,8 +2,8 @@ name: sub_809FADE
 address: '0x0809FADE'
 kind: function
 status: hypothesis
-summary: Returns the address of a halfword-sized entry inside the toolkit's 0x02004xxx buffer, given an offset measured
-  relative to 0x1400.
+summary: 'Proposed name: mysteryData_getFlagEntryAddr_809FADE. Returns the address of a halfword-sized
+  entry inside the toolkit''s 0x02004xxx buffer, given an offset measured relative to 0x1400.'
 interface: u16* sub_809FADE(u32 offset /* r0, toolkit in r10 */); also returns the buffer base in r2
 details: 'Loads the pointer stored in the toolkit at oToolkit_Unk2004348_Ptr (a buffer in the
 
@@ -59,6 +59,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, fuzz, maps, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^0809fade ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads the buffer base from the toolkit, subtracts 0x1400, doubles the result and
+    adds the base. It is a pure address calculation that reads no game data.
+  refs:
+  - cport/src/game/asm28_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_809FACE uses it to write a 16-bit value into a mystery data flag buffer entry, and getMysteryDataRewards
+    uses it for a per-type counter. Both callers treat the result as a slot in the same mystery data buffer.
+  refs:
+  - cport/src/game/asm28_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FADE|mysteryData_getFlagEntryAddr_809FADE'
+    bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/asm28_1.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c

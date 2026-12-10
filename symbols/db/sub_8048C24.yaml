@@ -2,8 +2,9 @@ name: sub_8048C24
 address: '0x08048C24'
 kind: function
 status: confirmed
-summary: Iterates a shop's item table and returns 1 if any active entry is a navi-gated unique item that is currently
-  unavailable (no PET-navi equipped, wrong kind, or real price when a sentinel is expected).
+summary: 'Proposed name: shop_checkUniqueItemLocked_8048C24. Iterates a shop''s item table and returns
+  1 if any active entry is a navi-gated unique item that is currently unavailable (no PET-navi equipped,
+  wrong kind, or real price when a sentinel is expected).'
 interface: int shop_checkUniqueItemLocked(u32 shopIndex /*r0*/, u32 toolkit /*r10*/) -> r0=locked(1)/clear(0), r2=entry
   ptr, r3=last flag byte
 details: "Uses r0 as an index into a global shop-descriptor table at dword_8046B98\n(stride 0x10). Each descriptor\
@@ -50,6 +51,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, fuzz, story2.'
   reproduce: grep -l '^08048c24 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is chatbox_processScriptEntry_80419D0, which handles shop script entries,
+    so the check is a shop-availability gate used by the chatbox script flow.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8048C24|shop_checkUniqueItemLocked_8048C24'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop calls GetCurPETNavi for each active entry, requires entry kind byte 1 and a price of
+    0x70, and returns 1 for any entry that fails these tests, which matches a locked-item check.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c

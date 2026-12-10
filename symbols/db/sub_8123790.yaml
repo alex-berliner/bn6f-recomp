@@ -2,7 +2,8 @@ name: sub_8123790
 address: '0x08123790'
 kind: function
 status: confirmed
-summary: Restore a chatbox from its pending snapshot (unk_2037780) while the screen is still fading out.
+summary: 'Proposed name: chatbox_restore_8123790. Restore a chatbox from its pending snapshot (unk_2037780)
+  while the screen is still fading out.'
 interface: void chatbox_restore_8123790(struct ChatboxObject* r5 /* 0x80 bytes */, u32 r10 /* preserved */)
 details: 'Triggered only when IsScreenFadeActive returns true (beq early-exit). Advances the chatbox
 
@@ -57,6 +58,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps.'
   reproduce: grep -l '^08123790 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It returns early unless IsScreenFadeActive reports a fade. Otherwise it calls chatbox_8040818,
+    copies 0x80 bytes from r5 into unk_2037780, calls sub_8049DDC with the slot byte at +0xC, and zero-fills
+    the 0x80-byte object.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed caller is battleObject_runUpdateHandlerByType_8123514, the per-frame object update
+    dispatcher, which fits a per-frame chatbox check during a fade.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123790|chatbox_restore_8123790' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33.c

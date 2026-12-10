@@ -2,8 +2,8 @@ name: sub_8109CE6
 address: '0x08109CE6'
 kind: function
 status: confirmed
-summary: Dispatches the battle AI's attack step to one of four handlers based on the sub-state byte in the AIAttackVars
-  struct.
+summary: 'Proposed name: aiAttack_dispatchSubStateHandler_8109CE6. Dispatches the battle AI''s attack
+  step to one of four handlers based on the sub-state byte in the AIAttackVars struct.'
 interface: "/* in:  r5 r6 r7 r10 lr\n * out: r1 r5 r8 r9 r10 r11 r12\n * clobbers: N Z C V r0 r2 r3 r4 r6 r7 lr\n\
   \ * r7 -> AIAttackVars* (sub-state read from +0x00) */\n"
 details: 'Reads the AI attack sub-state byte (oAIAttackVars_Unk_00, offset 0x00)
@@ -67,6 +67,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles1, battles2, battlesweep, fuzz, menus2, story2, story5, story6, story8, story9.'
   reproduce: grep -l '^08109ce6 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller battle_attackTimerExpireExit counts down the attack StepTimer and leaves the attack
+    state when it reaches zero, so this routine runs the per-step attack logic for the same state machine.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109CE6|aiAttack_dispatchSubStateHandler_8109CE6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads a byte from the AI attack vars (HitElement, used as the sub-state index), looks up
+    a word in the off_8109CF8 table, and calls it with mov lr, pc and bx r1. The table entries are sub_8109D08,
+    ai_commitStepMove, aiAttackVars_countdownSub_8109D98, and ai_attackTickDown_timerEndExit_8109DBA.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

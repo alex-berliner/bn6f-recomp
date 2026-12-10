@@ -2,8 +2,8 @@ name: sub_811B48C
 address: '0x0811B48C'
 kind: function
 status: hypothesis
-summary: Looks up an entry by id in the table at 0x2008450 and sets its state byte to 0x23 when a flag is set, otherwise
-  to 1.
+summary: 'Proposed name: battle_petNaviDisplaySetEntryStatus_811B48C. Looks up an entry by id in the table
+  at 0x2008450 and sets its state byte to 0x23 when a flag is set, otherwise to 1.'
 interface: u32 sub_811B48C(u32 flag /*r0*/, u32 tableId /*r1*/); /* returns the lookup result (nonzero if the entry
   exists) in r0; also leaves the original flag in r2 for the caller; clobbers r2, NZCV */
 details: Saves the flag argument (r0) on the stack, then calls getStructFrom2008450 with the table id in r0. That
@@ -71,6 +71,21 @@ evidence:
   result: 'wf verify --battle-code on the 29 fixed functions (verify-20261010-144410): passed; random difftest 300 trials
     each, 0 failures; CPU oracle 27 of 29 compared, 0 differ; lockstep 16 of 16 routes identical; battle sweep 116 of
     116 identical. Captured calls of the original for the 29 (under their old capture names): 934, 0 failures.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function looks up an entry by id with getStructFrom2008450, then writes 0x23 to its status
+    byte if the flag is nonzero and 1 if it is zero.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller, battle_petNaviDisplayUpdate_8126CC0, is the per-frame update of the
+    PET navi display scene, which suggests the entries are navi display entries.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B48C|battle_petNaviDisplaySetEntryStatus_811B48C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c

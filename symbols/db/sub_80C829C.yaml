@@ -2,7 +2,8 @@ name: sub_80C829C
 address: '0x080C829C'
 kind: function
 status: confirmed
-summary: Run one frame of battle object logic for the object in r5, then call its generic destructor.
+summary: 'Proposed name: battleObject_runOneFrameAndDestroy_80C829C. Run one frame of battle object logic
+  for the object in r5, then call its generic destructor.'
 interface: 'u32 battle_stepAndDestroyObject_80C829C(void);
 
   // in:  r5 = object pointer (carried over from caller)
@@ -67,6 +68,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, story7.'
   reproduce: grep -l '^080c829c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls battle_runObjects_80C8368 and then object_genericDestroy on the same object
+    in r5, with no other work in between.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: t3_0x20_80C81CC uses this function as one of its three state handlers for a battle object's
+    per-frame tick, which fits a final run-then-destroy state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C829C|battleObject_runOneFrameAndDestroy_80C829C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

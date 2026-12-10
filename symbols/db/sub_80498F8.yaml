@@ -2,8 +2,8 @@ name: sub_80498F8
 address: '0x080498F8'
 kind: function
 status: confirmed
-summary: Steps the chip-select submenu state machine once per frame, dispatching to the per-state handler and then
-  running the common cleanup.
+summary: 'Proposed name: chipSelect_runStateStepOnce_80498F8. Steps the chip-select submenu state machine
+  once per frame, dispatching to the per-state handler and then running the common cleanup.'
 interface: void sub_80498F8(void); // no meaningful inputs/outputs; uses r2 r4 r5 r10 lr on entry, clobbers nz r0
   r1 r2 r3 r8 r9 r10 r11 r12 lr, preserves r4 r5 r6 r7
 details: 'Queries the current chip-select sub-state via sub_803AFC2. If state == 0
@@ -75,6 +75,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^080498f8 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls submenu_chipSelectCursorMove first, then indexes the handler table at dword_804991C
+    when the result is non-zero. The table holds submenu_tryExit, chipSelect_dispatchState_803AD20 and
+    other submenu handlers.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callee names are chip select specific, and its caller sub_804971C is the chatbox state dispatcher
+    that drives this submenu step.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80498F8|chipSelect_runStateStepOnce_80498F8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c

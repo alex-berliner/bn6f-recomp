@@ -2,8 +2,9 @@ name: sub_80ED3B6
 address: '0x080ED3B6'
 kind: function
 status: probable
-summary: 'AI attack state-machine step: on first entry spawns the attack object and starts the attack sound, then
-  counts the step timer down and sets the hit element when it expires.'
+summary: 'Proposed name: aiAttack_launchAttackStep_80ED3B6. AI attack state-machine step: on first entry
+  spawns the attack object and starts the attack sound, then counts the step timer down and sets the hit
+  element when it expires.'
 interface: (r5 = battle object, r7 = its oAIAttackVars AIData) -> void; writes flags/animation/timer state on the
   object
 details: 'When oAIAttackVars_AttackElement is 0 it performs the attack launch: sets ObjectFlags1 bit 22, plays animation
@@ -30,6 +31,27 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
     investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
     proposal broke the naming style)'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: aiAttackStepTick_80ED394 ticks an enemy-AI attack step timer and, once it expires, arms the
+    hit element, which matches the countdown-then-arm behaviour of this function.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED3B6|aiAttack_launchAttackStep_80ED3B6'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first tick (AttackElement == 0) it sets an object flag, plays an animation, spawns a
+    temp attack object, calls sub_80D2B8E with damage plus boost, resets the counter, loads the step timer,
+    and plays sound 0xF0. It then sets AttackElement to 4 so the launch runs only once.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Every later tick decrements StepTimer, and when it is no longer positive it writes 8 to HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 coverage:
 - beastsp
 open_questions:

@@ -2,7 +2,8 @@ name: sub_80CE21C
 address: '0x080CE21C'
 kind: function
 status: hypothesis
-summary: Thin trampoline that frees an object's allocated memory then returns to the caller.
+summary: 'Proposed name: object_releaseSlotAndReturn_80CE21C. Thin trampoline that frees an object''s
+  allocated memory then returns to the caller.'
 interface: 'void sub_80CE21C(void); /* in: r5 = object pointer, lr = return address; out: r5 preserved */'
 details: 'Body is just `bl object_freeMemory` followed by `pop {pc}`, so it is a tail-call wrapper:
 
@@ -55,6 +56,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080ce21c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The body is push {lr}, bl object_freeMemory, pop {pc}, so the function does nothing except release
+    the object in r5 and return.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: t3_0x4e_80CE118 dispatches the object's state through a jump table, which fits a state handler
+    that ends by releasing the object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE21C|object_releaseSlotAndReturn_80CE21C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: object_freeMemory clears flags, frees the type's bitmap slot, unlinks the object from the active
+    list and resets its sprite scaling.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

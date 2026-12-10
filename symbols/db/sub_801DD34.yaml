@@ -2,8 +2,8 @@ name: sub_801DD34
 address: '0x0801DD34'
 kind: function
 status: confirmed
-summary: Scans a four-slot table (entries at byte_203EB50) for an active record whose id equals r5, clears its flag
-  byte, and returns success.
+summary: 'Proposed name: battle_statusListReleaseSlot_801DD34. Scans a four-slot table (entries at byte_203EB50)
+  for an active record whose id equals r5, clears its flag byte, and returns success.'
 interface: '// r5 = id to match (caller-owned)
 
   // returns r0: 0 = cleared a matching record; 1 = no match
@@ -64,6 +64,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battlesweep, chips, story5, story6, story9.'
   reproduce: grep -l '^0801dd34 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine scans the same four-slot table at byte_203EB50, tests the active bit of each slot,
+    compares the object field at +0xC with the target, and on a match clears the slot's first byte to
+    0, which frees it.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_deactivateObject and battle_runObjectDestroy, which hide or destroy a battle object,
+    both call this routine. This fits releasing the slot that sub_801DC7C claimed.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DD34|battle_statusListReleaseSlot_801DD34'
+    bn6f | grep -v '// symdb:'
+  result: '19 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c

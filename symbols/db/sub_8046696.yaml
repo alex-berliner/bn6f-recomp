@@ -2,7 +2,8 @@ name: sub_8046696
 address: '0x08046696'
 kind: function
 status: hypothesis
-summary: clears the first byte of an entry in the eStructArr2008450 array and marks its sprite unscalable.
+summary: 'Proposed name: sprite_clearScaleStateByIndex_8046696. clears the first byte of an entry in the
+  eStructArr2008450 array and marks its sprite unscalable.'
 interface: void sub_8046696(u32 r0 index, ... r4 r5 r6 r7 preserved, returns r2 r3 from sprite_makeUnscalable; clobbers
   nzcv r0 r1 lr)
 details: 'Looks up an entry in the struct array at eStructArr2008450 (size 0x58) by `index = r0`,
@@ -52,6 +53,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles2.'
   reproduce: grep -l '^08046696 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine computes the address of entry index in the 0x58-byte struct array at eStructArr2008450,
+    zeroes its first byte, and then calls sprite_makeUnscalable with that entry in r5.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers include battle_beastOutTimerTick, which tears down scales when a beast-out state ends,
+    and sub_80478B8, which resets several slots during setup. Both fit a scale reset by index.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046696|sprite_clearScaleStateByIndex_8046696'
+    bn6f | grep -v '// symdb:'
+  result: '17 lines in 5 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat34.s,
+    and 1 more'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c

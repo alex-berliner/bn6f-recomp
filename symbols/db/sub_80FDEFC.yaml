@@ -2,8 +2,9 @@ name: sub_80FDEFC
 address: '0x080FDEFC'
 kind: function
 status: confirmed
-summary: Per-AI-tick bookkeeping that raises the object's "about to act" flag when the AI state requests it and
-  tracks the panel the object stands on versus its last recorded target panel.
+summary: 'Proposed name: battleObject_syncPanelCacheTick_80FDEFC. Per-AI-tick bookkeeping that raises
+  the object''s "about to act" flag when the AI state requests it and tracks the panel the object stands
+  on versus its last recorded target panel.'
 interface: void sub_80FDEFC(battle_object *obj /* r5 */); no return value; clobbers r0-r3, flags, lr
 details: 'Runs each AI tick for the battle object passed in r5. First it calls GetAIDataUnk0x48Flag and, if the
   returned state word has bit 5 (0x20) set, calls object_setFlag1 with OBJECT_FLAGS_UNK_4 to mark the object as
@@ -50,6 +51,27 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^080fdefc ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from sub_80F2354, the Navi battle object main dispatch that runs the per-object
+    AI tick.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDEFC|battleObject_syncPanelCacheTick_80FDEFC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls GetAIDataUnk0x48Flag and, if bit 0x20 is set, calls object_setFlag1 with OBJECT_FLAGS_UNK_4.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It compares the packed panel cache at ExtraVars+8 with the current PanelX and PanelY. If they
+    differ, it moves the old value to ExtraVars+4 and stores the new position at ExtraVars+8. sub_80FDEC4
+    writes the same cache.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

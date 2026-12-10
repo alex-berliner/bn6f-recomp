@@ -2,8 +2,8 @@ name: sub_8132FB8
 address: '0x08132FB8'
 kind: function
 status: hypothesis
-summary: Copies a halfword selected by index from a caller-provided table into field +8 of the struct behind the
-  toolkit's oToolkit_Unk200a220_Ptr
+summary: 'Proposed name: saveMenu_loadTableHalfwordToField8_8132FB8. Copies a halfword selected by index
+  from a caller-provided table into field +8 of the struct behind the toolkit''s oToolkit_Unk200a220_Ptr'
 interface: void sub_8132FB8(u16 index /*r0*/, const u16 *table /*r1*/); reads toolkit from r10; no return value
 details: 'Trivial setter/lookup helper: loads the halfword at [r1 + r0] (r0 is an index/offset into a
 
@@ -57,6 +57,20 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battles1, fuzz, maps, menus2, story1, story2, story3.'
   reproduce: grep -l '^08132fb8 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller saveMenu_8132D9C renders the save menu UI, which places it in the save menu subsystem.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132FB8|saveMenu_loadTableHalfwordToField8_8132FB8'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads a halfword at table plus index and writes it as a 32-bit value to offset +8 of the
+    structure behind the toolkit's Unk200a220 pointer. It has no other effects.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c

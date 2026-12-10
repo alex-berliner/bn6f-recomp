@@ -2,8 +2,9 @@ name: sub_8127718
 address: '0x08127718'
 kind: function
 status: confirmed
-summary: Prints the next batch of pending characters from the textbox text buffer into the textbox tile area in
-  VRAM, calling the per-character renderer for each slice.
+summary: 'Proposed name: chatbox_printPendingChars_8127718. Prints the next batch of pending characters
+  from the textbox text buffer into the textbox tile area in VRAM, calling the per-character renderer
+  for each slice.'
 interface: void chatbox_printPendingChars(TextboxState* r5 /* print state */) — in r5 (textbox print state; r10/lr
   also carried per caller contract but unused in the body); out r0-r3, r5, r7-r12 clobbered by the calls, r4-r9
   restored to entry values; flags clobbered
@@ -76,6 +77,27 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3, story2.'
   reproduce: grep -l '^08127718 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads the first and one-past-last pending character indices from the print state
+    at +0x24 and +0x26, returns if they match, and otherwise loops over glyph bytes from the text buffer.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Each glyph is passed to chatbox_renderGlyph_8127580 with a VRAM offset that advances by 0x200,
+    stopping after offset 0x600, so at most four characters are drawn per call.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The PET Navi display init and update routines call this routine, which fits a text printing
+    step used by the display scene.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127718|chatbox_printPendingChars_8127718'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

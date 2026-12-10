@@ -2,8 +2,8 @@ name: sub_811A6A0
 address: '0x0811A6A0'
 kind: function
 status: confirmed
-summary: Looks up a byte from the data table at 0x0811A6B0 (data word 0x181716) using r1 as an index, then forwards
-  that byte to sub_811A718.
+summary: 'Proposed name: chapterBlurb_showEntryA_811A6A0. Looks up a byte from the data table at 0x0811A6B0
+  (data word 0x181716) using r1 as an index, then forwards that byte to sub_811A718.'
 interface: 'void queryTable181716_811A6A0(uint8_t r1_index); // outputs: r10, r11; clobbers r0,r1,r2,r3,r4,r12,lr,
   nz/c/v'
 details: 'Loads the address of the small table dword_811A6B0 (single word: 0x181716) into r4, reads a single byte
@@ -47,6 +47,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0811a6a0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads one byte at table base plus r1, passes it as r0 and tail-calls sub_811A718, which the
+    context describes as picking a VRAM buffer and layout for a chapter blurb and rendering it.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_811A640 dispatches submenu input to the handler matching the current selection, so this
+    is one of several sibling handlers chosen by menu input.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6A0|chapterBlurb_showEntryA_811A6A0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c

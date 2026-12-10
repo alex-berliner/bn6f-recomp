@@ -2,8 +2,9 @@ name: sub_8129948
 address: '0x08129948'
 kind: function
 status: hypothesis
-summary: Reads a slot/ability index from a struct, performs two related helper calls on it, and on a result of 3
-  marks the struct's state as 4 and invokes a request handler.
+summary: 'Proposed name: battleObject_advanceChipAnimStep_8129948. Reads a slot/ability index from a struct,
+  performs two related helper calls on it, and on a result of 3 marks the struct''s state as 4 and invokes
+  a request handler.'
 interface: void sub_8129948(void /* r5 = struct* */)
 details: 'Pointer at r5 points to an engine struct. Reads the byte at offset 0x1D (likely a selected chip/slot id)
   and forwards it through sub_812B318, which appears to translate/look it up and return outputs in R1 (flag/result)
@@ -52,6 +53,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08129948 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the byte at +0x1D, passes it to battleObject_advanceChipAnimFrames_812B318,
+    and calls sub_812B218 only when r1 is nonzero. When the state is 3, it stores 4 at +3 and calls sprite_setEntityAnimation
+    with animation 3.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8129918 is a text-box command dispatcher that routes by state byte. This step is one of
+    the state handlers it reaches, and its name matches the chip animation callees.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129948|battleObject_advanceChipAnimStep_8129948'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

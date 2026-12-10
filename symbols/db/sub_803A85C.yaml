@@ -2,7 +2,8 @@ name: sub_803A85C
 address: '0x0803A85C'
 kind: function
 status: confirmed
-summary: 'Resets a battle object: enables it, clears its pending state byte, and forces anim step 4.'
+summary: 'Proposed name: resetObjectPose_803A85C. Resets a battle object: enables it, clears its pending
+  state byte, and forces anim step 4.'
 interface: void resetObjectPose_803A85C(u8* r5) -> nz r0
 details: "Operates on a battle object/struct pointer passed in R5. Writes three one-byte fields:\n  * [r5+0x1E]\
   \ = 1  (active/enabled flag)\n  * [r5+0x1C] = 0  (clears the pending action / sub-state byte at offset 0x1C)\n\
@@ -45,6 +46,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^0803a85c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine writes 1 to the enable byte at +0x1E, 0 to the pending byte at +0x1C, and 4 to the
+    step byte at +0x02. It returns 4 in r0 and has no callees.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from a jack-in move routine, a shop confirm handler, and sub_803AB20. These callers
+    do not share one obvious purpose, so the name stays general.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A85C|resetObjectPose_803A85C' bn6f |
+    grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

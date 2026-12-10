@@ -2,8 +2,8 @@ name: sub_8007B80
 address: '0x08007B80'
 kind: function
 status: confirmed
-summary: Dispatches to the current battle-state phase handler via the two-entry jump table at off_8007B94, selected
-  by BattleState::index_01.
+summary: 'Proposed name: battle_dispatchStateHandler_8007B80. Dispatches to the current battle-state phase
+  handler via the two-entry jump table at off_8007B94, selected by BattleState::index_01.'
 interface: 'void sub_8007B80(void);  // in: r5 = *BattleState; out: r5..r12 (clobbered by handler); clobbers r0..r4,
   lr, N Z C V'
 details: 'Loads the phase index byte from BattleState::index_01 (offset 0x01) into r0,
@@ -58,6 +58,21 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^08007b80 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_main_8007800 calls it as the per-frame step that runs the active state handler, and the
+    two callees are the frame driver and the state tick routine.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8007B80|battle_dispatchStateHandler_8007B80'
+    bn6f | grep -v '// symdb:'
+  result: '15 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the index byte at BattleState offset 1, looks up a function pointer in a two entry
+    table at off_8007B94, and calls it with the index in r0.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_1_8005C04.c

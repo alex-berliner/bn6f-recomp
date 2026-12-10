@@ -2,8 +2,9 @@ name: sub_80ECAA4
 address: '0x080ECAA4'
 kind: function
 status: confirmed
-summary: AI attack-state step that waits a fixed 10-tick countdown, then clears the battle object's related-object
-  pointer and an AIData slot before exiting the current attack state.
+summary: 'Proposed name: aiAttack_waitTimerThenExit_80ECAA4. AI attack-state step that waits a fixed 10-tick
+  countdown, then clears the battle object''s related-object pointer and an AIData slot before exiting
+  the current attack state.'
 interface: void (struct BattleObject* r5, ? r6, struct AIAttackVars* r7); returns r1 (= AIDataPtr unchanged on the
   early-return path, = AIDataPtr after expiry path)
 details: 'Operates on a battle object (r5), an AI attack-state scratch struct (r7), and the object''s AIData (via
@@ -64,6 +65,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, story5, story6, story9.'
   reproduce: grep -l '^080ecaa4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first frame it sets the step timer to 10 and the element phase to 4. It then decrements
+    the timer each call and returns early while it is not yet expired. When it expires it zeroes oBattleObject_RelatedObject1Ptr
+    and oAIData_TempAttackObjectPtr, then calls object_exitAttackState.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is a state entry reached through sub_80ECA34, and its exit call ends the attack state, which
+    fits a wait step that closes an attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECAA4|aiAttack_waitTimerThenExit_80ECAA4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

@@ -2,8 +2,9 @@ name: sub_8123574
 address: '0x08123574'
 kind: function
 status: confirmed
-summary: Drives a battle object into mode 2 by running its setup chain and triggering a fade/sfx effect, then moves
-  the object into sub-state "0xC / 0" once any in-flight screen fade completes.
+summary: 'Proposed name: battleObject_enterAttackModeAndFade_8123574. Drives a battle object into mode
+  2 by running its setup chain and triggering a fade/sfx effect, then moves the object into sub-state
+  "0xC / 0" once any in-flight screen fade completes.'
 interface: void sub_8123574(void); /* r5 = battle object ptr, r6/r10/lr in; r5 out; clobbers r0-r3, lr, n/z/c/v
   */
 details: '- r5 is treated as a battle object handle. Field at offset 0x20 (u16) is set to 2 (a "mode" or phase).
@@ -58,6 +59,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps.'
   reproduce: grep -l '^08123574 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleObject_runUpdateHandlerByType_8123514 dispatches per-object updates by type, so this function
+    is one of the per-type handlers that sets a battle object into a new phase.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123574|battleObject_enterAttackModeAndFade_8123574'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes mode 2 to the object, calls the AI data and AI turn phase helpers, calls sub_811B314
+    with arguments 1 and 3, and sets sub-state bytes 0xC and 0 only when IsScreenFadeActive reports no
+    active fade.
+  refs:
+  - cport/src/game/asm33.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33.c

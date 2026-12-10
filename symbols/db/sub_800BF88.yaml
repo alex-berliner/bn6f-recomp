@@ -2,8 +2,9 @@ name: sub_800BF88
 address: '0x0800BF88'
 kind: function
 status: hypothesis
-summary: Reinitializes six two-byte selection slots (counts cleared, values set to a descending 0xE..9 default)
-  and writes 0x8C to a state word, after delegating to a helper whose register results it passes through.
+summary: 'Proposed name: battle_resetSelectionSlots_800BF88. Reinitializes six two-byte selection slots
+  (counts cleared, values set to a descending 0xE..9 default) and writes 0x8C to a state word, after delegating
+  to a helper whose register results it passes through.'
 interface: void sub_800BF88(void); // no meaningful inputs; returns caller's r2-r7 unchanged, c/nz/v flags from
   the final "mov r0,#9" (c/v from sub_800C4BC)
 details: 'First calls sub_800C4BC and passes its r2/r3/r4/r5/r6/r7 results and c/v flags through to this function''s
@@ -47,6 +48,22 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2.'
   reproduce: grep -l '^0800bf88 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After calling battle_buildPlayerPanelGrid_800C4BC, the function writes 0x8C to byte_203CB04
+    and loops over six pairs in byte_2036740, clearing the first byte of each pair and setting the second
+    to 0xE, 0xD, 0xC, 0xB, 0xA, 0x9.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller battle_RevealFieldColumnsStep_80079F0 runs during the battle-start field reveal,
+    which suggests this is setup for the battle's panel or selection state at that point.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BF88|battle_resetSelectionSlots_800BF88'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_26.c

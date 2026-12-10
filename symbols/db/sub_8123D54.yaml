@@ -2,7 +2,8 @@ name: sub_8123D54
 address: '0x08123D54'
 kind: function
 status: hypothesis
-summary: Picks one of two fixed text/label tables based on r0 and passes it to the printer routine sub_80465A0.
+summary: 'Proposed name: battle_spawnEStructVariantRecords_8123D54. Picks one of two fixed text/label
+  tables based on r0 and passes it to the printer routine sub_80465A0.'
 interface: void sub_8123D54(u32 selection /* r0 */)
 details: 'A two-way dispatcher: if r0 is 0 the pointer byte_81233F0 is loaded, otherwise byte_81233F8, and the chosen
   table address is passed to sub_80465A0, which takes a single pointer argument. The two tables sit side by side
@@ -47,6 +48,21 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battles1, fuzz, maps.'
   reproduce: grep -l '^08123d54 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function tests r0 and loads one of two table pointers (byte_81233F0 or byte_81233F8), then
+    tail-calls battle_spawnEStructRecordsFromTable_80465A0 with that pointer. It does no other work.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from chipFolder_onEnter and from the chip-use submenu handler, both of which set
+    up on-screen chip or label state. The callee is a table-driven spawner for E-struct records.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123D54|battle_spawnEStructVariantRecords_8123D54'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c

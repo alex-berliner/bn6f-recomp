@@ -2,8 +2,8 @@ name: sub_8117764
 address: '0x08117764'
 kind: function
 status: hypothesis
-summary: Trivial thunk that always returns the constant 9 (with flags set from it), likely one of a family of hardcoded
-  value getters.
+summary: 'Proposed name: battle_getFixedSoundAttrValue_8117764. Trivial thunk that always returns the
+  constant 9 (with flags set from it), likely one of a family of hardcoded value getters.'
 interface: int battle_returnConstant9_ADDRESS(void) /* returns 9; also sets N/Z from the returned value */
 details: 'Two-instruction function: loads r0 = 9 and returns to the caller via lr, so N and Z are updated from the
   value 9 (negative clear, zero clear) as a side effect. Nothing else is touched - no memory, no other registers.
@@ -47,6 +47,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battles1, fuzz, maps.'
   reproduce: grep -l '^08117764 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function sets r0 to 9, updates the N and Z flags from it, and returns. It has no other effects.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_playObjectTripleSound_81176D0 selects an object-specific attribute through one of three
+    getter routines. This function is probably one of those getters, and the constant 9 is likely its
+    fixed attribute for one object type.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117764|battle_getFixedSoundAttrValue_8117764'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

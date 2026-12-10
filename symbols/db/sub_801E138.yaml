@@ -1,0 +1,35 @@
+name: sub_801E138
+address: '0x0801E138'
+kind: function
+status: hypothesis
+summary: 'Proposed name: engineFlags_clearBit9Request_801E138. Clears bit 9 (0x200) in the shared engine
+  flag word at 0x20352C4 and returns.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm00_2_801B9E6.c, installed by recomp 07c94114; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: git log -1 --format=%h -S'Next sub_801E138(' -- cport/src/game
+  result: 07c94114
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the constant 0x200 into r0 and calls flags_clearBits_20352C4_801BEC2, then
+    returns. It does nothing else.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only referrer listed is dispatch_801DACC, which passes flag masks to the same flag word.
+    This suggests the bit is a pending request that the dispatcher clears.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E138|engineFlags_clearBit9Request_801E138'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2_801B9E6.c
+open_questions:
+- The exact meaning of bit 9 is not stated in the context, and it is unclear which request this clears.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

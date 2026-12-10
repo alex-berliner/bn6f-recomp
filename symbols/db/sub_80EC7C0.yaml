@@ -2,8 +2,9 @@ name: sub_80EC7C0
 address: '0x080EC7C0'
 kind: function
 status: confirmed
-summary: 'AI-attack controller that plays a Thunder-style attack: init on first tick, spawns a thunder projectile
-  at the caster''s panel on tick 1, then terminates after 4 ticks.'
+summary: 'Proposed name: aiAttack_thunder_80EC7C0. AI-attack controller that plays a Thunder-style attack:
+  init on first tick, spawns a thunder projectile at the caster''s panel on tick 1, then terminates after
+  4 ticks.'
 interface: "void aiAttack_thunder_80EC7C0(void);\n  inputs:  r5 = caster battle object (oBattleObject_*), r7 = caster\
   \ AI-attack vars (oAIAttackVars_*), r10, lr\n  outputs: r1, r5, r8, r9 (r7 is preserved explicitly via guest-stack\
   \ push/pop across the spawn call)\n  clobbers: NZCV, r0, r2, r3, r4, r6, lr\n"
@@ -59,6 +60,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, story8.'
   reproduce: grep -l '^080ec7c0 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80EC7A6 dispatches to this function through the AI attack jump table, so it is one of the
+    attack handlers.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC7C0|aiAttack_thunder_80EC7C0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first step it calls object_setAnimation with animation 0x0E, clears the attack vars,
+    and sets an object flag. On step 1 it calls spawnThunderObjectMaybe_80c954c at the caster's panel.
+    It then increments the step timer and sets the hit element after step 4.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

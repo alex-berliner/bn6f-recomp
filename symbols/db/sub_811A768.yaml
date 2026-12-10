@@ -2,7 +2,8 @@ name: sub_811A768
 address: '0x0811A768'
 kind: function
 status: hypothesis
-summary: Shifts a sprite left by a sprite-add-coordinate offset and flags var+8 when it crosses a leftward bound.
+summary: 'Proposed name: sprite_stepLeftCheckOffscreen_811A768. Shifts a sprite left by a sprite-add-coordinate
+  offset and flags var+8 when it crosses a leftward bound.'
 interface: void sub_811A768(void *sprite, void *var); // r0=sprite, r1=var; returns r0=1 normally, r0=0 if clamped
 details: 'Uses sprite_addCoordinates with a dx-of-zero-ish and dy-of-zero argument set (r0=var as sprite, r1=0)
 
@@ -53,6 +54,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0811a768 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls sprite_addCoordinates with a zero y offset, reads the new X with sprite_getCoordinates,
+    and compares it to -48. Below that bound it writes 8 to the object at +8 and returns 0, otherwise
+    it returns 1.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller, battleObject_advanceChipAnimFrames_812B318, runs per battle object each
+    frame, which suggests a per-frame movement step with an off-screen check.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A768|sprite_stepLeftCheckOffscreen_811A768'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c

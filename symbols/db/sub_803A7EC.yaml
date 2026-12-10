@@ -2,8 +2,9 @@ name: sub_803A7EC
 address: '0x0803A7EC'
 kind: function
 status: hypothesis
-summary: A guest-library init/setup sequence that toggles a flag, configures two paletted sprite entries (0xA/0x26
-  and 0xB/0x27), zeroes a layer state, and calls a finalize routine.
+summary: 'Proposed name: battle_initSceneAudioDisplayEnabled_803A7EC. A guest-library init/setup sequence
+  that toggles a flag, configures two paletted sprite entries (0xA/0x26 and 0xB/0x27), zeroes a layer
+  state, and calls a finalize routine.'
 interface: void sub_803A7EC(void);  // no in/out registers; clobbers r0-r3, r8, r9, r10-r11, lr; flags NZCV
 details: "Pure sequence of guest-library calls (GUEST_CALL wrapper jumps via a function\npointer table, see R0 passed\
   \ through unchanged). Order:\n  1. sub_803BA64, sub_803BA74  – likely engine/library bring-up (heap, vblank,\n\
@@ -51,6 +52,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0803a7ec ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The call sequence matches sub_803A7B8 step for step. The only difference is that sub_803BAE2
+    receives 1 here and 0 in sub_803A7B8.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: submenu_guestLibraryFrameUpdate and sub_80498F8 both drive the chip-select submenu state machine.
+    This variant is likely the enabled-mode setup for that screen.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A7EC|battle_initSceneAudioDisplayEnabled_803A7EC'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: sub_803BAE2 advances an animation-phase counter, so the argument plausibly selects whether that
+    animation is active.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

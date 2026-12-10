@@ -2,8 +2,8 @@ name: sub_804971C
 address: '0x0804971C'
 kind: function
 status: confirmed
-summary: Dispatches the chatbox state machine by jumping through a per-state thumb vector table using the chatbox
-  state's state byte as the table index.
+summary: 'Proposed name: chatbox_dispatchStateHandler_804971C. Dispatches the chatbox state machine by
+  jumping through a per-state thumb vector table using the chatbox state''s state byte as the table index.'
 interface: "void sub_804971C(void);\n  /* in : r5 = chatbox context; r2, r4-r12, lr are passed through to the\n\
   \          selected handler.\n   * out: returns to caller via popped lr; leaves in the guest registers\n     \
   \     whatever the dispatched handler returns in r3, r8-r12 and the\n          c/v flags (r4-r7 are preserved\
@@ -71,6 +71,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0804971c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cb_8048FD4 is a subsystem tick callback that drives this dispatcher, so it sits in the per-frame
+    chatbox loop.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804971C|chatbox_dispatchStateHandler_804971C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads the state byte at offset 1 of the work area in r5, indexes a 16-entry Thumb handler
+    table at off_8049730, and calls the handler with mov lr, pc and bx r0.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The handler table holds chatbox state routines such as sub_8049770, sub_80497D0, chatbox_inputHandler_8049888
+    and chatbox_stepState_8049984, which fits a chatbox state machine.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

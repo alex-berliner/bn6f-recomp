@@ -2,8 +2,8 @@ name: sub_8049D4A
 address: '0x08049D4A'
 kind: function
 status: hypothesis
-summary: Copies two 0x20-byte tile blocks from the compressed animation source (eS200A290) into the animation tile
-  buffer at word_2001800.
+summary: 'Proposed name: chatbox_copyGraphicSlicesToBuffer_8049D4A. Copies two 0x20-byte tile blocks from
+  the compressed animation source (eS200A290) into the animation tile buffer at word_2001800.'
 interface: 'void sub_8049D4A(void);  // inputs: lr; outputs: r2 r3 r4 r5 r6 r7; clobbers nz c v r0 r1 lr; preserved:
   r4 r5 r6 r7'
 details: "Two back-to-back CopyBytes calls each move 0x20 (=32) bytes:\n  src = eS200A290 + 0x70  -> dst = word_2001800\
@@ -48,6 +48,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08049d4a ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Makes two CopyBytes calls with a count of 0x20 each. The sources are eS200A290 + 0x70 and +
+    0xD0, and the destinations are word_2001800 + 0x08 and + 0x28.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed caller is chatbox_closeFadeHandler_80499CE, which resets the chatbox graphics state.
+    Refilling the buffer fits that reset.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D4A|chatbox_copyGraphicSlicesToBuffer_8049D4A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

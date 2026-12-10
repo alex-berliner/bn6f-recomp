@@ -2,8 +2,9 @@ name: sub_80FE240
 address: '0x080FE240'
 kind: function
 status: confirmed
-summary: Advance the per-attack AI timer by one frame; initialise the attack, optionally wait a gate-flag-controlled
-  delay, then set the trigger field to 4 ('fire now').
+summary: 'Proposed name: aiAttack_startAndTickTimer_80FE240. Advance the per-attack AI timer by one frame;
+  initialise the attack, optionally wait a gate-flag-controlled delay, then set the trigger field to 4
+  (''fire now'').'
 interface: void aiAttackTimerTick(BattleObject* r5, AIAttackVars* r7) — reads/writes fields via r5 and r7; no meaningful
   register outputs beyond preserving the pointers (contract lists r1/r5/r10 as outputs but the code only uses them
   as temps or leaves them unchanged).
@@ -54,6 +55,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^080fe240 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_aiAttackPhaseDispatch_80FE21E reads the AI attack phase byte and tail-calls the matching
+    handler, so this is one of those phase handlers.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE240|aiAttack_startAndTickTimer_80FE240'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first call it sets AttackElement to 4 and clears the target panel. If the 0x20 flag is
+    set it clears it, sets CurAnim to 7, plays sound 0xE1 and sets StepTimer to 0x13. Otherwise it sets
+    HitElement to 4. Later calls decrement StepTimer and set HitElement when it runs out.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

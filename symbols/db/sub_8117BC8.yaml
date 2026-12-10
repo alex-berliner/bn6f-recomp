@@ -2,7 +2,8 @@ name: sub_8117BC8
 address: '0x08117BC8'
 kind: function
 status: confirmed
-summary: Thumb trampoline that jumps to one of three handlers chosen by the byte at r5+8.
+summary: 'Proposed name: object_dispatchStateHandlerByByte8_8117BC8. Thumb trampoline that jumps to one
+  of three handlers chosen by the byte at r5+8.'
 interface: 'void sub_8117BC8(struct HandlerObj *r5); /* returns: r2 r3 r5 r10 r11 */'
 details: 'Loads the dispatch table base from off_8117BD8, indexes it by the unsigned byte at
 
@@ -53,6 +54,22 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, maps, menus3, story4, story6, story8, story9.'
   reproduce: grep -l '^08117bc8 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads a dispatch table, indexes it with the unsigned byte at r5+8, and calls the
+    selected address with lr set so that pop {pc} returns to the original caller. It is a pure dispatcher
+    with no work of its own.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8046450 dispatches an entity to its per-state handler through a table indexed by a state
+    byte, which matches this pattern of table dispatch on an object field.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117BC8|object_dispatchStateHandlerByByte8_8117BC8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c

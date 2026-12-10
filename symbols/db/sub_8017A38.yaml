@@ -2,8 +2,9 @@ name: sub_8017A38
 address: '0x08017A38'
 kind: function
 status: confirmed
-summary: 'Battle object timer tick: when the per-object timer expires, either flip to action 4 (clear stuck flag)
-  or run the full knock-down/recovery sequence (action 8).'
+summary: 'Proposed name: battleObject_tickTimer_8017A38. Battle object timer tick: when the per-object
+  timer expires, either flip to action 4 (clear stuck flag) or run the full knock-down/recovery sequence
+  (action 8).'
 interface: void battleObject_tickTimer_8017A38(void);  // r5 = object pointer in
 details: "Decrements oBattleObject_Timer (u16) and returns while it remains >= 0.\nOn expiry, reads object flags\
   \ and tests bit 0x800 (object flag 11):\n  - If set: clear flag 0x100000, set CurAction=4, reset CurPhaseAndPhaseInitialized=0,\n\
@@ -50,6 +51,27 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story7.'
   reproduce: grep -l '^08017a38 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It decrements the 16-bit oBattleObject_Timer and returns while the result is still non-negative.
+    On expiry it tests flag bit 11 to choose between the short path (action 4) and the full path.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The full path clears several object and AI flags, resets AIType, CurAnim and CurAnimCopy, calls
+    sub_8011450 and sets action 8. This is a reset-and-recover sequence.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is reached only through sub_80178B6's move substate table, so it is one of the per-substate
+    handlers run each frame for a battle object.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8017A38|battleObject_tickTimer_8017A38'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_801728E.c

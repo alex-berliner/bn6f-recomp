@@ -2,8 +2,9 @@ name: sub_80C0956
 address: '0x080C0956'
 kind: function
 status: confirmed
-summary: 'Runs a battle object''s short intro delay: on first call sets anim 2, plays SFX 0xBE and arms a 5-frame
-  timer; on expiry clears the object''s "busy" flag and advances its phase to 8.'
+summary: 'Proposed name: battleObject_runIntroDelayStep_80C0956. Runs a battle object''s short intro delay:
+  on first call sets anim 2, plays SFX 0xBE and arms a 5-frame timer; on expiry clears the object''s "busy"
+  flag and advances its phase to 8.'
 interface: void sub_80C0956(void);  // r5 = battle object pointer (in/out); r2, r10 preserved; r0, r1, lr clobbered;
   NZCV clobbered
 details: "Operates on the battle object passed in r5.\n- First call (oBattleObject_PhaseInitialized == 0): sets\n\
@@ -50,6 +51,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080c0956 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80C0912 is the battle-object phase dispatcher that tail-calls this function through its
+    jump table, so it is one phase handler among several.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0956|battleObject_runIntroDelayStep_80C0956'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first call it sets animation 2, plays sound 0xBE through PlaySoundEffect, and arms a
+    5-tick timer. Later calls count the timer down, clear the busy flag in the header, and set the phase
+    to 8.
+  refs:
+  - cport/src/game/asm31.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c

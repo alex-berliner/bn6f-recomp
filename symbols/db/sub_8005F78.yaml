@@ -2,7 +2,8 @@ name: sub_8005F78
 address: '0x08005F78'
 kind: function
 status: hypothesis
-summary: Trivial wrapper that runs two memory-clearing helpers in sequence, likely part of a reset/RAM-wipe sequence.
+summary: 'Proposed name: init_clearAllWorkMemory_8005F78. Trivial wrapper that runs two memory-clearing
+  helpers in sequence, likely part of a reset/RAM-wipe sequence.'
 interface: void clearAllMemory(void)
 details: 'No arguments are set up; the function simply pushes r4-r7/lr, calls loc_802FDB4, then calls cleareMemory_802FF2C
   (already named in the project as a memory-clearing helper), and returns. r4-r7 are preserved across the calls;
@@ -45,6 +46,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2.'
   reproduce: grep -l '^08005f78 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only referrer is initBattleStructsAndVram_80071D4, which is an init routine that sets up
+    battle structures and VRAM, so this wrapper is part of that setup path.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8005F78|init_clearAllWorkMemory_8005F78'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The body is a plain call to loc_802FDB4 followed by a call to cleareMemory_802FF2C, and cleareMemory_802FF2C
+    resets a state word and zeroes a 0x180-byte buffer.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

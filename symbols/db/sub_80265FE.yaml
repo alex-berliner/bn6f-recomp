@@ -1,0 +1,35 @@
+name: sub_80265FE
+address: '0x080265FE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_validateFacingPanelAlliance_80265FE. Checks a panel against the actor''s
+  alliance and, when the check hits, sets the result register to 2 for the facing check.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_80265FE(' -- cport/src/game
+  result: 8c9631ed
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_runFacingOffsetCheck_802665A runs the facing-offset check and then post-processes its
+    result through this function, so it acts on the facing check output.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80265FE|battle_validateFacingPanelAlliance_80265FE'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls object_checkEnemyOrAllyPanel_800E680 with a fixed second argument of 2 and
+    returns r0 unchanged, changing r1 to 2 only when the panel check is nonzero.
+  refs:
+  - cport/src/game/asm03_0.c
+readable_c: cport/src/game/asm03_0.c
+open_questions:
+- The exact meaning of the value 2 in r1 and of the alliance check result is not stated in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

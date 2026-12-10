@@ -2,8 +2,9 @@ name: sub_8129C28
 address: '0x08129C28'
 kind: function
 status: hypothesis
-summary: Runs the per-step handler selected by the state byte at [r5+3], then calls sub_812B25C(0x13) with the handler's
-  leftover r4/r5/r6 as part of a scripted object update (likely a chatbox/sequence step machine).
+summary: 'Proposed name: battleObject_dispatchStateStep_8129C28. Runs the per-step handler selected by
+  the state byte at [r5+3], then calls sub_812B25C(0x13) with the handler''s leftover r4/r5/r6 as part
+  of a scripted object update (likely a chatbox/sequence step machine).'
 interface: 'StepResult sub_8129C28(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10);
 
   // reads r5+3 as state index, dispatches via table at off_8129C40
@@ -67,6 +68,21 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08129c28 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the byte at [r5+3], uses it as an index into the handler table at off_8129C40,
+    and calls that handler. It then calls battle_runFrameUpdate with 0x13, so it is a per-state step dispatcher.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: menu_screens3Dispatch uses the same pattern, selecting a step handler by a state byte, so this
+    function is the battle-side version of that dispatch.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129C28|battleObject_dispatchStateStep_8129C28'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

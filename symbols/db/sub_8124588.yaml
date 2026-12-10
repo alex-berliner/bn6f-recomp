@@ -2,8 +2,9 @@ name: sub_8124588
 address: '0x08124588'
 kind: function
 status: confirmed
-summary: Refills a region of background tile block 2, either from a static tile-id table or by letting a helper
-  pick the source, depending on a flag byte in the state struct.
+summary: 'Proposed name: submenu_subchip_drawTiles_8124588. Refills a region of background tile block
+  2, either from a static tile-id table or by letting a helper pick the source, depending on a flag byte
+  in the state struct.'
 interface: void sub_8124588(r5 = background state struct); reads r5+0xE flag; preserves r4-r7, returns with r5 unchanged
 details: 'Entry point for redrawing a background area for whatever screen owns the struct passed in r5.
 
@@ -58,6 +59,25 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, fuzz, maps, menus3, story4, story6.'
   reproduce: grep -l '^08124588 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads the mode byte at +0xE. If it is zero, it calls call_sub_3005EBA with tile block 2 and
+    region 0xB by 6. If it is nonzero, it calls CopyBackgroundTiles with the table submenuSubchipTileIds.
+  refs:
+  - cport/src/game/asm33.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The tile table is named submenuSubchipTileIds, which ties the routine to the submenu sub-chip.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8124588 and its callers and callees in bn6f.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124588|submenu_subchip_drawTiles_8124588'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33.c

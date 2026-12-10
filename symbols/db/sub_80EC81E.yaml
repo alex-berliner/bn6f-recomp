@@ -2,8 +2,8 @@ name: sub_80EC81E
 address: '0x080EC81E'
 kind: function
 status: confirmed
-summary: AI attack-state wind-up timer tick that initialises a 30-frame countdown on first entry and exits the attack
-  state once it elapses.
+summary: 'Proposed name: aiAttack_windUpCountdown_80EC81E. AI attack-state wind-up timer tick that initialises
+  a 30-frame countdown on first entry and exits the attack state once it elapses.'
 interface: 'void sub_80EC81E(struct BattleObject* r5, struct AIAttackVars* r7); outputs: r1 (clobbered)'
 details: 'On first entry when AIAttackVars+Unk_01 is zero, seeds the 16-bit countdown at AIAttackVars+Unk_10 with
   0x1E (30 frames) and marks Unk_01 as 4 (i.e. "wind-up phase active"). Each call decrements that timer; if it was
@@ -48,6 +48,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, story8.'
   reproduce: grep -l '^080ec81e ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On first entry it sets the step timer to 0x1E (30) and the attack element to 4. Each call decrements
+    the timer. When the result goes negative it clears RelatedObject1Ptr and the AI data TempAttackObjectPtr,
+    then calls object_exitAttackState.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80EC7A6 dispatches to this function as one of its two handlers, so it is an attack state
+    step rather than a general timer.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC81E|aiAttack_windUpCountdown_80EC81E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

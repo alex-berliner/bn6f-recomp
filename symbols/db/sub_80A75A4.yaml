@@ -1,0 +1,36 @@
+name: sub_80A75A4
+address: '0x080A75A4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_lookupBeastOutRow_80A75A4. Returns the beast-out table row for the
+  current map slot, offset by the object''s row byte scaled by 8.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: git log -1 --format=%h -S'Next sub_80A75A4(' -- cport/src/game
+  result: ea6a29c6
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is battleObject_beastOutSpawn_80A72D8, which spawns the beast form when
+    the state moves from 3 to 4, so the lookup likely supplies spawn data.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A75A4|battleObject_lookupBeastOutRow_80A75A4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It has the same map slot selection as sub_80A70C0 but uses a stride of 8 instead of 4 and reads
+    from a different table, which suggests a sibling lookup with wider rows.
+  refs:
+  - cport/src/game/asm29.c
+readable_c: cport/src/game/asm29.c
+open_questions:
+- What the rows in byte_80A726C through byte_80A729C hold, and which spawn field they feed, is not known
+  from the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

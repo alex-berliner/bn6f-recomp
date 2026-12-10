@@ -2,7 +2,8 @@ name: sub_80EC960
 address: '0x080EC960'
 kind: function
 status: confirmed
-summary: Dispatches one step of an AI attack's state byte to its handler via a small jump table indexed by raw state.
+summary: 'Proposed name: aiAttack_dispatchStateStep_80EC960. Dispatches one step of an AI attack''s state
+  byte to its handler via a small jump table indexed by raw state.'
 interface: 'void sub_80EC960(void);  // in: r2 r5 r6 r7 r10 lr; out: r1 r5 r8 r9 r10 r11 r12 (from callee); clobbers:
   nz c v r0 r2 r3 r4 r6 r7 lr'
 details: 'Reads byte at r7 + oAIAttackVars_Unk_00 as the current AI attack state. Uses that byte as a
@@ -52,6 +53,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles1, battles2, fuzz, story2, story5, story6, story7, story8, story9.'
   reproduce: grep -l '^080ec960 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads the state byte from the attack vars block, indexes the two-entry table at
+    off_80EC974 with it, and calls the handler with the state byte in r0. This is a pure dispatcher with
+    no game logic of its own.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its two table targets are ai_spawnPatternObjects and aiAttack_tickTimerAndExitWhenDone_80ECA0C,
+    both AI attack steps, and nullsub_105 refers to it in the same AI attack jump table region.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC960|aiAttack_dispatchStateStep_80EC960'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

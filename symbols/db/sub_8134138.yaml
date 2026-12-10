@@ -2,8 +2,8 @@ name: sub_8134138
 address: '0x08134138'
 kind: function
 status: confirmed
-summary: Updates a battle sprite's x position from a per-side base table and flips its side flag (0 or 1) once the
-  sprite crosses the target-x threshold.
+summary: 'Proposed name: sprite_battleUpdatePosAndFlipSide_8134138. Updates a battle sprite''s x position
+  from a per-side base table and flips its side flag (0 or 1) once the sprite crosses the target-x threshold.'
 interface: void sprite_battleUpdatePosAndFlipSide_8134138(u8 *obj); // obj = r7, modifies +0xE/+0xF/+0x18-derived
   fields; no return
 details: 'Reads the side sub-id from obj+0xE (0 or 1), indexes a 16-bit base-x table at dword_813418C (values {0x030,
@@ -51,6 +51,27 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: battles1, battles2, menus3, story4, story6, story8, story9.'
   reproduce: grep -l '^08134138 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the side sub-id at +0xE, looks up a base x in a two-entry table, subtracts the sprite
+    x times 8, and passes the result to sprite_setPositionForIdRange3_8119854.
+  refs:
+  - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It then copies the side id to +0xF and re-derives the side id at +0xE from the sprite x and
+    the target x at +0x1A, which matches a side-flip check.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller sub_8133E88 is a background and layer redraw routine, which fits a per-frame sprite
+    position update in the same battle screen.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134138|sprite_battleUpdatePosAndFlipSide_8134138'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm36.c

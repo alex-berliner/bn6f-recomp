@@ -1,0 +1,36 @@
+name: sub_8089F5E
+address: '0x08089F5E'
+kind: function
+status: probable
+summary: 'Proposed name: cutscene_setWarpTriggerFromEntry_8089F5E. Registers a warp trigger using the
+  parameters stored in a cutscene or overworld script entry, then returns 0.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/dat23.c
+  reproduce: git log -1 --format=%h -S'Next sub_8089F5E(' -- cport/src/game
+  result: f8202096
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads four values from the entry at offsets +0x0C, +0x10, +0x14 and +0x04, passes them to
+    ow_setWarpTrigger in r0 to r3, and returns 0.
+  refs:
+  - cport/src/game/dat23.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is also one of the handlers in the jump table of cutsceneControllerStateHandlers_8089EB0,
+    and ow_setWarpTrigger records a map-anchored trigger point, which fits a warp being set up during
+    a cutscene.
+  refs:
+  - cport/src/game/dat23.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089F5E|cutscene_setWarpTriggerFromEntry_8089F5E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+readable_c: cport/src/game/dat23.c
+open_questions:
+- The exact layout of the entry structure and which cutscene uses it are not given in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

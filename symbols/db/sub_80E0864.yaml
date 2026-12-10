@@ -2,8 +2,9 @@ name: sub_80E0864
 address: '0x080E0864'
 kind: function
 status: confirmed
-summary: Initialize a battle object's sprite/animation by indexing a per-object sprite descriptor table with the
-  object's Param1 field, then mark the object as initialized and arm CUR_STATE_UPDATE.
+summary: 'Proposed name: battleObject_initSpriteFromParam1Row_80E0864. Initialize a battle object''s sprite/animation
+  by indexing a per-object sprite descriptor table with the object''s Param1 field, then mark the object
+  as initialized and arm CUR_STATE_UPDATE.'
 interface: 'void sub_80E0864(void);
 
   /* r5 is the battle object pointer (preserved across the call). Clobbers r0-r3, lr, N Z C V. */
@@ -54,6 +55,27 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^080e0864 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It uses the object's Param1 byte, shifted left by 2, as an index into a 4-byte row table. It
+    reads the tile id, palette slot, initial animation id and palette id from that row.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls sprite_load, sprite_loadAnimationData, sprite_noShadow, sprite_setAnimation, sprite_setPalette
+    and sprite_update in turn, then sets the object's CUR_STATE_UPDATE state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: t4_0x4_80E0844 is the per-tick dispatcher that calls this function as the init state for the
+    object, which fits one-time sprite setup.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0864|battleObject_initSpriteFromParam1Row_80E0864'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

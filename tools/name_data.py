@@ -4,6 +4,8 @@
   tools/name_data.py pick [--limit N] [--skip N]          list the labels to name, most referenced first
   tools/name_data.py context LABEL                        print what the model is shown for one label
   tools/name_data.py run [--limit N] [--skip N] [--per-call 6] [-j 4] [--model haiku] [--dry]
+  tools/name_data.py functions [NAME ...] [--all-readable] [--limit N] [--per-call 3] [-j 6] [--dry]
+                                                          names functions that have readable C but a placeholder name
 
 A proposer: it renames nothing. Per run it
   1. picks placeholder data labels of bn6f/data/**/*.s (the regex of tools/north_star.py, minus loc_ and sub_,
@@ -22,6 +24,12 @@ A proposer: it renames nothing. Per run it
      bn6f, run here, with its actual result) and, for probable ones, a row "OLD<TAB>NEW" in
      build-claude-convert/_names/queue.tsv (the entry stays OLD.yaml; tools/rename_symbol.py moves it). Hypotheses
 get an entry and no row (comments only, PROCESS.md §6).
+Function mode (`functions`): the same pipeline for functions with readable C in cport/src/game and a name
+sub_ADDR, loc_ADDR or thumb_ADDR (nullsub_N has no address and is left alone). The context is the readable C, the
+assembly, the callers and callees with their symbols/db meanings, and the existing entry when there is one. An
+existing entry (symbols/db/OLD.yaml) is edited minimally (its summary gets "Proposed name: NEW. " in front, and
+one evidence item is added); otherwise a new entry is written (readable-c evidence from the install commit, plus a
+grep over bn6f). The address suffix is always kept. Rows go to the same queue.tsv, and processed.tsv.
 When the meaning is partly inferred the model asks to keep the address suffix; the tool appends it
 (NAME_8123456). tools/rename_symbol.py is not run here.
 """
@@ -195,7 +203,13 @@ def all_identifiers() -> set[str]:
             files += [p for p in (ROOT / "cport" / sub).rglob("*") if p.suffix in {".c", ".h", ".cfg"}]
         for p in files:
             try:
-                ids.update(TOKEN.findall(p.read_text(errors="replace")))
+                text = p.read_text(errors="replace")
+                if p.suffix in {".s", ".inc"}:   # a name in a comment is not a use
+                    text = "\n".join(l.split("//", 1)[0] for l in text.splitlines())
+                elif p.suffix in {".c", ".h"}:
+                    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+                    text = "\n".join(l.split("//", 1)[0] for l in text.splitlines())
+                ids.update(TOKEN.findall(text))
             except OSError:
                 pass
         _ident_cache = ids
@@ -333,9 +347,9 @@ def naming_examples() -> str:
 _usage_lock = threading.Lock()
 
 
-def ask(model: str, prompt: str) -> tuple[str, dict]:
+def ask(model: str, prompt: str, system: str | None = None) -> tuple[str, dict]:
     cmd = [CLAUDE, "-p", "--model", model, "--tools", "", "--disable-slash-commands", "--no-session-persistence",
-           "--setting-sources", "", "--system-prompt", SYSTEM, "--output-format", "json"]
+           "--setting-sources", "", "--system-prompt", system or SYSTEM, "--output-format", "json"]
     started = time.monotonic()
     with tempfile.TemporaryDirectory() as cwd:
         run = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=CALL_TIMEOUT)
@@ -561,6 +575,350 @@ def cmd_run(a) -> None:
           f"{secs:.0f}s wall")
 
 
+# ── function mode ────────────────────────────────────────────────────────────────────────────────────────
+
+FUNC_PH = re.compile(r"^(sub|loc|thumb)_([0-9A-F]+)$")
+READABLE_DEF = re.compile(r"^(?:IWRAM_\w+\s+|ARM_CODE\s+)*Next\s+(\w+)\s*\(\s*void\s*\)\s*\{", re.M)
+FUNC_END = re.compile(r"^\s*(?:thumb|arm)_func_end\s+(\w+)")
+
+FSYSTEM = """You name functions of a disassembly of Mega Man Battle Network 6 Falzar (GBA, ARM/Thumb assembly) that
+have placeholder names (sub_8001092). You get the function's readable C (a faithful rewrite of the assembly),
+its assembly, the functions that call it and that it calls (with their known meanings), and sometimes an existing
+description. Name the function from what the code does. Never invent facts that are not in the context.
+
+Naming style of this project: subsystem prefix, underscore, camelCase action, e.g. battle_petNaviDisplayInit,
+ow_player_processAction, menu_tickInput, sprite_queueOamEntry, object_destroyStep, aiAttack_selectPanelTick,
+battleObject_incrementCollisionRegion. Give the name WITHOUT the address suffix (the tool appends _8001092).
+Say what the function does in game terms (verb first after the prefix), not how ("doStuff", "func1", "handler"
+alone are rejected). 8 to 50 characters. If a caller or callee already has a good name of the same subsystem, use its
+prefix. If an existing description names the function (an interface line such as saveRealWorldPos_8001092), prefer
+that name without its suffix.
+
+Status: "probable" when the code, the callers and the callees agree on the purpose; "hypothesis" for a guess.
+Never "confirmed". Use "skip" when the context shows nothing about the purpose.
+
+Reply with one JSON array and nothing else, one object per function:
+{"label": "sub_8001092", "decision": "name" | "skip", "name": "ow_saveRealWorldPos", "keep_suffix": true,
+ "meaning": "one line, plain words, no dashes", "status": "probable" | "hypothesis",
+ "cited_functions": ["callers or callees from the context that show this"],
+ "evidence": [{"kind": "caller-analysis" | "assembly-reading", "detail": "what in the code or the neighbours shows it, in one or two sentences"}],
+ "open_question": "what is still unknown, or empty"}
+Rules: cited_functions are names listed as callers or callees in the context (at least one when any are listed).
+No em-dashes or en-dashes anywhere. Plain, short sentences. Escape double quotes inside strings."""
+
+
+def asm_graph():
+    """(bodies, callers, callees): bodies name -> (file, first line, last line) of every thumb_func_start/local label function;
+    callers name -> [(caller or data label, kind)]; callees name -> [callee]."""
+    files = bn6f_sources()
+    texts = {p: p.read_text(errors="replace").splitlines() for p in files}
+    bodies: dict[str, tuple[Path, int, int]] = {}
+    for p, lines in texts.items():
+        starts: dict[str, int] = {}
+        cur, local, lstart = "", False, 0
+        for i, raw in enumerate(lines):
+            m = FUNC_START.match(raw)
+            if m:
+                cur, local = m[1], False
+                starts[cur] = i
+                continue
+            if LOCAL_START.match(raw):
+                local, lstart = True, i
+                continue
+            d = LABEL_DEF.match(raw)
+            if local and d and not raw.startswith((" ", "\t")):
+                cur, local = d[1], False
+                starts[cur] = lstart
+            e = FUNC_END.match(raw)
+            if e and e[1] in starts:
+                bodies[e[1]] = (p, starts[e[1]], i)
+        for n, st in starts.items():
+            bodies.setdefault(n, (p, st, min(len(lines) - 1, st + 300)))
+    for p, lines in texts.items():   # functions without thumb_func_start (a loc_ label of a bigger routine)
+        for i, raw in enumerate(lines):
+            d = LABEL_DEF.match(raw)
+            if d and not raw.startswith((" ", "\t")) and FUNC_PH.match(d[1]) and d[1] not in bodies:
+                j = i + 1
+                while j < len(lines) and j - i < 120 and not FUNC_END.match(lines[j]) and not FUNC_START.match(lines[j]):
+                    j += 1
+                bodies[d[1]] = (p, i, j)
+    names = set(bodies)
+    callers: dict[str, list[tuple[str, str]]] = collections.defaultdict(list)
+    callees: dict[str, list[str]] = collections.defaultdict(list)
+    for p, lines in texts.items():
+        cur, local = "", False
+        isdata = p.relative_to(BN6F).parts[0] == "data"
+        for raw in lines:
+            m = FUNC_START.match(raw)
+            if m:
+                cur, local = m[1], False
+                continue
+            if LOCAL_START.match(raw):
+                local = True
+                continue
+            d = LABEL_DEF.match(raw)
+            if d and not raw.startswith((" ", "\t")) and (isdata or local):
+                cur, local = d[1], False
+            if not cur or raw.lstrip().startswith("//"):
+                continue
+            kind = "calls" if re.match(r"\s*bl\s", raw) else "refers to"
+            code, _, comment = raw.partition("//")
+            toks = set(TOKEN.findall(code)) | set(re.findall(r"=(\w+)", comment))
+            for t in toks & names:
+                if t != cur:
+                    callers[t].append((cur, kind))
+                    if cur in names:
+                        callees[cur].append(t)
+    return bodies, callers, callees, texts
+
+
+def readable_text(name: str, path: str, cap: int = 3600) -> str:
+    text = Path(path).read_text(errors="replace")
+    lines = text.splitlines()
+    idx = next((i for i, l in enumerate(lines) if (m := READABLE_DEF.match(l)) and m[1] == name), None)
+    if idx is None:
+        return "(not found)"
+    start = idx
+    hdr = next((k for k in range(idx, max(-1, idx - 150), -1) if lines[k].startswith(f"/* ── {name} ──")), None)
+    if hdr is not None:
+        start = hdr
+    else:
+        while start > 0 and lines[start - 1].lstrip().startswith(("/*", "*", "//")) or (start > 0 and lines[start - 1].rstrip().endswith("*/")):
+            start -= 1
+    end = idx
+    while end < len(lines) and not lines[end].startswith("}"):
+        end += 1
+    out = "\n".join(lines[start:end + 1])
+    return out if len(out) <= cap else out[:cap] + "\n... (cut)"
+
+
+def describe(fn: str, summ: dict[str, str], ccom: dict[str, str]) -> str:
+    d = summ.get(fn, "")
+    c = ccom.get(fn, "")
+    bits = [x for x in (d, ("readable C: " + c) if c and not d else "") if x]
+    return f"{fn}" + (f": {bits[0][:180]}" if bits else " (no description)")
+
+
+def existing_text(old: str) -> str:
+    p = DB / f"{old}.yaml"
+    if not p.exists():
+        return ""
+    e = yaml.safe_load(p.read_text())
+    iface = str(e.get("interface") or "").strip().splitlines()[:1]
+    det = " ".join(str(e.get("details") or "").split())[:500]
+    return (f"existing entry: status {e.get('status')}; summary: {' '.join(str(e.get('summary')).split())[:400]}"
+            + (f"; interface: {iface[0][:200]}" if iface else "") + (f"; details: {det}" if det else ""))
+
+
+def function_context(old, path, graph, summ, ccom, elf) -> tuple[str, set[str]]:
+    bodies, callers, callees, texts = graph
+    f, a, b = bodies[old]
+    asm = "\n".join(l[:140] for l in texts[f][a:b + 1])
+    if len(asm) > 3600:
+        asm = asm[:3600] + "\n... (cut)"
+    cl = []
+    for c, kind in callers.get(old, []):
+        if (c, kind) not in cl:
+            cl.append((c, kind))
+    ce = list(dict.fromkeys(callees.get(old, [])))
+    cited = {c for c, _ in cl} | set(ce)
+    out = [f"### {old}", f"address 0x{elf[old]:08X}; readable C in {rel(Path(path))}; assembly in {rel(f)}:{a + 1}",
+           existing_text(old) or "no symbols/db entry", "readable C:", readable_text(old, path), "assembly:", asm,
+           f"callers and referrers ({len(cl)}):"]
+    out += [f"- {describe(c, summ, ccom)} [{k}]" for c, k in cl[:8]] or ["- none found"]
+    out.append(f"callees ({len(ce)}):")
+    out += [f"- {describe(c, summ, ccom)}" for c in ce[:12]] or ["- none"]
+    return "\n".join(out), cited
+
+
+def install_commit(old: str) -> tuple[str, str]:
+    for pat in (f"Next {old}(", f"{old}("):
+        r = subprocess.run(["git", "log", "-1", "--format=%h %s", f"-S{pat}", "--", "cport/src/game"], cwd=ROOT,
+                           capture_output=True, text=True, timeout=300)
+        if r.stdout.strip():
+            h, _, subj = r.stdout.strip().partition(" ")
+            return h, subj
+    return "", ""
+
+
+def function_evidence(old, new, p, path, funcs) -> list[dict]:
+    pat = f"{old}|{new}"
+    grep = f"grep -rnwE --include='*.s' --include='*.inc' '{pat}' bn6f | grep -v '// symdb:'"
+    out = sh(grep).splitlines()
+    files = sorted({l.split(":", 1)[0] for l in out})
+    result = (f"{len(out)} lines in {len(files)} files: " + ", ".join(files[:4]) + (f", and {len(files) - 4} more" if len(files) > 4 else ""))
+    ev = []
+    for e in p["evidence"]:
+        if isinstance(e, dict) and clean(e.get("detail")):
+            kind = e.get("kind") if e.get("kind") in ("caller-analysis", "assembly-reading") else "assembly-reading"
+            ev.append({"method": kind, "date": TODAY, "detail": clean(e["detail"]), "refs": [rel(Path(path))]})
+    first = next((e for e in ev if e["method"] == "caller-analysis"), None)
+    if first is None:
+        first = {"method": "caller-analysis", "date": TODAY, "detail": f"{old} and its callers and callees in bn6f.", "refs": [rel(Path(path))]}
+        ev.append(first)
+    first["reproduce"], first["result"] = grep, result
+    return ev
+
+
+def write_function_entry(old, new, addr, p, path, run_id, funcs) -> None:
+    ev = function_evidence(old, new, p, path, funcs)
+    ep = DB / f"{old}.yaml"
+    meaning = clean(p["meaning"])
+    if ep.exists():
+        text = ep.read_text()
+        e = yaml.safe_load(text)
+        summary = f"Proposed name: {new}. {clean(e.get('summary'))}"
+        block = yaml.safe_dump({"summary": summary}, width=100, allow_unicode=True)
+        text2, n = re.subn(r"^summary:.*(?:\n[ ]+\S.*)*\n", lambda m: block, text, count=1, flags=re.M)
+        assert n == 1, old
+        items = yaml.safe_dump(ev, sort_keys=False, width=100, allow_unicode=True)
+        m = re.search(r"^evidence:\n", text2, re.M)
+        assert m, old
+        nxt = re.search(r"^[A-Za-z_]\w*:", text2[m.end():], re.M)   # the next top-level key ends the evidence list
+        at = m.end() + nxt.start() if nxt else len(text2)
+        lead = re.match(r"([ ]*)-", text2[m.end():])
+        if lead and lead[1]:
+            items = "".join(lead[1] + l if l.strip() else l for l in items.splitlines(True))
+        text2 = text2[:at] + items + text2[at:]
+        import symdb
+        e2 = yaml.safe_load(text2)   # never leave an unparseable entry behind
+        e2["_file"] = f"symbols/db/{old}.yaml"
+        e2["_reproduce_paths"] = symdb.reproduce_paths(e2)
+        gone = symdb.missing_paths([e2]).get(e2["_file"])
+        if gone:   # a stale path an older entry already carries would make `symdb check` fail on a touched entry
+            raise ValueError(f"the entry's reproduce lines name paths that do not exist: {gone[:2]}")
+        ep.write_text(text2)
+        return
+    h, subj = install_commit(old)
+    rc = re.search(r"(\d+) of (\d+) routes passed", subj)
+    ref = {"method": "readable-c", "date": TODAY,
+           "detail": (f"Readable C in {rel(Path(path))}, installed by recomp {h}" if h else f"Readable C in {rel(Path(path))}")
+                     + (f"; that batch's commit says {rc[0]} (route suite) and its functions passed farm.py's test" if rc and "farm.py" in subj else ""),
+           "refs": [rel(Path(path))],
+           "reproduce": f"git log -1 --format=%h -S'Next {old}(' -- cport/src/game", "result": h or "no commit found"}
+    entry = {"name": old, "address": f"0x{addr:08X}", "kind": "function", "status": p["status"],
+             "summary": f"Proposed name: {new}. {meaning}", "evidence": [ref] + ev, "readable_c": rel(Path(path))}
+    if clean(p.get("open_question")):
+        entry["open_questions"] = [clean(p["open_question"])]
+    entry["sources"] = [f"tools/name_data.py functions {run_id} (claude {p.get('_model', 'haiku')}; nothing run, so at most probable)"]
+    ep.write_text(yaml.safe_dump(entry, sort_keys=False, width=100, allow_unicode=True))
+
+
+def cmd_functions(a) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import funcindex
+    readable = funcindex.readable_functions()
+    elf = elf_symbols()
+    processed = set() if a.retry else load_set(OUT / "processed.tsv")
+    if a.names:
+        cand = list(a.names)
+    elif a.all_readable:
+        cand = sorted((n for n in readable if FUNC_PH.match(n)), key=lambda n: int(FUNC_PH.match(n)[2], 16))
+    else:
+        sys.exit("give NAME... or --all-readable")
+    names, addrs, summ = db_index()
+    keep, skipped = [], collections.Counter()
+    for n in cand:
+        if n not in readable or not FUNC_PH.match(n) or n not in elf:
+            skipped["not a readable placeholder function of the ELF"] += 1
+        elif n in processed:
+            skipped["already processed"] += 1
+        elif n in names and (DB / f"{n}.yaml").read_text().count("Proposed name:") and \
+                re.search(r"^summary: '?Proposed name:", (DB / f"{n}.yaml").read_text(), re.M):
+            skipped["entry already proposes a name"] += 1
+        else:
+            keep.append(n)
+    chosen = keep[:a.limit]
+    print(f"{len(cand)} candidates, skipped {dict(skipped)}; running {len(chosen)}")
+    if a.dry:
+        return
+    graph = asm_graph()
+    ccom = c_function_comments()
+    ctx = {}
+    for n in chosen:
+        try:
+            ctx[n] = function_context(n, readable[n], graph, summ, ccom, elf)
+        except Exception as e:  # noqa: BLE001
+            with open(OUT / "dropped.tsv", "a") as f:
+                f.write(f"{n}\tno context: {e!r}\n")
+    chosen = [n for n in chosen if n in ctx]
+    examples = ", ".join(sorted(n for n in names if re.search(r"_[0-9A-F]{6,7}$", n) and not FUNC_PH.match(n)
+                                and (DB / f"{n}.yaml").read_text().find("kind: function") >= 0)[::37][:40])
+    used = set(summ)
+    counts, dropped, rows = collections.Counter(), [], []
+    lock = threading.Lock()
+
+    def work(batch: list[str]) -> None:
+        prompt = ("Existing named functions of this project, for the style: " + examples + "\n\nName these functions. Context follows.\n\n"
+                  + "\n\n".join(ctx[n][0] for n in batch))
+        props = None
+        for attempt in (1, 2):
+            try:
+                text, _ = ask(a.model, prompt, FSYSTEM)
+                props = {str(x.get("label")): x for x in parse_reply(text)}
+                break
+            except Exception as e:  # noqa: BLE001
+                err = str(e)[:120]
+        for n in batch:
+            with lock:
+                with open(OUT / "processed.tsv", "a") as f:
+                    f.write(f"{n}\tfunctions-{run_id}\n")
+                if props is None:
+                    counts["call failed"] += 1
+                    dropped.append((n, f"call failed: {err}"))
+                    continue
+                p = props.get(n)
+                if p is None:
+                    counts["no proposal in reply"] += 1
+                    dropped.append((n, "no proposal in reply"))
+                    continue
+                p["_model"] = a.model
+                suffix = FUNC_PH.match(n)[2]
+                base = str(p.get("name") or "").strip()
+                if base.upper().endswith("_" + suffix):
+                    base = base[: -len(suffix) - 1]
+                p["name"], p["keep_suffix"] = base, False
+                used_now = used | load_set(OUT / "queue.tsv", 1)
+                reason, name = check_proposal(n, {**p, "keep_suffix": False}, ctx[n][1], used_now)
+                if not reason:
+                    name = f"{base}_{suffix}"
+                    if name in used_now or name in all_identifiers():
+                        reason = "name already used"
+                if not reason and not ctx[n][1]:
+                    pass
+                if reason:
+                    counts[reason.split(":")[0].split(" [")[0]] += 1
+                    dropped.append((n, f"{reason} ({name or p.get('name')})"))
+                    continue
+                used.add(name)
+                try:
+                    write_function_entry(n, name, elf[n], p, readable[n], run_id, ctx[n][1])
+                except Exception as e:  # noqa: BLE001
+                    counts["entry not written"] += 1
+                    dropped.append((n, f"entry not written: {str(e)[:100]}"))
+                    continue
+                st = p["status"]
+                counts[st] += 1
+                ep = yaml.safe_load((DB / f"{n}.yaml").read_text())   # write_function_entry checked it parses
+                if st == "probable" and ep.get("status") in ("confirmed", "probable"):
+                    rows.append((n, name))
+                    with open(OUT / "queue.tsv", "a") as f:
+                        f.write(f"{n}\t{name}\n")
+                print(f"{st[:4]} {n} -> {name}: {clean(p['meaning'])[:100]}", flush=True)
+
+    batches = [chosen[i:i + a.per_call] for i in range(0, len(chosen), a.per_call)]
+    t0 = time.monotonic()
+    with futures.ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(work, batches))
+    with open(OUT / "dropped.tsv", "a") as f:
+        for l, r in dropped:
+            f.write(f"{l}\t{r}\n")
+    print(f"functions {run_id}: ran {len(chosen)}; probable {counts['probable']}, hypothesis {counts['hypothesis']}; queue rows {len(rows)}; "
+          f"dropped {dict((k, v) for k, v in counts.items() if k not in ('probable', 'hypothesis'))}; {time.monotonic() - t0:.0f}s wall")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -574,10 +932,19 @@ def main() -> None:
             s.add_argument("-j", type=int, default=4)
             s.add_argument("--model", default="haiku")
             s.add_argument("--dry", action="store_true")
+    f = sub.add_parser("functions")
+    f.add_argument("names", nargs="*")
+    f.add_argument("--all-readable", action="store_true")
+    f.add_argument("--limit", type=int, default=10**6)
+    f.add_argument("--per-call", type=int, default=3)
+    f.add_argument("-j", type=int, default=6)
+    f.add_argument("--model", default="haiku")
+    f.add_argument("--dry", action="store_true")
+    f.add_argument("--retry", action="store_true")
     c = sub.add_parser("context")
     c.add_argument("label")
     a = ap.parse_args()
-    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context}[a.cmd](a)
+    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions}[a.cmd](a)
 
 
 if __name__ == "__main__":

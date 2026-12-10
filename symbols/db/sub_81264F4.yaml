@@ -2,8 +2,9 @@ name: sub_81264F4
 address: '0x081264F4'
 kind: function
 status: hypothesis
-summary: Parameterless wrapper that tail-calls sub_8126570 with a fixed set of screen coordinates, sizes, and table
-  pointers, apparently to draw or update one fixed on-screen element.
+summary: 'Proposed name: battle_queueFixedAnimOamSize20_81264F4. Parameterless wrapper that tail-calls
+  sub_8126570 with a fixed set of screen coordinates, sizes, and table pointers, apparently to draw or
+  update one fixed on-screen element.'
 interface: void sub_81264F4(void); // called with r5 and r10 already holding caller state; forwards both untouched
   to sub_8126570; returns callee's r2/r3 results
 details: 'Sets up a constant argument set and calls sub_8126570: r0=0x5A (90), r1=0x20 (32), r2=0x14 (20), r3=0x0C
@@ -52,6 +53,23 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: maps, story2.'
   reproduce: grep -l '^081264f4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads r0-r3 with 0x5A, 0x20, 0x14, 0x0C, then sets r4, r6 and r7 to fixed table
+    and flag values and calls battle_queueAnimatedOamEntry. Its only job is building one fixed argument
+    set for that callee.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from a menu per-frame update (sub_8124C94) and from the battle scene update (battle_runUpdatesAndCheckFade_81250E0),
+    both of which call it as a plain per-frame step, consistent with a routine that queues one overlay
+    sprite each frame.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81264F4|battle_queueFixedAnimOamSize20_81264F4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c

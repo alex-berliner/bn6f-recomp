@@ -1,0 +1,38 @@
+name: sub_8014536
+address: '0x08014536'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_dispatchTransformationAiHandler_8014536. Reads navi stat byte 0x2C for
+  a battle object and runs the matching AI handler from a 25-entry jump table.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 07c94114; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8014536(' -- cport/src/game
+  result: 07c94114
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller, battle_beginTurnOpenSetup, is turn start setup code. The handlers in the table
+    include status and flag setters such as battle_clearObjectStatusUnlessPhase1, SetObjectAirshoeFlag
+    and SetObjectSuperArmorFlag.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014536|battle_dispatchTransformationAiHandler_8014536'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads stat byte 0x2C, shifts it by 2, and calls the handler stored at JumpTable8014550
+    through a register call. The jump table note says it is indexed by the NaviStats Transformation value.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/asm00_2_8012BA2.c
+open_questions:
+- The note on JumpTable8014550 says the index is Transformation, but this context does not confirm that
+  stat byte 0x2C holds that value. The local variable name in the decompiled code calls it alliance, which
+  conflicts with this.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)

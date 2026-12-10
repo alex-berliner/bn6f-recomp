@@ -2,8 +2,9 @@ name: sub_80C5F0C
 address: '0x080C5F0C'
 kind: function
 status: confirmed
-summary: 'Per-frame update that finalizes a battle object''s destruction: drops collision then waits for the current
-  animation to finish before switching state to CUR_STATE_DESTROY.'
+summary: 'Proposed name: battleObject_waitForFrameEndThenDestroy_80C5F0C. Per-frame update that finalizes
+  a battle object''s destruction: drops collision then waits for the current animation to finish before
+  switching state to CUR_STATE_DESTROY.'
 interface: 'void sub_80C5F0C(void); /* in: r5 = battle object; clobbers r0, r1, r2, r3, lr, nzc/v; returns r1 =
   0x80 */'
 details: 'Operates on a battle object descriptor pointer in r5. On the first call (when
@@ -61,6 +62,30 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080c5f0c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first call, when oBattleObject_CurPhase is 0, the code sets the phase to 1 and calls
+    object_clearCollisionRegion. Every call then reads the frame parameters and tests bit 0x80, and when
+    it is set, writes CUR_STATE_DESTROY to the state word.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80C5E44 is a per-frame collision step for battle objects that dispatches the action handler
+    or tears the object down. This function is the teardown path that waits for the animation to end before
+    the destroy state.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5F0C|battleObject_waitForFrameEndThenDestroy_80C5F0C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callees are object_clearCollisionRegion, which removes the object from its collision region,
+    and sprite_getFrameParameters, which reads the current frame's parameter word. Together they match
+    a removal followed by an end-of-animation check.
+  refs:
+  - cport/src/game/asm31.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31.c

@@ -2,8 +2,8 @@ name: sub_80FFAC4
 address: '0x080FFAC4'
 kind: function
 status: hypothesis
-summary: Passes a packed list of four event/flag IDs (0x12, 0x18, 0x1E, 0x24) to the flag-check helper sub_800FE28
-  and returns its result.
+summary: 'Proposed name: ai_judgeManReadDifficultyTier_80FFAC4. Passes a packed list of four event/flag
+  IDs (0x12, 0x18, 0x1E, 0x24) to the flag-check helper sub_800FE28 and returns its result.'
 interface: 'u32 checkEventFlagList_80FFAC4(u32 r5) // in: r5 (argument forwarded to sub_800FE28), lr; out: r0 =
   result of sub_800FE28; clobbers r1, r2, flags'
 details: Thin wrapper. It loads the address of dword_80FFAD4, a 4-byte constant containing the packed value "0x12181E24"
@@ -46,6 +46,22 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: battlesweep, beastsp, chips.'
   reproduce: grep -l '^080ffac4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the address of a constant word 0x12181E24 (four bytes 0x12, 0x18, 0x1E, 0x24),
+    passes it with r5 to sub_800FE28, and returns that result. It does no other work.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller, sub_80FF904, is a JudgeMan AI step that rolls random numbers and gates an attack
+    branch on the result, which fits a difficulty value being read here. The callee sub_800FE28 is described
+    as a lookup of one byte from the AI difficulty tier table, indexed by the caller's value.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAC4|ai_judgeManReadDifficultyTier_80FFAC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

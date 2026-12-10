@@ -2,8 +2,8 @@ name: sub_803BA74
 address: '0x0803BA74'
 kind: function
 status: hypothesis
-summary: Thin wrapper that calls sub_80290 ("battle_80290") with a fixed battle-screen parameter set for what looks
-  like a war-table / chip-deploy effect.
+summary: 'Proposed name: chatbox_copyScriptEndMarkersAlt_803BA74. Thin wrapper that calls sub_80290 ("battle_80290")
+  with a fixed battle-screen parameter set for what looks like a war-table / chip-deploy effect.'
 interface: void battle_80290_thinWarTableFx(void);  // uses r5 as a preserved scratch pointer; clobbers r0/r1/r2/r3
   and NZCV; r5 preserved; lr consumed
 details: 'A two-instruction tail wrapper. It loads immediate battle-screen coordinates (R0=0x90, R1=0xB0) and constants
@@ -50,6 +50,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0803ba74 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function is the same shape as its neighbour sub_803BA64, but passes 0x90, 0xB0, 0x20, 0x11
+    to chatbox_copyScriptExpandEndMarkers.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It shares callers with sub_803BA64 in sub_803A7B8, sub_803A7EC and battle_moduleInit_803A820,
+    so both are likely part of the same battle setup sequence.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA74|chatbox_copyScriptEndMarkersAlt_803BA74'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

@@ -2,8 +2,9 @@ name: sub_8031600
 address: '0x08031600'
 kind: function
 status: hypothesis
-summary: Feeds one 4-byte text command entry into the text printer state block, storing its halfword operand and
-  marking the printer idle with 0xFE end bytes.
+summary: 'Proposed name: textPrinter_QueueEndCommand_8031600. Feeds one 4-byte text command entry into
+  the text printer state block, storing its halfword operand and marking the printer idle with 0xFE end
+  bytes.'
 interface: 'void textPrinter_QueueEndCommand(u32* cmd) /* r0: pointer to the current text command entry; no return
   value, no flag contract */'
 details: 'Reads the text printer state block pointer from dword_2011A20. Copies the halfword at [r0] (the command''s
@@ -49,6 +50,22 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^08031600 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function stores the halfword at [r0] into the printer state at offset +4, advances the read
+    pointer at offset +0 by 4, and writes 0xFE to offsets +6 and +7. This matches the idle/end marker
+    described in the existing entry.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: decompressCoordEventData_8030aa4 dispatches a chatbox script section from decompressed coordinate-event
+    data, which fits feeding text commands into the printer one at a time.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031600|textPrinter_QueueEndCommand_8031600'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

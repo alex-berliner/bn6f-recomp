@@ -2,7 +2,7 @@ name: sub_8049D42
 address: '0x08049D42'
 kind: function
 status: hypothesis
-summary: one line in game terms
+summary: 'Proposed name: chatbox_readStateFlagByte_8049D42. one line in game terms'
 interface: u32 Next sub_8049D42(void); // r0 = state byte, returns to lr, sets NZ
 details: 'Reads the single byte at ''A_byte_2001802'' inside the per-battle state block at ''A_word_2001800''. The
   function exists solely to fetch that state field, returning it in r0 and preserving the NZ flag bits so a tst/bne
@@ -45,6 +45,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08049d42 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads the byte at offset 2 of word_2001800, then runs tst r0, r0 so the caller can branch on
+    it. It is a pure getter.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers include chatbox_closeFadeHandler_80499CE, which is gated on screen-fade state, and sub_804900C,
+    which tears down the scene. The byte is read to decide the next step.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D42|chatbox_readStateFlagByte_8049D42'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

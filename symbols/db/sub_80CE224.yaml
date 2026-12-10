@@ -2,7 +2,8 @@ name: sub_80CE224
 address: '0x080CE224'
 kind: function
 status: confirmed
-summary: Spawns battle object 0x4E at a given panel, copying the owner's alliance and back-pointer to it
+summary: 'Proposed name: battle_spawnPanelChildObject_80CE224. Spawns battle object 0x4E at a given panel,
+  copying the owner''s alliance and back-pointer to it'
 interface: 'void sub_80CE224(u8 panelX /* r0 */, u8 panelY /* r1 */, /* r2 */, /* r3 */, void* owner /* r5 */, int
   counter /* r6 */) /* flags: nz c v clobbered */'
 details: "Allocates a new battle object via object_spawnType3 with type id 0x4E, then initialises it as\na panel-anchored\
@@ -54,6 +55,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story9.'
   reproduce: grep -l '^080ce224 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls object_spawnType3 with type 0x4E, then stores the panel X and Y, a damage word, the
+    owner's alliance and the owner pointer into the new object, and sets flag 0x10.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80C0C48 calls it while setting up a battle-object sub-phase, which fits creating a panel-anchored
+    child for a parent object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE224|battle_spawnPanelChildObject_80CE224'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c

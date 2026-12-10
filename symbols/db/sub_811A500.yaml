@@ -2,8 +2,9 @@ name: sub_811A500
 address: '0x0811A500'
 kind: function
 status: confirmed
-summary: Dispatches the per-frame update of the "object" in r5 by jumping through a type-indexed table of two handlers
-  (offsets 0 and 1 of the object's type byte).
+summary: 'Proposed name: object_dispatchUpdate_811A500. Dispatches the per-frame update of the "object"
+  in r5 by jumping through a type-indexed table of two handlers (offsets 0 and 1 of the object''s type
+  byte).'
 interface: 'void object_dispatchUpdate_811A500(/* r5 */ struct Object* obj);
 
   // reads r5; clobbers r0..r4,r6..r9,r12,lr,NZCV; returns to caller with r5/r10/r11 as
@@ -66,6 +67,22 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0811a500 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the type byte at offset 7 of the object in r5, shifts it to a word index,
+    loads a handler from a two-entry table, and calls it with mov lr, pc and bx r0.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The existing entry names this function object_dispatchUpdate_811A500, and its callees are the
+    two per-type handlers, sub_811A51C and sprite_updatePositionAndClamp_811A57C, which are sprite update
+    routines.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A500|object_dispatchUpdate_811A500'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c

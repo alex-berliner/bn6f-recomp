@@ -2,8 +2,9 @@ name: sub_804C144
 address: '0x0804C144'
 kind: function
 status: confirmed
-summary: 'Drives a battle screen-flash / background-fill effect: ticks a counter, advances frame index on timer
-  expiry, and copies a 32x32 tile block (from one of 8 frame buffers) into character block 2.'
+summary: 'Proposed name: battle_runScreenFlashEffect_804C144. Drives a battle screen-flash / background-fill
+  effect: ticks a counter, advances frame index on timer expiry, and copies a 32x32 tile block (from one
+  of 8 frame buffers) into character block 2.'
 interface: 'void battle_runScreenFlashEffect_804C144(void);
 
   // inputs : r5 (state block: byte[+0x11] flag, byte[+0x13] frame index, byte[+0x14] timer),
@@ -62,6 +63,24 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story5, story6.'
   reproduce: grep -l '^0804c144 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_stepIfGatesOpen_804C11C calls it each tick as a cutscene step, and sub_804C08C sets
+    up the battle toolkit and HUD graphics that this routine reads from. The existing interface line already
+    names it battle_runScreenFlashEffect_804C144.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C144|battle_runScreenFlashEffect_804C144'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It sets bit 0x400 in the render info, picks a flash or action-timer helper based on the timer
+    at unk_2013960 + 0x14, advances a frame counter at object +0x13 and +0x14, and calls CopyBackgroundTiles
+    with one of eight frame tables. When the timer reaches zero it clears the idle flag and sets render
+    mode 4.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

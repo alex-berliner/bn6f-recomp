@@ -2,7 +2,8 @@ name: sub_803BB7C
 address: '0x0803BB7C'
 kind: function
 status: hypothesis
-summary: Stores a 32-bit value into the object at offset 0x28 (R5), then returns.
+summary: 'Proposed name: battleObject_setUseCounter_803BB7C. Stores a 32-bit value into the object at
+  offset 0x28 (R5), then returns.'
 interface: void sub_803BB7C(uint32_t value, void *object);
 details: 'Thin setter wrapper: writes R0 into the 32-bit field at object+0x28 and returns to caller (R5 holds the
   object pointer across the call).
@@ -43,6 +44,20 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles2, maps, menus3.'
   reproduce: grep -l '^0803bb7c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function is a single store of the word in r0 to object+0x28, with no other logic.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_stepEventScript treats the value at +0x28 as a use counter that gates each pass. object_advanceNetDialogue
+    stores a fixed value there when it advances, so this setter is likely how those counters are written.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB7C|battleObject_setUseCounter_803BB7C'
+    bn6f | grep -v '// symdb:'
+  result: '12 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c

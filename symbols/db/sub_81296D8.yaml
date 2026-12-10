@@ -2,8 +2,9 @@ name: sub_81296D8
 address: '0x081296D8'
 kind: function
 status: confirmed
-summary: Handles D-pad cursor movement and A/B button input for a submenu (e.g. PET folder/Equip submenu), committing
-  the new index and redrawing, confirming with A, or exiting to phase 0x18 with a screen fade on B.
+summary: 'Proposed name: menu_submenuHandleCursorAndButtons_81296D8. Handles D-pad cursor movement and
+  A/B button input for a submenu (e.g. PET folder/Equip submenu), committing the new index and redrawing,
+  confirming with A, or exiting to phase 0x18 with a screen fade on B.'
 interface: void sub_81296D8(struct SubMenu *r5 /* menu descriptor */, u32 r6, u32 r7, struct Toolkit *r10 /* joypad
   source */); preserves r4 r6 r7 r10
 details: "Reads the pressed joypad bits via the global Toolkit (r10) and the\nSubMenu cursor index at r5+0xE. Calls\
@@ -50,6 +51,27 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^081296d8 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads the pressed joypad bits, calls menu_moveCursorUpDown_811FA22 with max index 3 and wrap,
+    and stores a new cursor index at r5+0xE when it changes.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the cursor is unchanged, A plays the menu select sound and sets the sub-state to 0xC. B
+    plays an exit sound, sets state 0x18 and starts a screen fade.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8129658 dispatches the battle AI sub-state to this handler and the other sub-state handlers,
+    so it is one of several state handlers in the same flow.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81296D8|menu_submenuHandleCursorAndButtons_81296D8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

@@ -2,8 +2,8 @@ name: sub_811974C
 address: '0x0811974C'
 kind: function
 status: hypothesis
-summary: Clears bit 1 of a state byte pointed to by r5 and writes 0xC to its offset-9 byte, likely advancing or
-  resetting some object/NPC state.
+summary: 'Proposed name: submenu_clearBusyFlagAndSetMode_811974C. Clears bit 1 of a state byte pointed
+  to by r5 and writes 0xC to its offset-9 byte, likely advancing or resetting some object/NPC state.'
 interface: void state_ClearBit1AndSetFieldC(void *state /* r5 */) — trashes r0 (=0xC), r1 (=2), NZ flags; tail-calls
   back via popped lr
 details: 'Two-byte-poke routine on a caller-provided struct in r5. It reads the byte at [r5], clears bit 1 (bic
@@ -46,6 +46,21 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battles1, maps, story2.'
   reproduce: grep -l '^0811974c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is submenu_dispatchByCurAction_81196C4, a submenu action dispatcher,
+    so this is a small submenu state helper.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811974C|submenu_clearBusyFlagAndSetMode_811974C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It clears bit 1 of the byte at [r5] and writes 0xC to the byte at [r5,#9]. This reads as turning
+    off an active flag and moving the state block into a new mode.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

@@ -2,7 +2,8 @@ name: sub_803EB04
 address: '0x0803EB04'
 kind: function
 status: hypothesis
-summary: Thin dispatcher that calls sub_803DEB4 and, only when it returns 2, additionally calls sub_803ED1C.
+summary: 'Proposed name: link_updateStateAndDispatch_803EB04. Thin dispatcher that calls sub_803DEB4 and,
+  only when it returns 2, additionally calls sub_803ED1C.'
 interface: void sub_803EB04(void); /* uses r3 r4 r5 r6 r8 r9 r10 r11 r12 lr in; clobbers nz- c- v? r0 r1 r2 r3 r8
   r9 r10 r11 r12 lr; preserves r4 r5 r6 r7 */
 details: '
@@ -43,6 +44,21 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0803eb04 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls battle_updateLinkState_803DEB4, compares the result with 2, and calls e_dispatchStateHandler
+    only when the result equals 2. Otherwise it returns immediately.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is sub_803EAE4, the link mode dispatcher, which places it in the link
+    handler table as mode 0.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB04|link_updateStateAndDispatch_803EB04'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
