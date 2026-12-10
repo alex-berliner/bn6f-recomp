@@ -986,6 +986,25 @@ Next NPCCommand_init_hop(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── NPCCommand_face_player_when_interacted ── */
+/* NPC script command: stop this overworld NPC from turning to face the player
+ * when interacted with. The command has no arguments.
+ * Returns the script position of the next command. */
+static u32 npc_command_face_player_when_interacted(u32 npc, u32 script) {
+    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+
+    flags &= ~(u32)OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED;
+    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags);
+
+    return script + 1; /* skip the command byte */
+}
+
+/* NPCCommand_face_player_when_interacted(r5 = NPC object, r6 = script pointer) -> r6 */
+Next NPCCommand_face_player_when_interacted(void) {
+    R6 = npc_command_face_player_when_interacted(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── NPCCommand_do_not_face_player_when_interacted ── */
 /* NPCCommand_do_not_face_player_when_interacted(r5 = NPC object, r6 = script counter):
  * Sets the "face player when interacted" flag (bit 1 of UnkFlags_60) on the NPC
@@ -2012,6 +2031,22 @@ Next NPCCommand_wait_cutscene_var(void) {
     R6 += 3;
     SET_FLAGS_ADD(R6, 3);
 
+    RETURN_TO_CALLER();
+}
+
+/* ── NPCCommand_set_unk_flags_60_flag_0x200 ── */
+/* NPC script command: clear flag 0x200 in the NPC's UnkFlags_60 (despite the
+ * "set" in the command's name). The command has no arguments, so the script
+ * pointer only advances past the command byte. */
+static u32 npc_command_clear_flag_0x200(u32 npc, u32 script) {
+    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags & ~(u32)OW_NPC_UNK_FLAGS_60_0x200);
+    return script + 1;
+}
+
+/* r5 = overworld NPC object, r6 = NPC script pointer -> r6 = next command */
+Next NPCCommand_set_unk_flags_60_flag_0x200(void) {
+    R6 = npc_command_clear_flag_0x200(R5, R6);
     RETURN_TO_CALLER();
 }
 

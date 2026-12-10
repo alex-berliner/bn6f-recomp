@@ -1622,6 +1622,21 @@ Next SWI_LZ77UnCompReadNormalWrite8bit(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── SWI_Sqrt ── */
+/* Integer square root through the GBA BIOS (Sqrt, svc 8).
+ * Takes an unsigned 32-bit number and returns its 16-bit root. */
+static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
+    R0 = value;
+    swi_call(8);
+    return R0;
+}
+
+/* SWI_Sqrt(r0 = value) -> r0 = square root of value */
+Next SWI_Sqrt(void) {
+    R0 = bios_sqrt(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_814D8F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_dispatchCallFromCallback_814DA6C_result;

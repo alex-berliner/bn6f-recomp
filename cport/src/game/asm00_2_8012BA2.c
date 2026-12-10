@@ -1524,6 +1524,34 @@ Next SetBattleNaviStatsByte_AllianceFromBattleObject(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── SetBattleNaviStatsHword_AllianceFromBattleObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetBattleNaviStatsAddr_result_SetBattleNaviStatsHword_AllianceFromBattleObject;
+/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
+static inline call_GetBattleNaviStatsAddr_result_SetBattleNaviStatsHword_AllianceFromBattleObject call_GetBattleNaviStatsAddr_SetBattleNaviStatsHword_AllianceFromBattleObject(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetBattleNaviStatsAddr);
+    return (call_GetBattleNaviStatsAddr_result_SetBattleNaviStatsHword_AllianceFromBattleObject){ R0 };
+}
+
+/* Write one halfword field of the NaviStats belonging to the battle object's side
+ * (its alliance picks which navi's stats are changed). */
+static void set_navi_stats_hword_for_object(u32 battle_object, u32 stat_offset, u16 value) {
+    u8 alliance = LD8(battle_object + oBattleObject_Alliance);
+    u32 navi_stats = call_GetBattleNaviStatsAddr_SetBattleNaviStatsHword_AllianceFromBattleObject(alliance).r0;
+
+    ST16(navi_stats + stat_offset, value);
+}
+
+/* SetBattleNaviStatsHword_AllianceFromBattleObject(r5 = battle object,
+ *                                                  r1 = NaviStats field offset,
+ *                                                  r2 = value)
+ * r6 and r7 are left as they were on entry. */
+Next SetBattleNaviStatsHword_AllianceFromBattleObject(void) {
+    set_navi_stats_hword_for_object(R5, R1, (u16)R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetBattleNaviStatsHword_AllianceFromBattleObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; bool c, v; } call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsHword_AllianceFromBattleObject;
@@ -3587,6 +3615,22 @@ Next ai_clearCounterHitChainFlag(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_clearCounterHitChain ── */
+/* Reset the object's counter-hit chain flag in its AI data.
+ * Returns the AI data pointer, which callers expect to find in r3. */
+static u32 clear_counter_hit_chain(u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+
+    ST16(ai_data + oAIData_CounterHitChainFlag, 0);
+    return ai_data;
+}
+
+/* ai_clearCounterHitChain(r5 = battle object) -> r3 = AI data */
+Next ai_clearCounterHitChain(void) {
+    R3 = clear_counter_hit_chain(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiAIDataUnk32IsZero_801445C ── */
 /* Reads the counter-hit chain flag from the AI data of a battle object.
  * Returns the halfword zero-extended to 32 bits. */
@@ -3898,6 +3942,50 @@ static u32 clear_object_status_unless_phase1(u32 object_r5, u32 toolkit, u32 r3)
  * -> r3; nz/c/v and r0-r2/lr are clobbered, callers ignore them. */
 Next battle_clearObjectStatusUnlessPhase1(void) {
     R3 = clear_object_status_unless_phase1(R5, R10, R3);
+    RETURN_TO_CALLER();
+}
+
+/* ── SetObjectAirshoeFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_object_setFlag1_result_SetObjectAirshoeFlag;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_SetObjectAirshoeFlag call_object_setFlag1_SetObjectAirshoeFlag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_SetObjectAirshoeFlag){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Give the object the AirShoe flag, letting it stand over holes. */
+static void set_object_airshoe_flag(u32 battle_object) {
+    call_object_setFlag1_SetObjectAirshoeFlag(OBJECT_FLAGS_AIRSHOE, battle_object);
+}
+
+/* SetObjectAirshoeFlag(r5 = battle object) */
+Next SetObjectAirshoeFlag(void) {
+    set_object_airshoe_flag(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── SetObjectSuperArmorFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_object_setFlag1_result_SetObjectSuperArmorFlag;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_SetObjectSuperArmorFlag call_object_setFlag1_SetObjectSuperArmorFlag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_SetObjectSuperArmorFlag){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Give the battle object super armor by setting its super armor object flag. */
+static void set_object_super_armor(u32 battle_object) {
+    call_object_setFlag1_SetObjectSuperArmorFlag(1u << OBJECT_FLAGS_SUPERARMOR_BIT, battle_object);
+}
+
+/* SetObjectSuperArmorFlag(r5 = battle object) */
+Next SetObjectSuperArmorFlag(void) {
+    set_object_super_armor(R5);
     RETURN_TO_CALLER();
 }
 

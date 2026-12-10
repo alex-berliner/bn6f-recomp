@@ -1473,6 +1473,21 @@ Next scenario_runEffectStateJumptable_80039AA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── Is_eScenarioEffectState2000780_Initialized ── */
+/* First byte of the scenario effect state: nonzero once the effect has been initialized. */
+static u32 scenario_effect_initialized_flag(void) {
+    return LD8(A_eScenarioEffectState2000780);
+}
+
+/* Is_eScenarioEffectState2000780_Initialized() -> Z set if not initialized,
+ * r1 = address of the scenario effect state */
+Next Is_eScenarioEffectState2000780_Initialized(void) {
+    u32 initialized = scenario_effect_initialized_flag();
+    R1 = A_eScenarioEffectState2000780;
+    SET_FLAGS_NZ(initialized);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_ClearEStruct2001010_8003A58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58;

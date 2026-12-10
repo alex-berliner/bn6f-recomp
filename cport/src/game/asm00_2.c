@@ -5274,6 +5274,37 @@ Next calledOnBAtkProbInit_8011764(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_dispatchBLeftAbility ── */
+/* register form: the handler is called through a table and takes the attack vars
+ * pointer in r7; r6 and r7 are restored afterwards, as the original's push/pop does. */
+static void call_b_left_ability_handler(u32 tableOffset, u32 handler, u32 attackVars) {
+    u32 savedR6 = R6;
+    u32 savedR7 = R7;
+
+    R0 = tableOffset;
+    R1 = handler;
+    R7 = attackVars;
+    GUEST_CALL_ADDR(handler);
+
+    R6 = savedR6;
+    R7 = savedR7;
+}
+
+/* Run the handler for the AI's B+Left ability, picked by ability id from the jump table.
+ * Whatever the handler leaves in the result registers is passed on to the caller. */
+static void dispatch_b_left_ability(u32 aiData) {
+    u32 tableOffset = LD8(aiData + oAIData_BLeftAbility) * 4;
+    u32 handler = LD32(A_off_80117D4 + tableOffset);
+
+    call_b_left_ability_handler(tableOffset, handler, aiData + oAIData_AttackVars);
+}
+
+/* ai_dispatchBLeftAbility(r6 = AI data) */
+Next ai_dispatchBLeftAbility(void) {
+    dispatch_b_left_ability(R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchBusterAtkHandler ── */
 /* battle_dispatchBusterAtkHandler: 080117A4-080117BA THUMB, bn6f asm00_2.s:6369.
  * Looks up the buster attack handler for the object's BPwrAtk in the table at
@@ -5890,6 +5921,26 @@ Next ai_beastSpAtkInit(void) {
     BeastSpAtkInitResult out = beast_sp_atk_init(R7, R5);
     R0 = out.nextOpcode;
     R5 = out.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_setChipUseDelay ── */
+enum {
+    CHIP_USE_DELAY_FRAMES = 0x28,
+    CHIP_USE_DELAY_RESULT = 0x58   /* value handed back to the caller in r0 */
+};
+
+/* Start the AI's wait before it may use its next chip.
+ * Returns the constant the original leaves in r0 for its callers. */
+static u32 ai_set_chip_use_delay(u32 attack_vars) {
+    ST8(attack_vars + oAIAttackVars_ChipUseDelay, CHIP_USE_DELAY_FRAMES);
+    return CHIP_USE_DELAY_RESULT;
+}
+
+/* ai_setChipUseDelay(r7 = AI attack vars) -> r0, N/Z from r0 */
+Next ai_setChipUseDelay(void) {
+    R0 = ai_set_chip_use_delay(R7);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

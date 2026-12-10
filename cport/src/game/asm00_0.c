@@ -3494,6 +3494,79 @@ Next BGScrollCB_BG3UpScroll(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── BGScrollCB_BG1DownScroll ── */
+/* Scroll BG1 downwards: advance the callback's counter by 4 each call and use
+ * the counter divided by 16 as the background's Y scroll (1 pixel every 4 calls). */
+static void scroll_bg1_down(u32 toolkit) {
+    u32 counter = LD32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0) + 4;
+    ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, counter);
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + oRenderInfo_BGScrollY, counter >> 4);
+}
+
+/* BGScrollCB_BG1DownScroll(r10 = toolkit) */
+Next BGScrollCB_BG1DownScroll(void) {
+    scroll_bg1_down(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── BGScrollCB_BG3DownScroll ── */
+/* Advance the BG3 scroll counter (4 per frame) and use it, divided by 16,
+ * as BG3's vertical scroll: the background drifts one pixel every 4 frames. */
+static void scroll_bg3_down(u32 toolkit) {
+    u32 counter_addr = A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0;
+    u32 counter = LD32(counter_addr) + 4;
+    ST32(counter_addr, counter);
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + oRenderInfo_BG3ScrollY, counter >> 4);
+}
+
+/* BGScrollCB_BG3DownScroll(r10 = toolkit) */
+Next BGScrollCB_BG3DownScroll(void) {
+    scroll_bg3_down(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── BGScrollCB_BG1SlowRightScroll ── */
+/* Scroll BG1 slowly: bump the frame counter and set the BG1 X offset to 1/16 of it,
+ * so the background moves one pixel every 16 frames. */
+static void scroll_bg1_slow_right(u32 toolkit) {
+    u32 counter = LD32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0) + 1;
+    ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, counter);
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + oRenderInfo_BGScrollXOffset, counter >> 4);
+}
+
+/* BGScrollCB_BG1SlowRightScroll(r10 = toolkit) */
+Next BGScrollCB_BG1SlowRightScroll(void) {
+    scroll_bg1_slow_right(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── BGScrollCB_BG3SlowRightScroll ── */
+/* Per-frame background scroll callback: advance the scroll counter and set the
+ * horizontal scroll to 1/16 of it (one pixel every 16 frames).
+ * Despite the "BG3" in its name, it writes the BG2 X scroll. */
+static void scroll_background_slowly_right(u32 toolkit) {
+    u32 counterAddr = A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0;
+    u32 counter = LD32(counterAddr) + 1;
+    u32 renderInfo;
+
+    ST32(counterAddr, counter);
+
+    renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(renderInfo + oRenderInfo_BG2ScrollX, counter >> 4);
+}
+
+/* BGScrollCB_BG3SlowRightScroll(r10 = toolkit) */
+Next BGScrollCB_BG3SlowRightScroll(void) {
+    scroll_background_slowly_right(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── BGScrollCB_BG1FastLeftScroll ── */
 /* BGScrollCB_BG1FastLeftScroll: fast leftward scroll of BG1.
  * Steps the BG1 scroll counter left by 8 units, then writes the new

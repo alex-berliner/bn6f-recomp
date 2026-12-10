@@ -5564,6 +5564,36 @@ Next CutsceneCmd_do_camera_shake(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── CutsceneCmd_terminate_bg_scroll_effect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4; } call_SetDummyBGScrollCallbacks_result;
+/* register form: generated wrapper: SetDummyBGScrollCallbacks has no typed C interface yet */
+static inline call_SetDummyBGScrollCallbacks_result call_SetDummyBGScrollCallbacks(void) {
+    GUEST_CALL(SetDummyBGScrollCallbacks);
+    return (call_SetDummyBGScrollCallbacks_result){ R1, R2, R3, R4 };
+}
+
+/* Result telling the cutscene interpreter how to proceed after this command.
+ * 1 presumably means "go straight on to the next command". */
+#define CUTSCENE_CMD_CONTINUE 1
+
+/* Cutscene command with no parameters: stop the background scroll effect by
+ * installing the dummy scroll callbacks. Returns the script position just past
+ * the command byte. */
+static u32 terminate_bg_scroll_effect(u32 script_pos) {
+    call_SetDummyBGScrollCallbacks();
+    return script_pos + 1;
+}
+
+/* CutsceneCmd_terminate_bg_scroll_effect(r7 = script position) -> r0, r7 */
+Next CutsceneCmd_terminate_bg_scroll_effect(void) {
+    R7 = terminate_bg_scroll_effect(R7);
+    R0 = CUTSCENE_CMD_CONTINUE;
+    SET_FLAGS_ADD(R7 - 1, 1);   /* C and V come from advancing the script position */
+    SET_FLAGS_NZ(R0);           /* N and Z come from loading the result */
+    RETURN_TO_CALLER();
+}
+
 /* ── MapScriptCutsceneCmd_init_scenario_effect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_init_scenario_effect;

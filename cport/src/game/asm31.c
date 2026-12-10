@@ -1976,6 +1976,19 @@ Next battle_spawnLinkedType1b(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── GetRelatedObject1HP ── */
+/* HP of the battle object linked as this object's first related object. */
+static u32 related_object1_hp(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject1Ptr);
+    return LD16(related + oBattleObject_HP);
+}
+
+/* GetRelatedObject1HP(r5 = battle object) -> r0 = related object's HP */
+Next GetRelatedObject1HP(void) {
+    R0 = related_object1_hp(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── t1_0x2c_80C07BC ── */
 /* Jump-table trampoline for a battle object's per-state update. */
 
@@ -9395,6 +9408,42 @@ Next sub_80C5F2C(void) {
     R3 = result.r3;
     R5 = result.parent;
     SET_FLAGS_ADD(R0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_spawnSummonWithFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_sub_80C5F2C_result;
+/* register form: generated wrapper: sub_80C5F2C has no typed C interface yet */
+static inline call_sub_80C5F2C_result call_sub_80C5F2C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sub_80C5F2C);
+    return (call_sub_80C5F2C_result){ R0, R2, R3, R5, R6, R7 };
+}
+
+/* Object header flag bit that marks a summon spawned through this entry point. */
+#define SUMMON_SPAWN_FLAG 0x10
+
+/* Spawn a summon object through sub_80C5F2C and, if one was created, set its
+ * extra header flag. The arguments are passed straight on to the spawner. */
+static void spawn_summon_with_flag(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    u32 summon = call_sub_80C5F2C(r0, r1, r2, r3, r4, r5, r6).r0;
+
+    if (summon != 0) {
+        u8 flags = LD8(summon + oObjectHeader_Flags);
+        ST8(summon + oObjectHeader_Flags, flags | SUMMON_SPAWN_FLAG);
+    }
+}
+
+/* battleObject_spawnSummonWithFlag(r0-r6 = spawn arguments) -> r5, as left by sub_80C5F2C */
+Next battleObject_spawnSummonWithFlag(void) {
+    spawn_summon_with_flag(R0, R1, R2, R3, R4, R5, R6);
     RETURN_TO_CALLER();
 }
 

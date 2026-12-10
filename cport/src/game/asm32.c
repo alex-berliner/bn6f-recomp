@@ -668,6 +668,54 @@ Next sub_810DCCE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_resetAttackElementAndTimer ── */
+/* Value written to the hit element when an attack's element is reset. */
+#define RESET_HIT_ELEMENT 0x14
+
+/* Restart the step timer from the attack's duration and reset the attack's
+ * element fields. */
+static void reset_attack_element_and_timer(u32 attack_vars) {
+    u16 duration = LD16(attack_vars + oAIAttackVars_AttackDuration);
+
+    ST16(attack_vars + oAIAttackVars_StepTimer, duration);
+    ST8(attack_vars + oAIAttackVars_HitElement, RESET_HIT_ELEMENT);
+    ST8(attack_vars + oAIAttackVars_AttackElement, 0);
+}
+
+/* ai_resetAttackElementAndTimer(r7 = AI attack vars) */
+Next ai_resetAttackElementAndTimer(void) {
+    reset_attack_element_and_timer(R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_pickRandomPanelNearEnemyPanelThunk ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_ai_pickRandomPanelNearEnemyPanel_result;
+/* register form: generated wrapper: ai_pickRandomPanelNearEnemyPanel has no typed C interface yet */
+static inline call_ai_pickRandomPanelNearEnemyPanel_result call_ai_pickRandomPanelNearEnemyPanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ai_pickRandomPanelNearEnemyPanel);
+    return (call_ai_pickRandomPanelNearEnemyPanel_result){ R0, R1, R3 };
+}
+
+/* Pick a random panel near an enemy panel for the given battle object.
+ * The results (r0, r1, r3) are left as the picker returns them. */
+static void pick_panel_near_enemy(u32 battleObject) {
+    call_ai_pickRandomPanelNearEnemyPanel(battleObject);
+}
+
+/* ai_pickRandomPanelNearEnemyPanelThunk(r5 = battle object) -> r0, r1, r3
+ * Same as ai_pickRandomPanelNearEnemyPanel, but keeps r4-r7 intact for the caller. */
+Next ai_pickRandomPanelNearEnemyPanelThunk(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
+    pick_panel_near_enemy(r5);
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiAttackDispatch_810ED70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battle_aiAttackDispatch_810ED70;

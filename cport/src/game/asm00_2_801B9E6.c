@@ -4062,6 +4062,29 @@ Next releaseSlotByValue_801DC36(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleClearFlagBit2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_battleClearFlagBit2;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_battleClearFlagBit2 call_flags_clearBits_20352C4_801BEC2_battleClearFlagBit2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_battleClearFlagBit2){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define BATTLE_FLAG_BIT2 (1u << 2)
+
+/* Clear bit 2 of the battle flags. */
+static void clear_battle_flag_bit2(void) {
+    call_flags_clearBits_20352C4_801BEC2_battleClearFlagBit2(BATTLE_FLAG_BIT2);
+}
+
+/* battleClearFlagBit2() -> r0 = cleared mask; r1, r2 as left by the flag routine */
+Next battleClearFlagBit2(void) {
+    clear_battle_flag_bit2();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setFlag0x04_eStruct2035280_801DC6E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_setFlag0x04_eStruct2035280_801DC6E;

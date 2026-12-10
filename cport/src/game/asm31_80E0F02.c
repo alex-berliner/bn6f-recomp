@@ -5640,6 +5640,30 @@ Next battle_spawnObject6B_linkRelated_80E8124(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_setAttackParamCooldown ── */
+#define ATTACK_COOLDOWN_FRAMES 8
+
+/* Set the cooldown in an AI attack's parameter block, if there is one.
+ * *cooldown receives the value written and is left unchanged when there is no block.
+ * Returns the value the caller's N/Z flags reflect: 0 for no block, else the cooldown. */
+static u32 set_attack_param_cooldown(u32 attackParams, u32 *cooldown) {
+    if (attackParams == 0)
+        return 0;
+
+    *cooldown = ATTACK_COOLDOWN_FRAMES;
+    ST32(attackParams + 8, ATTACK_COOLDOWN_FRAMES);
+    return ATTACK_COOLDOWN_FRAMES;
+}
+
+/* ai_setAttackParamCooldown(r0 = attack parameter block or 0) -> r1, nz */
+Next ai_setAttackParamCooldown(void) {
+    u32 cooldown = R1;
+    u32 flagResult = set_attack_param_cooldown(R0, &cooldown);
+    R1 = cooldown;
+    SET_FLAGS_NZ(flagResult);
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_12 ── */
 /* nullsub_12: empty placeholder function; does nothing. */
 Next nullsub_12(void) {

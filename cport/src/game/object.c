@@ -4360,6 +4360,31 @@ Next object_spawnHiteffect(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── GetAllianceDependentPanelParamArgs2 ── */
+/* A pair of panel parameters, picked by which side an object is on. */
+typedef struct {
+    u32 first;
+    u32 second;
+} PanelParamArgs;
+
+/* Read the object's alliance entry from a table of 8-byte (two-word) records. */
+static PanelParamArgs get_alliance_panel_params(u32 table, u32 object) {
+    u32 entry = table + (LD8(object + oBattleObject_Alliance) << 3);
+    PanelParamArgs args;
+
+    args.first = LD32(entry);
+    args.second = LD32(entry + 4);
+    return args;
+}
+
+/* GetAllianceDependentPanelParamArgs2(r3 = table, r5 = battle object) -> r2, r3 */
+Next GetAllianceDependentPanelParamArgs2(void) {
+    PanelParamArgs args = get_alliance_panel_params(R3, R5);
+    R2 = args.first;
+    R3 = args.second;
+    RETURN_TO_CALLER();
+}
+
 /* ── selectVirusOrNaviNamesAndWhich_800EC56 ── */
 /* selectVirusOrNaviNamesAndWhich_800EC56(r0 = battle chip ID):
  * Pick the text script holding the chip-name strings for the given chip ID:

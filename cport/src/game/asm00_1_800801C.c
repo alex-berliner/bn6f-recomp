@@ -2479,6 +2479,39 @@ Next battle_subphaseFadeOut(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── RunTextScriptDustManUndernetTut_8009E2C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_RunTextScriptDustManUndernetTut_8009E2C;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_RunTextScriptDustManUndernetTut_8009E2C call_chatbox_runScript_RunTextScriptDustManUndernetTut_8009E2C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_RunTextScriptDustManUndernetTut_8009E2C){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define BATTLE_STATE_SCRIPT_OWNER 0x90  /* pointer to the record that picks the script */
+#define SCRIPT_OWNER_SCRIPT_IDX   4     /* u8: entry of the tutorial text archive */
+#define TUTORIAL_NEXT_PHASE       4
+
+/* Start Dust Man's Undernet tutorial dialogue and advance the battle state. */
+static void run_dust_man_undernet_tutorial_text(u32 battle_state) {
+    u32 owner = LD32(battle_state + BATTLE_STATE_SCRIPT_OWNER);
+    u32 script_idx = LD8(owner + SCRIPT_OWNER_SCRIPT_IDX);
+
+    call_chatbox_runScript_result_RunTextScriptDustManUndernetTut_8009E2C script =
+        call_chatbox_runScript_RunTextScriptDustManUndernetTut_8009E2C(A_TextScriptDustManUndernetTut, script_idx);
+
+    /* the original stores through r5 as the script runner leaves it */
+    ST16(script.r5 + oBattleState_StatePhaseAndInitFlag, TUTORIAL_NEXT_PHASE);
+}
+
+/* RunTextScriptDustManUndernetTut_8009E2C(r5 = battle state) */
+Next RunTextScriptDustManUndernetTut_8009E2C(void) {
+    run_dust_man_undernet_tutorial_text(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_queueAllOamEntries_8009FCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; } call_sprite_queueOamEntryThunk_802FE28_result;
