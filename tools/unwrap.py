@@ -21,6 +21,18 @@ What can be unwrapped (everything else is left as it is, the part stays at level
     function's `static` is dropped; the callee's own rewrites must keep it: exports_of());
   The prototype line (`u32 f(u32 a);` at file scope, in the caller's part) is what tools/layout.py reads as "this
     part declares f": it does not count as using a name a neighbour part defines.
+
+Register-free form (2026-12-10): the wrapper keeps no guest register. It calls the typed function with C values
+(its own parameters, named as the callee's) and returns C values: `static inline u32 call_X(u32 index) { return
+typed(index); }`. The register results of a generated wrapper are what the adapter left in R0..R12 and the flags:
+the typed function's value (R0 or the register the adapter writes), and every other register untouched, that is
+the value the wrapper set before the call. A struct result nobody reads (every call is a statement) becomes void
+and its typedef goes. What stays as it is (the honest limit, counted by `stats`, reason in Plan.limits):
+  - a caller reads fields of the result struct (`.r2`: the part still names guest registers; needs a rewrite);
+  - the typed function reads a register the wrapper does not set (a value the caller left in a guest register);
+  - the wrapper returns R0 that neither the typed function nor a set gives it;
+  - a body that is not the generated shape.
+Parts already unwrapped in the older register form (`R0 = r0; R0 = typed(R0); return R0;`) are rewritten again.
 Results and the old parts are kept in build-claude-convert/_unwrap/NAME (result.json, old_part.c) for the batch
 (tools/claude_batch.py --unwrap N) to install and take out again.
 """
@@ -41,14 +53,20 @@ OUT = ROOT / "build-claude-convert" / "_unwrap"
 GAME = ROOT / "cport" / "src" / "game"
 
 WRAPPER = re.compile(
-    r"/\* register form: generated wrapper: (?P<callee>\w+) has no typed C interface yet \*/\n"
-    r"static inline (?P<ret>\w+) (?P<wrapper>call_\w+)\((?P<params>[^)]*)\) \{\n"
-    r"(?P<sets>(?:    R\d+ = r\d+;\n)*)"
-    r"    GUEST_CALL\((?P=callee)\);\n"
-    r"(?P<tail>(?:    return [^\n]*;\n)?)\}\n")
+    r"(?P<td>typedef struct \{[^}\n]*\} (?P<tdname>\w+);\n)?"
+    r"(?P<proto>[^\n(]+\([^\n)]*\);\n)?"
+    r"/\* (?:register form: )?generated wrapper: (?P<callee>\w+) (?:has no typed C interface yet|"
+    r"runs its typed function (?P<typed>\w+) directly[^\n]*?) \*/\n"
+    r"static inline (?P<ret>[\w ]+?) (?P<wrapper>call_\w+)\((?P<params>[^)]*)\) \{\n"
+    r"(?P<body>(?:    [^\n]*\n)*?)\}\n")
+SET = re.compile(r"R(\d+) = (r\d+);")
 ADAPTER_STATEMENT = re.compile(r"(?:R\d+ = )?(?P<typed>\w+)\((?:R\d+(?:, R\d+)*)?\);|SET_FLAGS_(?:NZ|CMP)\(R\d+(?:, R\d+)?\);")
 PRIMITIVE = r"(?:void|u8|u16|u32|s8|s16|s32|bool)"
 PARAM = re.compile(rf"{PRIMITIVE}(?: \*+| )\w+")
+
+
+GUEST_STATE = re.compile(r"\b(?:R(?:[0-9]|1[0-2])|SP|LR)\b|\b(?:ZERO|CARRY|NEGATIVE|OVERFLOW)_FLAG\(|\bSET_FLAGS_"
+                         r"|\bGUEST_CALL|\bswi_call\b|\bRETURN_TO_CALLER\b")
 
 
 @dataclasses.dataclass
@@ -59,15 +77,22 @@ class Callee:
     file: str             # where the typed function is
     static: bool
     prototype: str        # `u32 f(u32 a, u8 b)` without static
+    guest: bool = False   # the typed function itself reads or writes guest registers or flags (a register form)
 
 
 def stub(name: str) -> None:
-    """The result record the batch looks for before it installs NAME (installed by apply())."""
+    """The result record the batch looks for before it installs NAME (installed by apply()). A part unwrapped in
+    the older register form (no `register_free` in its record) is opened again, so the batch installs the
+    register-free rewrite; its old_part.c is then the register form, which a take-out puts back."""
     (OUT / name).mkdir(parents=True, exist_ok=True)
     f = OUT / name / "result.json"
+    rec = {"name": name, "passed": True, "winner": True, "installed": False, "unwrap": True, "attempts": [], "tokens": 0}
     if not f.exists():
-        f.write_text(json.dumps({"name": name, "passed": True, "winner": True, "installed": False, "unwrap": True,
-                                 "attempts": [], "tokens": 0}, indent=1) + "\n")
+        f.write_text(json.dumps(rec, indent=1) + "\n")
+        return
+    old = json.loads(f.read_text())
+    if not old.get("register_free") and not old.get("taken_out"):
+        f.write_text(json.dumps(rec | {"reopened": True}, indent=1) + "\n")
 
 
 def parts_by_file(game: Path):
@@ -113,7 +138,8 @@ def callees(game: Path) -> dict[str, Callee]:
         if not all(PARAM.fullmatch(p) for p in params):
             continue
         sig = f"{m[2]}({', '.join(params) or 'void'})"
-        out[f.name] = Callee(f.name, t.name, stmts, t.file, bool(m[1]), sig)
+        out[f.name] = Callee(f.name, t.name, stmts, t.file, bool(m[1]), sig,
+                             bool(GUEST_STATE.search(t.text)) or any(t.hits.get(c) for c in ("regs", "sp", "lr", "flags", "cpu")))
     return out
 
 
@@ -121,9 +147,201 @@ def callees(game: Path) -> dict[str, Callee]:
 class Plan:
     part: str
     file: str
-    unwrap: list[str]       # callees whose wrappers become direct calls
+    unwrap: list[str]       # callees whose wrappers become direct, register-free calls
     left: list[str]         # callees still called by GUEST_CALL (wrappers or not)
     exports: list[tuple[str, str]]   # (file, typed function) whose `static` goes
+    limits: list[str] = dataclasses.field(default_factory=list)   # `wrapper: why` for wrappers that stay as they are
+
+
+class Limit(Exception):
+    """A wrapper that cannot be register-free: the reason."""
+
+
+def limit_kind(why: str) -> str:
+    """The short class of a Limit reason, for counts."""
+    for key, kind in (("fields", "caller reads result fields"), ("which the wrapper does not set", "typed function reads a register the wrapper does not set"),
+                      ("is an output of", "register it leaves reaches the entry's caller"), ("flags", "flags it leaves reach the entry's caller"),
+                      ("itself uses guest", "typed function uses guest registers"), ("may change it", "R0 returned as passed in, callee may change it"),
+                      ("has no typed function", "callee has no typed function"), ("no lifted contract", "entry has no lifted contract"),
+                      ("neither", "R0 has no source")):
+        if key in why:
+            return kind
+    return "other: " + why[:40]
+
+
+def split_params(text: str) -> list[str]:
+    return [x.strip() for x in " ".join(text.split()).split(",") if x.strip() and x.strip() != "void"]
+
+
+def statement_only(wrapper: str, tdname: str | None, text: str, block: tuple[int, int]) -> bool:
+    """Whether every use of WRAPPER (and of its result type) in TEXT outside BLOCK is a call statement."""
+    rest = text[:block[0]] + text[block[1]:]
+    if tdname and re.search(rf"\b{re.escape(tdname)}\b", rest):
+        return False
+    for m in re.finditer(rf"\b{re.escape(wrapper)}\b", rest):
+        before = rest[:m.start()].rstrip()
+        if before and before[-1] not in ";{}:" and not before.endswith("else") and before[-1] != ")":
+            return False
+        depth, i = 0, rest.find("(", m.end())
+        if i < 0 or rest[m.end():i].strip():
+            return False
+        while i < len(rest):
+            depth += {"(": 1, ")": -1}.get(rest[i], 0)
+            if depth == 0:
+                break
+            i += 1
+        if rest[i + 1:].lstrip()[:1] != ";":
+            return False
+    return True
+
+
+CONTRACT = re.compile(r"\n/\* (\w+): [0-9A-F]{8}-[0-9A-F]{8} [^\n]*\n/\*   inputs:[^\n]*\n \*   outputs:([^\n]*)\n"
+                      r" \*   clobbers[^:\n]*:([^\n]*?)\s*(?:\*/)?\n")
+_CLOBBERS: dict[str, set[str]] = {}
+_OUTPUTS: dict[str, set[str]] = {}
+ENTRY = re.compile(r"^Next (\w+)\(void\) \{(.*?)\n\}", re.M | re.S)
+
+
+def clobbers() -> dict[str, set[str]]:
+    """Function -> the registers and flags its lifted contract leaves free (`clobbers (unused by callers)`): the
+    difftest does not compare them and no caller reads them (cport/src/lifted headers)."""
+    if not _CLOBBERS:
+        for f in sorted((ROOT / "cport" / "src" / "lifted").glob("*.c")):
+            for m in CONTRACT.finditer(f.read_text(errors="replace")):
+                _OUTPUTS[m[1]] = set(m[2].split())
+                _CLOBBERS[m[1]] = set(m[3].split())
+    return _CLOBBERS
+
+
+def unobserved(regs: set[int], flags: bool, text: str) -> str:
+    """The reason a register-free wrapper that no longer writes REGS (and the flags, if FLAGS) would change what
+    the part's entry points leave in guest state, or '' when it cannot: each `Next` entry of the part either
+    has the register free in its contract or sets it itself."""
+    free = clobbers()
+    for name, body in ENTRY.findall(text):
+        if name not in free:
+            return f"{name} has no lifted contract to check the registers against"
+        for r in sorted(regs):
+            if f"r{r}" not in free[name] and not re.search(rf"\bR{r} = ", body):
+                return f"R{r} is an output of {name}: the registers the wrapper leaves reach its caller"
+        if flags and not {"nz", "c", "v"} <= free[name] and "SET_FLAGS" not in body:
+            return f"the flags the wrapper leaves reach the caller of {name}"
+    return ""
+
+
+def register_free(m: re.Match, cs: dict[str, Callee], text: str) -> str:
+    """The replacement text of the wrapper match M (a generated one, or one unwrapped into the register form) as a
+    register-free direct call; raises Limit with the reason when it cannot be one."""
+    body = [x.strip() for x in m["body"].splitlines()]
+    env: dict[int, str] = {}            # register -> the wrapper parameter that holds its value
+    stmts: list[str] = []
+    tail = ""
+    callee = cs.get(m["callee"])
+    if callee is not None and callee.guest:
+        raise Limit(f"{callee.typed} itself uses guest registers")
+    for line in body:
+        if (sm := SET.fullmatch(line)):
+            env[int(sm[1])] = sm[2]
+        elif line == f"GUEST_CALL({m['callee']});":
+            if callee is None:
+                raise Limit(f"{m['callee']} has no typed function a wrapper can call")
+            stmts += callee.statements
+        elif line.startswith("return"):
+            tail = line
+        elif ADAPTER_STATEMENT.fullmatch(line):
+            stmts.append(line)
+        else:
+            raise Limit(f"body not the generated shape: {line[:50]}")
+    calls = [x for x in stmts if not x.startswith("SET_FLAGS")]
+    if len(calls) != 1:
+        raise Limit("not exactly one typed call")
+    cm = ADAPTER_STATEMENT.fullmatch(calls[0])
+    typed = cm["typed"]
+    dest = re.match(r"R(\d+) = ", calls[0])
+    proto = (m["proto"] or "").strip().rstrip(";") or (callee.prototype if callee and callee.typed == typed else "")
+    pm = re.fullmatch(rf"({PRIMITIVE}(?: \*+| )){re.escape(typed)}\((.*)\)", proto)
+    if not pm:
+        raise Limit(f"no prototype of {typed}")
+    rettype, ptypes = pm[1].strip(), split_params(pm[2])
+    regs = [int(x) for x in re.findall(r"R(\d+)", calls[0][calls[0].index(typed):])]
+    if len(regs) != len(ptypes):
+        raise Limit("adapter arguments do not match the prototype")
+    why = unobserved(set(env) | ({int(dest[1])} if dest else set()), any(x.startswith("SET_FLAGS") for x in stmts), text)
+    if why:
+        raise Limit(why)
+    # tail: what the wrapper returns
+    ret = m["ret"].strip()
+    if tail and tail != "return R0;":
+        if not statement_only(m["wrapper"], m["tdname"], text, m.span()):
+            raise Limit("a caller reads the result's fields (guest registers by name)")
+        ret, tail = "void", ""
+    elif tail and ret != "u32":
+        raise Limit("unexpected return")
+    wparams = split_params(m["params"])
+    wnames = [x.split()[-1] for x in wparams]
+    srcs = []
+    for r in regs:
+        if r not in env:
+            raise Limit(f"{typed} reads R{r}, which the wrapper does not set")
+        srcs.append(env[r])
+    want = {}
+    for src, pt in zip(srcs, ptypes):
+        want.setdefault(src, []).append(pt.split()[-1].lstrip("*"))
+    rename = {}
+    taken = set(wnames)
+    for src, names in want.items():
+        if len(names) == 1 and (names[0] not in taken or names[0] == src):
+            rename[src] = names[0]
+            taken.add(names[0])
+    if tail == "return R0;":
+        if dest and dest[1] == "0":
+            result = None
+        elif 0 in env:
+            clobbers()
+            if "r0" in _OUTPUTS.get(m["callee"], {"r0"}):
+                raise Limit(f"returns R0 as it was passed in, but {m['callee']} may change it (its contract outputs r0)")
+            result = env[0]
+            if result in rename and sum(1 for x in srcs if x == result) != 1:
+                rename.pop(result, None)
+        else:
+            raise Limit("returns R0, which neither the typed function nor the wrapper sets")
+    for n in wnames:
+        if n not in want and n != env.get(0):
+            rename.setdefault(n, "unused_" + n)
+    name = lambda n: rename.get(n, n)
+    args = []
+    for src, pt in zip(srcs, ptypes):
+        args.append(f"({pt.rsplit(' ', 1)[0].strip()})(uintptr_t){name(src)}" if "*" in pt else name(src))
+    call = f"{typed}({', '.join(args)})"
+    if tail == "return R0;":
+        if result is None:
+            line = f"    return {'(u32)(uintptr_t)' if '*' in rettype else ''}{call};\n"
+        else:
+            line = f"    {call};\n    return {name(result)};\n"
+    else:
+        line = f"    {call};\n"
+    plist = ", ".join(f"u32 {name(n)}" for n in wnames) or "void"
+    own = re.search(rf"^(?:static )?[\w *]+ \*?{re.escape(typed)}\([^;{{]*\)\s*\{{", text, re.M)
+    declare = "" if own else f"{rettype} {typed}({', '.join(ptypes) or 'void'});\n"
+    return (f"{declare}/* generated wrapper: {m['callee']} calls its typed function "
+            f"{typed} directly (C values, no guest registers) */\n"
+            f"static inline {ret} {m['wrapper']}({plist}) {{\n{line}}}\n")
+
+
+def rewrite_part(text: str, file: str, cs: dict[str, Callee], wanted: set[str] | None = None,
+                 limits: list[str] | None = None) -> str:
+    """The part TEXT with the wrappers of the callees in WANTED (default: every one) as register-free direct
+    calls; a wrapper that cannot be one stays as it is (its reason goes to LIMITS)."""
+    def one(m: re.Match) -> str:
+        if wanted is not None and m["callee"] not in wanted:
+            return m[0]
+        try:
+            return register_free(m, cs, text)
+        except Limit as e:
+            if limits is not None:
+                limits.append(f"{m['wrapper']}: {e}")
+            return m[0]
+    return WRAPPER.sub(one, text)
 
 
 def plans(game: Path = GAME, only: set[str] | None = None) -> list[Plan]:
@@ -133,33 +351,29 @@ def plans(game: Path = GAME, only: set[str] | None = None) -> list[Plan]:
         for p in parts:
             if only is not None and p.owner not in only:
                 continue
-            wrappers = [m["callee"] for m in WRAPPER.finditer(p.text)]
-            ok = [c for c in dict.fromkeys(wrappers)
-                  if c in cs and not re.search(rf"^(?:static )?\w+ \*?{cs[c].typed}\(", p.text, re.M)]   # not its own
+            ms = list(WRAPPER.finditer(p.text))
+            if not ms:
+                continue
+            limits: list[str] = []
+            ok, exports = [], []
+            for m in ms:
+                try:
+                    register_free(m, cs, p.text)
+                except Limit as e:
+                    limits.append(f"{m['wrapper']}: {e}")
+                    continue
+                c = cs.get(m["callee"])
+                if c is not None and m["callee"] not in ok and c.static and not m["typed"] \
+                        and not re.search(rf"^(?:static )?[\w *]+ \*?{c.typed}\([^;{{]*\)\s*\{{", p.text, re.M):
+                    exports.append((c.file, c.typed))
+                if m["callee"] not in ok:
+                    ok.append(m["callee"])
             if not ok:
                 continue
             allcalls = list(dict.fromkeys(re.findall(r"\bGUEST_CALL\((\w+)\)", p.text)))
             left = [c for c in allcalls if c not in ok] + (["(code address)"] if "GUEST_CALL_ADDR" in p.text else [])
-            out.append(Plan(p.owner, file, ok, left, [(cs[c].file, cs[c].typed) for c in ok if cs[c].static]))
+            out.append(Plan(p.owner, file, ok, left, exports, limits))
     return out
-
-
-def rewrite_part(text: str, file: str, cs: dict[str, Callee], wanted: set[str] | None = None) -> str:
-    """The part TEXT with the wrappers of the callees in WANTED (default: every one in CS) as direct calls."""
-    protos: list[str] = []
-
-    def one(m: re.Match) -> str:
-        c = cs.get(m["callee"])
-        if c is None or (wanted is not None and m["callee"] not in wanted):
-            return m[0]
-        proto = f"{c.prototype};"
-        if proto not in protos:
-            protos.append(proto)
-        call = "".join(f"    {s}\n" for s in c.statements)
-        return (f"{proto}\n/* register form: generated wrapper: {c.name} runs its typed function {c.typed} directly "
-                f"(the adapter's statements, no GUEST_CALL) */\n"
-                f"static inline {m['ret']} {m['wrapper']}({m['params']}) {{\n{m['sets']}{call}{m['tail']}}}\n")
-    return WRAPPER.sub(one, text)
 
 
 def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict[str, dict]:
@@ -177,13 +391,13 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict
             if pl is None:
                 new.append(p.text)
                 continue
-            text = rewrite_part(p.text, file, cs, set(pl.unwrap))
+            text = rewrite_part(p.text, file, cs, set(pl.unwrap))   # the same wrappers register_free() passed
             if text == p.text:
                 new.append(p.text)
                 continue
             new.append(text.rstrip())
             rec = {"name": p.owner, "passed": True, "winner": True, "installed": True, "unwrap": True,
-                   "callees": pl.unwrap, "left": pl.left, "exports": pl.exports, "attempts": [], "tokens": 0}
+                   "callees": pl.unwrap, "left": pl.left, "limits": pl.limits, "register_free": True, "exports": pl.exports, "attempts": [], "tokens": 0}
             done[p.owner] = rec
             if store is not None:
                 (store / p.owner).mkdir(parents=True, exist_ok=True)
@@ -274,11 +488,13 @@ def executed() -> set[str]:
 
 def ranked(game: Path = GAME, everything: bool = False) -> list[Plan]:
     """Plans, best first: the parts that end with no GUEST_CALL (and are rewritten() already) first, then the
-    most wrappers; only parts a route runs unless EVERYTHING."""
+    most wrappers (so a part whose only blocker is its register wrappers comes first); only parts a route runs
+    unless EVERYTHING."""
     import north_star
     run = None if everything else executed()
     found = [p for p in plans(game) if run is None or p.part in run]
-    return sorted(found, key=lambda p: (bool(p.left) or not north_star.rewritten(p.part), -len(p.unwrap), p.part))
+    return sorted(found, key=lambda p: (bool(p.left) or bool(p.limits) or not north_star.rewritten(p.part),
+                                        -len(p.unwrap), p.part))
 
 
 def main() -> None:
@@ -304,11 +520,18 @@ def main() -> None:
     else:
         import north_star
         ps = plans(game)
-        full = [p for p in ps if not p.left and north_star.rewritten(p.part)]
+        full = [p for p in ps if not p.left and not p.limits and north_star.rewritten(p.part)]
         run = executed()
         print(f"{len(ps)} parts with wrappers that can go ({sum(len(p.unwrap) for p in ps)} wrappers); "
               f"{len(full)} of them end at level 1; {sum(1 for p in ps if p.part in run)} run in a route "
               f"({sum(1 for p in full if p.part in run)} of the level 1 ones)")
+        why: dict[str, int] = {}
+        for p in ps:
+            for x in p.limits:
+                k = limit_kind(x.split(": ", 1)[1])
+                why[k] = why.get(k, 0) + 1
+        print(f"wrappers that stay in the register form: {sum(why.values())}: " +
+              "; ".join(f"{n} {k}" for k, n in sorted(why.items(), key=lambda kv: -kv[1])))
 
 
 if __name__ == "__main__":

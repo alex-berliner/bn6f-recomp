@@ -683,13 +683,20 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   first. Check: `python3 tools/claude_convert.py pick --reasons --limit 10`.
 - **Unwrap** (2026-12-10; `tools/unwrap.py`, `batch --unwrap N`; no model): a generated `call_X` wrapper runs
   `GUEST_CALL(X)`. When X is a thin adapter over a typed function (`R0 = f(R0, R1); RETURN_TO_CALLER();`) the wrapper
-  runs the adapter's statements instead, so the registers end as before and the part loses its GUEST_CALL. The
-  typed function loses `static` and the caller's part gets its prototype (`tools/layout.py` reads a prototype line as
-  a declaration, not a use of the neighbour's definition). Only plain statements and `SET_FLAGS_*` qualify, with
-  primitive parameter types; `tools/unwrap.py stats` counts what would change, `list` ranks (parts that end with no
-  GUEST_CALL first). The batch installs, gates, runs the suite, bisects and commits it like any other step (results in
-  `build-claude-convert/_unwrap/NAME`, the old part in `old_part.c`). A rewrite of a part whose functions are called
-  from other files has to keep them (name, types, not static): `unwrap.keeps_exports` is part of `check()`.
+  becomes a direct call with C values only: `static inline u32 call_X(u32 index) { return f(index); }`, no R0..R12 or
+  flags (`north_star.guest_state()` is empty), a result struct that no caller reads becomes void, parameters are
+  named as the callee's. It stays a register wrapper, with the reason in `Plan.limits`, when: a caller reads the
+  result's fields (`.r2`), the typed function reads a register the wrapper does not set, the typed function uses
+  guest registers itself, a register the wrapper wrote (arguments, the adapter's destination) is not free in the
+  lifted contract of a `Next` entry of the part (`clobbers`) and the entry does not set it (it would reach the
+  entry's caller), or `return R0` hands back an R0 the callee's contract outputs. Parts unwrapped in the older
+  register form are rewritten again (`stub()` reopens their record). The typed function loses `static` and the
+  caller's part gets its prototype (`tools/layout.py` reads a prototype line as a declaration, not a use of the
+  neighbour's definition). `tools/unwrap.py stats` counts what changes and the limits by kind, `list` ranks (parts
+  that end with no GUEST_CALL and no limit first). The batch installs, gates, runs the suite, bisects and commits it
+  like any other step (results in `build-claude-convert/_unwrap/NAME`, the old part in `old_part.c`). A rewrite of
+  a part whose functions are called from other files has to keep them (name, types, not static):
+  `unwrap.keeps_exports` is part of `check()`. Check: `python3 tools/unwrap.py stats`.
   The idiomatic prompt also asks for `A_eToolkit` instead of an r10 parameter (the test pins r10 to it,
   `farm.pinned_cfg`) and for `o<Struct>_<Field>` names in place of a local `#define X_OFFSET n`.
 - **Batch** (2026-12-08; `tools/claude_batch.py`, called as `python3 tools/claude_convert.py batch`): one batch end
