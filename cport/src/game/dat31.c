@@ -8,6 +8,39 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_810C9B8 ── */
+/* Step handlers of this AI attack, indexed by the byte offset stored in
+ * the attack vars (sub_810C9F4, ai_stepTargetPanelChoose, ..., object_releasePanelAndEffect,
+ * genericAI_exitAttackStateAfterDelay_81097BA). */
+#define AI_ATTACK_STEP_TABLE A_off_810C9CC
+
+/* Call one step handler through its code address, as `mov lr, pc; bx r1` does.
+ * The handler gets r0 = step offset and r1 = its own address. It also gets the
+ * object registers r4/r5/r7/r10, which this code never touches. Its results in
+ * r1/r3/r5/r8..r12 are left for our caller.
+ * register form: indirect call through a jump table; the original also
+ * pushes/pops r6 around the call, so r6 is restored afterwards. */
+static void call_attack_step_handler(u32 stepOffset, u32 handler) {
+    u32 savedR6 = R6;
+    R0 = stepOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    R6 = savedR6;
+}
+
+/* Run the current step of this AI attack state machine. */
+static void run_attack_step(u32 attackVars) {
+    u32 stepOffset = LD8(attackVars + oAIAttackVars_HitElement);
+    u32 handler = LD32(AI_ATTACK_STEP_TABLE + stepOffset);
+    call_attack_step_handler(stepOffset, handler);
+}
+
+/* sub_810C9B8(r7 = AI attack vars; r4/r5/r6/r10 pass through to the step handler) */
+Next sub_810C9B8(void) {
+    run_attack_step(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_initType41State ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_object_spawnLinkedType41Helper_result;
