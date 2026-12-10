@@ -966,6 +966,10 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   `python3 tools/north_star.py --unnamed-offsets` writes `build/unnamed-offsets.tsv` (base, offset, size, uses,
   parts; bases are an `A_` label, `oStruct_Field +`, `via oStruct_Field` for a pointer loaded from a field, or
   `? var` for an unknown local).
+  Toolkit parameter (2026-12-10, 7f087022): r10 is pinned to A_eToolkit, so a typed function reads the toolkit as
+  that global; a parameter named toolkit*, tk or r10 fails (`north_star.parameters()` reads the definition). 656
+  typed functions took one; 87 parts left level 1 (544 to 457 idiomatic; recorded row 37.24% to 37.14%).
+  Repro: `python3 tools/north_star.py --dry`.
   The earlier measure (binary: named with an entry, typed) is printed as "before levels". First rows: 33.0%
   with levels before `idiomatic()` existed (2026-12-10 10:01; symbols 40.9%, C 25.1%), 35.1% with it (10:14;
   symbols 41.7%, C 28.4%: 1,340 of 4,642 typed functions idiomatic).
