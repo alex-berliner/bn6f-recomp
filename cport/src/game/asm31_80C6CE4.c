@@ -14014,6 +14014,68 @@ Next battle_spawnType53Object(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_tickTimerThenPlaySfxAndSetAction4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_tickTimerThenPlaySfxAndSetAction4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_tickTimerThenPlaySfxAndSetAction4 call_PlaySoundEffect_battle_tickTimerThenPlaySfxAndSetAction4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_tickTimerThenPlaySfxAndSetAction4){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define SFX_TIMER_EXPIRED 0xC4
+#define TIMER_RELOAD      0x10
+#define NEXT_ACTION_battle_tickTimerThenPlaySfxAndSetAction4       4
+
+typedef struct {
+    u32 r0;           /* remaining time, or 0 once the timer has expired */
+    u32 cmpA, cmpB;   /* comparison that yields the final C and V flags */
+} TickTimerResult;
+
+/* Count the battle object's timer down by one frame. When it runs out, reload it,
+ * play a sound effect and move the object on to action 4. */
+static TickTimerResult tick_timer_then_play_sfx(u32 obj, u32 r2) {
+    TickTimerResult result;
+    u32 timer = LD16(obj + oBattleObject_Timer);
+    u32 remaining = timer - 1;
+
+    ST16(obj + oBattleObject_Timer, remaining);
+    if (remaining != 0) {
+        /* flags are those of the decrement */
+        result.r0 = remaining;
+        result.cmpA = timer;
+        result.cmpB = 1;
+        return result;
+    }
+
+    ST16(obj + oBattleObject_Timer, TIMER_RELOAD);
+    call_PlaySoundEffect_result_battle_tickTimerThenPlaySfxAndSetAction4 sfx = call_PlaySoundEffect_battle_tickTimerThenPlaySfxAndSetAction4(SFX_TIMER_EXPIRED, r2);
+    ST8(obj + oBattleObject_CurAction, NEXT_ACTION_battle_tickTimerThenPlaySfxAndSetAction4);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+
+    /* C and V stay as PlaySoundEffect left them: pick operands that reproduce them */
+    result.r0 = 0;
+    if (sfx.v) {
+        result.cmpA = sfx.c ? 0x80000000u : 0x7FFFFFFFu;
+        result.cmpB = sfx.c ? 1u : 0xFFFFFFFFu;
+    } else {
+        result.cmpA = 0;
+        result.cmpB = sfx.c ? 0u : 1u;
+    }
+    return result;
+}
+
+/* battle_tickTimerThenPlaySfxAndSetAction4(r2, r5 = battle object) -> r0, flags */
+Next battle_tickTimerThenPlaySfxAndSetAction4(void) {
+    TickTimerResult result = tick_timer_then_play_sfx(R5, R2);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.cmpA, result.cmpB);
+    SET_FLAGS_NZ(result.r0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnType86WithAlliance ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnType86WithAlliance;
@@ -18874,6 +18936,47 @@ Next battle_dispatchCurPhaseHandler(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_stepSignalRelatedThenDestroy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_setObjectPhase8_80B8A0A has no typed C interface yet */
+static inline void call_battle_setObjectPhase8_80B8A0A(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_setObjectPhase8_80B8A0A);
+}
+
+/* register form: generated wrapper: battle_ResetObjectTimerTo8_80C4072 has no typed C interface yet */
+static inline void call_battle_ResetObjectTimerTo8_80C4072(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_ResetObjectTimerTo8_80C4072);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_battle_stepSignalRelatedThenDestroy;
+/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
+static inline call_object_genericDestroy_result_battle_stepSignalRelatedThenDestroy call_object_genericDestroy_battle_stepSignalRelatedThenDestroy(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_genericDestroy);
+    return (call_object_genericDestroy_result_battle_stepSignalRelatedThenDestroy){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Signal the two linked objects that this one is going away, then destroy it:
+ * the related object moves to phase 8, and the object held in ExtraVars+0xC
+ * has its timer reset to 8. */
+static void step_signal_related_then_destroy(u32 object) {
+    call_battle_setObjectPhase8_80B8A0A(LD32(object + oBattleObject_RelatedObject1Ptr));
+
+    /* read only after the first call, as it may touch this object */
+    call_battle_ResetObjectTimerTo8_80C4072(LD32(object + (oBattleObject_ExtraVars + 0xC)));
+
+    call_object_genericDestroy_battle_stepSignalRelatedThenDestroy(object);
+}
+
+/* battle_stepSignalRelatedThenDestroy(r5 = battle object); registers and flags
+ * on return are those left by object_genericDestroy. */
+Next battle_stepSignalRelatedThenDestroy(void) {
+    step_signal_related_then_destroy(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setAnim1PlaySoundA9GotoPhase4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_setAnim1PlaySoundA9GotoPhase4;
@@ -21062,6 +21165,51 @@ Next battle_objectIsOnStoredPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateArmAttachmentObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_updateArmAttachmentObject;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battle_updateArmAttachmentObject call_battle_isBattleOver_battle_updateArmAttachmentObject(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battle_updateArmAttachmentObject){ R0, R1, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool z, n, c, v; } call_battle_armAttachmentSpawnFlankEffects_result;
+/* register form: generated wrapper: battle_armAttachmentSpawnFlankEffects has no typed C interface yet */
+static inline call_battle_armAttachmentSpawnFlankEffects_result call_battle_armAttachmentSpawnFlankEffects(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_armAttachmentSpawnFlankEffects);
+    return (call_battle_armAttachmentSpawnFlankEffects_result){ R0, R1, R2, R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* One frame of an arm attachment: while the battle runs and its lifetime timer lasts, spawn its
+ * flank effects; otherwise switch the object to the destroy state. Returns what r0 holds after. */
+/* register form: the N/Z/C/V left behind differ per path, and on the battle-over path C/V are
+ * whatever battle_isBattleOver left (its wrapper does not return them), so the flags have to be
+ * set in place, at the point where the original sets them. */
+static u32 update_arm_attachment(u32 object) {
+    if (call_battle_isBattleOver_battle_updateArmAttachmentObject().r0 == 0) {
+        u32 timer = LD16(object + oBattleObject_Timer);
+        SET_FLAGS_CMP(timer, 1);                  /* C/V survive into the destroy path */
+        ST16(object + oBattleObject_Timer, timer - 1);
+
+        /* the halfword was zero-extended, so a timer of 0 or 1 has now run out */
+        if (timer > 1)
+            return call_battle_armAttachmentSpawnFlankEffects(object).r0;
+    }
+
+    /* also resets the action, phase and phase-initialized bytes */
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    SET_FLAGS_NZ(CUR_STATE_DESTROY);
+    return CUR_STATE_DESTROY;
+}
+
+/* battle_updateArmAttachmentObject(r5 = battle object) */
+Next battle_updateArmAttachmentObject(void) {
+    R0 = update_arm_attachment(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnLinkedType3 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnLinkedType3;
@@ -22619,6 +22767,28 @@ static u32 object_canSlideOntoPanel_typed(u32 object, u32 panelType) {
 
 Next object_canSlideOntoPanel(void) {
     R0 = object_canSlideOntoPanel_typed(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_timerWaitThenResetPhase ── */
+/* Count the battle object's timer down by one frame; when it runs out, reset the
+ * current phase (and its "initialized" byte) to 0.
+ * Returns the timer value from before the decrement. */
+static u32 timer_wait_then_reset_phase(u32 object) {
+    u32 timer = LD16(object + oBattleObject_Timer);
+
+    ST16(object + oBattleObject_Timer, timer - 1);
+    if (timer - 1 == 0)
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+
+    return timer;
+}
+
+/* battle_timerWaitThenResetPhase(r5 = battle object) -> r0 = new timer value, flags of the decrement */
+Next battle_timerWaitThenResetPhase(void) {
+    u32 oldTimer = timer_wait_then_reset_phase(R5);
+    R0 = oldTimer - 1;
+    SET_FLAGS_CMP(oldTimer, 1);
     RETURN_TO_CALLER();
 }
 

@@ -750,6 +750,31 @@ Next ai_resetAttackElementAndTimer(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_tickTimerThenAdvancePhase ── */
+/* Count the object's timer down. When it runs out, switch to animation 5, set byte 0x10
+ * of the linked struct (ExtraVars+4) to 9, restart the timer and move to phase 0xC.
+ * Returns 9 on expiry, else r1 unchanged (the original leaves r1 alone). */
+static u32 tick_timer_then_advance_phase(u32 obj, u32 r1) {
+    s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, timer);
+    if (timer >= 0)
+        return r1;
+
+    ST8(obj + oBattleObject_CurAnim, 5);
+    u32 linked = LD32(obj + (oBattleObject_ExtraVars + 4));
+    ST8(linked + 0x10, 9);
+    ST16(obj + oBattleObject_Timer, 0x20);
+    /* halfword write: sets the phase and clears the phase-initialized byte */
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0xC);
+    return 9;
+}
+
+/* battle_tickTimerThenAdvancePhase(r5 = battle object) -> r1 */
+Next battle_tickTimerThenAdvancePhase(void) {
+    R1 = tick_timer_then_advance_phase(R5, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_clearRecordAndResetPhase ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_statusListReleaseSlot_801DD34_result;
@@ -9068,6 +9093,39 @@ Next battle_spawnLinkedObj27AtOwnPanel(void) {
     u32 self = R5;
     spawn_linked_obj27_at_own_panel(self, R3, R4);
     R5 = self;  /* the caller's object pointer is preserved */
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_stepCycleCounter3 ── */
+#define CYCLE_COUNTER_OFFSET 0x69
+#define CYCLE_COUNTER_MAX    3
+
+typedef struct {
+    u32 wrapped;  /* 1 when the counter completed a cycle on this step */
+    u32 count;    /* counter value after the step */
+} CycleStep;
+
+/* Advance the object's 4-step cycle counter (0..3), restarting at 0 after 3. */
+static CycleStep step_cycle_counter(u32 object) {
+    CycleStep step;
+
+    step.wrapped = 0;
+    step.count = LD8(object + CYCLE_COUNTER_OFFSET) + 1;
+    ST8(object + CYCLE_COUNTER_OFFSET, step.count);
+
+    if (step.count > CYCLE_COUNTER_MAX) {
+        step.count = 0;
+        ST8(object + CYCLE_COUNTER_OFFSET, step.count);
+        step.wrapped = 1;
+    }
+    return step;
+}
+
+/* battle_stepCycleCounter3(r5 = object) -> r0 = wrapped, r1 = count */
+Next battle_stepCycleCounter3(void) {
+    CycleStep step = step_cycle_counter(R5);
+    R0 = step.wrapped;
+    R1 = step.count;
     RETURN_TO_CALLER();
 }
 

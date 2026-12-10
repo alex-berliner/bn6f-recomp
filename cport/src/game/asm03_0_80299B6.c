@@ -2751,6 +2751,27 @@ Next battle_renderChipSelectNames(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_subtractLookupValue ── */
+/* Byte of the object (r5) that the looked-up amount is taken from. */
+#define OBJECT_VALUE_OFFSET 0x12
+
+/* Subtract a table amount from the object's value byte (wraps at 8 bits).
+ * `slot` picks a halfword ID in unk_2031000; that ID picks an 8-byte record
+ * in byte_802B5FC, whose halfword at +4 is the amount. */
+static void subtract_lookup_value(u32 slot, u32 object) {
+    u32 record_id = LD16(A_unk_2031000 + slot * 2);
+    u32 amount = LD16(A_byte_802B5FC + record_id * 8 + 4);
+    u32 value = LD8(object + OBJECT_VALUE_OFFSET);
+
+    ST8(object + OBJECT_VALUE_OFFSET, value - amount);
+}
+
+/* battle_subtractLookupValue(r0 = slot, r5 = object) */
+Next battle_subtractLookupValue(void) {
+    subtract_lookup_value(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── RunTextScriptBattleRunDialog ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result;
@@ -2770,6 +2791,86 @@ static void run_battle_run_dialog_script(u32 script_idx) {
 /* RunTextScriptBattleRunDialog(r0 = script index) */
 Next RunTextScriptBattleRunDialog(void) {
     run_battle_run_dialog_script(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_subEffectFadeOutDispatch ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6; } call_copy_queue8Bytes_result;
+/* register form: generated wrapper: copy_queue8Bytes has no typed C interface yet */
+static inline call_copy_queue8Bytes_result call_copy_queue8Bytes(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(copy_queue8Bytes);
+    return (call_copy_queue8Bytes_result){ R2, R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ R0, R1, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_dispatchKindEffect_801E792_result;
+/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
+static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatchKindEffect_801E792(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_dispatchKindEffect_801E792);
+    return (call_battle_dispatchKindEffect_801E792_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the sub-effect state block (r5). */
+#define SUBEFFECT_STATE      0x01
+#define SUBEFFECT_STEP       0x02   /* 0 = fade not started yet */
+#define SUBEFFECT_KIND_FLAG  0x07   /* picks which kind effect follows the fade */
+#define SUBEFFECT_TIMER      0x10
+
+/* Start a screen fade on the first frame; once it has finished, fire the
+ * follow-up kind effect and move the sub-effect to state 4. */
+static void sub_effect_fade_out(u32 effect, u32 r2, u32 r4, u32 r6, u32 r7) {
+    if (LD8(effect + SUBEFFECT_STEP) == 0) {
+        ST8(effect + SUBEFFECT_STEP, 1);
+        call_copy_queue8Bytes(0);
+        call_SetScreenFade(0x14, 8);
+        return;
+    }
+
+    call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
+    if (fade.r0 != 0)
+        return;
+
+    u32 kind_flag = LD8(effect + SUBEFFECT_KIND_FLAG);
+    u32 effect_id = 0x24;
+    if (kind_flag == 0)
+        effect_id = 0x34;
+
+    /* r3 is whatever the fade check left behind */
+    call_battle_dispatchKindEffect_801E792(effect_id, kind_flag, r2, fade.r3,
+                                           r4, effect, r6, r7);
+
+    ST8(effect + SUBEFFECT_STATE, 4);
+    ST16(effect + SUBEFFECT_STEP, 0);
+    ST32(effect + SUBEFFECT_TIMER, 0);
+}
+
+Next battle_subEffectFadeOutDispatch(void) {
+    sub_effect_fade_out(R5, R2, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 

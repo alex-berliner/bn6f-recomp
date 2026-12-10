@@ -4231,6 +4231,50 @@ Next sub_80E3C14(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_timerTriggerRelatedObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_timerTriggerRelatedObject;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_timerTriggerRelatedObject call_PlaySoundEffect_battle_timerTriggerRelatedObject(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_timerTriggerRelatedObject){ R1, R2, R3, R5, R6, R7, R10 };
+}
+
+/* Advance a battle object's trigger timer. On the first run (phase 0) the object
+ * switches to its active phase, starts the trigger sound and loads Param1 into the
+ * timer. When the timer runs out, the related object is flagged and this object
+ * moves to its destroy state. Returns the object pointer, which the sound call may
+ * have changed. */
+static u32 tick_trigger_timer(u32 obj, u32 sound_r2) {
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        ST8(obj + oBattleObject_CurPhase, 1);
+        ST8(obj + oBattleObject_CurAnim, 1);
+        /* PlaySoundEffect reads r2 as its second argument; it may change r5. */
+        obj = call_PlaySoundEffect_battle_timerTriggerRelatedObject(0xBD, sound_r2).r5;
+        ST16(obj + oBattleObject_Timer, LD8(obj + oBattleObject_Param1));
+    }
+
+    /* Count down. The original branches on signed GT after the subtraction,
+     * so the test is "new timer > 0". */
+    s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, (u16)timer);
+    if (timer > 0)
+        return obj;
+
+    /* Timer expired: mark the related object and switch this object to destroy. */
+    ST32(LD32(obj + oBattleObject_RelatedObject1Ptr) + oBattleObject_ObjectHeader, 1);
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    return obj;
+}
+
+/* battle_timerTriggerRelatedObject: r5 = object, r2 passed through -> r5 */
+Next battle_timerTriggerRelatedObject(void) {
+    R5 = tick_trigger_timer(R5, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E3CF2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7; } call_object_spawnType4_result_sub_80E3CF2;
@@ -7252,6 +7296,61 @@ static u32 init_sprite_obj(u32 obj) {
 /* battle_initSpriteObj: r5 = battle object -> r5 */
 Next battle_initSpriteObj(void) {
     R5 = init_sprite_obj(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_updateAttachedSprite ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_sprite_getFrameParameters_result_battle_updateAttachedSprite;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_battle_updateAttachedSprite call_sprite_getFrameParameters_battle_updateAttachedSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_battle_updateAttachedSprite){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_update_result_battle_updateAttachedSprite;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battle_updateAttachedSprite call_sprite_update_battle_updateAttachedSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battle_updateAttachedSprite){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_updateAttachedSprite: the attached sprite follows its parent. Its offset block
+ * becomes the parent's offset plus this object's velocities, both 16-bit tick counters advance,
+ * and the object is destroyed when its frame parameters have bit 0x80 set. */
+static void update_attached_sprite(u32 obj) {
+    u32 parent = LD32(obj + oBattleObject_RelatedObject1Ptr);
+    u32 parentOffset = parent + 0x34;
+    u32 ownOffset = obj + 0x34;
+
+    /* Offset = parent's offset + velocity, per axis. */
+    u32 x = LD32(parentOffset) + LD32(obj + oBattleObject_XVelocity);
+    u32 y = LD32(parentOffset + 4) + LD32(obj + oBattleObject_YVelocity);
+    u32 z = LD32(parentOffset + 8) + LD32(obj + oBattleObject_ZVelocity);
+    ST32(ownOffset, x);
+    ST32(ownOffset + 4, y);
+    ST32(ownOffset + 8, z);
+
+    /* Advance the two 16-bit tick counters. */
+    ST16(obj + oBattleObject_Z16, LD16(obj + oBattleObject_Z16) + 1);
+    ST16(obj + oBattleObject_Y16, LD16(obj + oBattleObject_Y16) + 1);
+
+    /* Frame parameters with bit 0x80 mean the sprite is finished: clear the
+     * header's bit 1 and switch the object to the destroy state. */
+    if (call_sprite_getFrameParameters_battle_updateAttachedSprite(obj).r0 & 0x80) {
+        u8 flags = LD8(obj + oObjectHeader_Flags);
+        ST8(obj + oObjectHeader_Flags, flags & ~0x02);
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    }
+
+    call_sprite_update_battle_updateAttachedSprite(obj);
+}
+
+/* battle_updateAttachedSprite(r5 = object) -> r5 */
+Next battle_updateAttachedSprite(void) {
+    update_attached_sprite(R5);
     RETURN_TO_CALLER();
 }
 

@@ -1335,6 +1335,23 @@ Next sprite_clearScaleOfActiveSlots_8046900(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_testEntityStateFlag ── */
+/* Size of one entity's state record in the table at byte_2011860. */
+#define ENTITY_STATE_SIZE 0x58
+
+/* Read the flag byte at the start of an entity's state record.
+ * Callers only check whether it is zero. */
+static u8 test_entity_state_flag(u32 entity_index) {
+    return LD8(A_byte_2011860 + entity_index * ENTITY_STATE_SIZE);
+}
+
+/* battle_testEntityStateFlag(r0 = entity index) -> Z set when the flag is clear */
+Next battle_testEntityStateFlag(void) {
+    u8 flag = test_entity_state_flag(R0);
+    SET_FLAGS_NZ(flag);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_updateHitboxPanelOverlap_804692C ── */
 /* Walk the 5-byte panel hit-list for the current object frame, test each panel
  * center against a camera-aligned AABB (optionally mirrored via flags at +0x13),

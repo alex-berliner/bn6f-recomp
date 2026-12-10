@@ -2575,6 +2575,135 @@ Next battle_phaseWait10framesThenSetPhase8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_stateWaitFinishPhase ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_setBattleStateUnk11Flag_800A9CA_result_battle_stateWaitFinishPhase;
+/* register form: generated wrapper: setBattleStateUnk11Flag_800A9CA has no typed C interface yet */
+static inline call_setBattleStateUnk11Flag_800A9CA_result_battle_stateWaitFinishPhase call_setBattleStateUnk11Flag_800A9CA_battle_stateWaitFinishPhase(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setBattleStateUnk11Flag_800A9CA);
+    return (call_setBattleStateUnk11Flag_800A9CA_result_battle_stateWaitFinishPhase){ R3 };
+}
+
+typedef struct { u32 r3; } call_sub_802A866_result;
+/* register form: generated wrapper: sub_802A866 has no typed C interface yet */
+static inline call_sub_802A866_result call_sub_802A866(void) {
+    GUEST_CALL(sub_802A866);
+    return (call_sub_802A866_result){ R3 };
+}
+
+typedef struct { u32 r2; } call_battle_setFlags_result;
+/* register form: generated wrapper: battle_setFlags has no typed C interface yet */
+static inline call_battle_setFlags_result call_battle_setFlags(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_setFlags);
+    return (call_battle_setFlags_result){ R2 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_802A87C_result;
+/* register form: generated wrapper: sub_802A87C has no typed C interface yet */
+static inline call_sub_802A87C_result call_sub_802A87C(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_802A87C);
+    return (call_sub_802A87C_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r5; bool z, n; } call_battle_stateGotoPhase14_800AABC_result_battle_stateWaitFinishPhase;
+/* register form: generated wrapper: battle_stateGotoPhase14_800AABC has no typed C interface yet */
+static inline call_battle_stateGotoPhase14_800AABC_result_battle_stateWaitFinishPhase call_battle_stateGotoPhase14_800AABC_battle_stateWaitFinishPhase(void) {
+    GUEST_CALL(battle_stateGotoPhase14_800AABC);
+    return (call_battle_stateGotoPhase14_800AABC_result_battle_stateWaitFinishPhase){ R0, R1, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; } call_clearBattleStateUnk11Flag_800A9D6_result;
+/* register form: generated wrapper: clearBattleStateUnk11Flag_800A9D6 has no typed C interface yet */
+static inline call_clearBattleStateUnk11Flag_800A9D6_result call_clearBattleStateUnk11Flag_800A9D6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(clearBattleStateUnk11Flag_800A9D6);
+    return (call_clearBattleStateUnk11Flag_800A9D6_result){ R3 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_sub_8009704_result;
+/* register form: generated wrapper: sub_8009704 has no typed C interface yet */
+static inline call_sub_8009704_result call_sub_8009704(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8009704);
+    return (call_sub_8009704_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Final flags of the phase. NZ is given as a value with the wanted N/Z, and C/V
+ * as two operands whose addition produces them. */
+typedef struct {
+    u32 r0;
+    u32 nzValue;
+    u32 addA, addB;
+} WaitFinishResult;
+
+static WaitFinishResult wait_finish_result(u32 r0, u32 nzValue, bool c, bool v) {
+    WaitFinishResult result;
+
+    result.r0 = r0;
+    result.nzValue = nzValue;
+    if (c) {
+        result.addA = v ? 0x80000000u : 0xFFFFFFFFu;
+        result.addB = v ? 0x80000000u : 1u;
+    } else {
+        result.addA = v ? 0x7FFFFFFFu : 0u;
+        result.addB = v ? 1u : 0u;
+    }
+    return result;
+}
+
+/* Battle state: wait for the finish phase to end, then move on to the next state. */
+static WaitFinishResult battle_state_wait_finish_phase(u32 r2, u32 r3, u32 r4, u32 battleState,
+                                                       u32 r6, u32 r7, u32 r8, u32 r9,
+                                                       u32 r11, u32 r12) {
+    /* One-time setup on entering this sub-phase. */
+    if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
+        call_setBattleStateUnk11Flag_800A9CA_battle_stateWaitFinishPhase(4);
+        ST8(battleState + oBattleState_SubPhaseInitFlag, 1);
+        r3 = call_sub_802A866().r3;
+        r2 = call_battle_setFlags(1).r2;
+    }
+
+    u32 status = call_sub_802A87C(r2, r3, r4, r6, r7, r8, r9, r11, r12).r0;
+
+    /* 0: still waiting (flags of "cmp status, #0"). */
+    if (status == 0)
+        return wait_finish_result(status, 0, true, false);
+
+    /* 2: go to phase 0x14 (N/Z from the callee, C/V of "cmp status, #2"). */
+    if (status == 2) {
+        call_battle_stateGotoPhase14_800AABC_result_battle_stateWaitFinishPhase phase14 = call_battle_stateGotoPhase14_800AABC_battle_stateWaitFinishPhase();
+        u32 nzValue = phase14.z ? 0u : (phase14.n ? 0x80000000u : 1u);
+        return wait_finish_result(phase14.r0, nzValue, true, false);
+    }
+
+    /* Otherwise the finish phase is over: advance to state 0xC and reset its phase. */
+    call_clearBattleStateUnk11Flag_800A9D6(4);
+    call_sub_8009704_result cleanup = call_sub_8009704(battleState);
+    ST8(battleState + oBattleState_Index_01, 0xC);
+    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+    return wait_finish_result(0, 0, cleanup.c, cleanup.v);
+}
+
+/* battle_stateWaitFinishPhase(r5 = battle state) */
+Next battle_stateWaitFinishPhase(void) {
+    WaitFinishResult result = battle_state_wait_finish_phase(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    R0 = result.r0;
+    SET_FLAGS_ADD(result.addA, result.addB);
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchByIndex_80099A4 ── */
 /* Battle phase dispatch. The battle state's Index_01 field holds the byte
  * offset (already 4 * phase number) of the phase handler's address in the
@@ -3174,6 +3303,59 @@ Next battle_initBattlePhase(void) {
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_transitionFrameStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_transitionFrameStep;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_transitionFrameStep call_eStruct2035280_SetRequestBits_801BECC_battle_transitionFrameStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_transitionFrameStep){ R1, R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_transitionFrameStep;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_battle_transitionFrameStep call_dispatch_801DA48_battle_transitionFrameStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_battle_transitionFrameStep){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_battle_sceneFrameSetup_801DA24_result_battle_transitionFrameStep;
+/* register form: generated wrapper: battle_sceneFrameSetup_801DA24 has no typed C interface yet */
+static inline call_battle_sceneFrameSetup_801DA24_result_battle_transitionFrameStep call_battle_sceneFrameSetup_801DA24_battle_transitionFrameStep(void) {
+    GUEST_CALL(battle_sceneFrameSetup_801DA24);
+    return (call_battle_sceneFrameSetup_801DA24_result_battle_transitionFrameStep){ R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_eStruct2035280_postEvent_801E0A0_result_battle_transitionFrameStep;
+/* register form: generated wrapper: battle_eStruct2035280_postEvent_801E0A0 has no typed C interface yet */
+static inline call_battle_eStruct2035280_postEvent_801E0A0_result_battle_transitionFrameStep call_battle_eStruct2035280_postEvent_801E0A0_battle_transitionFrameStep(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
+    return (call_battle_eStruct2035280_postEvent_801E0A0_result_battle_transitionFrameStep){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* HUD / scene elements refreshed on every frame of a battle transition. */
+#define TRANSITION_REQUEST_BITS 0x404
+
+/* Per-frame update while a battle transition is running: request and dispatch
+ * the transition's elements, set up the battle scene for this frame, then post
+ * event 0 to the eStruct2035280 handler. */
+static void run_transition_frame(void) {
+    call_eStruct2035280_SetRequestBits_801BECC_battle_transitionFrameStep(TRANSITION_REQUEST_BITS);
+    call_dispatch_801DA48_battle_transitionFrameStep(TRANSITION_REQUEST_BITS);
+    call_battle_sceneFrameSetup_801DA24_battle_transitionFrameStep();
+    call_battle_eStruct2035280_postEvent_801E0A0_battle_transitionFrameStep(0, 0);
+}
+
+/* battle_transitionFrameStep() */
+Next battle_transitionFrameStep(void) {
+    run_transition_frame();
     RETURN_TO_CALLER();
 }
 
