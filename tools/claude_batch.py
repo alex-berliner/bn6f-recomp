@@ -48,6 +48,16 @@ SPARE = os.environ.get("CLAUDE_BATCH_SPARE", "alex@10.67.1.167")
 GAME = "cport/src/game"
 GAME_DIR = ROOT / GAME
 LIMIT = int(os.environ.get("LIMIT", "80"))
+# a higher 5-hour pause until a time (LIMIT_5H=95 LIMIT_5H_UNTIL="2026-12-10 17:00": a quota period in which every
+# window is to be used up); the weekly meter keeps LIMIT
+LIMIT_5H = int(os.environ.get("LIMIT_5H", LIMIT))
+LIMIT_5H_UNTIL = os.environ.get("LIMIT_5H_UNTIL", "")
+
+
+def limit_5h() -> int:
+    if LIMIT_5H_UNTIL and time.strftime("%Y-%m-%d %H:%M") >= LIMIT_5H_UNTIL:
+        return LIMIT
+    return LIMIT_5H
 ATTRIBUTION = ("Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
                "Claude-Session: https://claude.ai/code/session_019re4QNxn4vzb3ZkL7vj4gs")
 
@@ -141,8 +151,8 @@ def wait_quota() -> tuple[int, int]:
             continue
         if w >= LIMIT:
             raise Stop(f"weekly meter at {w}% (limit {LIMIT}%)")
-        if s >= LIMIT:
-            say(f"5-hour meter at {s}%: waiting 10 minutes")
+        if s >= limit_5h():
+            say(f"5-hour meter at {s}% (limit {limit_5h()}%): waiting 10 minutes")
             time.sleep(600)
             continue
         return s, w
