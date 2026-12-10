@@ -4881,7 +4881,7 @@
 0x0809F9BE	thumb	getMysteryDataId
 0x0809F9C8	thumb	zeroFill_e2004348
 0x0809F9DC	thumb	mysteryData_processMapGroups_809F9DC
-0x0809FA68	thumb	sub_809FA68
+0x0809FA68	thumb	mysteryData_rollPlacementAndContents_809FA68
 0x0809FACE	thumb	mysteryData_writeFlagPairAtOffset_809FACE
 0x0809FADE	thumb	sub_809FADE
 0x0809FAF4	thumb	mysteryData_InitMapGroupTables_809FAF4
@@ -4890,7 +4890,7 @@
 0x0809FBF2	thumb	mysteryData_resolveMapGroupEntry_809FBF2
 0x0809FC1C	thumb	mysteryData_registerNpcVisit
 0x0809FC96	thumb	mysteryData_lookupForNavi_809FC96
-0x0809FD70	thumb	sub_809FD70
+0x0809FD70	thumb	mysteryData_rollGoldMysteryData_809FD70
 0x0809FDCE	thumb	record_writeU16IfIdMatches_809FDCE
 0x0809FDE0	thumb	rollInternetMysteryData_809FDE0
 0x0809FE36	thumb	sub_809FE36
