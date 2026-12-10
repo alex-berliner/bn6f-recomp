@@ -216,6 +216,36 @@ def untyped_callees(name: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+# A generated call_ wrapper body, and the guest register state it may still move values through after unwrap
+WRAPPER = re.compile(r"static inline[^\n{]*\b(call_\w+)\s*\([^)]*\)\s*\{(.*?)\n\}", re.S)
+GUEST_STATE = re.compile(r"\b(?:R(?:[0-9]|1[0-2])|SP|LR)\b|\b(?:ZERO|CARRY|NEGATIVE|OVERFLOW)_FLAG\(|\bSET_FLAGS_")
+REGISTER_WRAPPERS = "a call_ wrapper moves values through guest registers"
+R10_USE = "uses r10 (the toolkit is the global A_eToolkit)"
+EXCEPTED_HELPER = "an excepted helper uses guest registers"
+ADAPTER = re.compile(r"(?:^|\n)Next\s+\w+\s*\(void\)\s*\{.*?\n\}", re.S)
+FUNCTION = re.compile(r"(?:^|\n)(?:static\s+)?(?:inline\s+)?[A-Za-z_][\w \*]*?\b(\w+)\s*\([^)]*\)\s*\{(.*?)\n\}", re.S)
+
+
+def guest_state(name: str) -> list[str]:
+    """Where NAME's part still uses guest state outside its judged typed functions: the call_ wrappers that move
+    values through R0..R12, SP, LR or flags (an unwrapped wrapper that calls a typed function through R0 is
+    still the register convention), and any R10 at all (adapter or wrapper: r10 is pinned to A_eToolkit, so
+    nothing passes it). Empty when the part talks to guest state only through its adapter's argument and
+    result registers."""
+    text = part_text(name)
+    out = []
+    regs = [m[1] for m in WRAPPER.finditer(text) if GUEST_STATE.search(m[2])]
+    if regs:
+        out.append(f"{REGISTER_WRAPPERS}: {', '.join(dict.fromkeys(regs))}")
+    rest = ADAPTER.sub("", WRAPPER.sub("", text))
+    helpers = [m[1] for m in FUNCTION.finditer(rest) if GUEST_STATE.search(m[2])]
+    if helpers:     # an excepted (`register form: why`) helper: a BIOS call, a stack read; C cannot say it yet
+        out.append(f"{EXCEPTED_HELPER}: {', '.join(dict.fromkeys(helpers))}")
+    if re.search(r"\bR10\b", text):
+        out.append(R10_USE)
+    return out
+
+
 def unlock_counts() -> dict[str, tuple[int, float]]:
     """Callee -> (typed parts that lose their last GUEST_CALL if the callee gets a typed interface, the sum of
     1/k over the parts that call it among k untyped callees). Counted over the parts that are blocked only on
@@ -303,7 +333,7 @@ def reasons(name: str) -> list[str]:
     `calls an untyped callee: X, Y` (untyped_callees()); empty at level 1."""
     out = part_failures(name)
     callees = untyped_callees(name)
-    return out + ([f"{UNTYPED}: {', '.join(callees)}"] if callees else [])
+    return out + ([f"{UNTYPED}: {', '.join(callees)}"] if callees else []) + guest_state(name)
 
 
 def rewritten(name: str) -> bool:
@@ -331,8 +361,10 @@ def idiomatic(name: str) -> bool:
     A function with a `register form: why` comment is an excepted one and is not judged (lint.py's rule).
     Guest memory itself is reached through the LD/ST macros by design, so they are not a failure.
     The strict part: the call_ wrappers are not judged by 1 to 5, but a part that calls through one is not
-    idiomatic until its callee has a typed interface and the wrapper is a direct call (tools/unwrap.py)."""
-    return rewritten(name) and not untyped_callees(name)
+    idiomatic until its callee has a typed interface and the wrapper is a direct call (tools/unwrap.py), and
+    the part uses no guest state outside its adapter's argument and result registers (guest_state(): no call_
+    wrapper that moves values through registers, no excepted helper that uses them, no R10 anywhere)."""
+    return rewritten(name) and not untyped_callees(name) and not guest_state(name)
 
 
 def conversion() -> Counter:

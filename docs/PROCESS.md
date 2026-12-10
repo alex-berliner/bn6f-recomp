@@ -970,17 +970,24 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   that global; a parameter named toolkit*, tk or r10 fails (`north_star.parameters()` reads the definition). 656
   typed functions took one; 87 parts left level 1 (544 to 457 idiomatic; recorded row 37.24% to 37.14%).
   Repro: `python3 tools/north_star.py --dry`.
+  Guest state outside the adapter (2026-12-10, `north_star.guest_state()`): a level-1 part touches guest
+  registers only in its `Next` adapter. It fails when a call_ wrapper still moves values through R0..R12, SP,
+  LR or flags (an unwrapped wrapper `R0 = r0; R0 = typed(R0); return R0;` is still the register convention),
+  when an excepted `register form: why` helper uses them (a BIOS `swi_call`, a stack read), or when R10 appears
+  anywhere. 52 parts left level 1 (481 to 429; recorded row 37.28% to 37.21%). Repro:
+  `python3 -c "import sys;sys.path.insert(0,'tools');import north_star as n;print(n.reasons('calcAngle_800117C'))"`.
   The earlier measure (binary: named with an entry, typed) is printed as "before levels". First rows: 33.0%
   with levels before `idiomatic()` existed (2026-12-10 10:01; symbols 40.9%, C 25.1%), 35.1% with it (10:14;
   symbols 41.7%, C 28.4%: 1,340 of 4,642 typed functions idiomatic).
 - **Goal of 2026-12-10 (levels, strict check):** baseline 34.18% (10:48, right after the strict check, f910c4e0;
   symbols 41.95%, C 26.41%) -> 37.28% (15:22, after batch 91, 8a445135; symbols 47.13%, C 27.42%), +3.10 points,
-  with the toolkit-parameter criterion added at 14:16 (it took 0.10 off). The earlier measure moved 45.0% -> 47.5%
+  with the toolkit-parameter criterion added at 14:16 (it took 0.10 off) and the guest-state criterion at 16:25
+  (0.07 off): 37.21% at 16:25, +3.03 points. The earlier measure moved 45.0% -> 47.5%
   (symbols 55.8% -> 59.5%, C 34.2% -> 35.6%). Symbols at the end: functions 55.6%, struct fields 39.5% (622 new
   field entries: 349 probable, 273 hypothesis; 63 names shared by several structs left out,
   build-claude-convert/_names/fields-duplicates.tsv), data labels 37.6% (every global placeholder has an entry:
   893 with no entry are local or not ELF symbols; 8,078 hypothesis, 2,312 probable, 7 confirmed). C at the end:
-  lifted only 7,781, register form 1,036, typed 4,396, idiomatic 478. Repro: `tail -40 build/north-star-levels.tsv`.
+  lifted only 7,781, register form 1,036, typed 4,448, idiomatic 426 (16:25). Repro: `tail -40 build/north-star-levels.tsv`.
 - **North star, before levels** (the mean of symbols documented and C conversion; history in
   build/north-star.tsv): 35.8% on 2026-12-09 18:28 (symbols 45.1%, C 26.5%) -> 40.1% on 2026-12-09 23:48
   (symbols 52.2%, C 27.9%). Symbols: functions with a real name and an entry 66.4% at 23:21, struct fields 83.7%,
@@ -995,7 +1002,7 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   imported_data_symbols.tsv), not ROM data labels in bn6f/data, so the data-label entries and renames of this goal
   do not show in it; the north star's data-label level does. Repro: `python3 tools/sig/rank_meaning.py`.
 - **Readable C:** 5,910 of 13,691 lifted functions (43.2%) on 2026-12-10 15:22: 4,874 typed C with thin adapters
-  (478 of them idiomatic under the strict check), 1,036 register-form bodies. Batches 24 to 91 (2026-12-08 to 10) are
+  (426 of them idiomatic under the strict check at 16:25), 1,036 register-form bodies. Batches 24 to 91 (2026-12-08 to 10) are
   in docs/reviews/2026-12-conversion-log.md; from batch 88 a batch also carries idiomatic rewrites (`--idiomatic`)
   and from batch 89 unwrapped parts (`--unwrap`). Repro: `python3 tools/north_star.py --dry`.
 - **Progress** (`tools/project_stats.py`, 119 route maps): executed functions are 3,821 typed C, 999 register
