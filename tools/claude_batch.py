@@ -541,6 +541,17 @@ def apply_renames() -> None:
     say("names:", len(applied), "renamed,", len(failed), "failed")
 
 
+def name_converted(names: list[str]) -> None:
+    """The batch's newly converted functions that still have a placeholder name get a proposed name and a
+    symbols/db entry (tools/name_data.py functions, Claude Haiku); probable ones join the queue that the next
+    batch boundary renames (apply_renames). A failure here only logs: naming never holds back conversion."""
+    todo = [n for n in names if re.match(r"(sub|loc|thumb)_[0-9A-Fa-f]{6,8}$", n)]
+    if not todo:
+        return
+    r = sh([sys.executable, "tools/name_data.py", "functions", *todo], 3600)
+    say("names: proposed for", len(todo), "converted functions:", (r.stdout.strip().splitlines() or [r.stderr[-200:]])[-1][:200])
+
+
 def commit_new_entries() -> None:
     """Commit the symbols/db entries tools/name_data.py wrote (probable ones queued, hypotheses for comments) before
     the record run: it leaves out of its commit whatever was uncommitted when it began."""
@@ -723,6 +734,7 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
             raise Stop("the batch did not pass in 8 full suites")
         if sum(1 for n in batch if res(n)["installed"]):
             commit(st, p, tag, blocked)
+            name_converted([n for n in batch if res(n)["installed"]])
     st["next_batch"] = p["N"] + 1
     st["pending"] = None
     save_state(st)
