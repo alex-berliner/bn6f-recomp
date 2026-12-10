@@ -13104,6 +13104,122 @@ Next object_destroyStep_80CE782(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80CE7C4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool c, v; } call_object_isCurrentPanelValid_result_sub_80CE7C4;
+/* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
+static inline call_object_isCurrentPanelValid_result_sub_80CE7C4 call_object_isCurrentPanelValid_sub_80CE7C4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_isCurrentPanelValid);
+    return (call_object_isCurrentPanelValid_result_sub_80CE7C4){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_sub_80CE7C4;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_sub_80CE7C4 call_object_clearCollisionRegion_sub_80CE7C4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_sub_80CE7C4){ R1 };
+}
+
+typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_sub_80CE7C4;
+/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
+static inline call_object_setPanelsFromCoordinates_result_sub_80CE7C4 call_object_setPanelsFromCoordinates_sub_80CE7C4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setPanelsFromCoordinates);
+    return (call_object_setPanelsFromCoordinates_result_sub_80CE7C4){ R5, R6 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r6; bool z, n, c, v; } call_object_updateCollisionPanels_result_sub_80CE7C4;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_sub_80CE7C4 call_object_updateCollisionPanels_sub_80CE7C4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_sub_80CE7C4){ R0, R1, R2, R3, R4, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Step a battle object along its X velocity while it stands on a valid panel.
+ * Otherwise clear its collision region and mark it for destruction.
+ * The callees leave r1 (and r5) as the original does, so nothing is returned. */
+static void battle_object_step_or_destroy(u32 object) {
+    if (call_object_isCurrentPanelValid_sub_80CE7C4(object).r0 == 0) {
+        call_object_clearCollisionRegion_sub_80CE7C4(object);
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        ST8(object + oBattleObject_CurAction, 2);
+        return;
+    }
+
+    u32 new_x = LD32(object + oBattleObject_X) + LD32(object + oBattleObject_XVelocity);
+    ST32(object + oBattleObject_X, new_x);
+
+    u32 object_after_panels = call_object_setPanelsFromCoordinates_sub_80CE7C4(object).r5;
+    call_object_updateCollisionPanels_sub_80CE7C4(object_after_panels);
+}
+
+/* sub_80CE7C4(r5 = battle object) -> r1, r5 (set by the callees) */
+Next sub_80CE7C4(void) {
+    battle_object_step_or_destroy(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80CE7EE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_sub_80CE7EE;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_sub_80CE7EE call_object_spawnType3_sub_80CE7EE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_sub_80CE7EE){ R4, R5, R6, R7 };
+}
+
+/* Registers the placement leaves behind: r1, r2, r3 and r5. */
+typedef struct {
+    u32 r1, r2, r3, r5;
+} PlaceObjectRegs;
+
+/* Spawn a type-0x51 object. If the spawn succeeded, copy the caller's panel
+ * position, extra value and alliance/direction flip into the new object.
+ * On failure, the entry values are returned unchanged in the output registers. */
+static PlaceObjectRegs place_type51_object(u32 entry_r0, u32 entry_r1, u32 entry_r2,
+                                           u32 entry_r3, u32 entry_r4, u32 entry_r5,
+                                           u32 entry_r6) {
+    call_object_spawnType3_result_sub_80CE7EE spawned =
+        call_object_spawnType3_sub_80CE7EE(0x51, entry_r1, entry_r2, entry_r3, entry_r4);
+    u32 new_obj = spawned.r5;
+
+    /* After the original's pops: r1 = entry r0, r2 = entry r1, r3 = entry r2, r5 = entry r5. */
+    PlaceObjectRegs out = { entry_r0, entry_r1, entry_r2, entry_r5 };
+
+    if (new_obj == 0)
+        return out;
+
+    ST32(new_obj + oBattleObject_ExtraVars, entry_r2);
+    ST8(new_obj + oBattleObject_PanelX, entry_r0);
+    ST8(new_obj + oBattleObject_PanelY, entry_r1);
+    out.r3 = 2;
+    ST8(new_obj + oBattleObject_Element, 2);
+    ST32(new_obj + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawned.r6);
+
+    /* Copy the alliance/direction flip from the caller's object (entry r5). */
+    out.r1 = LD16(entry_r5 + oBattleObject_AllianceAndDirectionFlip);
+    ST16(new_obj + oBattleObject_AllianceAndDirectionFlip, out.r1);
+    return out;
+}
+
+/* sub_80CE7EE(r0..r6) -> r1, r2, r3, r5 */
+Next sub_80CE7EE(void) {
+    PlaceObjectRegs out = place_type51_object(R0, R1, R2, R3, R4, R5, R6);
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    R5 = out.r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x5d_80D00A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0x5d_80D00A0;
@@ -17674,6 +17790,71 @@ Next battle_objectUpdatePulsingAttacker(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80D2B8E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_object_spawnType3_result_sub_80D2B8E;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_sub_80D2B8E call_object_spawnType3_sub_80D2B8E(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_sub_80D2B8E){ R3, R4, R5, R6, R7 };
+}
+
+/* Result of spawn_linked_object_sub_80D2B8E: the new object pointer (or 0), and the related
+ * object pointer, which the original restores from the stack unchanged. */
+typedef struct {
+    u32 r0;
+    u32 r5;
+} spawn_link_result;
+
+/* Spawn a type-0x71 object and link it to the related object. On success,
+ * copy the element and alliance/direction flip from the related object, point
+ * the new object back at it, copy the damage-disabler and extra-vars words, and
+ * if the extra-vars pointer is non-null, store the new object pointer there.
+ * Returns the spawned object (0 on failure) and the related object unchanged.
+ * The callee's r3, r4, r6 and r7 stay in the guest registers after the call. */
+static spawn_link_result spawn_linked_object_sub_80D2B8E(u32 spawn_r1, u32 element, u32 spawn_r3,
+                                             u32 spawn_r4, u32 related_object) {
+    call_object_spawnType3_result_sub_80D2B8E spawn =
+        call_object_spawnType3_sub_80D2B8E(0x71, spawn_r1, element, spawn_r3, spawn_r4);
+    u32 new_object = spawn.r5;
+
+    if (new_object != 0) {
+        ST8(new_object + oBattleObject_Element, element);
+        ST16(new_object + oBattleObject_AllianceAndDirectionFlip,
+             LD16(related_object + oBattleObject_AllianceAndDirectionFlip));
+        ST32(new_object + oBattleObject_RelatedObject1Ptr, related_object);
+        ST32(new_object + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawn.r6);
+        ST32(new_object + oBattleObject_ExtraVars, spawn.r7);
+
+        /* Optional back-reference: store the new object through the extra-vars pointer. */
+        if (spawn.r7 != 0)
+            ST32(spawn.r7, new_object);
+    }
+
+    {
+        spawn_link_result result;
+        result.r0 = new_object;
+        result.r5 = related_object;
+        return result;
+    }
+}
+
+/* sub_80D2B8E(r1, r2 = element, r3, r4, r5 = related object, r6, r7, lr)
+ *   -> r0 = new object (or 0), r3..r7 as left by the spawn call, r5 restored */
+Next sub_80D2B8E(void) {
+    u32 element = R2;   /* the spawn call clobbers r2; the original restores it from the stack */
+    spawn_link_result result = spawn_linked_object_sub_80D2B8E(R1, element, R3, R4, R5);
+    R0 = result.r0;
+    R5 = result.r5;
+    R2 = element;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_syncToPanelInFrontOfRelated ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_syncToPanelInFrontOfRelated;
@@ -22009,6 +22190,37 @@ static void dispatch_battle_state_t4_0x2_80E0638(u32 battle_obj) {
  * from the state handler that runs. */
 Next t4_0x2_80E0638(void) {
     dispatch_battle_state_t4_0x2_80E0638(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80E0654 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80E0668_result;
+/* register form: generated wrapper: sub_80E0668 has no typed C interface yet */
+static inline call_sub_80E0668_result call_sub_80E0668(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80E0668);
+    return (call_sub_80E0668_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+/* sub_80E0654: mark the object as updating, set its state to CUR_STATE_UPDATE,
+ * then hand off to sub_80E0668. Returns sub_80E0668's register results. */
+static call_sub_80E0668_result begin_object_update(u32 object) {
+    u8 flags = LD8(object + oObjectHeader_Flags);
+    ST8(object + oObjectHeader_Flags, flags | 8);
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    return call_sub_80E0668(object);
+}
+
+/* sub_80E0654(r5 = object, r10 = pass-through) -> r5 r8 r9 r10 r11 r12 */
+Next sub_80E0654(void) {
+    call_sub_80E0668_result r = begin_object_update(R5);
+    R5 = r.r5;
+    R8 = r.r8;
+    R9 = r.r9;
+    R10 = r.r10;
+    R11 = r.r11;
+    R12 = r.r12;
     RETURN_TO_CALLER();
 }
 

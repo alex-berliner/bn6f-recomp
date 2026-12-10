@@ -1325,6 +1325,52 @@ Next initBattleFieldTable(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8086600 ── */
+/* Each entry of the table at byte_8086584 is 0x14 bytes long. */
+#define ENTRY_SIZE            0x14
+#define NO_VALUE              0xFF
+
+typedef struct {
+    u32 r1;   /* 0x10 if the entry's byte 0x12 was stored, else 0xFF */
+    u32 r2;   /* pointer read from [r10 + 0x3C] */
+} EntrySetupResult;
+
+/* Look up this object's table entry by its index (byte 4), remember the
+ * entry pointer at +0x34 and copy three of its bytes into bytes 5..7.
+ * If the entry's byte 0x12 is not 0xFF, store it at +0x16 of the structure
+ * that [toolkit + 0x3C] points to, and store 0x10 at +0x17 next to it. */
+static EntrySetupResult setup_from_table_entry(u32 object, u32 toolkit) {
+    EntrySetupResult result;
+    u32 index = LD8(object + 4);
+    u32 entry = A_byte_8086584 + index * ENTRY_SIZE;
+
+    ST32(object + 0x34, entry);
+    ST8(object + 5, LD8(entry + 0x13));
+    ST8(object + 6, LD8(entry + 0x10));
+    ST8(object + 7, LD8(entry + 0x11));
+
+    u32 target = LD32(toolkit + 0x3C);
+    u32 value = LD8(entry + 0x12);
+    if (value != NO_VALUE) {
+        ST8(target + 0x16, value);
+        value = 0x10;
+        ST8(target + 0x17, value);
+    }
+
+    result.r1 = value;
+    result.r2 = target;
+    return result;
+}
+
+/* sub_8086600(r5 = object, r10 = toolkit) -> r1, r2, flags from r0 = 0 */
+Next sub_8086600(void) {
+    EntrySetupResult result = setup_from_table_entry(R5, R10);
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── dead_8086B7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result;
@@ -1357,6 +1403,35 @@ static void warp_player_to_indexed_position(void) {
 Next dead_8086B7C(void) {
     warp_player_to_indexed_position();
     SET_FLAGS_NZ(0);   /* the original ends with `mov r0, #0` */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8086C08 ── */
+#define UNK_2011A90_STATE_BYTE  0x7   /* byte_2011A97 - unk_2011A90 */
+#define UNK_2011A90_STATE_3     3
+
+typedef struct {
+    u32 state;  /* value stored (left in r1) */
+    u32 base;   /* struct base address (left in r3) */
+} SetStateResult;
+
+/* Set the state byte of the unk_2011A90 block to 3.
+ * The original leaves the stored value in r1 and the block address in r3,
+ * and sets the flags from "mov r0, #0" (Z set, N clear). */
+static SetStateResult set_unk_2011A90_state_3(void) {
+    SetStateResult result;
+    result.base  = A_unk_2011A90;
+    result.state = UNK_2011A90_STATE_3;
+    ST8(result.base + UNK_2011A90_STATE_BYTE, result.state);
+    return result;
+}
+
+/* sub_8086C08() -> r1 = 3, r3 = unk_2011A90, flags from 0 */
+Next sub_8086C08(void) {
+    SetStateResult result = set_unk_2011A90_state_3();
+    R1 = result.state;
+    R3 = result.base;
+    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -1450,6 +1525,30 @@ Next dead_8086C18(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8086CE4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r4, r5; } call_reqBBS_clearFlag_8140A0C_result_sub_8086CE4;
+/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
+static inline call_reqBBS_clearFlag_8140A0C_result_sub_8086CE4 call_reqBBS_clearFlag_8140A0C_sub_8086CE4(void) {
+    GUEST_CALL(reqBBS_clearFlag_8140A0C);
+    return (call_reqBBS_clearFlag_8140A0C_result_sub_8086CE4){ R1, R3, R4, R5 };
+}
+
+/* Clear the BBS request flag, then report 0 (the original's "mov r0, #0",
+ * which also sets the N/Z flags callers branch on). The callee's r1/r3/r4/r5
+ * results are left in place by the wrapper call. */
+static u32 clear_bbs_request_flag(void) {
+    call_reqBBS_clearFlag_8140A0C_sub_8086CE4();
+    return 0;
+}
+
+/* sub_8086CE4(r10 = toolkit) -> r0 = 0, flags from r0; r1/r3/r4/r5 from callee */
+Next sub_8086CE4(void) {
+    R0 = clear_bbs_request_flag();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── dead_8086CF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7, r10; bool c, v; } call_sound_dispatchSmashHandler_8000672_result;
@@ -1502,6 +1601,72 @@ static void play_map_dependent_sfx(u32 toolkit, u32 r2) {
 Next dead_8086CF4(void) {
     play_map_dependent_sfx(R10, R2);
     SET_FLAGS_NZ(0);    /* the original ends with mov r0, #0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8086E70 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByWord_result_sub_8086E70;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_sub_8086E70 call_ZeroFillByWord_sub_8086E70(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_sub_8086E70){ R2 };
+}
+
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_sub_8086E70(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_8086E70;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_8086E70 call_SetEventFlagFromImmediate_sub_8086E70(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_8086E70){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Event flags touched when this area's state is reset (movflag splits them into high/low bytes). */
+#define EVENT_5F2   0x5F2
+#define EVENT_1641  0x1641
+#define EVENT_1642  0x1642
+#define EVENT_1643  0x1643
+#define EVENT_1644  0x1644
+
+#define AREA_STATE_SIZE 0x94
+
+/* movflag: r0 = high byte of the flag id, r1 = low byte */
+static void clear_event_flag(u32 flag) {
+    call_ClearEventFlagFromImmediate_sub_8086E70(flag >> 8, flag & 0xFF);
+}
+
+static void set_event_flag(u32 flag) {
+    call_SetEventFlagFromImmediate_sub_8086E70(flag >> 8, flag & 0xFF);
+}
+
+/* Zero the area state block, clear event 0x5F2 and set events 0x1641..0x1644.
+ * Returns the state block pointer (the original leaves it in r5). */
+static u32 reset_area_state(void) {
+    u32 state = LD32(A_off_8086D18);
+
+    call_ZeroFillByWord_sub_8086E70(state, AREA_STATE_SIZE);
+
+    clear_event_flag(EVENT_5F2);
+    set_event_flag(EVENT_1641);
+    set_event_flag(EVENT_1642);
+    set_event_flag(EVENT_1643);
+    set_event_flag(EVENT_1644);
+    return state;
+}
+
+/* sub_8086E70() -> r5 = state block; r1/r2/r3 are left behind by the callees */
+Next sub_8086E70(void) {
+    R5 = reset_area_state();
     RETURN_TO_CALLER();
 }
 
@@ -1583,5 +1748,33 @@ Next battle_beastSpUpdateStep_8086EA8(void) {
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8086ED8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline void call_SpawnOverworldMapObject_sub_8086ED8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+}
+
+/* Spawn overworld map object type 6 with all-zero parameters. The caller's r4
+ * is passed through to the spawner unchanged.
+ * The spawner overwrites r5, which the original saves and restores around the
+ * call. This function takes the caller's r5 value and returns it so the
+ * adapter can write it back. */
+static u32 spawn_map_object_type6(u32 spawn_arg, u32 saved_r5) {
+    call_SpawnOverworldMapObject_sub_8086ED8(6, 0, 0, 0, spawn_arg);
+    return saved_r5;
+}
+
+/* sub_8086ED8(r4 = spawn argument); r4-r7 end as on entry */
+Next sub_8086ED8(void) {
+    R5 = spawn_map_object_type6(R4, R5);
     RETURN_TO_CALLER();
 }

@@ -8,6 +8,122 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_8098370 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Start the text script in the eTextScript2033404 archive whose index is stored
+ * at offset 4 of the object. Returns 0, which callers see as the Z flag set. */
+static u32 run_object_text_script(u32 object) {
+    u32 scriptIndex = LD8(object + 4);
+
+    call_chatbox_runScript(A_eTextScript2033404, scriptIndex);
+    return 0;
+}
+
+/* sub_8098370(r5 = object) -> flags nz; r1-r3 are left as chatbox_runScript set them */
+Next sub_8098370(void) {
+    u32 result = run_object_text_script(R5);
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8098440 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+static inline u32 call_GetOWPlayerFacingDirection(void) {
+    GUEST_CALL(GetOWPlayerFacingDirection);
+    return R0;
+}
+
+#define OW_OBJECT_FACING_DIR   6      /* byte at [r5, #6]: facing direction, 0xFF = unset */
+#define FACING_DIR_UNSET       0xFF
+
+/* If this overworld object has no facing direction yet, make it face the
+ * player: take the player's facing direction, turn it half a turn
+ * (+4 of 8 directions) and store it.
+ * Returns the value r1 holds afterwards: 7 (the direction mask) if the
+ * direction was set, otherwise r1 unchanged. */
+static u32 face_toward_player_if_unset(u32 object, u32 r1_in) {
+    if (LD8(object + OW_OBJECT_FACING_DIR) != FACING_DIR_UNSET)
+        return r1_in;
+
+    u32 player_dir = call_GetOWPlayerFacingDirection();
+    u32 opposite_dir = (player_dir + 4) & 7;
+    ST8(object + OW_OBJECT_FACING_DIR, opposite_dir);
+    return 7;
+}
+
+/* sub_8098440(r5 = overworld object) -> r1, flags from r0 = 0 */
+Next sub_8098440(void) {
+    R1 = face_toward_player_if_unset(R5, R1);
+    R0 = 0;
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80988CC ── */
+/* Fields of the object in r5 that this function touches */
+#define OBJECT_RECORD_INDEX 0x04    /* u8: which table record the object uses */
+#define OBJECT_RECORD_BYTE  0x05    /* u8: copy of the record's byte at +0x10 */
+#define OBJECT_RECORD_PTR   0x34    /* u32: address of the record */
+
+/* Layout of the records in byte_80984C8 */
+#define RECORD_SIZE         0x14
+#define RECORD_COPIED_BYTE  0x10
+
+typedef struct {
+    u32 copied_byte;    /* left in r1 */
+    u32 record_offset;  /* left in r2 */
+} RecordSetup;
+
+/* Point the object at its table record and cache the record's byte at +0x10. */
+static RecordSetup attach_object_record(u32 object) {
+    RecordSetup setup;
+    u32 index = LD8(object + OBJECT_RECORD_INDEX);
+    u32 record;
+
+    setup.record_offset = index * RECORD_SIZE;
+    record = A_byte_80984C8 + setup.record_offset;
+    ST32(object + OBJECT_RECORD_PTR, record);
+
+    setup.copied_byte = LD8(record + RECORD_COPIED_BYTE);
+    ST8(object + OBJECT_RECORD_BYTE, setup.copied_byte);
+    return setup;
+}
+
+/* sub_80988CC(r5 = object) -> r1, r2, flags of `mov r0, #0` */
+Next sub_80988CC(void) {
+    RecordSetup setup = attach_object_record(R5);
+    R1 = setup.copied_byte;
+    R2 = setup.record_offset;
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8098950 ── */
+/* Copy byte 9 of the struct the toolkit holds at offset 0x3C into byte 4 of the
+ * object at r5. Returns that struct pointer; the original leaves it in r3. */
+static u32 copy_toolkit_byte_to_object(u32 object, u32 toolkit) {
+    u32 source = LD32(toolkit + 0x3C);
+    ST8(object + 4, LD8(source + 9));
+    return source;
+}
+
+/* sub_8098950(r5 = object, r10 = toolkit) -> r3 = source struct; flags as after "mov r0, #0" */
+Next sub_8098950(void) {
+    R3 = copy_toolkit_byte_to_object(R5, R10);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_setPlayerPosAndFacing ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result;

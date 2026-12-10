@@ -1330,6 +1330,65 @@ Next battle_pickClosestPanelObject_80E1730(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80E175C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_pickCloserRowObject has no typed C interface yet */
+static inline u32 call_battle_pickCloserRowObject(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_pickCloserRowObject);
+    return R0;
+}
+
+/* Panel column of a battle object (its PanelX byte). */
+static s32 object_panel_x(u32 object) {
+    return (s32)LD8(object + oBattleObject_PanelX);
+}
+
+static s32 abs_s32_sub_80E175C(s32 value) {
+    if (value < 0)
+        return -value;
+    return value;
+}
+
+/* Of two battle objects a and b, returns the one whose panel column is closer
+ * to the reference object ref. If both are equally close, the reference's
+ * facing decides which one wins. If both share a column, the row picker decides. */
+static u32 closer_object_to_ref(u32 a, u32 b, u32 ref) {
+    s32 ref_x = object_panel_x(ref);
+    s32 a_x = object_panel_x(a);
+    s32 b_x = (s32)LD8(b + 0x12);   /* b's column byte is at +0x12 (no field name in the disassembly) */
+
+    s32 dist_a = abs_s32_sub_80E175C(a_x - ref_x);
+    s32 dist_b = abs_s32_sub_80E175C(b_x - ref_x);
+
+    if (dist_a < dist_b)
+        return a;
+    if (dist_a > dist_b)
+        return b;
+
+    /* Equal distance and same column: let the row picker decide. */
+    if (a_x == b_x)
+        return call_battle_pickCloserRowObject(a, b, ref);
+
+    /* Equal distance, different columns: the reference's Alliance and
+     * DirectionFlip, XORed together, flip which side wins. */
+    bool a_is_right = a_x > b_x;
+    bool ref_flipped = (LD8(ref + oBattleObject_Alliance) ^ LD8(ref + oBattleObject_DirectionFlip)) != 0;
+    if (ref_flipped) {
+        return a_is_right ? b : a;
+    }
+    return a_is_right ? a : b;
+}
+
+/* sub_80E175C(r0 = a, r1 = b, r2 = ref) -> r0.
+ * r4, r6 and r7 are restored by the original's pop, so only r0 is written. */
+Next sub_80E175C(void) {
+    R0 = closer_object_to_ref(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_pickCloserRowObject ── */
 /* Return whichever of objA or objB sits on a row closer to the reference object's row.
  * Distance is the absolute row difference. The field at +0x13 of objB is read as its row,
@@ -1682,6 +1741,146 @@ static u32 tick_battle_object_phase_sub_80E18F8(u32 obj, u32 r2, u32 r3, u32 r4)
 /* sub_80E18F8(r2, r3, r4, r5 = object) -> r5 */
 Next sub_80E18F8(void) {
     R5 = tick_battle_object_phase_sub_80E18F8(R5, R2, R3, R4);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80E192C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getTable2036720EntryFields_802CE78_result;
+/* register form: generated wrapper: getTable2036720EntryFields_802CE78 has no typed C interface yet */
+static inline call_getTable2036720EntryFields_802CE78_result call_getTable2036720EntryFields_802CE78(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getTable2036720EntryFields_802CE78);
+    return (call_getTable2036720EntryFields_802CE78_result){ R0 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_sub_80E192C;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_sub_80E192C call_object_spawnType4_sub_80E192C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_sub_80E192C){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sub_800ABC6_result;
+/* register form: generated wrapper: sub_800ABC6 has no typed C interface yet */
+static inline call_sub_800ABC6_result call_sub_800ABC6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_800ABC6);
+    return (call_sub_800ABC6_result){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2; } call_battle_clearImpactSlot_result;
+/* register form: generated wrapper: battle_clearImpactSlot has no typed C interface yet */
+static inline call_battle_clearImpactSlot_result call_battle_clearImpactSlot(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearImpactSlot);
+    return (call_battle_clearImpactSlot_result){ R2 };
+}
+
+/* register form: generated wrapper: sub_80E199A has no typed C interface yet */
+static inline u32 call_sub_80E199A(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80E199A);
+    return R0;
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6; } call_sub_80E37D2_result;
+/* register form: generated wrapper: sub_80E37D2 has no typed C interface yet */
+static inline call_sub_80E37D2_result call_sub_80E37D2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_80E37D2);
+    return (call_sub_80E37D2_result){ R0, R3, R4, R5, R6 };
+}
+
+/* Battle object placement (sub_80E192C).
+ * If r3 is 0 and the panel's table entry is special, the panel-impact path runs.
+ * Otherwise a new object is spawned from template 0x10 and copies the source
+ * object's panel and effect state into it. */
+#define TABLE_SPECIAL_PANEL  0xBD
+#define IMPACT_EFFECT_ID     0xBD
+#define PLACED_OBJECT_TYPE   0x10
+#define IMPACT_POS_OFFSET    0x001E0000u
+
+typedef struct {
+    u32 r0, r3, r4, r5, r6, r10;
+} PlaceResult;
+
+static u32 opposite_alliance(u32 obj) {
+    return LD8(obj + oBattleObject_Alliance) ^ 1;
+}
+
+/* Panel-impact path: clear the impact slot for the source's panel, then run the impact effect. */
+static PlaceResult impact_panel(u32 r0, u32 r1, u32 source, u32 r6) {
+    u32 panelX = LD8(source + oBattleObject_PanelX);
+    u32 panelY = LD8(source + oBattleObject_PanelY);
+    call_sub_800ABC6_result panel = call_sub_800ABC6(panelX, panelY);
+
+    call_battle_clearImpactSlot(opposite_alliance(source));
+
+    u32 effectPos = call_sub_80E199A(r6) + IMPACT_POS_OFFSET;
+    call_sub_80E37D2_result fx =
+        call_sub_80E37D2(r0, r1, 0, panel.r3, panel.r4, source, effectPos, IMPACT_EFFECT_ID);
+
+    PlaceResult out = { fx.r0, fx.r3, fx.r4, fx.r5, fx.r6, panel.r10 };
+    return out;
+}
+
+/* Spawn path: the new object takes the panel position, element and effect state
+ * of the source object. A failed spawn (null object) sets up nothing. */
+static PlaceResult spawn_placed_object(u32 panelX, u32 panelY, u32 element,
+                                       u32 r3, u32 r4, u32 source, u32 r10) {
+    call_object_spawnType4_result_sub_80E192C spawned =
+        call_object_spawnType4_sub_80E192C(PLACED_OBJECT_TYPE, panelY, element, r3, r4);
+
+    PlaceResult out = { spawned.r5, element, spawned.r4, source, spawned.r6, r10 };
+
+    if (spawned.r5 != 0) {
+        u32 obj = spawned.r5;
+        ST8(obj + oBattleObject_PanelX, panelX);
+        ST8(obj + oBattleObject_PanelY, panelY);
+        ST8(obj + oBattleObject_Element, element);
+        ST8(obj + oBattleObject_WobbleOrEffectTimer, LD32(obj + oBattleObject_Z));
+        ST32(obj + oBattleObject_RelatedObject1Ptr, source);
+        ST16(obj + oBattleObject_AllianceAndDirectionFlip,
+             LD16(source + oBattleObject_AllianceAndDirectionFlip));
+        ST32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawned.r6);
+        ST32(obj + oBattleObject_ChipID, spawned.r7);
+    }
+    return out;
+}
+
+static PlaceResult place_panel_object(u32 r0, u32 r1, u32 r2, u32 r3,
+                                      u32 r4, u32 r5, u32 r6, u32 r10) {
+    if (r3 == 0) {
+        u32 table = call_getTable2036720EntryFields_802CE78(opposite_alliance(r5)).r0;
+        if (table == TABLE_SPECIAL_PANEL)
+            return impact_panel(r0, r1, r5, r6);
+    }
+    return spawn_placed_object(r0, r1, r2, r3, r4, r5, r10);
+}
+
+/* sub_80E192C(r0..r3, r4, r5, r6, r10) -> r0 r3 r4 r5 r6 r10 */
+Next sub_80E192C(void) {
+    PlaceResult res = place_panel_object(R0, R1, R2, R3, R4, R5, R6, R10);
+    R0 = res.r0;
+    R3 = res.r3;
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R10 = res.r10;
     RETURN_TO_CALLER();
 }
 
@@ -2116,6 +2315,36 @@ Next battle_objectFlyAnimUpdateAndDestroy_80E1D54(void) {
  * r0-r3 and the flags come back from object_freeMemory. */
 Next battle_objectFreeWrapper_80E1D72(void) {
     GUEST_CALL(object_freeMemory);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80E1D7A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_sub_80E1D7A;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_sub_80E1D7A call_object_spawnType4_sub_80E1D7A(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_sub_80E1D7A){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Spawns an object of type 4 with the fixed parameter 0x14. The callee's results
+ * (r1-r7) and flags are left in the guest registers by the wrapper call. */
+static void spawn_type4_object(u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
+    call_object_spawnType4_sub_80E1D7A(0x14, arg1, arg2, arg3, arg4);
+}
+
+/* sub_80E1D7A: spawn a type-4 object, then restore the caller's r5 and return address. */
+Next sub_80E1D7A(void) {
+    u32 caller_lr = LR;   /* the callee's bl overwrites LR */
+    u32 caller_r5 = R5;   /* the original restores r5 from the stack */
+    spawn_type4_object(R1, R2, R3, R4);
+    R5 = caller_r5;
+    LR = caller_lr;
     RETURN_TO_CALLER();
 }
 
@@ -2934,6 +3163,52 @@ static void battleObject_initBeastSp(u32 obj) {
 
 Next battleObject_initBeastSp_80E39D0(void) {
     battleObject_initBeastSp(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80E3A92 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_object_spawnType4_result_sub_80E3A92;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_sub_80E3A92 call_object_spawnType4_sub_80E3A92(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_sub_80E3A92){ R3, R4, R5, R6, R7 };
+}
+
+#define OBJECT_SPAWN_TYPE 0x2E   /* object type spawned by this helper */
+#define OBJECT_FLAG_0x10  0x10   /* object flag set on the new object */
+
+/* Spawns an object of OBJECT_SPAWN_TYPE at the given panel. If the spawn
+ * returned an object, place it on the panel, link it to the spawned object's
+ * related object, copy alliance and direction-flip from srcObj, and set
+ * OBJECT_FLAG_0x10. Always returns srcObj, which the original leaves unchanged. */
+static u32 spawn_and_place_object(u32 panelX, u32 panelY, u32 spawnArg2,
+                                  u32 spawnArg3, u32 spawnArg4, u32 srcObj) {
+    call_object_spawnType4_result_sub_80E3A92 spawned =
+        call_object_spawnType4_sub_80E3A92(OBJECT_SPAWN_TYPE, panelY, spawnArg2, spawnArg3, spawnArg4);
+    u32 object = spawned.r5;
+
+    if (object == 0)
+        return srcObj;
+
+    ST8(object + oBattleObject_PanelX, panelX);
+    ST8(object + oBattleObject_PanelY, panelY);
+    ST32(object + oBattleObject_RelatedObject1Ptr, spawned.r7);
+    ST16(object + oBattleObject_AllianceAndDirectionFlip,
+         LD16(srcObj + oBattleObject_AllianceAndDirectionFlip));
+    ST8(object + oObjectHeader_Flags,
+        LD8(object + oObjectHeader_Flags) | OBJECT_FLAG_0x10);
+    return srcObj;
+}
+
+/* sub_80E3A92(r0 = panelX, r1 = panelY, r2..r4 = spawn args, r5 = srcObj) -> r5 */
+Next sub_80E3A92(void) {
+    R5 = spawn_and_place_object(R0, R1, R2, R3, R4, R5);
     RETURN_TO_CALLER();
 }
 
