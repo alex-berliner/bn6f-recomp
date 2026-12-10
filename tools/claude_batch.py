@@ -539,9 +539,14 @@ def apply_renames() -> None:
     for o, n in applied:   # a function's results follow its name (install looks results up by name)
         if (OUT / o).is_dir() and not (OUT / n).exists():
             (OUT / o).rename(OUT / n)
-            rj = OUT / n / "result.json"
-            if rj.exists():
-                rj.write_text(re.sub(rf"\b{re.escape(o)}\b", n, rj.read_text()))
+    if applied:            # and every result's C names the new labels (A_OLD and L_OLD forms included)
+        new = dict(applied)
+        word = re.compile(r"\b([AL]_)?(" + "|".join(re.escape(o) for o in new) + r")\b")
+        for rj in OUT.glob("*/result.json"):
+            text = rj.read_text()
+            changed = word.sub(lambda m: (m[1] or "") + new[m[2]], text)
+            if changed != text:
+                rj.write_text(changed)
     if not applied:
         return
     for cmd in ("python3 tools/lifter/golden.py update", "python3 tools/sym/export_imported_symbols.py"):
