@@ -2,8 +2,8 @@ name: byte_818EEC6
 address: '0x0818EEC6'
 kind: data
 status: probable
-summary: 'Proposed name: songTrackStreamTiny_818EEC6. One track sequence of a music piece, stored as a
-  pointer in a song table and read through that table. It is only 14 bytes long.'
+summary: 'Proposed name: songTrackStreamTiny_818EEC6. One track sequence of a music piece, stored as a pointer in
+  a song table and read through that table. It is only 14 bytes long.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,9 +24,8 @@ evidence:
     0x / .byte 0x81, 0xC0, 0x40, 0x88 / byte_818EED4:: / .byte 0xD5, 0x26, 0x64, 0xE7, 0x31, 0x50, 0x98, 0xD5, 0x26'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The song table stores .word byte_818EEC6 as its fourth track pointer, so the table treats this
-    block as one track of the song. Only the pointer is shown, with no reads of the bytes and no loop
-    or index use.
+  detail: The song table stores .word byte_818EEC6 as its fourth track pointer, so the table treats this block as
+    one track of the song. Only the pointer is shown, with no reads of the bytes and no loop or index use.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818EEC6' bn6f | grep -v '// symdb:'
@@ -41,7 +40,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py

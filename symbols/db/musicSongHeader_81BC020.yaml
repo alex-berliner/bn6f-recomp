@@ -1,0 +1,41 @@
+name: musicSongHeader_81BC020
+address: '0x081BC020'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BC020. Song header for one background music track: a fixed
+  0x800001 word, a pointer to a voice or instrument table, and a pointer to the track data that follows.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists this label as the first word of a music entry (ID 0x192), so it is the
+    entry point for that song rather than a sound effect.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC020|musicSongHeader_81BC020' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The record holds 0x800001, a pointer to dword_8157DBC, and a pointer to byte_81BC010, which
+    matches the usual layout of a sound driver song header: a small control word, a table pointer, then
+    a track stream pointer.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BC020|musicSongHeader_81BC020)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BC020:: / .word 0x800001 / .word dword_8157DBC / .word
+    byte_81BC010 / byte_81BC02C::'
+open_questions:
+- Which sound driver this is, and what dword_8157DBC points to, are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BC020 -> musicSongHeader_81BC020
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BC020

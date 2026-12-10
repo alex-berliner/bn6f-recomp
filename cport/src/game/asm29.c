@@ -12522,7 +12522,7 @@ static void refresh_npc_sprite(void) {
     /* Only when the gate sets Z do the two cutscene scripts get a say. */
     if (gate.z &&
         call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_homePagesNpcCutsceneScript_8088514).z &&
-        call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_byte_8088708).z)
+        call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_homePagesFirstVisitCutsceneScript_8088708).z)
         state = 3;
 
     ST8(record, (u8)state);

@@ -1,0 +1,41 @@
+name: bgmSongRecord_81BCAA0
+address: '0x081BCAA0'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongRecord_81BCAA0. Music table record for one background song: a 0x800001
+  header word followed by pointers to the song''s track data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Listed in sound_MusicTable as one entry, paired with a 0x00190019 or 0x00180018 word that follows
+    it. It is one record of the song table, indexed by the music ID shown in the comment (0x1BD).
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCAA0|bgmSongRecord_81BCAA0' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Holds a 0x800001 header word and two pointers, to byte_8158014 and to byte_81BCA70 (the song
+    track data), which matches a song descriptor with its sequence data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BCAA0|bgmSongRecord_81BCAA0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BCAA0:: / .word 0x800001 / .word byte_8158014 / .word byte_81BCA70
+    / byte_81BCAAC::'
+open_questions:
+- The meaning of the 0x800001 header word and of the 0x0018 and 0x0019 values in the table is not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BCAA0 -> bgmSongRecord_81BCAA0
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BCAA0

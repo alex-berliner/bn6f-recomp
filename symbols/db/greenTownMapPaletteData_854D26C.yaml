@@ -1,0 +1,43 @@
+name: greenTownMapPaletteData_854D26C
+address: '0x0854D26C'
+kind: data
+status: probable
+summary: 'Proposed name: greenTownMapPaletteData_854D26C. Color palette data for the maps of Green Town,
+  used as the palette field of each map''s background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: greenTownMapBgDescriptors stores this label in its palette_ptr field, so it provides the palette
+    for the Green Town map backgrounds.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_854D26C|greenTownMapPaletteData_854D26C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from greenTownMapBgDescriptors;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes come in pairs that form 15-bit little-endian color values (for example 0x7FB2 and
+    0x7BDE), which is the usual GBA palette layout.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^(byte_854D26C|greenTownMapPaletteData_854D26C)::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_854D26C:: / .byte 0x0, 0x6, 0x0, 0x0, 0xB2, 0x7F, 0xDE, 0x7B,
+    0x99, 0x6F / .byte 0x5E, 0x4F, 0x4E, 0xAB, 0x41, 0x27, 0x31, 0x29, 0x1, 0 / .byte 0xBC, 0x6F, 0x9C,
+    0x73, 0x38, 0x5B, 0xB4, 0x4E, 0x50,  / .byte 0x35, 0x69, 0x29, 0xDF, 0x7B, 0x9F, 0x77, 0xD, 0x3B,
+    0'
+open_questions:
+- The number of palettes and whether any are shared with other Green Town maps is not known from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_854D26C -> greenTownMapPaletteData_854D26C
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_854D26C

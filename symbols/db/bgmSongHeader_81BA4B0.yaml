@@ -2,27 +2,26 @@ name: bgmSongHeader_81BA4B0
 address: '0x081BA4B0'
 kind: data
 status: probable
-summary: 'Proposed name: bgmSongHeader_81BA4B0. Song header for a second background music track. It holds
-  a 0x800001 marker word, a pointer to the table at dword_81576CC and a pointer to the track data at byte_81BA4A0.'
+summary: 'Proposed name: bgmSongHeader_81BA4B0. Song header for a second background music track. It holds a 0x800001
+  marker word, a pointer to the table at dword_81576CC and a pointer to the track data at byte_81BA4A0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists this label as the entry for music ID 0x11E, paired with the 0x000A000A
-    value.
+  detail: sound_MusicTable lists this label as the entry for music ID 0x11E, paired with the 0x000A000A value.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA4B0|bgmSongHeader_81BA4B0' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA4B0|bgmSongHeader_81BA4B0' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The 12 bytes have the same layout as the header at dword_81BA494: a 0x800001 word followed
-    by two label pointers.'
+  detail: 'The 12 bytes have the same layout as the header at dword_81BA494: a 0x800001 word followed by two label
+    pointers.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BA4B0|bgmSongHeader_81BA4B0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BA4B0:: / .word 0x800001 / .word dword_81576CC / .word
-    byte_81BA4A0 / byte_81BA4BC::'
+  result: 'definition and first lines: dword_81BA4B0:: / .word 0x800001 / .word dword_81576CC / .word byte_81BA4A0
+    / byte_81BA4BC::'
 open_questions:
 - The exact meaning of the 0x800001 word and of the table at dword_81576CC is not known from this context.
 sources:
@@ -36,5 +35,9 @@ changes:
   what: rename dword_81BA4B0 -> bgmSongHeader_81BA4B0
   where: bn6f b9fd34cc
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
 previous_names:
 - dword_81BA4B0

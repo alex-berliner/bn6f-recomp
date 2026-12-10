@@ -1,0 +1,41 @@
+name: musicSongHeader_81BC3A8
+address: '0x081BC3A8'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BC3A8. Song header for one background music entry: a track
+  count word, a voice group pointer, and a pointer to the track stream at byte_81BC398.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81BC3A8 as the entry for one song ID (0x1A1), so this is the song
+    header that table selects.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC3A8|musicSongHeader_81BC3A8_81BC3A8'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The three words are a small flag or count value, dword_8157E88 (a voice or instrument table),
+    and byte_81BC398 (the track data), which fits a music song header layout.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BC3A8|musicSongHeader_81BC3A8_81BC3A8)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BC3A8:: / .word 0x800001 / .word dword_8157E88 / .word
+    byte_81BC398 / byte_81BC3B4::'
+open_questions:
+- The exact meaning of the first word (0x800001) and the voice table at dword_8157E88 are not shown in
+  the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BC3A8 -> musicSongHeader_81BC3A8
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BC3A8

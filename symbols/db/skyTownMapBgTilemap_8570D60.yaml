@@ -1,0 +1,43 @@
+name: skyTownMapBgTilemap_8570D60
+address: '0x08570D60'
+kind: data
+status: probable
+summary: 'Proposed name: skyTownMapBgTilemap_8570D60. Background tilemap of Sky Town, a long table of
+  16-bit screen map entries (tile index plus flip and palette bits) used as the tilemap for one of the
+  Sky Town map backgrounds.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: skyTownMapBgDescriptors stores this label as tilemap_ptr, next to tileset and palette pointers,
+    so it is the tilemap part of a map background descriptor.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8570D60|skyTownMapBgTilemap_8570D60' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from skyTownMapBgDescriptors;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is about 8140 bytes of .word values made of repeated 16-bit entries such as 0x01F0
+    and 0xF001, which looks like a screen tilemap rather than pixel graphics.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^(byte_8570D60|skyTownMapBgTilemap_8570D60)::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_8570D60:: / .word 0x00016090, 0x0000000C, 0x00006C0C, 0x00D80010,
+    0xF000 / .word 0x00010170, 0x40030002, 0x003F0401, 0xF020F005, 0xF001 / .word 0x01F001F0, 0x01F001F0,
+    0xF1C001F0, 0x061B411B, 0x0800 / .word 0xF001F001, 0x01F0FF01, 0x01F001F0, 0x01F001F0, 0x01F0'
+open_questions:
+- Which specific Sky Town map uses this tilemap, and how many descriptor entries point to it.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8570D60 -> skyTownMapBgTilemap_8570D60
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8570D60

@@ -2,8 +2,8 @@ name: byte_8138F3C
 address: '0x08138F3C'
 kind: data
 status: probable
-summary: 'Proposed name: owNpcScriptBlock_8138F3C. Overworld NPC script bytecode block, about 89 bytes,
-  referenced as an entry of the NPC group script table owNpcGroupScriptTable_8138F10.'
+summary: 'Proposed name: owNpcScriptBlock_8138F3C. Overworld NPC script bytecode block, about 89 bytes, referenced
+  as an entry of the NPC group script table owNpcGroupScriptTable_8138F10.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -26,17 +26,17 @@ evidence:
     0x16, 0x1, 0x10, 0x / .byte 0xDC, 0x21, 0x10, 0x5, 0x16, 0x5, 0x10, 0x32, 0x22, 0x'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: owNpcGroupScriptTable_8138F10 holds this label as a .word pointer, as its first listed entry,
-    next to overworldNpcGroupScript_8138F95 and overworldNpcGroupScript_8138FA8. That matches a script
-    block that the table points to.
+  detail: owNpcGroupScriptTable_8138F10 holds this label as a .word pointer, as its first listed entry, next to
+    overworldNpcGroupScript_8138F95 and overworldNpcGroupScript_8138FA8. That matches a script block that the table
+    points to.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138F3C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat36.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The block is byte data ending in 0x36 0xCC 0xF6 0x9 0x8, the same tail the other script blocks
-    use. No loop bound or index scaling into this label is shown.
+  detail: The block is byte data ending in 0x36 0xCC 0xF6 0x9 0x8, the same tail the other script blocks use. No
+    loop bound or index scaling into this label is shown.
   refs:
   - bn6f/data/dat36.s
 open_questions:
@@ -50,7 +50,11 @@ changes:
   where: bn6f fd31da39
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py

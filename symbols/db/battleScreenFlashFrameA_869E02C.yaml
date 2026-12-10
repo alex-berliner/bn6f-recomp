@@ -1,0 +1,45 @@
+name: battleScreenFlashFrameA_869E02C
+address: '0x0869E02C'
+kind: data
+status: probable
+summary: 'Proposed name: battleScreenFlashFrameA_869E02C. Tilemap frame data for the battle screen flash
+  effect. Each entry is a 16-bit tile word (tile index with a 0xD2 high byte for palette and flip bits),
+  read as one 32x32 block per frame.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runScreenFlashEffect_804C144 copies a 32x32 tile block from this label, and the label
+    sits in the frame pointer table off_804C1B4 next to battleScreenFlashFrames_869E82C.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_869E02C|battleScreenFlashFrameA_869E02C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s; referenced from battle_runScreenFlashEffect_804C144;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is a repeating stream of byte pairs where the second byte is always 0xD2, so it reads
+    as little-endian 16-bit tilemap words with a mostly constant high byte and tile indices in the low
+    byte.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_869E02C|battleScreenFlashFrameA_869E02C)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_869E02C:: / .byte 0x60, 0xD2, 0x62, 0xD2, 0x60, 0xD2, 0x60,
+    0xD2, 0x60 / .byte 0xD2, 0x62, 0xD2, 0x60, 0xD2, 0x60, 0xD2, 0x60, 0xD2 / .byte 0x60, 0xD2, 0x62,
+    0xD2, 0x60, 0xD2, 0x60, 0xD2, 0x60 / .byte 0xD2, 0x60, 0xD2, 0x60, 0xD2, 0x60, 0xD2, 0x60, 0xD2'
+open_questions:
+- Which exact flash frame this block is, and whether it is the same tile set as the neighbouring frame
+  labels.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_869E02C -> battleScreenFlashFrameA_869E02C
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_869E02C

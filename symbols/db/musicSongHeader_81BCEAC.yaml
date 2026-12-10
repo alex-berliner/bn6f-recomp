@@ -1,0 +1,42 @@
+name: musicSongHeader_81BCEAC
+address: '0x081BCEAC'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BCEAC. Song header record of 12 bytes in the music table. The
+  first word packs track count and reverb, then a pointer to the voice table and a pointer to the track
+  data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists this label as one of its entries, paired with a 0x000F000F value and
+    a table index, so it is one song of the music table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCEAC|musicSongHeader_81BCEAC' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The record is 0x400001, byte_8158134, byte_81BCE94. This layout matches a sound driver song
+    header: a track count byte, then flags, then a voice table pointer and a track data pointer.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BCEAC|musicSongHeader_81BCEAC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BCEAC:: / .word 0x400001 / .word byte_8158134 / .word byte_81BCE94
+    / byte_81BCEB8::'
+open_questions:
+- Exact meaning of the 0x40 byte in the first word (reverb or priority) and the role of byte_8158134 are
+  not confirmed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BCEAC -> musicSongHeader_81BCEAC
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BCEAC

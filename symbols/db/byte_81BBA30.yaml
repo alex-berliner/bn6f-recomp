@@ -42,6 +42,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
 open_questions:
 - The exact command set of the sound driver is not in the context, so the per-command meanings and the track's instrument
   mapping are unknown.

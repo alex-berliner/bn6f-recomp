@@ -2,9 +2,8 @@ name: byte_819566C
 address: '0x0819566C'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong0CTrack1_819566C. First sequence track of song entry dword_8195B40 (probably
-  music table entry 0x0C), stored as the first track pointer after the header word and the dword_81568BC
-  pointer.'
+summary: 'Proposed name: musicSong0CTrack1_819566C. First sequence track of song entry dword_8195B40 (probably music
+  table entry 0x0C), stored as the first track pointer after the header word and the dword_81568BC pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -27,16 +26,16 @@ evidence:
     0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0x81'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: soundMusicSongHeader_8195B40 lists this label as the first track pointer after the header word
-    0xA8140005 and dword_81568BC. It is followed by byte_819580C and byte_81958EA as further tracks.
+  detail: soundMusicSongHeader_8195B40 lists this label as the first track pointer after the header word 0xA8140005
+    and dword_81568BC. It is followed by byte_819580C and byte_81958EA as further tracks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819566C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The data opens with a keyshift and a tempo command (0xBC, 0xBB), which fits a first track that
-    sets the song tempo. The using function itself does not read these bytes in the context.
+  detail: The data opens with a keyshift and a tempo command (0xBC, 0xBB), which fits a first track that sets the
+    song tempo. The using function itself does not read these bytes in the context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
@@ -54,7 +53,11 @@ changes:
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py

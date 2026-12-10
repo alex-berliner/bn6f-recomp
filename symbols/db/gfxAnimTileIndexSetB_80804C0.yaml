@@ -1,0 +1,67 @@
+name: gfxAnimTileIndexSetB_80804C0
+address: '0x080804C0'
+kind: data
+status: probable
+summary: 'Proposed name: gfxAnimTileIndexSetB_80804C0. Halfword tile index list used as GFX animation
+  frame data for a battle background, stepped with an 8-frame delay.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced as a gfx_anim_data_ptr entry with delay 0x8 in off_80802A8, and as the middle entry
+    of the dword_8080338 frame sequence alongside byte_8080478 and byte_8080508, so it is one frame of
+    a multi-frame animation.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80804C0|gfxAnimTileIndexSetB_80804C0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat20.s; referenced from dword_8080338, off_80802A8; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Contents are 16-bit values in a small range (0x27 to 0x7D), each with a zero high byte, which
+    fits tile numbers rather than code or pointers.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_80804C0|gfxAnimTileIndexSetB_80804C0)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_80804C0:: / .byte 0x27, 0x0, 0x63, 0x0, 0x64, 0x0, 0x65, 0x0,
+    0x66, 0x0, / .byte 0x0, 0x67, 0x0, 0x68, 0x0, 0x69, 0x0, 0x6A, 0x0, 0x6B, / .byte 0x6C, 0x0, 0x6D,
+    0x0, 0x22, 0x0, 0x6E, 0x0, 0x53, 0x0, / .byte 0x0, 0x70, 0x0, 0x71, 0x0, 0x72, 0x0, 0x73, 0x0, 0x74,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleBackgroundGfxAnimScript_80802A8 passes this label as the gfx_anim_data_ptr of an entry
+    with delay 0x8. This matches use as animation frame data with an 8-frame delay.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80804C0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat20.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_8080338 pairs this label with a .word 0x8 delay in two places. The repeated pairing supports
+    the frame list and delay reading.
+  refs:
+  - bn6f/data/dat20.s
+open_questions:
+- Which graphics the tile numbers draw is not shown. Values such as 0x22, 0x23, 0x2C and 0x41 could be
+  ASCII-like font glyphs, but the context does not confirm it.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-110827)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_80804C0 -> gfxAnimTileIndexSetB_80804C0
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80804C0

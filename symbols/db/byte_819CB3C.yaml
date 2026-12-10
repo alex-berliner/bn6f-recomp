@@ -26,8 +26,8 @@ evidence:
     0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81, 0xD5, 0x31, 0x78'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The song header stores this address as a word pointer in the track list. In the sliding reference
-    windows it sits between 819C88E and 819CE4E, so it is the third of the six track streams.
+  detail: The song header stores this address as a word pointer in the track list. In the sliding reference windows
+    it sits between 819C88E and 819CE4E, so it is the third of the six track streams.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819CB3C' bn6f | grep -v '// symdb:'
@@ -42,7 +42,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py

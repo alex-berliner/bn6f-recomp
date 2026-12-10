@@ -1,0 +1,42 @@
+name: musicSongHeaderRecord_81BCCA4
+address: '0x081BCCA4'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeaderRecord_81BCCA4. Three-word music table record: a 0x800001 flag
+  word, a pointer to a companion data block, and a pointer to the song''s track data at byte_81BCCB0''s
+  neighbour. Sits in the song table for one music ID.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81BCCA4 as an entry with a 0x00040004 pair and a comment giving
+    index 0x1C5, so it is one row of the music table keyed by song ID.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCCA4|musicSongHeaderRecord_81BCCA4'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The record is three words: 0x800001, then two pointers to data blocks. This fixed layout matches
+    a song header that points to its track data.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BCCA4|musicSongHeaderRecord_81BCCA4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BCCA4:: / .word 0x800001 / .word byte_815808C / .word byte_81BCC6C
+    / byte_81BCCB0::'
+open_questions:
+- Which song this record belongs to, and what the 0x00040004 pair in the table means (likely volume or
+  priority), is not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BCCA4 -> musicSongHeaderRecord_81BCCA4
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BCCA4

@@ -1,0 +1,44 @@
+name: beastSpBackgroundTilemap_86A39D0
+address: '0x086A39D0'
+kind: data
+status: probable
+summary: 'Proposed name: beastSpBackgroundTilemap_86A39D0. Full-screen 30x20 background tilemap of 16-bit
+  tile entries for the beast SP battle background, loaded into the screen block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: t4_loadScreenBackgroundTiles loads this label with width 0x1E (30) and height 0x14 (20), and
+    a size of 0x800 for block 3, so it holds one full screen of tile entries. The caller's meaning describes
+    it as a ROM tile-id table.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A39D0|beastSpBackgroundTilemap_86A39D0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s; referenced from t4_loadScreenBackgroundTiles;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data repeats the 16-bit value 0xD27F, which fits a tilemap entry (tile 0x27F with palette
+    bits set). The total size of about 1200 bytes equals 30 x 20 x 2, matching a screen of u16 entries.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86A39D0|beastSpBackgroundTilemap_86A39D0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86A39D0:: / .byte 0x7F, 0xD2, 0x7F, 0xD2, 0x7F, 0xD2, 0x7F,
+    0xD2, 0x7F / .byte 0xD2, 0x7F, 0xD2, 0x7F, 0xD2, 0x7F, 0xD2, 0x7F, 0xD2 / .byte 0x7F, 0xD2, 0x7F,
+    0xD2, 0x7F, 0xD2, 0x7F, 0xD2, 0x7F / .byte 0xD2, 0x7F, 0xD2, 0x7F, 0xD2, 0x7F, 0xD2, 0x7F, 0xD2'
+open_questions:
+- The exact beast SP association is inferred from the neighbouring beastSpTransformTiles and beastspBackgroundGfx
+  labels, and the repeated entry may hide more varied data further in the block.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_86A39D0 -> beastSpBackgroundTilemap_86A39D0
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86A39D0

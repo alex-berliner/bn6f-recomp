@@ -1,0 +1,41 @@
+name: musicSongHeader_81BC0BC
+address: '0x081BC0BC'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BC0BC. Twelve-byte song header for one background music track.
+  It holds a flag word (0x800001) and two pointers, one to a shared table at byte_8157DE0 and one to the
+  track''s sequence data at byte_81BC070.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists this label as the entry for music ID 0xCA8 (0x195), followed by a pair
+    of 0x001B values. The table maps music IDs to these headers.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC0BC|musicSongHeader_81BC0BC' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12-byte layout is a flag word followed by two address words, which fits a song header that
+    points to its instrument or sample data and its track data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BC0BC|musicSongHeader_81BC0BC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BC0BC:: / .word 0x800001 / .word byte_8157DE0 / .word byte_81BC070
+    / byte_81BC0C8::'
+open_questions:
+- The exact meaning of the 0x800001 flag word and the 0x001B pair in the table is not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BC0BC -> musicSongHeader_81BC0BC
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BC0BC

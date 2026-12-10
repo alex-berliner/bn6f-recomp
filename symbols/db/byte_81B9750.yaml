@@ -41,6 +41,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
 open_questions:
 - The meaning of each opcode and the driver format have not been confirmed. The track data is only inferred from
   the byte pattern.

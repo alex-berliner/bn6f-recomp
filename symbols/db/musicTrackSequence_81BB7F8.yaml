@@ -2,30 +2,27 @@ name: musicTrackSequence_81BB7F8
 address: '0x081BB7F8'
 kind: data
 status: probable
-summary: 'Proposed name: musicTrackSequence_81BB7F8. Sequence of sound driver commands for one music track,
-  about 204 bytes. It is read through the song header dword_81BB8C4, the entry at table index 0x170.'
+summary: 'Proposed name: musicTrackSequence_81BB7F8. Sequence of sound driver commands for one music track, about
+  204 bytes. It is read through the song header dword_81BB8C4, the entry at table index 0x170.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BB8C4 uses byte_81BB7F8 as its track data pointer, so this block is the sequence for
-    that song.
+  detail: dword_81BB8C4 uses byte_81BB7F8 as its track data pointer, so this block is the sequence for that song.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB7F8|musicTrackSequence_81BB7F8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB7F8|musicTrackSequence_81BB7F8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB8C4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The stream repeats the same command pattern (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xD2, followed by
-    0x40 or 0x60 or 0x7F and 0x83) with stepped values, which looks like a note and pitch sequence for
-    a music track.
+  detail: The stream repeats the same command pattern (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xD2, followed by 0x40 or 0x60
+    or 0x7F and 0x83) with stepped values, which looks like a note and pitch sequence for a music track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BB7F8|musicTrackSequence_81BB7F8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BB7F8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x2, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD2, 0x4D, 0x40, 0x83, 0xBD, 0x1, 0xD2, 0x49, 0x60, 0 / .byte 0xBD, 0x0, 0xD2,
-    0x45, 0x7F, 0x83, 0xBD, 0x2, 0xBE, 0x / .byte 0xD2, 0x4C, 0x40, 0x83, 0xBD, 0x1, 0xD2, 0x48, 0x60,
-    0'
+  result: 'definition and first lines: byte_81BB7F8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x2, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD2, 0x4D, 0x40, 0x83, 0xBD, 0x1, 0xD2, 0x49, 0x60, 0 / .byte 0xBD, 0x0, 0xD2, 0x45, 0x7F, 0x83,
+    0xBD, 0x2, 0xBE, 0x / .byte 0xD2, 0x4C, 0x40, 0x83, 0xBD, 0x1, 0xD2, 0x48, 0x60, 0'
 open_questions:
 - Whether the repeated pattern is a loop or an arpeggio, and how the stream ends beyond the shown lines.
 sources:
@@ -39,5 +36,9 @@ changes:
   what: rename byte_81BB7F8 -> musicTrackSequence_81BB7F8
   where: bn6f b9fd34cc
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
 previous_names:
 - byte_81BB7F8

@@ -2,8 +2,8 @@ name: byte_8192F7A
 address: '0x08192F7A'
 kind: data
 status: probable
-summary: 'Proposed name: bgmTrackStreamHead_8192F7A. Music sequence data for one track of a background
-  song, starting with setup commands and then notes, referenced as a track pointer in the song header.'
+summary: 'Proposed name: bgmTrackStreamHead_8192F7A. Music sequence data for one track of a background song, starting
+  with setup commands and then notes, referenced as a track pointer in the song header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,10 +26,9 @@ evidence:
     0x50, 0x86, 0xD2,  / .byte 0x34, 0x86, 0xD5, 0x26, 0x64, 0xD2, 0x2A, 0x48, 0x86, '
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The song header lists this label as its third track pointer, between a setup block and another
-    track pointer. That fits a per-channel track stream. The bytes begin with control commands and then
-    note bytes, which matches the proposed meaning. The header only passes the address on, so no element
-    size or loop bound is shown.
+  detail: The song header lists this label as its third track pointer, between a setup block and another track pointer.
+    That fits a per-channel track stream. The bytes begin with control commands and then note bytes, which matches
+    the proposed meaning. The header only passes the address on, so no element size or loop bound is shown.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8192F7A' bn6f | grep -v '// symdb:'
@@ -44,7 +43,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py

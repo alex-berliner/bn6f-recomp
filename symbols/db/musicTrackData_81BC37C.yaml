@@ -1,0 +1,42 @@
+name: musicTrackData_81BC37C
+address: '0x081BC37C'
+kind: data
+status: probable
+summary: 'Proposed name: musicTrackData_81BC37C. Command stream for one music track. The bytes are sound
+  driver commands for setting parameters and playing notes, ending with a track end byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BC38C uses this label as its third word, which is the track pointer in the song header
+    layout.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BC37C|musicTrackData_81BC37C' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BC38C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes 0xBC, 0xBB, 0xBD, 0xBE, 0xBF are followed by 0xDD (a note-like byte) and end with
+    0xB1. The 0xB1 terminator and the 0xBB-0xBF parameter-command range look like a sound driver's track
+    script, not music notes.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BC37C|musicTrackData_81BC37C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BC37C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x7F, 0xBF, 0x / .byte 0xDD, 0x3C, 0x7F, 0x8E, 0xB1, 0x0 / dword_81BC38C:: / .word 0x800001'
+open_questions:
+- The exact meaning of each command byte (tempo, key shift, voice, volume, pan) is inferred from the usual
+  sound driver layout and is not confirmed by the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81BC37C -> musicTrackData_81BC37C
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81BC37C

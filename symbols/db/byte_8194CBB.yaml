@@ -2,8 +2,8 @@ name: byte_8194CBB
 address: '0x08194CBA'
 kind: data
 status: probable
-summary: 'Proposed name: soundMusicTrackData_8194CBB. Sequencer track data for music song 0x0B, stored
-  as one of its track pointers and made of note and command bytes.'
+summary: 'Proposed name: soundMusicTrackData_8194CBB. Sequencer track data for music song 0x0B, stored as one of
+  its track pointers and made of note and command bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,17 +26,17 @@ evidence:
     0x81, 0x81, 0xCD, 0x / .byte 0x1E, 0x81, 0x81, 0xD3, 0x2D, 0x78, 0x86, 0xD3, 0x86, '
 - method: caller-analysis
   date: '2026-12-10'
-  detail: musicSong0BHeader_8195650 stores this label as a .word pointer in the song header, after the
-    voice group pointer and the byte_8194A53 track pointer. The header treats it as a track stream, which
-    matches the proposed meaning.
+  detail: musicSong0BHeader_8195650 stores this label as a .word pointer in the song header, after the voice group
+    pointer and the byte_8194A53 track pointer. The header treats it as a track stream, which matches the proposed
+    meaning.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8194CBB' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The function only stores the address. No loop, index scaling or copy length in the context shows
-    how the bytes are read, so the byte layout itself is not confirmed by a using function.
+  detail: The function only stores the address. No loop, index scaling or copy length in the context shows how the
+    bytes are read, so the byte layout itself is not confirmed by a using function.
   refs:
   - bn6f/data/dat37.s
 open_questions:
@@ -49,7 +49,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py

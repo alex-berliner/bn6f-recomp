@@ -26,9 +26,9 @@ evidence:
     0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0x87, 0xD5, 0x3B, 0x64, 0x86, 0x3D, 0x86, '
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The song header stores this address as a word pointer. The overlapping reference windows show
-    the sequence 819C380, 819C88E, 819CB3C, 819CE4E, 819D3EC, 819D49E. Counting six entries from 819C380
-    gives six track streams, so this label is the second one.
+  detail: The song header stores this address as a word pointer. The overlapping reference windows show the sequence
+    819C380, 819C88E, 819CB3C, 819CE4E, 819D3EC, 819D49E. Counting six entries from 819C380 gives six track streams,
+    so this label is the second one.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819C88E' bn6f | grep -v '// symdb:'
@@ -43,7 +43,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py

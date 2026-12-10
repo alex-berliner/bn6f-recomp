@@ -2,9 +2,8 @@ name: byte_819B985
 address: '0x0819B984'
 kind: data
 status: probable
-summary: 'Proposed name: songTrackData_819B985. Sequence data for one track of a song, read through the
-  song track pointer table. The bytes look like note and control commands, but the context does not name
-  the sound driver.'
+summary: 'Proposed name: songTrackData_819B985. Sequence data for one track of a song, read through the song track
+  pointer table. The bytes look like note and control commands, but the context does not name the sound driver.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -43,7 +42,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py

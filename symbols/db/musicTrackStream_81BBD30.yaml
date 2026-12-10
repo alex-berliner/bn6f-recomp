@@ -1,0 +1,41 @@
+name: musicTrackStream_81BBD30
+address: '0x081BBD30'
+kind: data
+status: probable
+summary: 'Proposed name: musicTrackStream_81BBD30. Command stream for one music track, read through a
+  song header. It mixes control bytes (tempo, voice, volume, pan) with note data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BBD44 points to this block as its track, so it is the track data of that song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBD30|musicTrackStream_81BBD30' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BBD44; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a run of command codes in the 0xBB to 0xBF range with parameter bytes, followed
+    by note-like bytes. This looks like an event stream rather than graphics or a table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BBD30|musicTrackStream_81BBD30)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BBD30:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x60, 0xBF, 0x / .byte 0xD2, 0x3C, 0x7F, 0x83, 0x3B, 0x83, 0xE7, 0x45, 0x98,  / dword_81BBD44:: /
+    .word 0x800001'
+open_questions:
+- The exact command set and where the stream ends are not confirmed. The bytes around 0xB1 may mark a
+  track end, but that is not verified from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81BBD30 -> musicTrackStream_81BBD30
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81BBD30

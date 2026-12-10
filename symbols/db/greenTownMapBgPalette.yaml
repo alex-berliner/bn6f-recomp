@@ -1,0 +1,43 @@
+name: greenTownMapBgPalette
+address: '0x08557210'
+kind: data
+status: probable
+summary: 'Proposed name: greenTownMapBgPalette. Colour palette for the Green Town map backgrounds, referenced
+  as the palette pointer of the Green Town map background descriptor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used as palette_ptr in the map_bg_descriptor_struct inside greenTownMapBgDescriptors, between
+    tileset_ptr byte_8554160 and tilemap_ptr byte_85573B4.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8557210|greenTownMapBgPalette' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from greenTownMapBgDescriptors;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: About 420 bytes of 16 bit little endian colour words such as 0x7FFF, 0x77FD, 0x6F79 and 0x0000,
+    which fits BGR555 palette entries.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^(byte_8557210|greenTownMapBgPalette)::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_8557210:: / .byte 0x0, 0x8, 0x0, 0x0, 0x2C, 0x43, 0xFF, 0x7F,
+    0xFD, 0x77 / .byte 0x6F, 0x79, 0x67, 0x16, 0x5B, 0x92, 0x4A, 0x2F, 0x3A,  / .byte 0x6A, 0x21, 0x49,
+    0x1D, 0x28, 0x19, 0xDF, 0x6F, 0x3A,  / .byte 0x4E, 0x12, 0x3E, 0x7F, 0x33, 0x1F, 0x17, 0xBE, 0xA,
+    0'
+open_questions:
+- Exact number of palette rows used per map.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8557210 -> greenTownMapBgPalette
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8557210

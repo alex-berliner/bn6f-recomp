@@ -1,0 +1,42 @@
+name: robotControlCompMapData_863B234
+address: '0x0863B234'
+kind: data
+status: probable
+summary: 'Proposed name: robotControlCompMapData_863B234. Compressed data block for one Robot Control
+  Comp map, stored as an entry in the Robot Control Comp per-map data pointer table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is referenced as a .word entry in robotControlCompMapDataTable_8033644, which the context
+    describes as the table of pointers to the Robot Control Comp per-map compressed data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_863B234|robotControlCompMapData_863B234'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from robotControlCompMapDataTable_8033644;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block starts with a 0x0 word and then 0x1668, 0x166C, 0x1670, followed by a long run of
+    packed words, similar in layout to the other per-map blocks in this table.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_863B234|robotControlCompMapData_863B234)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_863B234:: / .word 0x0 / .word 0x1668, 0x166C, 0x1670, 0x24C010,
+    0x58E00, 0x3C4DD100 / .word 0x4DD20516, 0xD31640, 0x300D403, 0x300D555, 0xD70300D6 / .word 0xD95503,
+    0x300DA03, 0xDC0300DB, 0xDD000300, 0x116444D'
+open_questions:
+- Which Robot Control Comp map this block is for, and how the packed words are decoded.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_863B234 -> robotControlCompMapData_863B234
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_863B234

@@ -1,0 +1,42 @@
+name: musicSongHeader_81BC694
+address: '0x081BC694'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BC694. Header of a music song entry. It holds a packed word
+  (track count 2 in the low byte), a pointer to a voice or instrument group, and pointers to two track
+  streams.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81BC694 as one entry, paired with a sound ID and a 0x000B000B value,
+    so each entry is a song record.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC694|musicSongHeader_81BC694' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The layout is a packed header word 0x800002, then dword_8157F30 as the second word, then byte_81BC624
+    and byte_81BC65B as track pointers. This matches a song header with two tracks, a voice group and
+    track pointers.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BC694|musicSongHeader_81BC694)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BC694:: / .word 0x800002 / .word dword_8157F30 / .word
+    byte_81BC624 / .word byte_81BC65B'
+open_questions:
+- The meaning of the 0x80 byte in the header word and the exact role of dword_8157F30 are not confirmed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BC694 -> musicSongHeader_81BC694
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BC694

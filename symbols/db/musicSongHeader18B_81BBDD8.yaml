@@ -1,0 +1,43 @@
+name: musicSongHeader18B_81BBDD8
+address: '0x081BBDD8'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader18B_81BBDD8. Song header for music track 0x18B: a 0x800002 word
+  (2 tracks), the voice group pointer byte_8157D14, and pointers to the two track streams byte_81BBDA8
+  and byte_81BBDBC.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable places dword_81BBDD8 at entry 0xC58 (index 0x18B), so it is the header that
+    the music table points to for that song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBDD8|musicSongHeader18B_81BBDD8' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The layout is a song header: a leading 0x800002 word with a track count of 2, then a voice
+    group pointer followed by two track pointers, which matches the header format of the sound driver
+    as used elsewhere in this project (musicSongHeader8A_81B881C).'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BBDD8|musicSongHeader18B_81BBDD8)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BBDD8:: / .word 0x800002 / .word byte_8157D14 / .word byte_81BBDA8
+    / .word byte_81BBDBC'
+open_questions:
+- The exact meaning of the 0x800002 flag word and the voice group pointer is inferred from the layout,
+  not confirmed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BBDD8 -> musicSongHeader18B_81BBDD8
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BBDD8

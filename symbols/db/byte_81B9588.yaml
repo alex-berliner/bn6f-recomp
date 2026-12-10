@@ -40,6 +40,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
 open_questions:
 - The meaning of each command byte is not known. The stream is nearly identical to byte_81B95AC, differing only
   in one value (0x70 vs 0x7F), which may be a variant of the same track.

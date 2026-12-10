@@ -2,27 +2,26 @@ name: musicTrackStreamC9_81B9294
 address: '0x081B9294'
 kind: data
 status: probable
-summary: 'Proposed name: musicTrackStreamC9_81B9294. Byte stream of sound sequencer commands for the music
-  track used by song record dword_81B92A4.'
+summary: 'Proposed name: musicTrackStreamC9_81B9294. Byte stream of sound sequencer commands for the music track
+  used by song record dword_81B92A4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81B92A4 uses byte_81B9294 as its third word, so it is the track data pointed to by that
-    song record.
+  detail: dword_81B92A4 uses byte_81B9294 as its third word, so it is the track data pointed to by that song record.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9294|musicTrackStreamC9_81B9294' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9294|musicTrackStreamC9_81B9294' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B92A4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes 0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xDD, 0x7F, 0xB1 are a run of command-like bytes, not
-    sample or graphic data, which fits a music sequence.
+  detail: The bytes 0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xDD, 0x7F, 0xB1 are a run of command-like bytes, not sample or
+    graphic data, which fits a music sequence.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B9294|musicTrackStreamC9_81B9294)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B9294:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xDD, 0x3B, 0x7F, 0x8E, 0xB1, 0x0 / dword_81B92A4:: / .word 0x800001'
+  result: 'definition and first lines: byte_81B9294:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xDD, 0x3B, 0x7F, 0x8E, 0xB1, 0x0 / dword_81B92A4:: / .word 0x800001'
 open_questions:
 - The opcode meanings of 0xBB to 0xBF, 0xDD and 0xB1 are not given in the context.
 sources:
@@ -36,5 +35,9 @@ changes:
   what: rename byte_81B9294 -> musicTrackStreamC9_81B9294
   where: bn6f b9fd34cc
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
 previous_names:
 - byte_81B9294

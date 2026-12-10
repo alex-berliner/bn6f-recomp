@@ -1,0 +1,47 @@
+name: cyberAcademyMapBgPalette_851D8D4
+address: '0x0851D8D4'
+kind: data
+status: probable
+summary: 'Proposed name: cyberAcademyMapBgPalette_851D8D4. Palette data for the Cyber Academy map backgrounds,
+  referenced as the palette_ptr field of the map background descriptor. The data may be compressed, since
+  it is 420 bytes with mixed values.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: cyberAcademyMapBgDescriptors fills a map_bg_descriptor_struct with tileset_ptr byte_851BC60,
+    palette_ptr byte_851D8D4 and tilemap_ptr byte_851DA78, so this label is the background palette of
+    that map set.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_851D8D4|cyberAcademyMapBgPalette_851D8D4'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from cyberAcademyMapBgDescriptors;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The start has mixed values (0x0, 0x6, 0x52, 0x5B, 0x63, 0xD2) followed by long runs of 0x1F
+    0x7C color pairs. This is consistent with a palette that is compressed or partly encoded, but the
+    format was not confirmed.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^(byte_851D8D4|cyberAcademyMapBgPalette_851D8D4)::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_851D8D4:: / .byte 0x0, 0x6, 0x0, 0x0, 0x52, 0x5B, 0x35, 0x63,
+    0xD2, 0x52 / .byte 0x46, 0xD, 0x3A, 0xAB, 0x2D, 0x1F, 0x7C, 0x1F, 0x7C, 0 / .byte 0xA4, 0x3, 0xDD,
+    0x77, 0xBA, 0x6B, 0x37, 0x5F, 0xD4, 0 / .byte 0x3E, 0xAA, 0x29, 0x9F, 0x3, 0xFC, 0x5F, 0x7C, 0x4B,
+    0'
+open_questions:
+- Whether the data is raw BGR555 colors or a compressed palette, and how many colors and palette banks
+  it covers.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_851D8D4 -> cyberAcademyMapBgPalette_851D8D4
+  where: bn6f b5d306b3
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_851D8D4

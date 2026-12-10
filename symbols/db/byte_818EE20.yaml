@@ -2,8 +2,8 @@ name: byte_818EE20
 address: '0x0818EE20'
 kind: data
 status: probable
-summary: 'Proposed name: songTrackStreamShort_818EE20. One track sequence of a music piece, stored as
-  a pointer in a song table and read through that table.'
+summary: 'Proposed name: songTrackStreamShort_818EE20. One track sequence of a music piece, stored as a pointer
+  in a song table and read through that table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,9 +25,8 @@ evidence:
     0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The song table stores .word byte_818EE20 as its third track pointer, so the table treats this
-    33-byte block as one track of the song. No index scaling, loop bound or copy length for this block
-    is shown.
+  detail: The song table stores .word byte_818EE20 as its third track pointer, so the table treats this 33-byte
+    block as one track of the song. No index scaling, loop bound or copy length for this block is shown.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818EE20' bn6f | grep -v '// symdb:'
@@ -42,7 +41,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py

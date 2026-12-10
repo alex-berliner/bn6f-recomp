@@ -41,6 +41,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
 open_questions:
 - Which song this track belongs to, and what the 0xDE and 0x8F commands do, are not shown in the context.
 sources:

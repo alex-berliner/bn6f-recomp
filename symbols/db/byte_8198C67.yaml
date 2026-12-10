@@ -2,8 +2,8 @@ name: byte_8198C67
 address: '0x08198C66'
 kind: data
 status: probable
-summary: 'Proposed name: soundSongTrackShort_8198C67. Short music track data of about 62 bytes: one track
-  of a song, pointed to by the song table soundMusicSongPointers_8199420.'
+summary: 'Proposed name: soundSongTrackShort_8198C67. Short music track data of about 62 bytes: one track of a song,
+  pointed to by the song table soundMusicSongPointers_8199420.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,9 +25,8 @@ evidence:
     0x3F, 0x34, 0x86,  / .byte 0x64, 0x86, 0x42, 0x34, 0x86, 0x47, 0x64, 0x86, 0x47, '
 - method: caller-analysis
   date: '2026-12-10'
-  detail: soundMusicSongPointers_8199420 stores this label's address as a .word between the other track
-    pointers, so the table treats it as a track entry. No loop or copy length is shown, so no element
-    size applies.
+  detail: soundMusicSongPointers_8199420 stores this label's address as a .word between the other track pointers,
+    so the table treats it as a track entry. No loop or copy length is shown, so no element size applies.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8198C67' bn6f | grep -v '// symdb:'
@@ -42,7 +41,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
