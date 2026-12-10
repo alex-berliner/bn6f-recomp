@@ -256,6 +256,9 @@ def install(names: list[str], blocked: str) -> None:
         if group:
             r = cc("install", *group, timeout=3600, blocked=blocked)
             say("install", len(group), (r.stdout[-200:] + r.stderr[-300:]).replace("\n", " | "))
+            for line in r.stdout.splitlines():   # every left-out result with the layout's reason
+                if line.startswith("not installed "):
+                    say(line[:400])
 
 
 def uninstall(names: list[str], why: str, blocked: str = "") -> None:
