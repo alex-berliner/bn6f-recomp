@@ -2,20 +2,24 @@ name: off_812F0BC
 address: '0x0812F0BC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: dispatchHandlerTablePtr_812F0BC. One-word pointer to the handler jump table.
-  sub_812F094 loads it and indexes it with a byte from r5+2 to pick a routine.'
+summary: 'Proposed name: dispatchHandlerTablePtr_812F0BC. One-word pointer to the handler jump table. sub_812F094
+  loads it and indexes it with a byte from r5+2 to pick a routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_812F094 loads the address of off_812F0BC, reads the selector byte at [r5,#2], and then loads
-    the entry from off_812F0BC's target table with ldr r0, [r0,r1]. The label itself only holds the address
-    of off_812F0C0.
+  detail: sub_812F094 loads the address of off_812F0BC, reads the selector byte at [r5,#2], and then loads the entry
+    from off_812F0BC's target table with ldr r0, [r0,r1]. The label itself only holds the address of off_812F0C0.
   refs:
   - bn6f/data/dat35.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812F0BC|dispatchHandlerTablePtr_812F0BC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812F0BC|dispatchHandlerTablePtr_812F0BC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat35.s; referenced from sub_812F094; line 1 is the definition'
 open_questions:
 - The game-level subsystem that sub_812F094 belongs to is not shown in the context.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: byte_810CFD4
 address: '0x0810CFD4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Sixteen bytes of mostly zero data with 0x20 values in two slots, reached
-  only as the trailing pointer of byte_810CFC0. Likely a small timer or step value table.'
+summary: 'Unidentified data: Sixteen bytes of mostly zero data with 0x20 values in two slots, reached only as the
+  trailing pointer of byte_810CFC0. Likely a small timer or step value table.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -13,9 +13,9 @@ evidence:
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^byte_810CFD4::' bn6f/data/dat31.s
-  result: 'definition and first lines: byte_810CFD4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0, 0x0,
-    0x20, 0x0, 0x / // symdb: Proposed name: battleAiStepTimerTablePtr_810CFE4.  / // symdb: probable;
-    evidence and how to reproduce it: recomp / battleAiStepTimerTablePtr_810CFE4::'
+  result: 'definition and first lines: byte_810CFD4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0, 0x0, 0x20, 0x0,
+    0x / // symdb: Proposed name: battleAiStepTimerTablePtr_810CFE4.  / // symdb: probable; evidence and how to
+    reproduce it: recomp / battleAiStepTimerTablePtr_810CFE4::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_810CFC0.
@@ -23,19 +23,23 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat31.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are zero except 0x20 at offsets 4 and 8, and it is the .word target at the end of
-    byte_810CFC0.
+  detail: The bytes are zero except 0x20 at offsets 4 and 8, and it is the .word target at the end of byte_810CFC0.
   refs:
   - bn6f/data/dat31.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The neighbouring label battleAiStepTimerTablePtr_810CFE4 suggests a timer table, but no function
-    in the context reads this data directly.
+  detail: The neighbouring label battleAiStepTimerTablePtr_810CFE4 suggests a timer table, but no function in the
+    context reads this data directly.
   refs:
   - bn6f/data/dat31.s
 open_questions:
 - No function in the context reads these bytes directly, so the table's purpose and element size are unconfirmed.
-- What byte_810CFC0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_810CFC0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

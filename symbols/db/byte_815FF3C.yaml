@@ -2,19 +2,18 @@ name: byte_815FF3C
 address: '0x0815FF3C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte packed data block that is reached only through a pointer in the
-  preceding record table. Its contents are not clear from the bytes alone.'
+summary: 'Unidentified data: A 12-byte packed data block that is reached only through a pointer in the preceding
+  record table. Its contents are not clear from the bytes alone.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FF3C sits at 0x0815FF3C in bn6f/data/dat37.s, 12 bytes up to byte_815FF48; 2 x .byte.
-    Neighbours: byte_815FF30 before, byte_815FF48 after.'
+  detail: 'byte_815FF3C sits at 0x0815FF3C in bn6f/data/dat37.s, 12 bytes up to byte_815FF48; 2 x .byte. Neighbours:
+    byte_815FF30 before, byte_815FF48 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FF3C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FF3C:: / .byte 0x73, 0x27, 0xEE, 0x10, 0x34, 0xE4, 0x16,
-    0x3B, 0xE0 / .byte 0xED, 0x35, 0x3 / byte_815FF48:: / .byte 0xD0, 0xFB, 0xCE, 0xE4, 0xED, 0x13, 0xC1,
-    0xDE, 0xFD'
+  result: 'definition and first lines: byte_815FF3C:: / .byte 0x73, 0x27, 0xEE, 0x10, 0x34, 0xE4, 0x16, 0x3B, 0xE0
+    / .byte 0xED, 0x35, 0x3 / byte_815FF48:: / .byte 0xD0, 0xFB, 0xCE, 0xE4, 0xED, 0x13, 0xC1, 0xDE, 0xFD'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C380C.
@@ -22,19 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word pointer inside byte_81C380C at dat37.s:49857, which is followed
-    by the label byte_81C3854. The same chained pointer pattern appears for the other labels in this group.
+  detail: The only reference is a .word pointer inside byte_81C380C at dat37.s:49857, which is followed by the label
+    byte_81C3854. The same chained pointer pattern appears for the other labels in this group.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes (0x73, 0x27, 0xEE, 0x10, ...) show no obvious structure such as repeated fields or
-    a readable string, so the data type is unclear.
+  detail: The bytes (0x73, 0x27, 0xEE, 0x10, ...) show no obvious structure such as repeated fields or a readable
+    string, so the data type is unclear.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which code or table reads this block, and what the record format is.
-- What byte_81C380C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C380C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

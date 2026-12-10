@@ -2,19 +2,18 @@ name: byte_815FF54
 address: '0x0815FF54'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 24-byte binary data block in dat37 that is pointed to by a word-pointer
-  record next to two other pointers, so it is probably a small data blob used by the game.'
+summary: 'Unidentified data: A 24-byte binary data block in dat37 that is pointed to by a word-pointer record next
+  to two other pointers, so it is probably a small data blob used by the game.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FF54 sits at 0x0815FF54 in bn6f/data/dat37.s, 24 bytes up to byte_815FF6C; 3 x .byte.
-    Neighbours: byte_815FF48 before, byte_815FF6C after.'
+  detail: 'byte_815FF54 sits at 0x0815FF54 in bn6f/data/dat37.s, 24 bytes up to byte_815FF6C; 3 x .byte. Neighbours:
+    byte_815FF48 before, byte_815FF6C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FF54::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FF54:: / .byte 0xC7, 0xAA, 0x0, 0xCD, 0xBF, 0xEF, 0x1B,
-    0x9F, 0xB5 / .byte 0x15, 0xD3, 0x82, 0x27, 0x4, 0xB9, 0x3, 0x10, 0xE6 / .byte 0xF5, 0x45, 0xDB, 0xD7,
-    0x34, 0x18 / byte_815FF6C::'
+  result: 'definition and first lines: byte_815FF54:: / .byte 0xC7, 0xAA, 0x0, 0xCD, 0xBF, 0xEF, 0x1B, 0x9F, 0xB5
+    / .byte 0x15, 0xD3, 0x82, 0x27, 0x4, 0xB9, 0x3, 0x10, 0xE6 / .byte 0xF5, 0x45, 0xDB, 0xD7, 0x34, 0x18 / byte_815FF6C::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C392D.
@@ -22,20 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C392D stores this label as a .word pointer alongside byte_81C38B8 and byte_81C392D itself,
-    which suggests a record of data pointers. The record is not tied to a named function in the context.
+  detail: byte_81C392D stores this label as a .word pointer alongside byte_81C38B8 and byte_81C392D itself, which
+    suggests a record of data pointers. The record is not tied to a named function in the context.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes look like irregular binary values with no readable text or obvious repeating structure,
-    so the content type cannot be identified from this context.
+  detail: The 24 bytes look like irregular binary values with no readable text or obvious repeating structure, so
+    the content type cannot be identified from this context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the pointer record is for and what the 24 bytes encode. The subsystem that reads byte_81C392D is
-  not shown.
-- What byte_81C392D do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the pointer record is for and what the 24 bytes encode. The subsystem that reads byte_81C392D is not shown.
+- What byte_81C392D do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,20 +2,24 @@ name: off_812F2BC
 address: '0x0812F2BC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: dispatchHandlerTablePtrTwo_812F2BC. One-word pointer to a second handler jump
-  table. sub_812F2AC loads it and indexes it with a byte from r5+3 to pick a routine.'
+summary: 'Proposed name: dispatchHandlerTablePtrTwo_812F2BC. One-word pointer to a second handler jump table. sub_812F2AC
+  loads it and indexes it with a byte from r5+3 to pick a routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_812F2AC loads the address of off_812F2BC, reads the selector byte at [r5,#3], and then loads
-    the entry with ldr r0, [r0,r1]. The label holds only the address of off_812F2C0, the same indirection
-    pattern as off_812F0BC.
+  detail: sub_812F2AC loads the address of off_812F2BC, reads the selector byte at [r5,#3], and then loads the entry
+    with ldr r0, [r0,r1]. The label holds only the address of off_812F2C0, the same indirection pattern as off_812F0BC.
   refs:
   - bn6f/data/dat35.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812F2BC|dispatchHandlerTablePtrTwo_812F2BC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812F2BC|dispatchHandlerTablePtrTwo_812F2BC' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat35.s; referenced from sub_812F2AC; line 1 is the definition'
 open_questions:
 - Whether this table belongs to the same subsystem as the off_812F0C0 dispatcher is not shown in the context.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

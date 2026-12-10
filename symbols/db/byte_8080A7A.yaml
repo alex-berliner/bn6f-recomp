@@ -1,9 +1,9 @@
 name: byte_8080A7A
 address: '0x08080A7A'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxAnimTileSeqB_8080A7A. second half of the tile index sequence for the same graphics animation,
-  covering indices 9 to 17.'
+status: probable
+summary: 'Proposed name: gfxAnimTileSeqB_8080A7A. Second half of the 16-bit tile index frame list, covering
+  indices 9 to 17, used after the first half in the same battle background animation.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -22,6 +22,21 @@ evidence:
   result: 'definition and first lines: byte_8080A7A:: / .byte 0x9, 0x0, 0xA, 0x0, 0xB, 0x0, 0xC, 0x0, 0xD, 0x0,
     0xE, / .byte 0x0, 0x10, 0x0, 0x11, 0x0 / byte_8080A8C:: / .byte 0x12, 0x0, 0x13, 0x0, 0x14, 0x0, 0x15, 0x0,
     0x16, 0x0,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleBgGfxAnimScriptSet_80808D8 uses byte_8080A7A as the ptr of the later gfx_anim_data_ptr
+    frame entries, right after entries that use byte_8080A68. This fits it being the continuation of the
+    same sequence.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080A7A' bn6f | grep -v '// symdb:'
+  result: '17 lines in 1 files: bn6f/data/dat20.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The definition holds halfword values 9 to 17 with a stride of 2 bytes, which matches the stated
+    range. No using function shows a loop bound or copy length for it.
+  refs:
+  - bn6f/data/dat20.s
 open_questions:
 - Whether the animation wraps back to the first sequence after index 17.
 sources:
@@ -31,3 +46,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

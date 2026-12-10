@@ -2,19 +2,18 @@ name: byte_81605CC
 address: '0x081605CC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 12-byte binary block, referenced by a pointer record in byte_81C52B8 that
-  is part of the same chain of records as the other blocks in this group.'
+summary: 'Unidentified data: 12-byte binary block, referenced by a pointer record in byte_81C52B8 that is part of
+  the same chain of records as the other blocks in this group.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81605CC sits at 0x081605CC in bn6f/data/dat37.s, 12 bytes up to byte_81605D8; 2 x .byte.
-    Neighbours: byte_81605B4 before, byte_81605D8 after.'
+  detail: 'byte_81605CC sits at 0x081605CC in bn6f/data/dat37.s, 12 bytes up to byte_81605D8; 2 x .byte. Neighbours:
+    byte_81605B4 before, byte_81605D8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81605CC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81605CC:: / .byte 0xF9, 0xE7, 0x20, 0x57, 0x3, 0xF, 0xE7,
-    0xDD, 0xE2, 0x / .byte 0x1E, 0x0 / byte_81605D8:: / .byte 0x39, 0xE3, 0xEC, 0xEA, 0xE8, 0x39, 0x28,
-    0x2F, 0xEB'
+  result: 'definition and first lines: byte_81605CC:: / .byte 0xF9, 0xE7, 0x20, 0x57, 0x3, 0xF, 0xE7, 0xDD, 0xE2,
+    0x / .byte 0x1E, 0x0 / byte_81605D8:: / .byte 0x39, 0xE3, 0xEC, 0xEA, 0xE8, 0x39, 0x28, 0x2F, 0xEB'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C52B8.
@@ -22,8 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used as a pointer word in the record in byte_81C52B8, followed by a word for byte_81C52B8 and
-    a link to byte_81C52D4. It is the last block of this group of four in the listed neighbours.
+  detail: Used as a pointer word in the record in byte_81C52B8, followed by a word for byte_81C52B8 and a link to
+    byte_81C52D4. It is the last block of this group of four in the listed neighbours.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -32,9 +31,13 @@ evidence:
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the block contains and which code reads the record chain. The context gives no function that uses
+- What the block contains and which code reads the record chain. The context gives no function that uses it.
+- What byte_81C52B8 do with it (element size and count, what each field means); reading their loops would settle
   it.
-- What byte_81C52B8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

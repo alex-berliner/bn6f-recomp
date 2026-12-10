@@ -6,21 +6,26 @@ summary: Unidentified 20-byte data block (1 x .word, 1 x .byte) that no code nam
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_808B67C sits at 0x0808B67C in bn6f/data/dat23.s, 20 bytes up to cutscenescript_808B691;
-    1 x .word, 1 x .byte. Neighbours: cutscenescript_808B5DC before, cutscenescript_808B691 after.'
+  detail: 'byte_808B67C sits at 0x0808B67C in bn6f/data/dat23.s, 20 bytes up to cutscenescript_808B691; 1 x .word,
+    1 x .byte. Neighbours: cutscenescript_808B5DC before, cutscenescript_808B691 after.'
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^byte_808B67C::' bn6f/data/dat23.s
-  result: 'definition and first lines: byte_808B67C:: / .word 0x0B080908, 0x3A1EFF02, 0x800413FF, 0x351EFF02,
-    0xFF02 / .byte 0x78 /  / cutscenescript_808B691:'
+  result: 'definition and first lines: byte_808B67C:: / .word 0x0B080908, 0x3A1EFF02, 0x800413FF, 0x351EFF02, 0xFF02
+    / .byte 0x78 /  / cutscenescript_808B691:'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808B67C' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat23.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from cutscenescript_808B5DC or a pointer built from
-  a base plus offset.'
+- 'Which code reads it: look for address arithmetic from cutscenescript_808B5DC or a pointer built from a base plus
+  offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

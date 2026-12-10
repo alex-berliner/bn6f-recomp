@@ -2,19 +2,18 @@ name: byte_815FDBC
 address: '0x0815FDBC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12 byte data block referenced by a pointer in byte_81C3214. It is one of
-  a few small blocks laid out together in this part of the data file.'
+summary: 'Unidentified data: A 12 byte data block referenced by a pointer in byte_81C3214. It is one of a few small
+  blocks laid out together in this part of the data file.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FDBC sits at 0x0815FDBC in bn6f/data/dat37.s, 12 bytes up to byte_815FDC8; 2 x .byte.
-    Neighbours: byte_815FD98 before, byte_815FDC8 after.'
+  detail: 'byte_815FDBC sits at 0x0815FDBC in bn6f/data/dat37.s, 12 bytes up to byte_815FDC8; 2 x .byte. Neighbours:
+    byte_815FD98 before, byte_815FDC8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FDBC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FDBC:: / .byte 0xF2, 0x2A, 0x6E, 0x1B, 0x14, 0x1B, 0x38,
-    0xB, 0x39 / .byte 0x0, 0x1, 0xED / byte_815FDC8:: / .byte 0x55, 0x1B, 0xD4, 0x9, 0x1, 0x3, 0xF4, 0x16,
-    0xD1, 0x1'
+  result: 'definition and first lines: byte_815FDBC:: / .byte 0xF2, 0x2A, 0x6E, 0x1B, 0x14, 0x1B, 0x38, 0xB, 0x39
+    / .byte 0x0, 0x1, 0xED / byte_815FDC8:: / .byte 0x55, 0x1B, 0xD4, 0x9, 0x1, 0x3, 0xF4, 0x16, 0xD1, 0x1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3214.
@@ -22,20 +21,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word in byte_81C3214, next to a run of bytes that look like paired
-    values (0x82 after each entry). The record appears to be a small table entry that points at this block.
+  detail: The only reference is a .word in byte_81C3214, next to a run of bytes that look like paired values (0x82
+    after each entry). The record appears to be a small table entry that points at this block.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes end in a 0xED and contain a 0x00 0x01 pair near the end, which suggests a short
-    parameter block rather than a long table.
+  detail: The 12 bytes end in a 0xED and contain a 0x00 0x01 pair near the end, which suggests a short parameter
+    block rather than a long table.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the 12 byte block holds and what byte_81C3214 uses it for, since the surrounding record is not
-  explained by the context.
-- What byte_81C3214 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the 12 byte block holds and what byte_81C3214 uses it for, since the surrounding record is not explained
+  by the context.
+- What byte_81C3214 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

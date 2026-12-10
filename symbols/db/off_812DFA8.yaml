@@ -2,13 +2,13 @@ name: off_812DFA8
 address: '0x0812DFA8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Single literal word 0x14C (332) used as a comparison limit. loc_812DE44 loads
-  it and branches away when a halfword at offset 0xA of a record is greater than this value.'
+summary: 'Unidentified data: Single literal word 0x14C (332) used as a comparison limit. loc_812DE44 loads it and
+  branches away when a halfword at offset 0xA of a record is greater than this value.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_812DFA8 sits at 0x0812DFA8 in bn6f/data/dat34.s, 4 bytes up to sub_812DFAC; 1 x .word,
-    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: dword_812DFA4 (Proposed name: compareLimitWordValue_812DFA4.
+  detail: 'off_812DFA8 sits at 0x0812DFA8 in bn6f/data/dat34.s, 4 bytes up to sub_812DFAC; 1 x .word, 1 x macro
+    thumb_func_end, 1 x macro thumb_local_start. Neighbours: dword_812DFA4 (Proposed name: compareLimitWordValue_812DFA4.
     Constant 0x814C that a h) before, sub_812DFAC after.'
   refs:
   - bn6f/data/dat34.s
@@ -21,8 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: loc_812DE44 loads this word into r2, reads a halfword at [r0,#0xa] into r1, compares them, and
-    branches to loc_812DEC2 if r1 is greater.
+  detail: loc_812DE44 loads this word into r2, reads a halfword at [r0,#0xa] into r1, compares them, and branches
+    to loc_812DEC2 if r1 is greater.
   refs:
   - bn6f/data/dat34.s
 - method: data-inspection
@@ -31,9 +31,14 @@ evidence:
   refs:
   - bn6f/data/dat34.s
 open_questions:
-- What the halfword at offset 0xA represents and what the 0x14C limit stands for in game terms are not
-  known from this context.
-- What loc_812DE44 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the halfword at offset 0xA represents and what the 0x14C limit stands for in game terms are not known from
+  this context.
+- What loc_812DE44 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

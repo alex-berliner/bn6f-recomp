@@ -2,19 +2,18 @@ name: byte_81602E4
 address: '0x081602E4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Block of about 11 raw data bytes. It is pointed to by a word inside the data
-  table at byte_81C4640, so it is probably a per-entry data blob that the table''s reader loads.'
+summary: 'Unidentified data: Block of about 11 raw data bytes. It is pointed to by a word inside the data table
+  at byte_81C4640, so it is probably a per-entry data blob that the table''s reader loads.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81602E4 sits at 0x081602E4 in bn6f/data/dat37.s, 12 bytes up to byte_81602F0; 2 x .byte.
-    Neighbours: byte_81602D8 before, byte_81602F0 after.'
+  detail: 'byte_81602E4 sits at 0x081602E4 in bn6f/data/dat37.s, 12 bytes up to byte_81602F0; 2 x .byte. Neighbours:
+    byte_81602D8 before, byte_81602F0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81602E4::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81602E4:: / .byte 0x9, 0x9, 0xFE, 0x0, 0x3, 0xB, 0x1C, 0x10,
-    0x19, 0xB0, / .byte 0xDF / byte_81602F0:: / .byte 0xD, 0x2, 0xEF, 0xC3, 0x97, 0xD0, 0x1C, 0xF4, 0xD9,
-    0x'
+  result: 'definition and first lines: byte_81602E4:: / .byte 0x9, 0x9, 0xFE, 0x0, 0x3, 0xB, 0x1C, 0x10, 0x19, 0xB0,
+    / .byte 0xDF / byte_81602F0:: / .byte 0xD, 0x2, 0xEF, 0xC3, 0x97, 0xD0, 0x1C, 0xF4, 0xD9, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4640.
@@ -23,19 +22,24 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: The only reference is a .word in the data table byte_81C4640, next to a word pointing to byte_81C4640
-    itself and a neighbouring label byte_81C465C. The referencing code is data, not a function, so the
-    reader is unknown.
+    itself and a neighbouring label byte_81C465C. The referencing code is data, not a function, so the reader is
+    unknown.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 11 bytes are not text or obvious structured records, and they include values like 0xFE and
-    0xDF, so they may be encoded or compressed.
+  detail: The 11 bytes are not text or obvious structured records, and they include values like 0xFE and 0xDF, so
+    they may be encoded or compressed.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which routine reads byte_81C4640 and decodes this blob, and what the bytes encode.
-- What byte_81C4640 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4640 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

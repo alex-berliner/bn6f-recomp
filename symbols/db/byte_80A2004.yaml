@@ -2,20 +2,20 @@ name: byte_80A2004
 address: '0x080A2004'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Per-map data block (about 12 bytes) pointed to from the second Mystery Data
-  map group table. It holds a 0x20 marker and a few small values, probably map-specific setup or script
-  data, but its exact role is unclear.'
+summary: 'Unidentified data: Per-map data block (about 12 bytes) pointed to from the second Mystery Data map group
+  table. It holds a 0x20 marker and a few small values, probably map-specific setup or script data, but its exact
+  role is unclear.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A2004 sits at 0x080A2004 in bn6f/data/dat28.s, 12 bytes up to byte_80A2010; 1 x .byte.
-    Neighbours: byte_80A1FF8 before, byte_80A2010 after.'
+  detail: 'byte_80A2004 sits at 0x080A2004 in bn6f/data/dat28.s, 12 bytes up to byte_80A2010; 1 x .byte. Neighbours:
+    byte_80A1FF8 before, byte_80A2010 after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A2004::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2004:: / .byte 0x1, 0x20, 0xBE, 0x0, 0xF2, 0xFD, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A2010:: / .byte 0x1, 0x20, 0xFE, 0xFF, 0x52, 0xFE, 0x0, 0x0, 0x1, 0x20 / .byte
-    0x1, 0x14, 0xFF, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_80A2004:: / .byte 0x1, 0x20, 0xBE, 0x0, 0xF2, 0xFD, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A2010:: / .byte 0x1, 0x20, 0xFE, 0xFF, 0x52, 0xFE, 0x0, 0x0, 0x1, 0x20 / .byte 0x1, 0x14, 0xFF, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from internetMysteryDataMapGroupTwo_80A1FC4.
@@ -29,14 +29,19 @@ evidence:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 12 bytes, starting 0x01 0x20 and followed by 0xBE, 0xF2, 0xFD and zero padding.
-    The 0x20 marker and the small varied values look like a header or parameter block.
+  detail: The block is 12 bytes, starting 0x01 0x20 and followed by 0xBE, 0xF2, 0xFD and zero padding. The 0x20
+    marker and the small varied values look like a header or parameter block.
   refs:
   - bn6f/data/dat28.s
 open_questions:
-- What the 0x20 marker and the following bytes control, and whether this block is read by the same routine
-  that reads the group table.
-- What internetMysteryDataMapGroupTwo_80A1FC4 do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What the 0x20 marker and the following bytes control, and whether this block is read by the same routine that
+  reads the group table.
+- What internetMysteryDataMapGroupTwo_80A1FC4 do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

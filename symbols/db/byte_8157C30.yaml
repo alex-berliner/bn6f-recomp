@@ -1,10 +1,9 @@
 name: byte_8157C30
 address: '0x08157C30'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Small 12-byte data record in the LibInfoText block. Its address is listed as one entry
-  of an info pointer table, and it is also pointed to from a 0x800001-headed record block nearby. Its contents (0xC,
-  0x3C, 0x1 and 0xF bytes) are not yet understood.'
+status: probable
+summary: A 12-byte record that the music song header dword_81BBB4C uses as its voicegroup pointer, and
+  that also appears in the LibInfo pointer table byte_815652D.
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -34,6 +33,20 @@ evidence:
     looks like a small fixed-field record, but the field meanings cannot be read from the context alone.
   refs:
   - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BBB4C places this address in the second field after the 0x800001 setting word, so the
+    using function treats it as a voicegroup pointer, not as a generic info record.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157C30' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_815652D stores it as one word pointer in a list, which shows membership only. No element
+    size or loop bound for the record is visible.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - What the fields mean and which game data (text, sprite or library info) this record describes. Only two references
   are visible, so the caller side may be incomplete.
@@ -46,3 +59,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

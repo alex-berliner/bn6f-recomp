@@ -6,22 +6,26 @@ summary: Unidentified 256-byte data block (29 x .byte) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_83F1208 sits at 0x083F1208 in bn6f/data/dat38_33.s, 256 bytes up to byte_83F1308; 29 x
-    .byte. Neighbours: byte_83F0F08 before, byte_83F1308 after.'
+  detail: 'byte_83F1208 sits at 0x083F1208 in bn6f/data/dat38_33.s, 256 bytes up to byte_83F1308; 29 x .byte. Neighbours:
+    byte_83F0F08 before, byte_83F1308 after.'
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^byte_83F1208::' bn6f/data/dat38_33.s
-  result: 'definition and first lines: byte_83F1208:: / .byte 0x10, 0x5E, 0x66, 0x35, 0x10, 0x3E, 0x44,
-    0xD3, 0x0 / .byte 0xF1, 0x3F, 0x33, 0x0, 0xEF, 0xDD, 0xDD, 0x10, 0xEF / .byte 0xDE, 0xFD, 0xF0, 0xEE,
-    0xEE, 0xFE, 0xDD, 0xFE, 0xFE / .byte 0x0, 0xDD, 0xF1, 0x1E, 0x0, 0xDD, 0xFD, 0x1F, 0x0'
+  result: 'definition and first lines: byte_83F1208:: / .byte 0x10, 0x5E, 0x66, 0x35, 0x10, 0x3E, 0x44, 0xD3, 0x0
+    / .byte 0xF1, 0x3F, 0x33, 0x0, 0xEF, 0xDD, 0xDD, 0x10, 0xEF / .byte 0xDE, 0xFD, 0xF0, 0xEE, 0xEE, 0xFE, 0xDD,
+    0xFE, 0xFE / .byte 0x0, 0xDD, 0xF1, 0x1E, 0x0, 0xDD, 0xFD, 0x1F, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_83F1208' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_33.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from byte_83F0F08 or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from byte_83F0F08 or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,21 +2,20 @@ name: byte_8158271
 address: '0x08158270'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Seven-byte zero-filled block sitting between the sound data labels, referenced
-  once as a pointer entry in the music table off_81CA450. It is most likely padding or an empty music
-  slot.'
+summary: 'Unidentified data: Seven-byte zero-filled block sitting between the sound data labels, referenced once
+  as a pointer entry in the music table off_81CA450. It is most likely padding or an empty music slot.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8158271 sits at 0x08158270 in bn6f/data/dat37.s, 8 bytes up to gMPlayTable; 1 x .byte;
-    all zero. Neighbours: byte_8158268 before, gMPlayTable (gMPlayTable: the 0x20 music players {info,
-    tracks, numTracks, pad, unk) after.'
+  detail: 'byte_8158271 sits at 0x08158270 in bn6f/data/dat37.s, 8 bytes up to gMPlayTable; 1 x .byte; all zero.
+    Neighbours: byte_8158268 before, gMPlayTable (gMPlayTable: the 0x20 music players {info, tracks, numTracks,
+    pad, unk) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8158271::' bn6f/data/dat37.s
   result: 'definition and first lines: byte_8158271:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // gMPlayTable:
-    struct {MusicPlayerInfo *info; MusicPlayerTr / // u8 numTracks; u8 pad; u16 unk;} [0x20], used by
-    m4aSoundI / // symdb: gMPlayTable: the 0x20 music players {info, tracks,'
+    struct {MusicPlayerInfo *info; MusicPlayerTr / // u8 numTracks; u8 pad; u16 unk;} [0x20], used by m4aSoundI
+    / // symdb: gMPlayTable: the 0x20 music players {info, tracks,'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81CA450.
@@ -29,14 +28,18 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In off_81CA450 it is the only entry that differs from the other pointers, which all point to
-    byte_81580A1. Its position in the table suggests a separate empty or unused slot.
+  detail: In off_81CA450 it is the only entry that differs from the other pointers, which all point to byte_81580A1.
+    Its position in the table suggests a separate empty or unused slot.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Whether the engine ever reads this slot, or whether it is only alignment padding next to gMPlayTable
-  and sound_MusicTable.
-- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Whether the engine ever reads this slot, or whether it is only alignment padding next to gMPlayTable and sound_MusicTable.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

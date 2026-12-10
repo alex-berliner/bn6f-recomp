@@ -2,19 +2,18 @@ name: byte_8160188
 address: '0x08160188'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 24-byte high-entropy blob, likely compressed or encrypted payload. Its
-  address is listed as a source pointer in a descriptor block inside byte_81C41A8.'
+summary: 'Unidentified data: A 24-byte high-entropy blob, likely compressed or encrypted payload. Its address is
+  listed as a source pointer in a descriptor block inside byte_81C41A8.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160188 sits at 0x08160188 in bn6f/data/dat37.s, 24 bytes up to byte_81601A0; 3 x .byte.
-    Neighbours: byte_8160170 before, byte_81601A0 after.'
+  detail: 'byte_8160188 sits at 0x08160188 in bn6f/data/dat37.s, 24 bytes up to byte_81601A0; 3 x .byte. Neighbours:
+    byte_8160170 before, byte_81601A0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160188::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160188:: / .byte 0xE3, 0xFE, 0xEF, 0x3D, 0x94, 0xA1, 0x6,
-    0x11, 0x0, 0x / .byte 0xB4, 0x9F, 0xD6, 0x3B, 0xFF, 0xAC, 0xEF, 0xEA, 0xF2,  / .byte 0xEA, 0xE0, 0xD2,
-    0xE3 / byte_81601A0::'
+  result: 'definition and first lines: byte_8160188:: / .byte 0xE3, 0xFE, 0xEF, 0x3D, 0x94, 0xA1, 0x6, 0x11, 0x0,
+    0x / .byte 0xB4, 0x9F, 0xD6, 0x3B, 0xFF, 0xAC, 0xEF, 0xEA, 0xF2,  / .byte 0xEA, 0xE0, 0xD2, 0xE3 / byte_81601A0::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C41A8.
@@ -22,19 +21,23 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C41A8 contains a .word reference to this address followed by a 0x80 0x0 field, matching
-    the same descriptor layout seen in byte_81C418B.
+  detail: byte_81C41A8 contains a .word reference to this address followed by a 0x80 0x0 field, matching the same
+    descriptor layout seen in byte_81C418B.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes look random with no readable strings or regular structure, which points to a packed
-    data block.
+  detail: The bytes look random with no readable strings or regular structure, which points to a packed data block.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - The decoded contents and the consuming routine are not shown in the context.
-- What byte_81C41A8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C41A8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

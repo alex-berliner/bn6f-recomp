@@ -6,22 +6,26 @@ summary: Unidentified 0-byte data block (1131 x .byte, 103 x .word, 1 x macro /*
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_87FB2F4 sits at 0x087FB2F4 in bn6f/data/dat38_99.s, 0 bytes up to the end of the section;
-    1131 x .byte, 103 x .word, 1 x macro /*For. Neighbours: byte_87F97F4 before, none after.'
+  detail: 'dword_87FB2F4 sits at 0x087FB2F4 in bn6f/data/dat38_99.s, 0 bytes up to the end of the section; 1131
+    x .byte, 103 x .word, 1 x macro /*For. Neighbours: byte_87F97F4 before, none after.'
   refs:
   - bn6f/data/dat38_99.s
   reproduce: grep -n -A8 -E '^dword_87FB2F4::' bn6f/data/dat38_99.s
-  result: 'definition and first lines: dword_87FB2F4:: / .word 0x1108989, 0x7E278390, 0x8801107E, 0x1D571D8E,
-    0x76013 / .word 0x5DE30D97, 0x7D180D6F, 0xC6065000, 0x907F0284, 0x777D / .word 0xC8B0900, 0x8282828B,
-    0x3B103C0D, 0xCE23738A, 0x7F3C2 / .word 0x250E8281, 0x77380800, 0x36342078, 0x850720FB, 0x2690'
+  result: 'definition and first lines: dword_87FB2F4:: / .word 0x1108989, 0x7E278390, 0x8801107E, 0x1D571D8E, 0x76013
+    / .word 0x5DE30D97, 0x7D180D6F, 0xC6065000, 0x907F0284, 0x777D / .word 0xC8B0900, 0x8282828B, 0x3B103C0D, 0xCE23738A,
+    0x7F3C2 / .word 0x250E8281, 0x77380800, 0x36342078, 0x850720FB, 0x2690'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87FB2F4' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_99.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from byte_87F97F4 or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from byte_87F97F4 or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,21 +2,19 @@ name: byte_8091374
 address: '0x08091374'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Cutscene script data for the CentralTown map entry scene. It is started by
-  ms_start_cutscene and runs text, camera, NPC spawn and player visibility commands before handing back
-  to the map script.'
+summary: 'Unidentified data: Cutscene script data for the CentralTown map entry scene. It is started by ms_start_cutscene
+  and runs text, camera, NPC spawn and player visibility commands before handing back to the map script.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8091374 sits at 0x08091374 in bn6f/data/dat25.s, 64 bytes up to cutscenescript_80913B5;
-    5 x macro cs_pause, 2 x macro cs_run_text_script_not_from_mem, 2 x macro cs_wait_chatbox. Neighbours:
-    end_ccs_8091372 before, cutscenescript_80913B5 after.'
+  detail: 'byte_8091374 sits at 0x08091374 in bn6f/data/dat25.s, 64 bytes up to cutscenescript_80913B5; 5 x macro
+    cs_pause, 2 x macro cs_run_text_script_not_from_mem, 2 x macro cs_wait_chatbox. Neighbours: end_ccs_8091372
+    before, cutscenescript_80913B5 after.'
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^byte_8091374::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_8091374:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87C5CD8 + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+  result: 'definition and first lines: byte_8091374:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=CompText87C5CD8 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralTown/data.s.
@@ -24,19 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat25.s, bn6f/maps/CentralTown/data.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only use is a top-level ms_start_cutscene call in the CentralTown map data, which passes
-    this label as the cutscene script pointer. There is no named function around the use.
+  detail: The only use is a top-level ms_start_cutscene call in the CentralTown map data, which passes this label
+    as the cutscene script pointer. There is no named function around the use.
   refs:
   - bn6f/data/dat25.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The data is a sequence of cs_ commands: player lock, text archive decompression, camera script,
-    NPC spawn, screen fades, a cutscene skip script setup, and a text script run.'
+  detail: 'The data is a sequence of cs_ commands: player lock, text archive decompression, camera script, NPC spawn,
+    screen fades, a cutscene skip script setup, and a text script run.'
   refs:
   - bn6f/data/dat25.s
 open_questions:
 - The intended cutscene name is unknown. The map event that triggers it is not shown in the context.
-- What bn6f/maps/CentralTown/data.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What bn6f/maps/CentralTown/data.s do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,20 +2,18 @@ name: byte_815FE70
 address: '0x0815FE70'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 24-byte block of high-entropy data, likely a compressed or encoded asset.
-  It is referenced by the record at byte_81C3564 through a pointer, and the record points back to its
-  owner.'
+summary: 'Unidentified data: A 24-byte block of high-entropy data, likely a compressed or encoded asset. It is referenced
+  by the record at byte_81C3564 through a pointer, and the record points back to its owner.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FE70 sits at 0x0815FE70 in bn6f/data/dat37.s, 24 bytes up to byte_815FE88; 3 x .byte.
-    Neighbours: byte_815FE64 before, byte_815FE88 after.'
+  detail: 'byte_815FE70 sits at 0x0815FE70 in bn6f/data/dat37.s, 24 bytes up to byte_815FE88; 3 x .byte. Neighbours:
+    byte_815FE64 before, byte_815FE88 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FE70::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FE70:: / .byte 0x0, 0xEC, 0xED, 0xCD, 0xF8, 0x0, 0xC9,
-    0x34, 0x46, 0x / .byte 0x27, 0x3C, 0x21, 0xF4, 0x3C, 0xC, 0x19, 0x2C, 0x4A, 0 / .byte 0xA1, 0x73,
-    0xFB, 0x19 / byte_815FE88::'
+  result: 'definition and first lines: byte_815FE70:: / .byte 0x0, 0xEC, 0xED, 0xCD, 0xF8, 0x0, 0xC9, 0x34, 0x46,
+    0x / .byte 0x27, 0x3C, 0x21, 0xF4, 0x3C, 0xC, 0x19, 0x2C, 0x4A, 0 / .byte 0xA1, 0x73, 0xFB, 0x19 / byte_815FE88::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3564.
@@ -23,20 +21,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes (00 EC ED CD F8 ...) have no readable structure, which suggests compressed or encoded
-    data rather than a plain table.
+  detail: The 24 bytes (00 EC ED CD F8 ...) have no readable structure, which suggests compressed or encoded data
+    rather than a plain table.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only byte_81C3564 references it, with a .word pointer in a record that carries the same flag-like
-    run (0xB1, 0x0, 0x0, 0x0, 0x1, 0x0, 0x80, 0x0) used by its sibling records.
+  detail: Only byte_81C3564 references it, with a .word pointer in a record that carries the same flag-like run
+    (0xB1, 0x0, 0x0, 0x0, 0x1, 0x0, 0x80, 0x0) used by its sibling records.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The asset type and the decoding routine. Neither the loader nor the meaning of the surrounding record
-  is in the context.
-- What byte_81C3564 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The asset type and the decoding routine. Neither the loader nor the meaning of the surrounding record is in the
+  context.
+- What byte_81C3564 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

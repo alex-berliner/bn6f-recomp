@@ -2,21 +2,19 @@ name: byte_8122214
 address: '0x08122214'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Parameter record of eleven words: a header of four values, then three value
-  and count pairs (0x10, 0x14, 0xC, each followed by 1), ended by 0xFFFFFFFF. It is one entry of the list
-  at off_81220FC.'
+summary: 'Unidentified data: Parameter record of eleven words: a header of four values, then three value and count
+  pairs (0x10, 0x14, 0xC, each followed by 1), ended by 0xFFFFFFFF. It is one entry of the list at off_81220FC.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8122214 sits at 0x08122214 in bn6f/data/dat32.s, 44 bytes up to byte_8122240; 3 x .byte.
-    Neighbours: byte_81221F0 (Proposed name: battleTimedEntry_81221F0. The last timed event record i)
-    before, byte_8122240 after.'
+  detail: 'byte_8122214 sits at 0x08122214 in bn6f/data/dat32.s, 44 bytes up to byte_8122240; 3 x .byte. Neighbours:
+    byte_81221F0 (Proposed name: battleTimedEntry_81221F0. The last timed event record i) before, byte_8122240 after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_8122214::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122214:: / .byte 0x0, 0x0, 0x0, 0x0, 0x26, 0x2, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x / byte_8122240::'
+  result: 'definition and first lines: byte_8122214:: / .byte 0x0, 0x0, 0x0, 0x0, 0x26, 0x2, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
+    0x0, 0xFF, 0xFF, 0x / byte_8122240::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81220FC.
@@ -30,13 +28,18 @@ evidence:
   - bn6f/data/dat32.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words follow a repeated pattern of a value followed by 1, closed by an 0xFFFFFFFF sentinel,
-    but no use shows what the values mean.
+  detail: The words follow a repeated pattern of a value followed by 1, closed by an 0xFFFFFFFF sentinel, but no
+    use shows what the values mean.
   refs:
   - bn6f/data/dat32.s
 open_questions:
 - What the header words (0x226, 4, 2) and the paired values stand for in game terms.
-- What off_81220FC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_81220FC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

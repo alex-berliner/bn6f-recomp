@@ -2,29 +2,34 @@ name: byte_81B91E4
 address: '0x081B91E4'
 kind: data
 status: probable
-summary: 'Proposed name: musicTrackSequence_81B91E4. Short sound driver command stream for a second music
-  track. It sets voice, volume, pan and tempo, plays a few notes, and ends with 0xB1 0x00. It is the track
-  of the song header at dword_81B91F4.'
+summary: 'Proposed name: musicTrackSequence_81B91E4. Short sound driver command stream for a second music track.
+  It sets voice, volume, pan and tempo, plays a few notes, and ends with 0xB1 0x00. It is the track of the song
+  header at dword_81B91F4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81B91F4 uses byte_81B91E4 as one of its track pointers, so the bytes are music data for
-    that song rather than a standalone table.
+  detail: dword_81B91F4 uses byte_81B91E4 as one of its track pointers, so the bytes are music data for that song
+    rather than a standalone table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B91E4|musicTrackSequence_81B91E4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B91E4|musicTrackSequence_81B91E4' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B91F4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 16 bytes follow the same command pattern as byte_81B9190 (0xBC, 0xBB, 0xBD, 0xBF, 0xBE,
-    then notes) and end with 0xB1 0x00.
+  detail: The 16 bytes follow the same command pattern as byte_81B9190 (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, then notes)
+    and end with 0xB1 0x00.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B91E4|musicTrackSequence_81B91E4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B91E4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xDF, 0x3C, 0x7F, 0x90, 0xB1, 0x0 / dword_81B91F4:: / .word 0x600001'
+  result: 'definition and first lines: byte_81B91E4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xDF, 0x3C, 0x7F, 0x90, 0xB1, 0x0 / dword_81B91F4:: / .word 0x600001'
 open_questions:
 - Which song this short track belongs to, and whether the 0xDF and 0x7F bytes are a loop or a note pattern.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

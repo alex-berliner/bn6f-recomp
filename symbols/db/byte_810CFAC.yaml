@@ -6,22 +6,27 @@ summary: Unidentified 16-byte data block (1 x .byte) read by off_810CFA8
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_810CFAC sits at 0x0810CFAC in bn6f/data/dat31.s, 16 bytes up to off_810CFBC; 1 x .byte.
-    Neighbours: off_810CFA8 (Proposed name: battleAiAlliancePanelParamPtr_810CFA8. Single pointer s) before,
-    off_810CFBC (Proposed name: battleAiPanelParamPtrB_810CFBC. Pointer slot to a secon) after.'
+  detail: 'byte_810CFAC sits at 0x0810CFAC in bn6f/data/dat31.s, 16 bytes up to off_810CFBC; 1 x .byte. Neighbours:
+    off_810CFA8 (Proposed name: battleAiAlliancePanelParamPtr_810CFA8. Single pointer s) before, off_810CFBC (Proposed
+    name: battleAiPanelParamPtrB_810CFBC. Pointer slot to a secon) after.'
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^byte_810CFAC::' bn6f/data/dat31.s
-  result: 'definition and first lines: byte_810CFAC:: / .byte 0x10, 0x0, 0x0, 0x0, 0x80, 0x0, 0x88, 0xF,
-    0x10, 0x0,  / // symdb: Proposed name: battleAiPanelParamPtrB_810CFBC. Poi / // symdb: hypothesis;
-    evidence and how to reproduce it: reco / off_810CFBC::'
+  result: 'definition and first lines: byte_810CFAC:: / .byte 0x10, 0x0, 0x0, 0x0, 0x80, 0x0, 0x88, 0xF, 0x10, 0x0,  /
+    // symdb: Proposed name: battleAiPanelParamPtrB_810CFBC. Poi / // symdb: hypothesis; evidence and how to reproduce
+    it: reco / off_810CFBC::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_810CFA8.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810CFAC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
-- What off_810CFA8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_810CFA8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

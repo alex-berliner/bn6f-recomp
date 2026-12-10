@@ -1,9 +1,9 @@
 name: dword_8612CF0
 address: '0x08612CF0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleBgAnimTilemap_8612CF0. Tilemap data for the battle background animation, loaded alongside
-  the tile graphics.'
+status: probable
+summary: 'Proposed name: battleBgAnimTilemap_8612CF0. Tilemap data for the battle background animation,
+  used as the tilemap source next to its tile graphics and palette.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,6 +25,23 @@ evidence:
   reproduce: grep -n -A8 -E '^(dword_8612CF0|battleBgAnimTilemap_8612CF0)::' bn6f/data/dat38_60.s
   result: 'definition and first lines: dword_8612CF0:: / .word 0x2020, 0xC, 0x0 / .word 0x80010 / .word 0x1003C00
     / .word 0x28003000'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: All three functions pass this label in the tilemap_src slot, after battleBgAnimTileGraphics_8612A28
+    (gfx_src) and the VRAM destination 0x6000020 or 0x6008020, and before battleBgAnimPalette_8612E84.
+    That order matches tilemap data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8612CF0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/loader.s,
+    bn6f/maps/PavilionComp/loader.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'The word after the label is a length: 0x800 in battle_setupBackgroundAssets and PavilionComp_LoadBGAnim,
+    0x1800 in JudgeTreeComp_LoadBGAnim. It sits between the tilemap and palette fields, so it may be the
+    tilemap copy length, but the context does not state it, so no element count is set.'
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
 - Whether this is a base tilemap or a per-frame map is not known from the context.
 sources:
@@ -34,3 +51,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

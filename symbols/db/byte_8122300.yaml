@@ -2,20 +2,20 @@ name: byte_8122300
 address: '0x08122300'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 52-byte record of the same shape as byte_81222CC, ending in 0xFFFFFFFF,
-  stored in the record list of off_81220FC. Its first value word is 1100 (0x44C) followed by paired small
-  values (3/2, 16/2, 20/2, 12/1, 8/1).'
+summary: 'Unidentified data: A 52-byte record of the same shape as byte_81222CC, ending in 0xFFFFFFFF, stored in
+  the record list of off_81220FC. Its first value word is 1100 (0x44C) followed by paired small values (3/2, 16/2,
+  20/2, 12/1, 8/1).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8122300 sits at 0x08122300 in bn6f/data/dat32.s, 52 bytes up to off_8122334; 4 x .byte.
-    Neighbours: byte_81222CC before, off_8122334 after.'
+  detail: 'byte_8122300 sits at 0x08122300 in bn6f/data/dat32.s, 52 bytes up to off_8122334; 4 x .byte. Neighbours:
+    byte_81222CC before, off_8122334 after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_8122300::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122300:: / .byte 0x0, 0x0, 0x0, 0x0, 0x4C, 0x4, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0, 0x0, / .byte 0xFF, 0xFF, 0xFF, 0xFF'
+  result: 'definition and first lines: byte_8122300:: / .byte 0x0, 0x0, 0x0, 0x0, 0x4C, 0x4, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
+    0x0, 0x8, 0x0, 0x0, / .byte 0xFF, 0xFF, 0xFF, 0xFF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81220FC.
@@ -23,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_81220FC references byte_8122300 as the fourth entry of its record list, next to byte_81222CC,
-    so the two records are read as a group.
+  detail: off_81220FC references byte_8122300 as the fourth entry of its record list, next to byte_81222CC, so the
+    two records are read as a group.
   refs:
   - bn6f/data/dat32.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are 0, 0x44C, 4, 3, 0x10, 2, 0x14, 2, 0xC, 1, 8, 1, 0xFFFFFFFF. The layout matches
-    byte_81222CC, with a different first value and some counts changed.
+  detail: The words are 0, 0x44C, 4, 3, 0x10, 2, 0x14, 2, 0xC, 1, 8, 1, 0xFFFFFFFF. The layout matches byte_81222CC,
+    with a different first value and some counts changed.
   refs:
   - bn6f/data/dat32.s
 open_questions:
-- The symdb note says the value is 100, but the bytes give 1100. It is unclear what the value and the
-  paired counts control in the battle code.
-- What off_81220FC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The symdb note says the value is 100, but the bytes give 1100. It is unclear what the value and the paired counts
+  control in the battle code.
+- What off_81220FC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

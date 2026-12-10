@@ -2,20 +2,18 @@ name: byte_81601D0
 address: '0x081601D0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte fixed record of opaque data. It is pointed to by a word-sized table
-  entry inside byte_81C4224, next to byte_81601C4 and byte_81601DC, so it is probably one element of a
-  larger data table.'
+summary: 'Unidentified data: A 12-byte fixed record of opaque data. It is pointed to by a word-sized table entry
+  inside byte_81C4224, next to byte_81601C4 and byte_81601DC, so it is probably one element of a larger data table.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81601D0 sits at 0x081601D0 in bn6f/data/dat37.s, 12 bytes up to byte_81601DC; 2 x .byte.
-    Neighbours: byte_81601C4 before, byte_81601DC after.'
+  detail: 'byte_81601D0 sits at 0x081601D0 in bn6f/data/dat37.s, 12 bytes up to byte_81601DC; 2 x .byte. Neighbours:
+    byte_81601C4 before, byte_81601DC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81601D0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81601D0:: / .byte 0xFB, 0x23, 0x38, 0x74, 0xA6, 0xB6, 0xEA,
-    0x2A, 0x3D / .byte 0x1B, 0xB1, 0x94 / byte_81601DC:: / .byte 0xC6, 0x24, 0x64, 0xB7, 0xB7, 0xD9, 0x1E,
-    0x48, 0x1C'
+  result: 'definition and first lines: byte_81601D0:: / .byte 0xFB, 0x23, 0x38, 0x74, 0xA6, 0xB6, 0xEA, 0x2A, 0x3D
+    / .byte 0x1B, 0xB1, 0x94 / byte_81601DC:: / .byte 0xC6, 0x24, 0x64, 0xB7, 0xB7, 0xD9, 0x1E, 0x48, 0x1C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4224.
@@ -23,21 +21,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The label is 12 bytes long and sits between byte_81601C4 and byte_81601DC in the same run of
-    12-byte blocks. Its only reference is a .word pointer inside the data block byte_81C4224, which is
-    followed by a small-value record, which fits a table entry.
+  detail: The label is 12 bytes long and sits between byte_81601C4 and byte_81601DC in the same run of 12-byte blocks.
+    Its only reference is a .word pointer inside the data block byte_81C4224, which is followed by a small-value
+    record, which fits a table entry.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only user is the data block byte_81C4224. No function in the context reads this label, so
-    its game role is not shown.
+  detail: The only user is the data block byte_81C4224. No function in the context reads this label, so its game
+    role is not shown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the 12 bytes encode and which code reads byte_81C4224 to get at this record is not shown in the
-  context.
-- What byte_81C4224 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the 12 bytes encode and which code reads byte_81C4224 to get at this record is not shown in the context.
+- What byte_81C4224 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

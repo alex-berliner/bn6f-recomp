@@ -2,29 +2,33 @@ name: byte_80B6F26
 address: '0x080B6F26'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateDefaultRecordA_80B6F26. Default battle end-state data blob that
-  the second terminate table uses for most of its slots.'
+summary: 'Proposed name: battleTerminateDefaultRecordA_80B6F26. Default battle end-state data blob that the second
+  terminate table uses for most of its slots.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleTerminateDefaultBlock_80B6C60 points to this blob with .word in its shared default block,
-    so it is the fallback data for those slots.
+  detail: battleTerminateDefaultBlock_80B6C60 points to this blob with .word in its shared default block, so it
+    is the fallback data for those slots.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6F26|battleTerminateDefaultRecordA_80B6F26'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from battleTerminateDefaultBlock_80B6C60;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6F26|battleTerminateDefaultRecordA_80B6F26' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from battleTerminateDefaultBlock_80B6C60; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-10'
   detail: The blob has the same 0x11-marked record layout and 0xF0 end byte as the other terminate blobs.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B6F26|battleTerminateDefaultRecordA_80B6F26)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B6F26:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x8B, 0x0,
-    0x11, 0x16 / .byte 0x0, 0xF0 / byte_80B6F33:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x14, 0x0,
-    0x11, 0x15'
+  result: 'definition and first lines: byte_80B6F26:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x8B, 0x0, 0x11,
+    0x16 / .byte 0x0, 0xF0 / byte_80B6F33:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x14, 0x0, 0x11, 0x15'
 open_questions:
 - Which specific slots use this blob, and what the individual bytes control, is not shown in the context.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

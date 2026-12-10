@@ -6,23 +6,26 @@ summary: Unidentified 60-byte data block (4 x .byte) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86D0508 sits at 0x086D0508 in bn6f/data/dat38_73.s, 60 bytes up to CompText86D0544; 4
-    x .byte. Neighbours: CompText86D0460 before, CompText86D0544 after.'
+  detail: 'byte_86D0508 sits at 0x086D0508 in bn6f/data/dat38_73.s, 60 bytes up to CompText86D0544; 4 x .byte. Neighbours:
+    CompText86D0460 before, CompText86D0544 after.'
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^byte_86D0508::' bn6f/data/dat38_73.s
-  result: 'definition and first lines: byte_86D0508:: / .byte 0x13, 0x0, 0x16, 0x0, 0x12, 0xB, 0x1D, 0xE9,
-    0xB, 0x1C / .byte 0x20, 0x28, 0x70, 0x24, 0x1D, 0x6, 0xF, 0x16, 0xF, 0xD / .byte 0x2, 0x1E, 0x19,
-    0x0, 0x1C, 0xF, 0xB, 0xD0, 0x23, 0x1E / .byte 0x13, 0x1D, 0x0, 0x30, 0x18, 0x19, 0x20, 0x26, 0x60,
-    0'
+  result: 'definition and first lines: byte_86D0508:: / .byte 0x13, 0x0, 0x16, 0x0, 0x12, 0xB, 0x1D, 0xE9, 0xB,
+    0x1C / .byte 0x20, 0x28, 0x70, 0x24, 0x1D, 0x6, 0xF, 0x16, 0xF, 0xD / .byte 0x2, 0x1E, 0x19, 0x0, 0x1C, 0xF,
+    0xB, 0xD0, 0x23, 0x1E / .byte 0x13, 0x1D, 0x0, 0x30, 0x18, 0x19, 0x20, 0x26, 0x60, 0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86D0508' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_73.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from CompText86D0460 or a pointer built from a base
-  plus offset.'
+- 'Which code reads it: look for address arithmetic from CompText86D0460 or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,13 +2,13 @@ name: byte_810C7B0
 address: '0x0810C7B0'
 kind: data
 status: hypothesis
-summary: Unidentified 6-byte data block (1 x .byte, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
-  read by off_810C7AC
+summary: Unidentified 6-byte data block (1 x .byte, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
+  by off_810C7AC
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_810C7B0 sits at 0x0810C7B0 in bn6f/data/dat31.s, 6 bytes up to sub_810C7B6; 1 x .byte,
-    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810C7AC (Proposed name: sniperAttackValueTablePtr_810C7AC.
+  detail: 'byte_810C7B0 sits at 0x0810C7B0 in bn6f/data/dat31.s, 6 bytes up to sub_810C7B6; 1 x .byte, 1 x macro
+    thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810C7AC (Proposed name: sniperAttackValueTablePtr_810C7AC.
     Pointer to a per-ver) before, sub_810C7B6 after.'
   refs:
   - bn6f/data/dat31.s
@@ -21,7 +21,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810C7B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
-- What off_810C7AC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_810C7AC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

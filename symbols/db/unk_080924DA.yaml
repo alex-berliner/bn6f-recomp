@@ -6,19 +6,24 @@ summary: Unidentified 2-byte data block (2 x .byte) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_080924DA sits at 0x080924DA in bn6f/data/dat26.s, 2 bytes up to ccs_80924DC; 2 x .byte;
-    all zero. Neighbours: asm26 before, ccs_80924DC after.'
+  detail: 'unk_080924DA sits at 0x080924DA in bn6f/data/dat26.s, 2 bytes up to ccs_80924DC; 2 x .byte; all zero.
+    Neighbours: asm26 before, ccs_80924DC after.'
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^unk_080924DA::' bn6f/data/dat26.s
   result: 'definition and first lines: unk_080924DA:: / .byte 0x00 / .byte 0x00 /  / ccs_80924DC:'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_080924DA' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
 - 'Which code reads it: look for address arithmetic from asm26 or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,19 +2,18 @@ name: byte_81602A8
 address: '0x081602A8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short 12-byte data block that is pointed to by a word in a larger data table
-  (byte_81C451C). Its contents and purpose are not clear from the context.'
+summary: 'Unidentified data: Short 12-byte data block that is pointed to by a word in a larger data table (byte_81C451C).
+  Its contents and purpose are not clear from the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81602A8 sits at 0x081602A8 in bn6f/data/dat37.s, 12 bytes up to byte_81602B4; 2 x .byte.
-    Neighbours: byte_816029C before, byte_81602B4 after.'
+  detail: 'byte_81602A8 sits at 0x081602A8 in bn6f/data/dat37.s, 12 bytes up to byte_81602B4; 2 x .byte. Neighbours:
+    byte_816029C before, byte_81602B4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81602A8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81602A8:: / .byte 0x27, 0x3A, 0xA, 0xF4, 0x10, 0xDA, 0xDA,
-    0x19, 0x4D / .byte 0x20, 0xA6, 0xE6 / byte_81602B4:: / .byte 0x22, 0x38, 0x20, 0xF1, 0xCC, 0x8, 0x2D,
-    0xDB, 0x7, 0x'
+  result: 'definition and first lines: byte_81602A8:: / .byte 0x27, 0x3A, 0xA, 0xF4, 0x10, 0xDA, 0xDA, 0x19, 0x4D
+    / .byte 0x20, 0xA6, 0xE6 / byte_81602B4:: / .byte 0x22, 0x38, 0x20, 0xF1, 0xCC, 0x8, 0x2D, 0xDB, 0x7, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C451C.
@@ -22,19 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only referenced from the data table byte_81C451C as a word pointer. No reading function is shown
-    in the context, so the use is unknown.
+  detail: Only referenced from the data table byte_81C451C as a word pointer. No reading function is shown in the
+    context, so the use is unknown.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Twelve bytes with no clear repeating structure or readable text, so the block type cannot be
-    identified from its bytes alone.
+  detail: Twelve bytes with no clear repeating structure or readable text, so the block type cannot be identified
+    from its bytes alone.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which code or table reads this block, and what the bytes encode.
-- What byte_81C451C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C451C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -6,23 +6,27 @@ summary: Unidentified 372-byte data block (38 x .byte) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86DF925 sits at 0x086DF924 in bn6f/data/dat38_85.s, 372 bytes up to battlePanelArtTileIds;
-    38 x .byte. Neighbours: dat38_85 before, battlePanelArtTileIds (Proposed name: battlePanelArtTileIds.
-    Table of tile ID sets for battle) after.'
+  detail: 'byte_86DF925 sits at 0x086DF924 in bn6f/data/dat38_85.s, 372 bytes up to battlePanelArtTileIds; 38 x
+    .byte. Neighbours: dat38_85 before, battlePanelArtTileIds (Proposed name: battlePanelArtTileIds. Table of tile
+    ID sets for battle) after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^byte_86DF925::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86DF925:: / .byte 0xB1, 0xDF, 0x50, 0x14, 0x1, 0xCF, 0x14,
-    0x1, 0xD7, 0x / .byte 0x11, 0xE4, 0xDE, 0xF2, 0x20, 0x7, 0x10, 0xF, 0x10, 0x / .byte 0x31, 0xDF, 0x14,
-    0x41, 0x0, 0x6, 0x11, 0xBF, 0x0, 0xE / .byte 0x11, 0x0, 0x16, 0x20, 0x7, 0x10, 0xF, 0x10, 0x17, 0x1'
+  result: 'definition and first lines: byte_86DF925:: / .byte 0xB1, 0xDF, 0x50, 0x14, 0x1, 0xCF, 0x14, 0x1, 0xD7,
+    0x / .byte 0x11, 0xE4, 0xDE, 0xF2, 0x20, 0x7, 0x10, 0xF, 0x10, 0x / .byte 0x31, 0xDF, 0x14, 0x41, 0x0, 0x6,
+    0x11, 0xBF, 0x0, 0xE / .byte 0x11, 0x0, 0x16, 0x20, 0x7, 0x10, 0xF, 0x10, 0x17, 0x1'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86DF925' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_85.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from dat38_85 or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from dat38_85 or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

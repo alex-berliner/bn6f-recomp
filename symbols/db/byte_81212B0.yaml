@@ -2,20 +2,20 @@ name: byte_81212B0
 address: '0x081212B0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Fixed-size record of about 28 bytes, one of several entries pointed to by
-  off_8121234. It starts with a value of 0x64 and ends with a 0xFFFFFFFF terminator, so it is probably
-  a small entry for a game object or screen element. Its exact purpose is not yet known.'
+summary: 'Unidentified data: Fixed-size record of about 28 bytes, one of several entries pointed to by off_8121234.
+  It starts with a value of 0x64 and ends with a 0xFFFFFFFF terminator, so it is probably a small entry for a game
+  object or screen element. Its exact purpose is not yet known.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81212B0 sits at 0x081212B0 in bn6f/data/dat32.s, 28 bytes up to byte_81212CC; 2 x .byte.
-    Neighbours: byte_812129C before, byte_81212CC after.'
+  detail: 'byte_81212B0 sits at 0x081212B0 in bn6f/data/dat32.s, 28 bytes up to byte_81212CC; 2 x .byte. Neighbours:
+    byte_812129C before, byte_81212CC after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_81212B0::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_81212B0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x64, 0x0, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0 / byte_81212CC:: / .byte
-    0x0, 0x0, 0x0, 0x0, 0x78, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0'
+  result: 'definition and first lines: byte_81212B0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x64, 0x0, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0 / byte_81212CC:: / .byte 0x0, 0x0, 0x0, 0x0,
+    0x78, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8121234.
@@ -23,19 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_8121234 lists this label as its second pointer, so it is selected by index from that table,
-    but no function using it is shown in the context.
+  detail: off_8121234 lists this label as its second pointer, so it is selected by index from that table, but no
+    function using it is shown in the context.
   refs:
   - bn6f/data/dat32.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first word is 0x64, followed by small counts (4, 1, 0x10, 1) and a 0xFFFFFFFF end marker.
-    The record shape matches its neighbours, which differ only in the first value.
+  detail: The first word is 0x64, followed by small counts (4, 1, 0x10, 1) and a 0xFFFFFFFF end marker. The record
+    shape matches its neighbours, which differ only in the first value.
   refs:
   - bn6f/data/dat32.s
 open_questions:
 - What the fields mean, and which code reads this record, is not shown in the context.
-- What off_8121234 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_8121234 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

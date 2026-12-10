@@ -2,20 +2,20 @@ name: byte_8122298
 address: '0x08122298'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Third record in the pointer table off_81220FC. It is a 52 byte block with
-  the same leading pattern as its neighbours, a second word of 0x320 (800), and one extra field pair (0x8,
-  1) before the -1 terminator.'
+summary: 'Unidentified data: Third record in the pointer table off_81220FC. It is a 52 byte block with the same
+  leading pattern as its neighbours, a second word of 0x320 (800), and one extra field pair (0x8, 1) before the
+  -1 terminator.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8122298 sits at 0x08122298 in bn6f/data/dat32.s, 52 bytes up to byte_81222CC; 4 x .byte.
-    Neighbours: byte_812226C before, byte_81222CC after.'
+  detail: 'byte_8122298 sits at 0x08122298 in bn6f/data/dat32.s, 52 bytes up to byte_81222CC; 4 x .byte. Neighbours:
+    byte_812226C before, byte_81222CC after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_8122298::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122298:: / .byte 0x0, 0x0, 0x0, 0x0, 0x20, 0x3, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0, 0x0, / .byte 0xFF, 0xFF, 0xFF, 0xFF'
+  result: 'definition and first lines: byte_8122298:: / .byte 0x0, 0x0, 0x0, 0x0, 0x20, 0x3, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
+    0x0, 0x8, 0x0, 0x0, / .byte 0xFF, 0xFF, 0xFF, 0xFF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81220FC.
@@ -23,20 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced once, as a .word entry in off_81220FC at line 623, after byte_812226C. No function
-    reading it appears in the context.
+  detail: Referenced once, as a .word entry in off_81220FC at line 623, after byte_812226C. No function reading
+    it appears in the context.
   refs:
   - bn6f/data/dat32.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its size is 52 bytes, 8 bytes longer than the two neighbours, because of an extra 0x8 and 1
-    pair. The second word (0x320) continues the 600, 700, 800 sequence, which points to a family of similar
-    records.
+  detail: Its size is 52 bytes, 8 bytes longer than the two neighbours, because of an extra 0x8 and 1 pair. The
+    second word (0x320) continues the 600, 700, 800 sequence, which points to a family of similar records.
   refs:
   - bn6f/data/dat32.s
 open_questions:
 - Why this record has the extra 0x8 field pair, and what the entries in off_81220FC are used for.
-- What off_81220FC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_81220FC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

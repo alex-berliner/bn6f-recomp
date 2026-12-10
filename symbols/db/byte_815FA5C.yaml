@@ -2,20 +2,18 @@ name: byte_815FA5C
 address: '0x0815FA5C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Opaque 12-byte binary blob. Its address is stored as a pointer in the offset
-  table off_81C241C, next to a pointer to byte_81C23F0. The blob''s content and purpose are not clear
-  from these uses.'
+summary: 'Unidentified data: Opaque 12-byte binary blob. Its address is stored as a pointer in the offset table
+  off_81C241C, next to a pointer to byte_81C23F0. The blob''s content and purpose are not clear from these uses.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FA5C sits at 0x0815FA5C in bn6f/data/dat37.s, 12 bytes up to byte_815FA68; 2 x .byte.
-    Neighbours: byte_815FA50 before, byte_815FA68 after.'
+  detail: 'byte_815FA5C sits at 0x0815FA5C in bn6f/data/dat37.s, 12 bytes up to byte_815FA68; 2 x .byte. Neighbours:
+    byte_815FA50 before, byte_815FA68 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FA5C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FA5C:: / .byte 0xC9, 0xDB, 0x71, 0x60, 0x1D, 0x2C, 0xC7,
-    0xE9, 0xF / .byte 0xF9, 0xF1, 0xD9 / byte_815FA68:: / .byte 0xDD, 0x2F, 0xFC, 0xDE, 0x29, 0xEE, 0xD7,
-    0x3, 0xC9'
+  result: 'definition and first lines: byte_815FA5C:: / .byte 0xC9, 0xDB, 0x71, 0x60, 0x1D, 0x2C, 0xC7, 0xE9, 0xF
+    / .byte 0xF9, 0xF1, 0xD9 / byte_815FA68:: / .byte 0xDD, 0x2F, 0xFC, 0xDE, 0x29, 0xEE, 0xD7, 0x3, 0xC9'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81C241C.
@@ -23,19 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes show no readable text or obvious pointer structure. The single reference is a .word
-    in off_81C241C, which is itself a table of pointer pairs, so this blob is one entry in that table.
+  detail: The 12 bytes show no readable text or obvious pointer structure. The single reference is a .word in off_81C241C,
+    which is itself a table of pointer pairs, so this blob is one entry in that table.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only user is the data table off_81C241C, not a function, so no game-level meaning can be
-    assigned from this context.
+  detail: The only user is the data table off_81C241C, not a function, so no game-level meaning can be assigned
+    from this context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which routine indexes off_81C241C, and what do the 12 bytes of each entry hold?
-- What off_81C241C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_81C241C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

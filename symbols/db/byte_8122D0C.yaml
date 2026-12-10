@@ -2,20 +2,20 @@ name: byte_8122D0C
 address: '0x08122D0C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One of five 52-byte record blocks in the pointer table off_8122BFC. It holds
-  32-bit words with a leading value of 0x1C2, a set of (value, 1) pairs, and a 0xFFFFFFFF terminator,
-  so it is a list of keyed or positioned entries of the same kind as its table neighbours.'
+summary: 'Unidentified data: One of five 52-byte record blocks in the pointer table off_8122BFC. It holds 32-bit
+  words with a leading value of 0x1C2, a set of (value, 1) pairs, and a 0xFFFFFFFF terminator, so it is a list of
+  keyed or positioned entries of the same kind as its table neighbours.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8122D0C sits at 0x08122D0C in bn6f/data/dat32.s, 52 bytes up to byte_8122D40; 4 x .byte.
-    Neighbours: byte_8122CE0 before, byte_8122D40 after.'
+  detail: 'byte_8122D0C sits at 0x08122D0C in bn6f/data/dat32.s, 52 bytes up to byte_8122D40; 4 x .byte. Neighbours:
+    byte_8122CE0 before, byte_8122D40 after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_8122D0C::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122D0C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC2, 0x1, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x0, 0x0, 0x24, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
+  result: 'definition and first lines: byte_8122D0C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC2, 0x1, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
+    0x0, 0x24, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8122BFC.
@@ -23,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 52 bytes of 32-bit words, with a 0xFFFFFFFF terminator at the end. Its leading
-    word (0x1C2) is the only value that changes between this block and the other records in the table,
-    and the rest of the layout matches them.
+  detail: The block is 52 bytes of 32-bit words, with a 0xFFFFFFFF terminator at the end. Its leading word (0x1C2)
+    is the only value that changes between this block and the other records in the table, and the rest of the layout
+    matches them.
   refs:
   - bn6f/data/dat32.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It appears only as the fourth entry of off_8122BFC, between byte_8122CE0 and byte_8122D40. The
-    table is the only use shown, so no function that reads these records is known.
+  detail: It appears only as the fourth entry of off_8122BFC, between byte_8122CE0 and byte_8122D40. The table is
+    the only use shown, so no function that reads these records is known.
   refs:
   - bn6f/data/dat32.s
 open_questions:
 - The game meaning of the leading 0x1C2 value and of the (value, 1) pairs, and which code reads this table.
-- What off_8122BFC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_8122BFC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

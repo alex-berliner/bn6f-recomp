@@ -2,20 +2,18 @@ name: byte_816026C
 address: '0x0816026C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Raw 12-byte data blob with no known consumer. It is pointed to by the record
-  at byte_81C4472, next to a pointer to byte_81C4458, so it is probably one entry in a table of small
-  data blocks.'
+summary: 'Unidentified data: Raw 12-byte data blob with no known consumer. It is pointed to by the record at byte_81C4472,
+  next to a pointer to byte_81C4458, so it is probably one entry in a table of small data blocks.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_816026C sits at 0x0816026C in bn6f/data/dat37.s, 12 bytes up to byte_8160278; 2 x .byte.
-    Neighbours: byte_8160248 before, byte_8160278 after.'
+  detail: 'byte_816026C sits at 0x0816026C in bn6f/data/dat37.s, 12 bytes up to byte_8160278; 2 x .byte. Neighbours:
+    byte_8160248 before, byte_8160278 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_816026C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_816026C:: / .byte 0xEE, 0x41, 0x5E, 0x27, 0xB9, 0xD7, 0xEB,
-    0x44, 0x3 / .byte 0x23, 0xDB, 0xE6 / byte_8160278:: / .byte 0xEF, 0xED, 0x37, 0xBC, 0x1E, 0xE9, 0xD6,
-    0xDE, 0xA'
+  result: 'definition and first lines: byte_816026C:: / .byte 0xEE, 0x41, 0x5E, 0x27, 0xB9, 0xD7, 0xEB, 0x44, 0x3
+    / .byte 0x23, 0xDB, 0xE6 / byte_8160278:: / .byte 0xEF, 0xED, 0x37, 0xBC, 0x1E, 0xE9, 0xD6, 0xDE, 0xA'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4472.
@@ -23,20 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word pointer inside the data label byte_81C4472, which also holds pointers
-    to byte_81C4458 and to byte_81C4472 itself. The referencing block is data, so no reader function is
-    visible.
+  detail: Its only reference is a .word pointer inside the data label byte_81C4472, which also holds pointers to
+    byte_81C4458 and to byte_81C4472 itself. The referencing block is data, so no reader function is visible.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes (0xEE, 0x41, 0x5E, ...) show no obvious structure or text. Nothing in the bytes
-    identifies the format.
+  detail: The 12 bytes (0xEE, 0x41, 0x5E, ...) show no obvious structure or text. Nothing in the bytes identifies
+    the format.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What reads this block and what its bytes mean. The context has no user function for it.
-- What byte_81C4472 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4472 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

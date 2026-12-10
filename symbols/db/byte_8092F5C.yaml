@@ -2,26 +2,31 @@ name: byte_8092F5C
 address: '0x08092F5C'
 kind: data
 status: hypothesis
-summary: Unidentified 8-byte data block (1 x .byte, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
-  read by off_8092F58
+summary: Unidentified 8-byte data block (1 x .byte, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
+  by off_8092F58
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8092F5C sits at 0x08092F5C in bn6f/data/dat26.s, 8 bytes up to sub_8092F64; 1 x .byte,
-    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_8092F58 (Proposed name: owPlayerFacingAnimTableRef_8092F58.
+  detail: 'byte_8092F5C sits at 0x08092F5C in bn6f/data/dat26.s, 8 bytes up to sub_8092F64; 1 x .byte, 1 x macro
+    thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_8092F58 (Proposed name: owPlayerFacingAnimTableRef_8092F58.
     Pointer word to the) before, sub_8092F64 after.'
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^byte_8092F5C::' bn6f/data/dat26.s
-  result: 'definition and first lines: byte_8092F5C:: / .byte 0xFF, 0x29, 0xFF, 0x2A, 0xFF, 0x2B, 0xFF,
-    0x2C / thumb_func_end sub_8092F1E /  / thumb_local_start'
+  result: 'definition and first lines: byte_8092F5C:: / .byte 0xFF, 0x29, 0xFF, 0x2A, 0xFF, 0x2B, 0xFF, 0x2C / thumb_func_end
+    sub_8092F1E /  / thumb_local_start'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8092F58.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8092F5C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
-- What off_8092F58 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_8092F58 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

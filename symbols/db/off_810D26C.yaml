@@ -2,26 +2,31 @@ name: off_810D26C
 address: '0x0810D26C'
 kind: data
 status: hypothesis
-summary: Unidentified 20-byte data block (5 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
-  read by off_810D268
+summary: Unidentified 20-byte data block (5 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
+  by off_810D268
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_810D26C sits at 0x0810D26C in bn6f/data/dat31.s, 20 bytes up to sub_810D280; 5 x .word,
-    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810D268 (Proposed name: attackHitElementTablePtr_810D268.
+  detail: 'off_810D26C sits at 0x0810D26C in bn6f/data/dat31.s, 20 bytes up to sub_810D280; 5 x .word, 1 x macro
+    thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810D268 (Proposed name: attackHitElementTablePtr_810D268.
     Pointer word to the a) before, sub_810D280 after.'
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^off_810D26C::' bn6f/data/dat31.s
-  result: 'definition and first lines: off_810D26C:: / .word sub_810D280+1 / .word sub_810D2E4+1 / .word
-    object_updateAttackStepTimer+1 / .word sub_810D378+1'
+  result: 'definition and first lines: off_810D26C:: / .word sub_810D280+1 / .word sub_810D2E4+1 / .word object_updateAttackStepTimer+1
+    / .word sub_810D378+1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_810D268.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D26C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
-- What off_810D268 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_810D268 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

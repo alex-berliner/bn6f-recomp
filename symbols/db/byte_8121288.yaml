@@ -2,20 +2,20 @@ name: byte_8121288
 address: '0x08121288'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Fixed-size record of 20 bytes, one of the entries pointed to by off_8121234.
-  Holds five words: 0, 0x3C, 4, 1, and a terminator of 0xFFFFFFFF. Likely a per-entry settings record
-  with a count and a flag field.'
+summary: 'Unidentified data: Fixed-size record of 20 bytes, one of the entries pointed to by off_8121234. Holds
+  five words: 0, 0x3C, 4, 1, and a terminator of 0xFFFFFFFF. Likely a per-entry settings record with a count and
+  a flag field.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8121288 sits at 0x08121288 in bn6f/data/dat32.s, 20 bytes up to byte_812129C; 2 x .byte.
-    Neighbours: byte_812127C before, byte_812129C after.'
+  detail: 'byte_8121288 sits at 0x08121288 in bn6f/data/dat32.s, 20 bytes up to byte_812129C; 2 x .byte. Neighbours:
+    byte_812127C before, byte_812129C after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_8121288::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8121288:: / .byte 0x0, 0x0, 0x0, 0x0, 0x3C, 0x0, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF / byte_812129C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x50, 0x0,
-    0x0, 0x0, 0x4, 0x0, 0x0'
+  result: 'definition and first lines: byte_8121288:: / .byte 0x0, 0x0, 0x0, 0x0, 0x3C, 0x0, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF / byte_812129C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x50, 0x0, 0x0, 0x0, 0x4, 0x0,
+    0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8121234.
@@ -23,19 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record is 20 bytes and holds the words 0x3C, 4 and 1 before the 0xFFFFFFFF terminator. Its
-    second word sits between the 0x28 and 0x50 values of the neighbouring records.
+  detail: The record is 20 bytes and holds the words 0x3C, 4 and 1 before the 0xFFFFFFFF terminator. Its second
+    word sits between the 0x28 and 0x50 values of the neighbouring records.
   refs:
   - bn6f/data/dat32.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_8121234 references this label as the third of four entries, so it is one of several equal-sized
-    records selected from a pointer table.
+  detail: off_8121234 references this label as the third of four entries, so it is one of several equal-sized records
+    selected from a pointer table.
   refs:
   - bn6f/data/dat32.s
 open_questions:
 - Meaning of the 0x3C, 4 and 1 fields, and whether the count 4 relates to a number of sub-entries.
-- What off_8121234 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_8121234 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

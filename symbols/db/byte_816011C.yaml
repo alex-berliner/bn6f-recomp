@@ -2,20 +2,19 @@ name: byte_816011C
 address: '0x0816011C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 24-byte block of small signed-looking byte values in the dat37 data area.
-  It is read only through a pointer in a data table at byte_81C408E, next to a pointer to byte_81C4070,
-  so its purpose is not clear from the context.'
+summary: 'Unidentified data: A 24-byte block of small signed-looking byte values in the dat37 data area. It is read
+  only through a pointer in a data table at byte_81C408E, next to a pointer to byte_81C4070, so its purpose is not
+  clear from the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_816011C sits at 0x0816011C in bn6f/data/dat37.s, 24 bytes up to byte_8160134; 3 x .byte.
-    Neighbours: byte_8160110 before, byte_8160134 after.'
+  detail: 'byte_816011C sits at 0x0816011C in bn6f/data/dat37.s, 24 bytes up to byte_8160134; 3 x .byte. Neighbours:
+    byte_8160110 before, byte_8160134 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_816011C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_816011C:: / .byte 0x6, 0xEC, 0x8, 0xF7, 0x18, 0x15, 0x4, 0x1A,
-    0x36, 0x2 / .byte 0xE, 0x18, 0x38, 0x31, 0xF6, 0x11, 0x12, 0xFA, 0x4, 0x / .byte 0x3, 0x14, 0xFF,
-    0x1 / byte_8160134::'
+  result: 'definition and first lines: byte_816011C:: / .byte 0x6, 0xEC, 0x8, 0xF7, 0x18, 0x15, 0x4, 0x1A, 0x36,
+    0x2 / .byte 0xE, 0x18, 0x38, 0x31, 0xF6, 0x11, 0x12, 0xFA, 0x4, 0x / .byte 0x3, 0x14, 0xFF, 0x1 / byte_8160134::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C408E.
@@ -23,20 +22,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C408E stores .word byte_816011C alongside .word byte_81C4070 and .word byte_81C408E,
-    in a block that also has a 0x2, 0x0, 0x80, 0x0 header. The table layout suggests a set of paired data
-    pointers, but the context does not show what the consumer does with them.
+  detail: byte_81C408E stores .word byte_816011C alongside .word byte_81C4070 and .word byte_81C408E, in a block
+    that also has a 0x2, 0x0, 0x80, 0x0 header. The table layout suggests a set of paired data pointers, but the
+    context does not show what the consumer does with them.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes mix small positive and negative values (0x6, 0xEC, 0xF7, 0xFA, 0xFF), which fits
-    offset or delta data rather than text or tile pixels.
+  detail: The 24 bytes mix small positive and negative values (0x6, 0xEC, 0xF7, 0xFA, 0xFF), which fits offset or
+    delta data rather than text or tile pixels.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What code reads the table at byte_81C408E, and what do the byte values represent once it is known?
-- What byte_81C408E do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C408E do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

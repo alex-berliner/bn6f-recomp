@@ -1,9 +1,9 @@
 name: byte_8080A68
 address: '0x08080A68'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxAnimTileSeqA_8080A68. first half of a frame sequence of tile indices (0 to 8) for a
-  graphics animation.'
+status: probable
+summary: 'Proposed name: gfxAnimTileSeqA_8080A68. First half of a frame list of 16-bit tile indices 0
+  to 8, used as frame data for a battle background graphics animation.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -22,6 +22,20 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_8080A68|gfxAnimTileSeqA_8080A68)::' bn6f/data/dat20.s
   result: 'definition and first lines: byte_8080A68:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0, 0x4, 0x0,
     0x5, / .byte 0x0 / byte_8080A7A:: / .byte 0x9, 0x0, 0xA, 0x0, 0xB, 0x0, 0xC, 0x0, 0xD, 0x0, 0xE,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleBgGfxAnimScriptSet_80808D8 passes byte_8080A68 as the ptr of several gfx_anim_data_ptr
+    frame entries, so it is used as a frame data pointer.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080A68' bn6f | grep -v '// symdb:'
+  result: '17 lines in 1 files: bn6f/data/dat20.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The definition holds halfword values 0 to 8 with a stride of 2 bytes, which matches a tile index
+    sequence. No loop bound or index scaling in the using function confirms the element size.
+  refs:
+  - bn6f/data/dat20.s
 open_questions:
 - Which animation uses it and whether the indices are played forward or looped.
 sources:
@@ -31,3 +45,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

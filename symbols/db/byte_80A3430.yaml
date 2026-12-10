@@ -6,23 +6,27 @@ summary: Unidentified 320-byte data block (27 x .byte, 26 x .word) that no code 
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A3430 sits at 0x080A3430 in bn6f/data/dat28.s, 320 bytes up to byte_80A3570; 27 x .byte,
-    26 x .word; names byte_80A3570, byte_80A35C0, byte_80A3604, byte_80A3648, byte_80A368C. Neighbours:
-    GoldMysteryDataEntries before, byte_80A3570 (Proposed name: goldMysteryEntryData_80A3570. A 12-byte
-    data record ref) after.'
+  detail: 'byte_80A3430 sits at 0x080A3430 in bn6f/data/dat28.s, 320 bytes up to byte_80A3570; 27 x .byte, 26 x
+    .word; names byte_80A3570, byte_80A35C0, byte_80A3604, byte_80A3648, byte_80A368C. Neighbours: GoldMysteryDataEntries
+    before, byte_80A3570 (Proposed name: goldMysteryEntryData_80A3570. A 12-byte data record ref) after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A3430::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A3430:: / .byte 0x20, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0
-    / .word byte_80A3570 / .byte 0xC0, 0x0, 0x0, 0x0, 0x91, 0x0, 0x0, 0x0 / .word byte_80A35C0'
+  result: 'definition and first lines: byte_80A3430:: / .byte 0x20, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0 / .word byte_80A3570
+    / .byte 0xC0, 0x0, 0x0, 0x0, 0x91, 0x0, 0x0, 0x0 / .word byte_80A35C0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3430' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat28.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from GoldMysteryDataEntries or a pointer built from
-  a base plus offset.'
+- 'Which code reads it: look for address arithmetic from GoldMysteryDataEntries or a pointer built from a base plus
+  offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,21 +2,20 @@ name: byte_8121330
 address: '0x08121330'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Fixed-size 36-byte record of the same shape as byte_812130C, with the 0xA0
-  value changed to 0xB4. It is one of the entries in the pointer table off_8121234, and the two records
-  look like variants of one setting.'
+summary: 'Unidentified data: Fixed-size 36-byte record of the same shape as byte_812130C, with the 0xA0 value changed
+  to 0xB4. It is one of the entries in the pointer table off_8121234, and the two records look like variants of
+  one setting.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8121330 sits at 0x08121330 in bn6f/data/dat32.s, 36 bytes up to byte_8121354; 3 x .byte.
-    Neighbours: byte_812130C before, byte_8121354 (Proposed name: screenSlideStepRecord_8121354. Third
-    record of a 13-wor) after.'
+  detail: 'byte_8121330 sits at 0x08121330 in bn6f/data/dat32.s, 36 bytes up to byte_8121354; 3 x .byte. Neighbours:
+    byte_812130C before, byte_8121354 (Proposed name: screenSlideStepRecord_8121354. Third record of a 13-wor) after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_8121330::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8121330:: / .byte 0x0, 0x0, 0x0, 0x0, 0xB4, 0x0, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xFF, 0xFF, 0xFF,
-    0xFF / // symdb: Proposed name: screenSlideStepRecord_8121354. Thir'
+  result: 'definition and first lines: byte_8121330:: / .byte 0x0, 0x0, 0x0, 0x0, 0xB4, 0x0, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xFF, 0xFF, 0xFF, 0xFF / // symdb:
+    Proposed name: screenSlideStepRecord_8121354. Thir'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8121234.
@@ -24,20 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed as the fourth pointer in off_8121234, which points to fixed-size records that the owning
-    sub-table selects from.
+  detail: Listed as the fourth pointer in off_8121234, which points to fixed-size records that the owning sub-table
+    selects from.
   refs:
   - bn6f/data/dat32.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its bytes match byte_812130C except the value at word 4, which is 0xB4 instead of 0xA0. Both
-    end with FFFFFFFF.
+  detail: Its bytes match byte_812130C except the value at word 4, which is 0xB4 instead of 0xA0. Both end with
+    FFFFFFFF.
   refs:
   - bn6f/data/dat32.s
 open_questions:
-- What 0xB4 versus 0xA0 controls, and whether the selection between the two variants depends on the game
-  state.
-- What off_8121234 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What 0xB4 versus 0xA0 controls, and whether the selection between the two variants depends on the game state.
+- What off_8121234 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

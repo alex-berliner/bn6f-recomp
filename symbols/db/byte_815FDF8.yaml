@@ -2,19 +2,18 @@ name: byte_815FDF8
 address: '0x0815FDF8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 24-byte data blob of unknown content, pointed to by a record in byte_81C33D4
-  that follows the same 0xB1 record layout. Likely a per-entry data chunk, not text.'
+summary: 'Unidentified data: 24-byte data blob of unknown content, pointed to by a record in byte_81C33D4 that follows
+  the same 0xB1 record layout. Likely a per-entry data chunk, not text.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FDF8 sits at 0x0815FDF8 in bn6f/data/dat37.s, 24 bytes up to byte_815FE10; 3 x .byte.
-    Neighbours: byte_815FDE0 before, byte_815FE10 after.'
+  detail: 'byte_815FDF8 sits at 0x0815FDF8 in bn6f/data/dat37.s, 24 bytes up to byte_815FE10; 3 x .byte. Neighbours:
+    byte_815FDE0 before, byte_815FE10 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FDF8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FDF8:: / .byte 0xE0, 0xEF, 0x11, 0x0, 0x16, 0x3C, 0xDA,
-    0xFA, 0xCE / .byte 0xBF, 0xEA, 0xC6, 0xBD, 0xA0, 0xF0, 0xD3, 0xB0, 0xC7 / .byte 0xCC, 0xE2, 0xD0,
-    0xE4, 0xDB, 0xFB / byte_815FE10::'
+  result: 'definition and first lines: byte_815FDF8:: / .byte 0xE0, 0xEF, 0x11, 0x0, 0x16, 0x3C, 0xDA, 0xFA, 0xCE
+    / .byte 0xBF, 0xEA, 0xC6, 0xBD, 0xA0, 0xF0, 0xD3, 0xB0, 0xC7 / .byte 0xCC, 0xE2, 0xD0, 0xE4, 0xDB, 0xFB / byte_815FE10::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C33D4.
@@ -22,19 +21,23 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced only as a .word inside the record block byte_81C33D4, alongside a 0xB1 header and
-    a pointer to the adjacent block byte_81C3384, so it is a data pointer.
+  detail: Referenced only as a .word inside the record block byte_81C33D4, alongside a 0xB1 header and a pointer
+    to the adjacent block byte_81C3384, so it is a data pointer.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes are binary-looking values with no recognisable text or table pattern from this
-    context alone.
+  detail: The 24 bytes are binary-looking values with no recognisable text or table pattern from this context alone.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What the 24 bytes encode and which system reads the record at byte_81C33D4.
-- What byte_81C33D4 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C33D4 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

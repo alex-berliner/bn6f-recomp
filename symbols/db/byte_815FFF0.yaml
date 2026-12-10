@@ -7,14 +7,13 @@ summary: 'Unidentified data: A 24-byte binary blob of packed bytes. It is pointe
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FFF0 sits at 0x0815FFF0 in bn6f/data/dat37.s, 24 bytes up to byte_8160008; 3 x .byte.
-    Neighbours: byte_815FFE4 before, byte_8160008 after.'
+  detail: 'byte_815FFF0 sits at 0x0815FFF0 in bn6f/data/dat37.s, 24 bytes up to byte_8160008; 3 x .byte. Neighbours:
+    byte_815FFE4 before, byte_8160008 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FFF0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FFF0:: / .byte 0xA2, 0xFF, 0x7, 0x8E, 0xB5, 0x20, 0xD3,
-    0x8E, 0xD1 / .byte 0x2F, 0xB0, 0xB5, 0x14, 0x24, 0xB1, 0xBF, 0x48, 0x10 / .byte 0xBD, 0xF9, 0x0, 0x0,
-    0x2, 0xC3 / byte_8160008::'
+  result: 'definition and first lines: byte_815FFF0:: / .byte 0xA2, 0xFF, 0x7, 0x8E, 0xB5, 0x20, 0xD3, 0x8E, 0xD1
+    / .byte 0x2F, 0xB0, 0xB5, 0x14, 0x24, 0xB1, 0xBF, 0x48, 0x10 / .byte 0xBD, 0xF9, 0x0, 0x0, 0x2, 0xC3 / byte_8160008::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3C47.
@@ -28,13 +27,17 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes are non-textual and look like encoded game data, twice the size of the two neighbouring
-    blobs.
+  detail: The 24 bytes are non-textual and look like encoded game data, twice the size of the two neighbouring blobs.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Whether this blob is a sub-block of a larger structure, and what it holds, is not shown in the context.
-- What byte_81C3C47 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C3C47 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

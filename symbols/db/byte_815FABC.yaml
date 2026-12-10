@@ -2,20 +2,18 @@ name: byte_815FABC
 address: '0x0815FABC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Twelve-byte raw blob, referenced once from the record in byte_81C25E0, which
-  points back to that container. Fits the same series as byte_815FAA4 and byte_815FAB0. Content unknown
-  from the context.'
+summary: 'Unidentified data: Twelve-byte raw blob, referenced once from the record in byte_81C25E0, which points
+  back to that container. Fits the same series as byte_815FAA4 and byte_815FAB0. Content unknown from the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FABC sits at 0x0815FABC in bn6f/data/dat37.s, 12 bytes up to byte_815FAC8; 2 x .byte.
-    Neighbours: byte_815FAB0 before, byte_815FAC8 after.'
+  detail: 'byte_815FABC sits at 0x0815FABC in bn6f/data/dat37.s, 12 bytes up to byte_815FAC8; 2 x .byte. Neighbours:
+    byte_815FAB0 before, byte_815FAC8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FABC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FABC:: / .byte 0xB8, 0xEC, 0xCC, 0xD6, 0xE4, 0xFE, 0xBB,
-    0x4, 0xD4 / .byte 0x86, 0xC7, 0xCF / byte_815FAC8:: / .byte 0x8, 0xD1, 0x17, 0xF9, 0xE2, 0xEE, 0xD5,
-    0x39, 0x3A'
+  result: 'definition and first lines: byte_815FABC:: / .byte 0xB8, 0xEC, 0xCC, 0xD6, 0xE4, 0xFE, 0xBB, 0x4, 0xD4
+    / .byte 0x86, 0xC7, 0xCF / byte_815FAC8:: / .byte 0x8, 0xD1, 0x17, 0xF9, 0xE2, 0xEE, 0xD5, 0x39, 0x3A'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C25E0.
@@ -23,8 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes do not show a clear text or table pattern on their own. The fixed 12-byte size
-    matches the two neighbouring blobs.
+  detail: The 12 bytes do not show a clear text or table pattern on their own. The fixed 12-byte size matches the
+    two neighbouring blobs.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
@@ -34,9 +32,13 @@ evidence:
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The meaning of the 12 bytes and of the container byte_81C25E0, which is not named or explained in the
-  context.
-- What byte_81C25E0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The meaning of the 12 bytes and of the container byte_81C25E0, which is not named or explained in the context.
+- What byte_81C25E0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

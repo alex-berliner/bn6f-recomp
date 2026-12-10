@@ -2,20 +2,18 @@ name: byte_8160104
 address: '0x08160104'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte raw data block. It is referenced by a pointer record in byte_81C3FF8,
-  and its neighbour byte_81C402C follows it there, so it is likely a small data entry read through that
-  record.'
+summary: 'Unidentified data: A 12-byte raw data block. It is referenced by a pointer record in byte_81C3FF8, and
+  its neighbour byte_81C402C follows it there, so it is likely a small data entry read through that record.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160104 sits at 0x08160104 in bn6f/data/dat37.s, 12 bytes up to byte_8160110; 2 x .byte.
-    Neighbours: byte_81600E0 before, byte_8160110 after.'
+  detail: 'byte_8160104 sits at 0x08160104 in bn6f/data/dat37.s, 12 bytes up to byte_8160110; 2 x .byte. Neighbours:
+    byte_81600E0 before, byte_8160110 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160104::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160104:: / .byte 0x20, 0xA5, 0x6, 0xC, 0xDE, 0xFC, 0x82,
-    0xF5, 0x51, 0x / .byte 0xBE, 0xDC / byte_8160110:: / .byte 0x3, 0x25, 0xB9, 0xD5, 0xEC, 0x1C, 0x25,
-    0xE0, 0xD1'
+  result: 'definition and first lines: byte_8160104:: / .byte 0x20, 0xA5, 0x6, 0xC, 0xDE, 0xFC, 0x82, 0xF5, 0x51,
+    0x / .byte 0xBE, 0xDC / byte_8160110:: / .byte 0x3, 0x25, 0xB9, 0xD5, 0xEC, 0x1C, 0x25, 0xE0, 0xD1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3FF8.
@@ -23,9 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word in the data block byte_81C3FF8, next to .word byte_81C3FF8 (self
-    reference). The block also points to byte_81C402C as a following label, which matches the same record
-    layout seen for byte_81600E0.
+  detail: The only reference is a .word in the data block byte_81C3FF8, next to .word byte_81C3FF8 (self reference).
+    The block also points to byte_81C402C as a following label, which matches the same record layout seen for byte_81600E0.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -35,7 +32,12 @@ evidence:
   - bn6f/data/dat37.s
 open_questions:
 - Which function reads the record in byte_81C3FF8, and what the 12 bytes hold.
-- What byte_81C3FF8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C3FF8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

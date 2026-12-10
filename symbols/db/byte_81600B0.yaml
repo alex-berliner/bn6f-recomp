@@ -2,19 +2,18 @@ name: byte_81600B0
 address: '0x081600B0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short 12-byte encoded blob referenced by a pointer record table in byte_81C3EDC.
-  It ends with 0xFE, so it is likely a small terminated payload, but its exact purpose is unclear.'
+summary: 'Unidentified data: Short 12-byte encoded blob referenced by a pointer record table in byte_81C3EDC. It
+  ends with 0xFE, so it is likely a small terminated payload, but its exact purpose is unclear.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81600B0 sits at 0x081600B0 in bn6f/data/dat37.s, 12 bytes up to byte_81600BC; 2 x .byte.
-    Neighbours: byte_8160098 before, byte_81600BC after.'
+  detail: 'byte_81600B0 sits at 0x081600B0 in bn6f/data/dat37.s, 12 bytes up to byte_81600BC; 2 x .byte. Neighbours:
+    byte_8160098 before, byte_81600BC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81600B0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81600B0:: / .byte 0x3C, 0x2A, 0x17, 0xED, 0x24, 0x54, 0x4A,
-    0xC1, 0x15 / .byte 0x38, 0x19, 0xFE / byte_81600BC:: / .byte 0xB2, 0x2, 0x3F, 0xFC, 0xCD, 0xDE, 0x41,
-    0x54, 0xA2'
+  result: 'definition and first lines: byte_81600B0:: / .byte 0x3C, 0x2A, 0x17, 0xED, 0x24, 0x54, 0x4A, 0xC1, 0x15
+    / .byte 0x38, 0x19, 0xFE / byte_81600BC:: / .byte 0xB2, 0x2, 0x3F, 0xFC, 0xCD, 0xDE, 0x41, 0x54, 0xA2'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3EDC.
@@ -22,20 +21,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced once as a .word inside the record block at byte_81C3EDC, with the neighbouring word
-    pointing to byte_81C3EB0 and a third word to byte_81C3EC7. This shows it is one payload among several
-    records in the same table.
+  detail: Referenced once as a .word inside the record block at byte_81C3EDC, with the neighbouring word pointing
+    to byte_81C3EB0 and a third word to byte_81C3EC7. This shows it is one payload among several records in the
+    same table.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes start with 0x3C, unlike the two neighbouring blobs that start with 0xE1, and end
-    with 0xFE. The data does not reveal more than that.
+  detail: The 12 bytes start with 0x3C, unlike the two neighbouring blobs that start with 0xE1, and end with 0xFE.
+    The data does not reveal more than that.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What the bytes encode and which routine reads the record that points to this blob.
-- What byte_81C3EDC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C3EDC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

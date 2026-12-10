@@ -2,20 +2,18 @@ name: byte_815FC9C
 address: '0x0815FC9C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte data block of packed bytes. It is referenced by a pointer word
-  inside the record table at byte_81C2CB0, so it is one entry''s payload, not text. What the bytes encode
-  is unknown.'
+summary: 'Unidentified data: A 12-byte data block of packed bytes. It is referenced by a pointer word inside the
+  record table at byte_81C2CB0, so it is one entry''s payload, not text. What the bytes encode is unknown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FC9C sits at 0x0815FC9C in bn6f/data/dat37.s, 12 bytes up to byte_815FCA8; 2 x .byte.
-    Neighbours: byte_815FC90 before, byte_815FCA8 after.'
+  detail: 'byte_815FC9C sits at 0x0815FC9C in bn6f/data/dat37.s, 12 bytes up to byte_815FCA8; 2 x .byte. Neighbours:
+    byte_815FC90 before, byte_815FCA8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FC9C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FC9C:: / .byte 0xD2, 0x63, 0x1A, 0x32, 0x5B, 0x0, 0x34,
-    0x2D, 0xFD / .byte 0x57, 0x22, 0x50 / byte_815FCA8:: / .byte 0x5A, 0x15, 0x23, 0x4C, 0x36, 0x0, 0xD1,
-    0xA, 0xD0, 0x'
+  result: 'definition and first lines: byte_815FC9C:: / .byte 0xD2, 0x63, 0x1A, 0x32, 0x5B, 0x0, 0x34, 0x2D, 0xFD
+    / .byte 0x57, 0x22, 0x50 / byte_815FCA8:: / .byte 0x5A, 0x15, 0x23, 0x4C, 0x36, 0x0, 0xD1, 0xA, 0xD0, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2CB0.
@@ -23,19 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word pointer inside the record table at byte_81C2CB0, placed next to
-    a 0xB1 entry, which suggests a per-entry data payload.
+  detail: Its only reference is a .word pointer inside the record table at byte_81C2CB0, placed next to a 0xB1 entry,
+    which suggests a per-entry data payload.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes are non-textual values with no readable string pattern, and they sit in a run of
-    similar 12-byte blocks.
+  detail: The 12 bytes are non-textual values with no readable string pattern, and they sit in a run of similar
+    12-byte blocks.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What game data this block holds, and what reads the record that points to it.
-- What byte_81C2CB0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C2CB0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

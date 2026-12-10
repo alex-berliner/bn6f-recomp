@@ -1,9 +1,9 @@
 name: byte_815733C
 address: '0x0815733C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One 12-byte indexed record in the same run as the table at byte_8155E8D. It is referenced
-  by the 0x800001 record at dword_81B951C.'
+status: probable
+summary: 'Proposed name: musicVoiceBlockD7_815733C. A 12-byte voice or instrument block that song header
+  0xD7 uses as its voice pointer, and that is also one entry of the indexed table at byte_8155E8D.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -32,6 +32,20 @@ evidence:
   detail: The bytes 0xC, 0x3C, zeros, and 0xF match the shape of the surrounding 12-byte records.
   refs:
   - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81B951C stores byte_815733C as the word after the 0x800001 marker, the slot the song header
+    uses for the voice or instrument block. So the record is read as the voice block for track 0xD7.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815733C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8155E8D lists byte_815733C as one .word entry in its run of record addresses. The context
+    does not show a loop or index scaling that would give an element size.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - The inline symdb note proposes the name libInfoGlyphRecord_8157348, but that name belongs to the neighbouring
   label dword_8157348. This label's own role is not confirmed, and the note is not evidence for it.
@@ -44,3 +58,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

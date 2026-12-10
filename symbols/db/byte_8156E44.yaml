@@ -1,9 +1,9 @@
 name: byte_8156E44
 address: '0x08156E44'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicSoundDataRecord_8156E44. Small 12-byte sound data record that a background music song
-  header points to as its sound data.'
+status: probable
+summary: 'Proposed name: musicSoundDataRecord_8156E44. A small 12-byte sound data record that a background
+  music song header points to as its sound data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -29,6 +29,20 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_8156E44|musicSoundDataRecord_8156E44)::' bn6f/data/dat37.s
   result: 'definition and first lines: byte_8156E44:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
     0xF / byte_8156E50:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156E5C::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSongHeader_81B85D4 stores byte_8156E44 as its second word, the slot the header uses for
+    sound data. The use matches the proposed meaning.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E44' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The record is referenced by address only. No loop bound, index scaling or copy length in the
+    context shows its element size or count.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - The table name libInfoGlyphTableC_8155E8D is only a proposal and the data does not look like glyph data, so the
   owner of byte_8155E8D is unclear. It is also unknown what the individual fields (0x3C, 0x0F, the 0x01 and 0x02
@@ -40,3 +54,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

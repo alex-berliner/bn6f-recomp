@@ -2,21 +2,20 @@ name: byte_81B90B4
 address: '0x081B90B4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 55-byte block of sound driver sequence bytes, the same kind of command stream
-  as the song track at byte_81B9090. It is one of three entries in off_81B9114, so it is probably track
-  data for another song.'
+summary: 'Unidentified data: 55-byte block of sound driver sequence bytes, the same kind of command stream as the
+  song track at byte_81B9090. It is one of three entries in off_81B9114, so it is probably track data for another
+  song.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81B90B4 sits at 0x081B90B4 in bn6f/data/dat37.s, 54 bytes up to byte_81B90EB; 6 x .byte.
-    Neighbours: dword_81B90A8 before, byte_81B90EB after.'
+  detail: 'byte_81B90B4 sits at 0x081B90B4 in bn6f/data/dat37.s, 54 bytes up to byte_81B90EB; 6 x .byte. Neighbours:
+    dword_81B90A8 before, byte_81B90EB after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81B90B4::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B90B4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x42, 0xBF, 0x / .byte 0xC1, 0x30, 0xC2, 0x40, 0xC4, 0x14, 0xC0, 0x40, 0xD8,  / .byte 0x7F, 0x81,
-    0xC0, 0x47, 0x81, 0x57, 0x81, 0x67, 0x81,  / .byte 0x81, 0x57, 0x81, 0x4F, 0x81, 0x47, 0x81, 0x40,
-    0x81, '
+  result: 'definition and first lines: byte_81B90B4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x42, 0xBF,
+    0x / .byte 0xC1, 0x30, 0xC2, 0x40, 0xC4, 0x14, 0xC0, 0x40, 0xD8,  / .byte 0x7F, 0x81, 0xC0, 0x47, 0x81, 0x57,
+    0x81, 0x67, 0x81,  / .byte 0x81, 0x57, 0x81, 0x4F, 0x81, 0x47, 0x81, 0x40, 0x81, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81B9114.
@@ -24,19 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are 0xBx command and parameter pairs and 0x81 or 0xC0 style values with a 0xB1 end
-    marker, similar to byte_81B9090.
+  detail: The bytes are 0xBx command and parameter pairs and 0x81 or 0xC0 style values with a 0xB1 end marker, similar
+    to byte_81B9090.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only off_81B9114 references it, as the second of three pointers (byte_81571E0, byte_81B90B4,
-    byte_81B90EB), with no named function reading it.
+  detail: Only off_81B9114 references it, as the second of three pointers (byte_81571E0, byte_81B90B4, byte_81B90EB),
+    with no named function reading it.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which song or sound uses this track is not shown, and no code reads off_81B9114 in the context.
-- What off_81B9114 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_81B9114 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,30 +2,35 @@ name: byte_80B4958
 address: '0x080B4958'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateFollowupData_80B4958. Follow-up data block of 17 bytes for a battle
-  terminate state entry. It has the same 0x22 header and 0x11 command groups as the other terminate data.'
+summary: 'Proposed name: battleTerminateFollowupData_80B4958. Follow-up data block of 17 bytes for a battle terminate
+  state entry. It has the same 0x22 header and 0x11 command groups as the other terminate data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_80B4510 is one entry of the battle terminate state table. Its config bytes are followed
-    by a pointer (.word byte_80B4958) to this block.
+  detail: byte_80B4510 is one entry of the battle terminate state table. Its config bytes are followed by a pointer
+    (.word byte_80B4958) to this block.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4958|battleTerminateFollowupData_80B4958'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4958|battleTerminateFollowupData_80B4958' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4510; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The layout matches the other terminate blobs: a 0x22 header, several 0x11 groups and a closing
-    0xF0. The record is a fixed-format block of game data, not a free-form string.'
+  detail: 'The layout matches the other terminate blobs: a 0x22 header, several 0x11 groups and a closing 0xF0.
+    The record is a fixed-format block of game data, not a free-form string.'
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B4958|battleTerminateFollowupData_80B4958)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4958:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x6E, 0x0,
-    0x11, 0x15 / .byte 0x0, 0x11, 0x36, 0xAA, 0x0, 0xF0 / // symdb: Proposed name: battleLayoutRecordF_80B4969.
-    Short  / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: byte_80B4958:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x6E, 0x0, 0x11,
+    0x15 / .byte 0x0, 0x11, 0x36, 0xAA, 0x0, 0xF0 / // symdb: Proposed name: battleLayoutRecordF_80B4969. Short  /
+    // symdb: hypothesis; evidence and how to reproduce it: reco'
 open_questions:
-- What the block configures for the battle is not shown. The symdb note calls it a battle layout record,
-  but the reference alone does not confirm that.
+- What the block configures for the battle is not shown. The symdb note calls it a battle layout record, but the
+  reference alone does not confirm that.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,19 +2,19 @@ name: byte_8091D08
 address: '0x08091D08'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Cutscene script data for the CentralArea scene. It is started only when event
-  flag C26 is not yet set, and it sets that flag, then plays text, camera and NPC spawn commands.'
+summary: 'Unidentified data: Cutscene script data for the CentralArea scene. It is started only when event flag
+  C26 is not yet set, and it sets that flag, then plays text, camera and NPC spawn commands.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8091D08 sits at 0x08091D08 in bn6f/data/dat25.s, 162 bytes up to cutscenescript_8091DAA;
-    13 x macro cs_pause, 3 x macro cs_set_var, 3 x macro cs_spawn_cutscene_process. Neighbours: ccs_8091CFE
-    before, cutscenescript_8091DAA after.'
+  detail: 'byte_8091D08 sits at 0x08091D08 in bn6f/data/dat25.s, 162 bytes up to cutscenescript_8091DAA; 13 x macro
+    cs_pause, 3 x macro cs_set_var, 3 x macro cs_spawn_cutscene_process. Neighbours: ccs_8091CFE before, cutscenescript_8091DAA
+    after.'
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^byte_8091D08::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_8091D08:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_sound_cmd_803810e byte1=0x08 byte2=0x1F'
+  result: 'definition and first lines: byte_8091D08:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_pause byte1=0xFF byte2=0x1E / cs_sound_cmd_803810e byte1=0x08 byte2=0x1F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralArea/data.s.
@@ -22,20 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat25.s, bn6f/maps/CentralArea/data.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The top-level CentralArea map data first checks event flag EVENT_C26 with ms_jump_if_flag_set,
-    then calls ms_set_event_flag on it, then ms_start_cutscene with this label. This makes it a one-time
-    scene.
+  detail: The top-level CentralArea map data first checks event flag EVENT_C26 with ms_jump_if_flag_set, then calls
+    ms_set_event_flag on it, then ms_start_cutscene with this label. This makes it a one-time scene.
   refs:
   - bn6f/data/dat25.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The data holds cs_ commands: player lock, a 0x1E pause, a sound command, screen fades, text
-    archive decompression, a special player coordinate move, a camera script, NPC spawn and player invisibility.'
+  detail: 'The data holds cs_ commands: player lock, a 0x1E pause, a sound command, screen fades, text archive decompression,
+    a special player coordinate move, a camera script, NPC spawn and player invisibility.'
   refs:
   - bn6f/data/dat25.s
 open_questions:
 - The exact scene name and its story role are not shown in the context.
-- What bn6f/maps/CentralArea/data.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What bn6f/maps/CentralArea/data.s do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

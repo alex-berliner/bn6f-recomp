@@ -2,19 +2,18 @@ name: byte_8160350
 address: '0x08160350'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte opaque block of high-entropy data, pointed to by one 20-byte record
-  in the table at byte_81C4850. Its contents are not readable as a known format from this context.'
+summary: 'Unidentified data: A 12-byte opaque block of high-entropy data, pointed to by one 20-byte record in the
+  table at byte_81C4850. Its contents are not readable as a known format from this context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160350 sits at 0x08160350 in bn6f/data/dat37.s, 12 bytes up to byte_816035C; 2 x .byte.
-    Neighbours: byte_8160344 before, byte_816035C after.'
+  detail: 'byte_8160350 sits at 0x08160350 in bn6f/data/dat37.s, 12 bytes up to byte_816035C; 2 x .byte. Neighbours:
+    byte_8160344 before, byte_816035C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160350::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160350:: / .byte 0x1A, 0xD5, 0xF1, 0xFB, 0x31, 0x15, 0xCE,
-    0xE3, 0xED / .byte 0x41, 0x19, 0x4F / byte_816035C:: / .byte 0xC, 0xFF, 0xFA, 0x32, 0x52, 0xCD, 0x17,
-    0xC1, 0x0, 0x'
+  result: 'definition and first lines: byte_8160350:: / .byte 0x1A, 0xD5, 0xF1, 0xFB, 0x31, 0x15, 0xCE, 0xE3, 0xED
+    / .byte 0x41, 0x19, 0x4F / byte_816035C:: / .byte 0xC, 0xFF, 0xFA, 0x32, 0x52, 0xCD, 0x17, 0xC1, 0x0, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4850.
@@ -22,21 +21,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes look random (no repeated patterns or readable text). The single reference is a
-    .word pointer inside a record whose neighbours are .byte values 0xBC, 0xBB, 0xBD, 0xBE, 0xBF, so it
-    is one entry in a fixed-layout table.
+  detail: The 12 bytes look random (no repeated patterns or readable text). The single reference is a .word pointer
+    inside a record whose neighbours are .byte values 0xBC, 0xBB, 0xBD, 0xBE, 0xBF, so it is one entry in a fixed-layout
+    table.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only use is a .word address stored in the record at byte_81C4850 (bn6f/data/dat37.s:50457).
-    No function that reads that record is shown, so its game-level purpose is unknown.
+  detail: The only use is a .word address stored in the record at byte_81C4850 (bn6f/data/dat37.s:50457). No function
+    that reads that record is shown, so its game-level purpose is unknown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What format the 12 bytes use (compressed, encrypted, or a packed table) and which code reads the record
-  at byte_81C4850.
-- What byte_81C4850 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What format the 12 bytes use (compressed, encrypted, or a packed table) and which code reads the record at byte_81C4850.
+- What byte_81C4850 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,21 +2,20 @@ name: byte_80A22A0
 address: '0x080A22A0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Fixed 12-byte record that starts with 0x01 0x20, the same header pattern
-  as its neighbours. Its only reader is the pointer table at dword_80A2254, which points to it as one
-  entry in a sequence of similar records.'
+summary: 'Unidentified data: Fixed 12-byte record that starts with 0x01 0x20, the same header pattern as its neighbours.
+  Its only reader is the pointer table at dword_80A2254, which points to it as one entry in a sequence of similar
+  records.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A22A0 sits at 0x080A22A0 in bn6f/data/dat28.s, 12 bytes up to byte_80A22AC; 1 x .byte.
-    Neighbours: byte_80A2294 (Proposed name: battleLayoutRecordC_80A2294. Single 12-byte record, pro)
-    before, byte_80A22AC after.'
+  detail: 'byte_80A22A0 sits at 0x080A22A0 in bn6f/data/dat28.s, 12 bytes up to byte_80A22AC; 1 x .byte. Neighbours:
+    byte_80A2294 (Proposed name: battleLayoutRecordC_80A2294. Single 12-byte record, pro) before, byte_80A22AC after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A22A0::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A22A0:: / .byte 0x1, 0x20, 0x46, 0xFE, 0x5A, 0x1, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A22AC:: / .byte 0x1, 0x20, 0xC6, 0xFE, 0xFA, 0x0, 0x0, 0x0, 0x1, 0x20, / .byte
-    0xFF, 0x58, 0xFE, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_80A22A0:: / .byte 0x1, 0x20, 0x46, 0xFE, 0x5A, 0x1, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A22AC:: / .byte 0x1, 0x20, 0xC6, 0xFE, 0xFA, 0x0, 0x0, 0x0, 0x1, 0x20, / .byte 0xFF, 0x58, 0xFE, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A2254.
@@ -24,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A2254 holds a .word reference to byte_80A22A0 between other pointers and small ID words,
-    so this record is one entry in that table's list of data blocks.
+  detail: dword_80A2254 holds a .word reference to byte_80A22A0 between other pointers and small ID words, so this
+    record is one entry in that table's list of data blocks.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes begin 0x01 0x20 and then contain signed-looking bytes (0x46, 0xFE, 0x5A), with
-    a zero-filled tail. This suggests a short command or parameter block rather than graphics or text.
+  detail: The 12 bytes begin 0x01 0x20 and then contain signed-looking bytes (0x46, 0xFE, 0x5A), with a zero-filled
+    tail. This suggests a short command or parameter block rather than graphics or text.
   refs:
   - bn6f/data/dat28.s
 open_questions:
-- What the 0x20 opcode and its operands mean, and what kind of object dword_80A2254 describes, are not
-  shown in this context.
-- What dword_80A2254 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the 0x20 opcode and its operands mean, and what kind of object dword_80A2254 describes, are not shown in
+  this context.
+- What dword_80A2254 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

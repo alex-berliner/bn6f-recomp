@@ -2,20 +2,19 @@ name: byte_80A2904
 address: '0x080A2904'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Twenty-byte fixed-size record of setup bytes (starts 0x01 0x20 0xF2 0xFE
-  0xE0 0xFE). It is the first data pointer of a map entry in the mystery map table, and the neighbouring
-  table entries use the same kind of blob.'
+summary: 'Unidentified data: Twenty-byte fixed-size record of setup bytes (starts 0x01 0x20 0xF2 0xFE 0xE0 0xFE).
+  It is the first data pointer of a map entry in the mystery map table, and the neighbouring table entries use the
+  same kind of blob.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A2904 sits at 0x080A2904 in bn6f/data/dat28.s, 20 bytes up to byte_80A2918; 2 x .byte.
-    Neighbours: byte_80A28F8 before, byte_80A2918 (Proposed name: entrySetupRecordA_80A2918. Small fixed-size
-    record of s) after.'
+  detail: 'byte_80A2904 sits at 0x080A2904 in bn6f/data/dat28.s, 20 bytes up to byte_80A2918; 2 x .byte. Neighbours:
+    byte_80A28F8 before, byte_80A2918 (Proposed name: entrySetupRecordA_80A2918. Small fixed-size record of s) after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A2904::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2904:: / .byte 0x1, 0x20, 0xF2, 0xFE, 0xE0, 0xFE, 0x0,
-    0x0, 0x1, 0x20 / .byte 0xFE, 0x80, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // symdb: Proposed name: entrySetupRecordA_80A2918.
+  result: 'definition and first lines: byte_80A2904:: / .byte 0x1, 0x20, 0xF2, 0xFE, 0xE0, 0xFE, 0x0, 0x0, 0x1,
+    0x20 / .byte 0xFE, 0x80, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // symdb: Proposed name: entrySetupRecordA_80A2918.
     Small fi / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
@@ -24,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A28AC uses this label as the first data pointer after the tag word 0x14920005, the same
-    pattern as byte_80A28F8. Its role within the entry is not shown.
+  detail: dword_80A28AC uses this label as the first data pointer after the tag word 0x14920005, the same pattern
+    as byte_80A28F8. Its role within the entry is not shown.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes hold a short run of small signed-looking values and zeros, with 0x20 and 0xFE repeating
-    at fixed offsets, which suggests a fixed-size setup record.
+  detail: The bytes hold a short run of small signed-looking values and zeros, with 0x20 and 0xFE repeating at fixed
+    offsets, which suggests a fixed-size setup record.
   refs:
   - bn6f/data/dat28.s
 open_questions:
-- The meaning of each field. The symdb note attached to the neighbouring label byte_80A2918 is for that
-  label, not this one, so it is not used here.
-- What dword_80A28AC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The meaning of each field. The symdb note attached to the neighbouring label byte_80A2918 is for that label, not
+  this one, so it is not used here.
+- What dword_80A28AC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

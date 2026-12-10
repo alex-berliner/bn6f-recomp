@@ -2,27 +2,31 @@ name: byte_80911A0
 address: '0x080911A0'
 kind: data
 status: hypothesis
-summary: Unidentified 82-byte data block (7 x macro cs_pause, 3 x macro cs_run_text_script_not_from_mem,
-  3 x macro cs_wait_chatbox) read by bn6f/maps/ACDCTown/data.s
+summary: Unidentified 82-byte data block (7 x macro cs_pause, 3 x macro cs_run_text_script_not_from_mem, 3 x macro
+  cs_wait_chatbox) read by bn6f/maps/ACDCTown/data.s
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80911A0 sits at 0x080911A0 in bn6f/data/dat25.s, 82 bytes up to byte_80911F2; 7 x macro
-    cs_pause, 3 x macro cs_run_text_script_not_from_mem, 3 x macro cs_wait_chatbox. Neighbours: ccs_8091198
-    before, byte_80911F2 (Proposed name: acdcTownCutsceneEndScript_80911F2. Closing part of the ) after.'
+  detail: 'byte_80911A0 sits at 0x080911A0 in bn6f/data/dat25.s, 82 bytes up to byte_80911F2; 7 x macro cs_pause,
+    3 x macro cs_run_text_script_not_from_mem, 3 x macro cs_wait_chatbox. Neighbours: ccs_8091198 before, byte_80911F2
+    (Proposed name: acdcTownCutsceneEndScript_80911F2. Closing part of the ) after.'
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^byte_80911A0::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_80911A0:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87C54A8 + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+  result: 'definition and first lines: byte_80911A0:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=CompText87C54A8 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ACDCTown/data.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80911A0' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat25.s, bn6f/maps/ACDCTown/data.s'
 open_questions:
-- What bn6f/maps/ACDCTown/data.s do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- What bn6f/maps/ACDCTown/data.s do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

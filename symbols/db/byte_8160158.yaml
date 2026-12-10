@@ -3,19 +3,17 @@ address: '0x08160158'
 kind: data
 status: hypothesis
 summary: 'Unidentified data: Twelve bytes of undecoded data, referenced once from a pointer table at byte_81C4130
-  that pairs each entry with its own address. It sits in the same run of 12-byte blocks as byte_816014C
-  and byte_8160164.'
+  that pairs each entry with its own address. It sits in the same run of 12-byte blocks as byte_816014C and byte_8160164.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160158 sits at 0x08160158 in bn6f/data/dat37.s, 12 bytes up to byte_8160164; 2 x .byte.
-    Neighbours: byte_816014C before, byte_8160164 after.'
+  detail: 'byte_8160158 sits at 0x08160158 in bn6f/data/dat37.s, 12 bytes up to byte_8160164; 2 x .byte. Neighbours:
+    byte_816014C before, byte_8160164 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160158::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160158:: / .byte 0x6, 0xE5, 0x16, 0x3E, 0xCB, 0xDF, 0xE9,
-    0xF0, 0xC2 / .byte 0x13, 0xA1, 0xCA / byte_8160164:: / .byte 0xFE, 0xB1, 0xCB, 0xE6, 0xDF, 0x1E, 0xEB,
-    0xDF, 0xC0'
+  result: 'definition and first lines: byte_8160158:: / .byte 0x6, 0xE5, 0x16, 0x3E, 0xCB, 0xDF, 0xE9, 0xF0, 0xC2
+    / .byte 0x13, 0xA1, 0xCA / byte_8160164:: / .byte 0xFE, 0xB1, 0xCB, 0xE6, 0xDF, 0x1E, 0xEB, 0xDF, 0xC0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4130.
@@ -23,8 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word in byte_81C4130, next to the address of that table entry. The
-    same pattern appears for the other blocks in this run.
+  detail: Its only reference is a .word in byte_81C4130, next to the address of that table entry. The same pattern
+    appears for the other blocks in this run.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -34,7 +32,12 @@ evidence:
   - bn6f/data/dat37.s
 open_questions:
 - The record format, whether the data is compressed or encrypted, and which system uses the table at byte_81C4130.
-- What byte_81C4130 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4130 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

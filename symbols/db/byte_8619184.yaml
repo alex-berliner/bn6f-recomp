@@ -6,24 +6,28 @@ summary: Unidentified 752-byte data block (58 x .byte) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8619184 sits at 0x08619184 in bn6f/data/dat38_60.s, 752 bytes up to dword_8619474; 58
-    x .byte. Neighbours: battleBackgroundAnimHeader_8619174 (Proposed name: battleBackgroundAnimHeader_8619174.
-    Small parameter blo) before, dword_8619474 (Proposed name: battleBackgroundGfxAnimSet_8619474. Set
-    of GFX animatio) after.'
+  detail: 'byte_8619184 sits at 0x08619184 in bn6f/data/dat38_60.s, 752 bytes up to dword_8619474; 58 x .byte. Neighbours:
+    battleBackgroundAnimHeader_8619174 (Proposed name: battleBackgroundAnimHeader_8619174. Small parameter blo)
+    before, dword_8619474 (Proposed name: battleBackgroundGfxAnimSet_8619474. Set of GFX animatio) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8619184::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8619184:: / .byte 0xF4, 0x2, 0x0, 0x0, 0x40, 0x5, 0x0, 0x0,
-    0x10, 0x40,  / .byte 0x99, 0x99, 0xF0, 0x1, 0xF0, 0x1, 0x99, 0x33, 0x20, 0x / .byte 0x99, 0x39, 0x33,
-    0x93, 0x99, 0x23, 0x22, 0x22, 0x5, 0 / .byte 0x22, 0x0, 0xE, 0x23, 0x0, 0x27, 0xA0, 0x10, 0x28, 0x3'
+  result: 'definition and first lines: byte_8619184:: / .byte 0xF4, 0x2, 0x0, 0x0, 0x40, 0x5, 0x0, 0x0, 0x10, 0x40,  /
+    .byte 0x99, 0x99, 0xF0, 0x1, 0xF0, 0x1, 0x99, 0x33, 0x20, 0x / .byte 0x99, 0x39, 0x33, 0x93, 0x99, 0x23, 0x22,
+    0x22, 0x5, 0 / .byte 0x22, 0x0, 0xE, 0x23, 0x0, 0x27, 0xA0, 0x10, 0x28, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8619184' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_60.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from battleBackgroundAnimHeader_8619174 or a pointer
-  built from a base plus offset.'
+- 'Which code reads it: look for address arithmetic from battleBackgroundAnimHeader_8619174 or a pointer built from
+  a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

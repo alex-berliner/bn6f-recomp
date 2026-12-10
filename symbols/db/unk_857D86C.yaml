@@ -6,21 +6,25 @@ summary: Unidentified 4-byte data block (1 x .word) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_857D86C sits at 0x0857D86C in bn6f/data/dat38_60.s, 4 bytes up to unk_857D870; 1 x .word.
-    Neighbours: comp_857D63C before, unk_857D870 after.'
+  detail: 'unk_857D86C sits at 0x0857D86C in bn6f/data/dat38_60.s, 4 bytes up to unk_857D870; 1 x .word. Neighbours:
+    comp_857D63C before, unk_857D870 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_857D86C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_857D86C:: / .word 0x00000100 /  / unk_857D870:: / .word 0x313F7C1F,
-    0x0FDF0421, 0x0C630C63, 0x7F2F7C1F, 0x4106'
+  result: 'definition and first lines: unk_857D86C:: / .word 0x00000100 /  / unk_857D870:: / .word 0x313F7C1F, 0x0FDF0421,
+    0x0C630C63, 0x7F2F7C1F, 0x4106'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_857D86C' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_60.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from comp_857D63C or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from comp_857D63C or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

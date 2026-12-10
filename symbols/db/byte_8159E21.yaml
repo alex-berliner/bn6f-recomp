@@ -2,21 +2,20 @@ name: byte_8159E21
 address: '0x08159E20'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Twenty-byte block of sound-like bytes, referenced as one of five entries
-  in the music table off_81CA450. It probably holds a short music or sound sequence, but the exact format
-  is not clear from this context.'
+summary: 'Unidentified data: Twenty-byte block of sound-like bytes, referenced as one of five entries in the music
+  table off_81CA450. It probably holds a short music or sound sequence, but the exact format is not clear from this
+  context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8159E21 sits at 0x08159E20 in bn6f/data/dat37.s, 20 bytes up to byte_8159E35; 2 x .byte.
-    Neighbours: byte_8159E0D (Proposed name: soundTypeShortData_8159E0D. Very short data block of ab)
-    before, byte_8159E35 after.'
+  detail: 'byte_8159E21 sits at 0x08159E20 in bn6f/data/dat37.s, 20 bytes up to byte_8159E35; 2 x .byte. Neighbours:
+    byte_8159E0D (Proposed name: soundTypeShortData_8159E0D. Very short data block of ab) before, byte_8159E35 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8159E21::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8159E21:: / .byte 0xF0, 0x1F, 0xEB, 0x0, 0xF0, 0x0, 0x16,
-    0xEB, 0x0, 0x1 / .byte 0x2, 0xFA, 0xE, 0xEF, 0x12, 0x6, 0x4, 0xF1, 0x13, 0xF8 / byte_8159E35:: / .byte
-    0x1, 0x14, 0xE4, 0x20, 0xED, 0x20, 0xDF, 0x29, 0xEB'
+  result: 'definition and first lines: byte_8159E21:: / .byte 0xF0, 0x1F, 0xEB, 0x0, 0xF0, 0x0, 0x16, 0xEB, 0x0,
+    0x1 / .byte 0x2, 0xFA, 0xE, 0xEF, 0x12, 0x6, 0x4, 0xF1, 0x13, 0xF8 / byte_8159E35:: / .byte 0x1, 0x14, 0xE4,
+    0x20, 0xED, 0x20, 0xDF, 0x29, 0xEB'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81CA450.
@@ -30,13 +29,18 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_81CA450 lists this label alongside other data labels such as byte_8159DB1 and byte_8159E35,
-    all in the same music table, so it is probably one of several sound data blocks.
+  detail: off_81CA450 lists this label alongside other data labels such as byte_8159DB1 and byte_8159E35, all in
+    the same music table, so it is probably one of several sound data blocks.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which sound or music track this block belongs to, and how its bytes are interpreted by the sound engine.
-- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -3,20 +3,20 @@ address: '0x08195ECE'
 kind: data
 status: hypothesis
 summary: 'Unidentified data: Sound track sequence data for a music song, made of note, duration and volume-style
-  control bytes. A jump command elsewhere in the same file points to its start, so it is a reusable section
-  of a song track.'
+  control bytes. A jump command elsewhere in the same file points to its start, so it is a reusable section of a
+  song track.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8195ECF sits at 0x08195ECE in bn6f/data/dat37.s, 224 bytes up to byte_8195FAE; 25 x .byte,
-    1 x .word; names byte_8195ECF. Neighbours: soundMusicTrackData_8195EAE (Proposed name: soundMusicTrackData_8195EAE.
-    Short music track command ) before, byte_8195FAE after.'
+  detail: 'byte_8195ECF sits at 0x08195ECE in bn6f/data/dat37.s, 224 bytes up to byte_8195FAE; 25 x .byte, 1 x .word;
+    names byte_8195ECF. Neighbours: soundMusicTrackData_8195EAE (Proposed name: soundMusicTrackData_8195EAE. Short
+    music track command ) before, byte_8195FAE after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8195ECF::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8195ECF:: / .byte 0xD5, 0x30, 0x78, 0x8C, 0x3C, 0x86, 0x30,
-    0x8C, 0x2E / .byte 0x86, 0xDB, 0x30, 0x8C, 0xD5, 0x30, 0x28, 0x86, 0x30 / .byte 0x78, 0x86, 0x3C,
-    0x8C, 0xD5, 0x8C, 0x30, 0x8C, 0xD5 / .byte 0x86, 0x3C, 0x86, 0x30, 0x8C, 0xD5, 0x8C, 0x3C, 0x8C'
+  result: 'definition and first lines: byte_8195ECF:: / .byte 0xD5, 0x30, 0x78, 0x8C, 0x3C, 0x86, 0x30, 0x8C, 0x2E
+    / .byte 0x86, 0xDB, 0x30, 0x8C, 0xD5, 0x30, 0x28, 0x86, 0x30 / .byte 0x78, 0x86, 0x3C, 0x8C, 0xD5, 0x8C, 0x30,
+    0x8C, 0xD5 / .byte 0x86, 0x3C, 0x86, 0x30, 0x8C, 0xD5, 0x8C, 0x3C, 0x8C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_8195ECF.
@@ -24,19 +24,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes mix note values with 0x8C and 0x86 style duration bytes and 0xD5 and 0xDB command
-    bytes, in a block about 223 bytes long between other soundMusicTrackData labels.
+  detail: The bytes mix note values with 0x8C and 0x86 style duration bytes and 0xD5 and 0xDB command bytes, in
+    a block about 223 bytes long between other soundMusicTrackData labels.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The single reference is a .word pointer placed right after an 0xB2 byte, which in GBA sound
-    driver track scripts is typically a jump to another track section, followed by 0xB0 filler bytes.
+  detail: The single reference is a .word pointer placed right after an 0xB2 byte, which in GBA sound driver track
+    scripts is typically a jump to another track section, followed by 0xB0 filler bytes.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which song and track this belongs to. The owning song table is not in the context.
-- What byte_8195ECF do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_8195ECF do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -6,22 +6,27 @@ summary: Unidentified 25550-byte data block (1590 x .byte, 54 x .word) that no c
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_81CA450 sits at 0x081CA450 in bn6f/data/dat37.s, 25550 bytes up to byte_81D081E; 1590 x
-    .byte, 54 x .word; names byte_8157909, byte_815792D, byte_81579D1, byte_8157A01, byte_81580A1. Neighbours:
-    LibInfoText_aSramV113_2 before, byte_81D081E after.'
+  detail: 'off_81CA450 sits at 0x081CA450 in bn6f/data/dat37.s, 25550 bytes up to byte_81D081E; 1590 x .byte, 54
+    x .word; names byte_8157909, byte_815792D, byte_81579D1, byte_8157A01, byte_81580A1. Neighbours: LibInfoText_aSramV113_2
+    before, byte_81D081E after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^off_81CA450::' bn6f/data/dat37.s
-  result: 'definition and first lines: off_81CA450:: / .word byte_8157909 / .word byte_815792D / .word
-    byte_81579D1 / .word byte_8157A01'
+  result: 'definition and first lines: off_81CA450:: / .word byte_8157909 / .word byte_815792D / .word byte_81579D1
+    / .word byte_8157A01'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_81CA450' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from LibInfoText_aSramV113_2 or a pointer built from
-  a base plus offset.'
+- 'Which code reads it: look for address arithmetic from LibInfoText_aSramV113_2 or a pointer built from a base
+  plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

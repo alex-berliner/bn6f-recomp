@@ -2,20 +2,18 @@ name: byte_815FC90
 address: '0x0815FC90'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte block of raw data. It is referenced only as a pointer inside a
-  record in the data table at byte_81C2C90, so it looks like a small per-entry data block read through
-  that record.'
+summary: 'Unidentified data: A 12-byte block of raw data. It is referenced only as a pointer inside a record in
+  the data table at byte_81C2C90, so it looks like a small per-entry data block read through that record.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FC90 sits at 0x0815FC90 in bn6f/data/dat37.s, 12 bytes up to byte_815FC9C; 2 x .byte.
-    Neighbours: byte_815FC84 before, byte_815FC9C after.'
+  detail: 'byte_815FC90 sits at 0x0815FC90 in bn6f/data/dat37.s, 12 bytes up to byte_815FC9C; 2 x .byte. Neighbours:
+    byte_815FC84 before, byte_815FC9C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FC90::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FC90:: / .byte 0xF, 0xFC, 0x16, 0x22, 0xFE, 0x68, 0xD4,
-    0xE0, 0x3B / .byte 0xD7, 0x19, 0x30 / byte_815FC9C:: / .byte 0xD2, 0x63, 0x1A, 0x32, 0x5B, 0x0, 0x34,
-    0x2D, 0xFD'
+  result: 'definition and first lines: byte_815FC90:: / .byte 0xF, 0xFC, 0x16, 0x22, 0xFE, 0x68, 0xD4, 0xE0, 0x3B
+    / .byte 0xD7, 0x19, 0x30 / byte_815FC9C:: / .byte 0xD2, 0x63, 0x1A, 0x32, 0x5B, 0x0, 0x34, 0x2D, 0xFD'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2C90.
@@ -23,19 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 12 bytes of unstructured values. Its only reference is a .word pointer in a 20-byte
-    record that starts at byte_81C2C90, next to a second pointer back to that record.
+  detail: The block is 12 bytes of unstructured values. Its only reference is a .word pointer in a 20-byte record
+    that starts at byte_81C2C90, next to a second pointer back to that record.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No using function appears in the context. The only reader is the data table byte_81C2C90, so
-    the purpose of the block cannot be tied to a game subsystem yet.
+  detail: No using function appears in the context. The only reader is the data table byte_81C2C90, so the purpose
+    of the block cannot be tied to a game subsystem yet.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which code reads the record at byte_81C2C90 and what the 12 bytes encode.
-- What byte_81C2C90 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C2C90 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,21 +2,20 @@ name: byte_80A05F4
 address: '0x080A05F4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Small 12-byte map data record for one internet mystery map entry. It is one
-  of the per-entry pointers in the mystery map entry table, and its bytes are a short header with 0xFF
-  markers and a 0x70 value followed by zero padding.'
+summary: 'Unidentified data: Small 12-byte map data record for one internet mystery map entry. It is one of the
+  per-entry pointers in the mystery map entry table, and its bytes are a short header with 0xFF markers and a 0x70
+  value followed by zero padding.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A05F4 sits at 0x080A05F4 in bn6f/data/dat28.s, 12 bytes up to byte_80A0600; 1 x .byte.
-    Neighbours: byte_80A05E8 (Proposed name: objEntryRecord_80A05E8. One 12-byte entry of the same o)
-    before, byte_80A0600 after.'
+  detail: 'byte_80A05F4 sits at 0x080A05F4 in bn6f/data/dat28.s, 12 bytes up to byte_80A0600; 1 x .byte. Neighbours:
+    byte_80A05E8 (Proposed name: objEntryRecord_80A05E8. One 12-byte entry of the same o) before, byte_80A0600 after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A05F4::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A05F4:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A0600:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0x2B, 0x0, 0x0, 0x0, 0x1, 0x20, / .byte
-    0x1A, 0x37, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x13, 0x74'
+  result: 'definition and first lines: byte_80A05F4:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A0600:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0x2B, 0x0, 0x0, 0x0, 0x1, 0x20, / .byte 0x1A, 0x37, 0x0, 0x0,
+    0x0, 0x1, 0x20, 0xFF, 0x13, 0x74'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A0584.
@@ -24,20 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A0584 lists this label as a pointer after the header word 0x15290001. The table reads
-    each entry as a header word followed by a pointer to that entry's map data, so this label is the data
-    for one mystery map.
+  detail: dword_80A0584 lists this label as a pointer after the header word 0x15290001. The table reads each entry
+    as a header word followed by a pointer to that entry's map data, so this label is the data for one mystery map.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes are 0x08, 0x20, 0xFF, 0xFF, 0x70, then seven zero bytes. The record is short and
-    fixed-size, and it has no clear meaning on its own.
+  detail: The 12 bytes are 0x08, 0x20, 0xFF, 0xFF, 0x70, then seven zero bytes. The record is short and fixed-size,
+    and it has no clear meaning on its own.
   refs:
   - bn6f/data/dat28.s
 open_questions:
 - What the fields 0x08, 0x20, 0xFF 0xFF and 0x70 mean. The context has no reader for this record.
-- What dword_80A0584 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What dword_80A0584 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

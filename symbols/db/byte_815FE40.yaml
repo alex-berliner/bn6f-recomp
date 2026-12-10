@@ -2,19 +2,18 @@ name: byte_815FE40
 address: '0x0815FE40'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Small 12-byte binary blob with irregular, high-entropy contents, likely a
-  packed or encoded payload. It is referenced by one record inside byte_81C34C4.'
+summary: 'Unidentified data: Small 12-byte binary blob with irregular, high-entropy contents, likely a packed or
+  encoded payload. It is referenced by one record inside byte_81C34C4.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FE40 sits at 0x0815FE40 in bn6f/data/dat37.s, 12 bytes up to byte_815FE4C; 2 x .byte.
-    Neighbours: byte_815FE34 before, byte_815FE4C after.'
+  detail: 'byte_815FE40 sits at 0x0815FE40 in bn6f/data/dat37.s, 12 bytes up to byte_815FE4C; 2 x .byte. Neighbours:
+    byte_815FE34 before, byte_815FE4C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FE40::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FE40:: / .byte 0x8, 0x9C, 0x0, 0x17, 0xC5, 0xD6, 0xFD,
-    0xF5, 0xB5, 0x / .byte 0xEB, 0xC6 / byte_815FE4C:: / .byte 0x28, 0xFA, 0xD0, 0x22, 0x36, 0xCF, 0x6,
-    0x1E, 0xDB'
+  result: 'definition and first lines: byte_815FE40:: / .byte 0x8, 0x9C, 0x0, 0x17, 0xC5, 0xD6, 0xFD, 0xF5, 0xB5,
+    0x / .byte 0xEB, 0xC6 / byte_815FE4C:: / .byte 0x28, 0xFA, 0xD0, 0x22, 0x36, 0xCF, 0x6, 0x1E, 0xDB'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C34C4.
@@ -22,19 +21,23 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes show no repeating pattern or readable text, which points to compressed or encoded
-    data.
+  detail: The bytes show no repeating pattern or readable text, which points to compressed or encoded data.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The single reference is a .word pointer in byte_81C34C4, followed by the same 0xB1 header pattern
-    used by the neighbouring record, so it is one entry in a sequence of similar records.
+  detail: The single reference is a .word pointer in byte_81C34C4, followed by the same 0xB1 header pattern used
+    by the neighbouring record, so it is one entry in a sequence of similar records.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - The decoded content and the function that consumes the pointing record.
-- What byte_81C34C4 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C34C4 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

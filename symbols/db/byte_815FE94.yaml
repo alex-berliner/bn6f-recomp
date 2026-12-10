@@ -2,19 +2,18 @@ name: byte_815FE94
 address: '0x0815FE94'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Raw 12-byte data block that one record in byte_81C35B4 points to. The record
-  also points back at its own table. Game purpose is unknown.'
+summary: 'Unidentified data: Raw 12-byte data block that one record in byte_81C35B4 points to. The record also points
+  back at its own table. Game purpose is unknown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FE94 sits at 0x0815FE94 in bn6f/data/dat37.s, 12 bytes up to byte_815FEA0; 2 x .byte.
-    Neighbours: byte_815FE88 before, byte_815FEA0 after.'
+  detail: 'byte_815FE94 sits at 0x0815FE94 in bn6f/data/dat37.s, 12 bytes up to byte_815FEA0; 2 x .byte. Neighbours:
+    byte_815FE88 before, byte_815FEA0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FE94::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FE94:: / .byte 0xC4, 0xC8, 0x98, 0xBF, 0xF0, 0xAB, 0xA0,
-    0xE0, 0xF4 / .byte 0xED, 0xE0, 0xDA / byte_815FEA0:: / .byte 0x22, 0xE3, 0xCA, 0x24, 0xAC, 0xEC, 0x61,
-    0xCC, 0x40'
+  result: 'definition and first lines: byte_815FE94:: / .byte 0xC4, 0xC8, 0x98, 0xBF, 0xF0, 0xAB, 0xA0, 0xE0, 0xF4
+    / .byte 0xED, 0xE0, 0xDA / byte_815FEA0:: / .byte 0x22, 0xE3, 0xCA, 0x24, 0xAC, 0xEC, 0x61, 0xCC, 0x40'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C35B4.
@@ -22,20 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word pointer inside the record at byte_81C35B4, which sits between
-    a 10-byte block and a 6-byte header. The record pattern suggests a small table entry that carries
-    a pointer to this block.
+  detail: Its only reference is a .word pointer inside the record at byte_81C35B4, which sits between a 10-byte
+    block and a 6-byte header. The record pattern suggests a small table entry that carries a pointer to this block.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes are opaque values with no readable text or obvious structure. Nothing in the context
-    shows what they encode.
+  detail: The 12 bytes are opaque values with no readable text or obvious structure. Nothing in the context shows
+    what they encode.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What game data this block holds, and what reads it through the pointer in byte_81C35B4.
-- What byte_81C35B4 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C35B4 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

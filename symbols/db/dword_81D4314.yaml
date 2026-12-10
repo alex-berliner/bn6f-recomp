@@ -6,23 +6,26 @@ summary: Unidentified 7404-byte data block (352 x .word, 27 x .byte, 2 x .hword)
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_81D4314 sits at 0x081D4314 in bn6f/data/dat37.s, 7404 bytes up to IWRAMRoutines; 352
-    x .word, 27 x .byte, 2 x .hword; names byte_8420000. Neighbours: byte_81D083F before, IWRAMRoutines
-    after.'
+  detail: 'dword_81D4314 sits at 0x081D4314 in bn6f/data/dat37.s, 7404 bytes up to IWRAMRoutines; 352 x .word, 27
+    x .byte, 2 x .hword; names byte_8420000. Neighbours: byte_81D083F before, IWRAMRoutines after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^dword_81D4314::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81D4314:: / .word 0xAAAAAAAA, 0xAAAA00D2, 0x9AA9A00A, 0xAAA9A55D,
-    0x9AAA / .word 0xAAAAAAAA, 0xAAAAAAAA, 0xAAAAAAAA, 0xAAAAAAAA, 0xAA / .word 0xA9, 0xAA, 0xA9, 0x88A00000,
-    0x87900000 / .word 0x878A0000, 0xA77A0000, 0xA7790000, 0xA878A000, 0xAA88'
+  result: 'definition and first lines: dword_81D4314:: / .word 0xAAAAAAAA, 0xAAAA00D2, 0x9AA9A00A, 0xAAA9A55D, 0x9AAA
+    / .word 0xAAAAAAAA, 0xAAAAAAAA, 0xAAAAAAAA, 0xAAAAAAAA, 0xAA / .word 0xA9, 0xAA, 0xA9, 0x88A00000, 0x87900000
+    / .word 0x878A0000, 0xA77A0000, 0xA7790000, 0xA878A000, 0xAA88'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81D4314' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from byte_81D083F or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from byte_81D083F or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

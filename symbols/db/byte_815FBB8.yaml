@@ -2,19 +2,18 @@ name: byte_815FBB8
 address: '0x0815FBB8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte block of raw data. It is only reached through a pointer stored
-  in a record at byte_81C29B8, and the bytes do not show what they encode.'
+summary: 'Unidentified data: A 12-byte block of raw data. It is only reached through a pointer stored in a record
+  at byte_81C29B8, and the bytes do not show what they encode.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FBB8 sits at 0x0815FBB8 in bn6f/data/dat37.s, 12 bytes up to byte_815FBC4; 2 x .byte.
-    Neighbours: byte_815FBAC before, byte_815FBC4 after.'
+  detail: 'byte_815FBB8 sits at 0x0815FBB8 in bn6f/data/dat37.s, 12 bytes up to byte_815FBC4; 2 x .byte. Neighbours:
+    byte_815FBAC before, byte_815FBC4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FBB8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FBB8:: / .byte 0x58, 0x3A, 0x20, 0x63, 0x3F, 0x23, 0x4C,
-    0x2E, 0x20 / .byte 0x1E, 0x2, 0x3E / byte_815FBC4:: / .byte 0x13, 0xEE, 0xF, 0xE, 0xB4, 0xEC, 0x5,
-    0xAB, 0xBE, 0xE'
+  result: 'definition and first lines: byte_815FBB8:: / .byte 0x58, 0x3A, 0x20, 0x63, 0x3F, 0x23, 0x4C, 0x2E, 0x20
+    / .byte 0x1E, 0x2, 0x3E / byte_815FBC4:: / .byte 0x13, 0xEE, 0xF, 0xE, 0xB4, 0xEC, 0x5, 0xAB, 0xBE, 0xE'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C29B8.
@@ -22,8 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word pointer in the record at byte_81C29B8, followed by the next record
-    byte_81C29FC, which continues the same chain of per-entry records seen with byte_81C2990.
+  detail: The only reference is a .word pointer in the record at byte_81C29B8, followed by the next record byte_81C29FC,
+    which continues the same chain of per-entry records seen with byte_81C2990.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -33,7 +32,12 @@ evidence:
   - bn6f/data/dat37.s
 open_questions:
 - What the record at byte_81C29B8 is for, and what this 12-byte block encodes.
-- What byte_81C29B8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C29B8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,29 +2,34 @@ name: byte_819568F
 address: '0x0819568E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicSong0BTrackData_819568F. Sound sequence bytes for a track of the song whose
-  header is musicSong0BHeader_8195650. The data loops back to its own start.'
+summary: 'Proposed name: musicSong0BTrackData_819568F. Sound sequence bytes for a track of the song whose header
+  is musicSong0BHeader_8195650. The data loops back to its own start.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Inside byte_819568F a later line holds .word byte_819568F, a self-reference that looks like
-    a loop back to the start. The label also sits right after musicSong0BHeader_8195650.
+  detail: Inside byte_819568F a later line holds .word byte_819568F, a self-reference that looks like a loop back
+    to the start. The label also sits right after musicSong0BHeader_8195650.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819568F|musicSong0BTrackData_819568F'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819568F|musicSong0BTrackData_819568F' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819568F; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are note, rest and command codes (0xBD, 0xBF, 0xD5, 0x5C, 0x86, 0x8B), consistent
-    with a music sequence with repeated 0xB0 and 0xAC tail entries.
+  detail: The bytes are note, rest and command codes (0xBD, 0xBF, 0xD5, 0x5C, 0x86, 0x8B), consistent with a music
+    sequence with repeated 0xB0 and 0xAC tail entries.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819568F|musicSong0BTrackData_819568F)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819568F:: / .byte 0xBD, 0x4, 0x8C, 0xBF, 0x7F, 0xD5, 0x42,
-    0x5C, 0x86 / .byte 0x42, 0x28, 0x86, 0x47, 0x5C, 0x86, 0x47, 0x28, 0x86 / .byte 0x4B, 0x5C, 0x86,
-    0xD2, 0x4B, 0x34, 0x86, 0x4B, 0x28 / .byte 0x86, 0x4B, 0x20, 0x86, 0xBF, 0x0, 0xD5, 0x43, 0x5C'
+  result: 'definition and first lines: byte_819568F:: / .byte 0xBD, 0x4, 0x8C, 0xBF, 0x7F, 0xD5, 0x42, 0x5C, 0x86
+    / .byte 0x42, 0x28, 0x86, 0x47, 0x5C, 0x86, 0x47, 0x28, 0x86 / .byte 0x4B, 0x5C, 0x86, 0xD2, 0x4B, 0x34, 0x86,
+    0x4B, 0x28 / .byte 0x86, 0x4B, 0x20, 0x86, 0xBF, 0x0, 0xD5, 0x43, 0x5C'
 open_questions:
 - The exact track number within the song and what the 0xB0 and 0xAC bytes do are not shown in the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

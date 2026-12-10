@@ -2,20 +2,19 @@ name: byte_815195D
 address: '0x0815195C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 20-byte table of smooth, wave-like signed values, one of a run of similar
-  tables that byte_81C21B8 indexes as a pointer list. Probably per-step offset data for a visual effect,
-  but the consumer is not shown.'
+summary: 'Unidentified data: A 20-byte table of smooth, wave-like signed values, one of a run of similar tables
+  that byte_81C21B8 indexes as a pointer list. Probably per-step offset data for a visual effect, but the consumer
+  is not shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815195D sits at 0x0815195C in bn6f/data/dat37.s, 20 bytes up to byte_8151971; 3 x .byte.
-    Neighbours: byte_8151949 (Proposed name: frameOffsetCurveTable_8151949. Small 20-byte signed off)
-    before, byte_8151971 after.'
+  detail: 'byte_815195D sits at 0x0815195C in bn6f/data/dat37.s, 20 bytes up to byte_8151971; 3 x .byte. Neighbours:
+    byte_8151949 (Proposed name: frameOffsetCurveTable_8151949. Small 20-byte signed off) before, byte_8151971 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815195D::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815195D:: / .byte 0xFA, 0xDD, 0xC0, 0xC7, 0xE9, 0x10, 0x2B,
-    0x43, 0x52 / .byte 0x59, 0x57, 0x54, 0x52, 0x41, 0x25, 0x7, 0xF1, 0xEA / .byte 0xE4, 0xE0 / byte_8151971::'
+  result: 'definition and first lines: byte_815195D:: / .byte 0xFA, 0xDD, 0xC0, 0xC7, 0xE9, 0x10, 0x2B, 0x43, 0x52
+    / .byte 0x59, 0x57, 0x54, 0x52, 0x41, 0x25, 0x7, 0xF1, 0xEA / .byte 0xE4, 0xE0 / byte_8151971::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C21B8.
@@ -23,20 +22,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C21B8 lists this label as the third of five consecutive .word pointers to 20-byte byte
-    tables, so it is one entry of a grouped data set rather than standalone data.
+  detail: byte_81C21B8 lists this label as the third of five consecutive .word pointers to 20-byte byte tables,
+    so it is one entry of a grouped data set rather than standalone data.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The values rise and fall smoothly (for example 0xC0 to 0x52 to 0x25 to 0xEA), with no text-like
-    or code-like pattern, which suggests displacement or wave offsets.
+  detail: The values rise and fall smoothly (for example 0xC0 to 0x52 to 0x25 to 0xEA), with no text-like or code-like
+    pattern, which suggests displacement or wave offsets.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which routine reads this table and what the values are added to (scroll, sprite position, palette or
-  sound parameter) is not shown in the context.
-- What byte_81C21B8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which routine reads this table and what the values are added to (scroll, sprite position, palette or sound parameter)
+  is not shown in the context.
+- What byte_81C21B8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

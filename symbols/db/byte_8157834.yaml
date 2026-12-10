@@ -1,9 +1,9 @@
 name: byte_8157834
 address: '0x08157834'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 12-byte record with a 0x3C tag byte, a count of 2, and a 0x0F field, stored after a
-  0x800001 header in a record list. It is not clear what it describes.'
+status: probable
+summary: 'Proposed name: musicInstrumentTable_8157834_8157834. A voice or instrument table that a music
+  song header points to, as its second pointer after the 0x800001 word. It is not a sprite record.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -37,6 +37,20 @@ evidence:
   detail: byte_8155E8D lists it among indexed records, but that table label is only a proposal.
   refs:
   - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BAA10 (probable) stores this label right after the 0x800001 word, in the slot described
+    as the instrument or voice table pointer. This fits a table, but the 12-byte size is not shown.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157834' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8155E8D lists this label only as one .word pointer in a table. No index scaling or loop
+    bound is shown, so the element size of this record is not confirmed.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - The meaning of the 0x3C byte, the count of 2, and the 0x0F field, and what byte_81BA9C4 and byte_81BAA1C point
   to, are unknown from this context.
@@ -49,3 +63,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

@@ -6,23 +6,27 @@ summary: Unidentified 686-byte data block (77 x .byte) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_817B826 sits at 0x0817B826 in bn6f/data/dat37.s, 686 bytes up to byte_817BAD4; 77 x .byte.
-    Neighbours: byte_817AC7C (Proposed name: battleSpriteGfxSetC_817AC7C. Third battle sprite graphi)
-    before, byte_817BAD4 (Proposed name: battleSpriteGfxSetD_817BAD4. Battle sprite graphics blo) after.'
+  detail: 'byte_817B826 sits at 0x0817B826 in bn6f/data/dat37.s, 686 bytes up to byte_817BAD4; 77 x .byte. Neighbours:
+    byte_817AC7C (Proposed name: battleSpriteGfxSetC_817AC7C. Third battle sprite graphi) before, byte_817BAD4 (Proposed
+    name: battleSpriteGfxSetD_817BAD4. Battle sprite graphics blo) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_817B826::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_817B826:: / .byte 0xD2, 0x88, 0x13, 0xF7, 0xCB, 0x2D, 0x56,
-    0x2F, 0x2A / .byte 0xF, 0x18, 0x8, 0x85, 0xFD, 0xD9, 0x97, 0x3, 0x22 / .byte 0xF4, 0x19, 0x32, 0x43,
-    0x18, 0xB7, 0x39, 0x11, 0x95 / .byte 0xF2, 0xE, 0xAD, 0xEF, 0xFA, 0x8, 0x5, 0xEB, 0x66'
+  result: 'definition and first lines: byte_817B826:: / .byte 0xD2, 0x88, 0x13, 0xF7, 0xCB, 0x2D, 0x56, 0x2F, 0x2A
+    / .byte 0xF, 0x18, 0x8, 0x85, 0xFD, 0xD9, 0x97, 0x3, 0x22 / .byte 0xF4, 0x19, 0x32, 0x43, 0x18, 0xB7, 0x39,
+    0x11, 0x95 / .byte 0xF2, 0xE, 0xAD, 0xEF, 0xFA, 0x8, 0x5, 0xEB, 0x66'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817B826' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from byte_817AC7C or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from byte_817AC7C or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

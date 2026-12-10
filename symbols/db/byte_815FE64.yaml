@@ -2,20 +2,19 @@ name: byte_815FE64
 address: '0x0815FE64'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte block of high-entropy data, likely a compressed or encoded asset.
-  It is referenced by a pointer inside the record at byte_81C3524, which points back to that record. Its
-  content does not reveal what it is.'
+summary: 'Unidentified data: A 12-byte block of high-entropy data, likely a compressed or encoded asset. It is referenced
+  by a pointer inside the record at byte_81C3524, which points back to that record. Its content does not reveal
+  what it is.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FE64 sits at 0x0815FE64 in bn6f/data/dat37.s, 12 bytes up to byte_815FE70; 2 x .byte.
-    Neighbours: byte_815FE4C before, byte_815FE70 after.'
+  detail: 'byte_815FE64 sits at 0x0815FE64 in bn6f/data/dat37.s, 12 bytes up to byte_815FE70; 2 x .byte. Neighbours:
+    byte_815FE4C before, byte_815FE70 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FE64::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FE64:: / .byte 0xF8, 0xC1, 0xE9, 0xFE, 0x26, 0xCD, 0x1A,
-    0x15, 0xC3 / .byte 0x37, 0xFE, 0xF4 / byte_815FE70:: / .byte 0x0, 0xEC, 0xED, 0xCD, 0xF8, 0x0, 0xC9,
-    0x34, 0x46, 0x'
+  result: 'definition and first lines: byte_815FE64:: / .byte 0xF8, 0xC1, 0xE9, 0xFE, 0x26, 0xCD, 0x1A, 0x15, 0xC3
+    / .byte 0x37, 0xFE, 0xF4 / byte_815FE70:: / .byte 0x0, 0xEC, 0xED, 0xCD, 0xF8, 0x0, 0xC9, 0x34, 0x46, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3524.
@@ -23,21 +22,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes (F8 C1 E9 FE ...) look random, with no text, pointer, or table structure visible.
-    That fits compressed or encoded graphics or sound data, but nothing confirms it.
+  detail: The 12 bytes (F8 C1 E9 FE ...) look random, with no text, pointer, or table structure visible. That fits
+    compressed or encoded graphics or sound data, but nothing confirms it.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only byte_81C3524 references it, through a .word entry in a record that also carries a small
-    flag-like run (0x82, 0xB1, 0x1, 0x0, 0x80, 0x0). The reference is a pointer, so the blob is a sub-item
-    of that record.
+  detail: Only byte_81C3524 references it, through a .word entry in a record that also carries a small flag-like
+    run (0x82, 0xB1, 0x1, 0x0, 0x80, 0x0). The reference is a pointer, so the blob is a sub-item of that record.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the blob holds and how it is decompressed or decoded. The loader that reads byte_81C3524 is not
-  in the context.
-- What byte_81C3524 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the blob holds and how it is decompressed or decoded. The loader that reads byte_81C3524 is not in the context.
+- What byte_81C3524 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

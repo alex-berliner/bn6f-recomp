@@ -2,27 +2,29 @@ name: off_812EA60
 address: '0x0812EA60'
 kind: data
 status: hypothesis
-summary: Unidentified 76-byte data block (19 x .word, 1 x macro thumb_func_end, 1 x macro /*For) read
-  by off_812EA5C
+summary: Unidentified 76-byte data block (19 x .word, 1 x macro thumb_func_end, 1 x macro /*For) read by off_812EA5C
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_812EA60 sits at 0x0812EA60 in bn6f/data/dat34.s, 76 bytes up to asm35; 19 x .word, 1 x
-    macro thumb_func_end, 1 x macro /*For; names byte_86C9D6C, byte_30016D0, comp_86DC688, COMPRESSED_PTR_FLAG,
-    eGuiSprite2022FA0. Neighbours: off_812EA5C (Proposed name: guiSpriteInitRefsPtr_812EA5C. Pointer to
-    the init refer) before, asm35 after.'
+  detail: 'off_812EA60 sits at 0x0812EA60 in bn6f/data/dat34.s, 76 bytes up to asm35; 19 x .word, 1 x macro thumb_func_end,
+    1 x macro /*For; names byte_86C9D6C, byte_30016D0, comp_86DC688, COMPRESSED_PTR_FLAG, eGuiSprite2022FA0. Neighbours:
+    off_812EA5C (Proposed name: guiSpriteInitRefsPtr_812EA5C. Pointer to the init refer) before, asm35 after.'
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^off_812EA60::' bn6f/data/dat34.s
-  result: 'definition and first lines: off_812EA60:: / .word byte_86C9D6C / .word byte_30016D0 / .word
-    0x20 / '
+  result: 'definition and first lines: off_812EA60:: / .word byte_86C9D6C / .word byte_30016D0 / .word 0x20 / '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_812EA5C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812EA60' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 open_questions:
-- What off_812EA5C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_812EA5C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

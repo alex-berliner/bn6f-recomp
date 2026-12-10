@@ -2,15 +2,14 @@ name: byte_810D3D8
 address: '0x0810D3D8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Block of six bytes, all 0x40. It is referenced only as the second entry of
-  the pointer table off_810D3D0, so it is probably a per-difficulty data block, but no reader of it was
-  found.'
+summary: 'Unidentified data: Block of six bytes, all 0x40. It is referenced only as the second entry of the pointer
+  table off_810D3D0, so it is probably a per-difficulty data block, but no reader of it was found.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_810D3D8 sits at 0x0810D3D8 in bn6f/data/dat31.s, 6 bytes up to byte_810D3DE; 1 x .byte.
-    Neighbours: aiDifficultySfxTablePtr_810D3D4 (Proposed name: aiDifficultySfxTablePtr_810D3D4. Pointer
-    to the per-dif) before, byte_810D3DE after.'
+  detail: 'byte_810D3D8 sits at 0x0810D3D8 in bn6f/data/dat31.s, 6 bytes up to byte_810D3DE; 1 x .byte. Neighbours:
+    aiDifficultySfxTablePtr_810D3D4 (Proposed name: aiDifficultySfxTablePtr_810D3D4. Pointer to the per-dif) before,
+    byte_810D3DE after.'
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^byte_810D3D8::' bn6f/data/dat31.s
@@ -29,13 +28,18 @@ evidence:
   - bn6f/data/dat31.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Six identical bytes of 0x40 follow the pointer table. A repeated value like this suggests a
-    default or placeholder fill, not a list of sound IDs.
+  detail: Six identical bytes of 0x40 follow the pointer table. A repeated value like this suggests a default or
+    placeholder fill, not a list of sound IDs.
   refs:
   - bn6f/data/dat31.s
 open_questions:
 - Which code reads this block through off_810D3D0, and what the 0x40 value controls.
-- What off_810D3D0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_810D3D0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

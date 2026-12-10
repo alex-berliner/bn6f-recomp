@@ -4907,7 +4907,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_battle_queueIndexedGf
  * Returns the destination just past the chunk, ready for the next one. */
 static u32 queue_indexed_gfx_chunk(u32 record, u32 dest) {
     u32 chunkIndex = LD8(record + GFX_RECORD_CHUNK_INDEX);
-    u32 src = A_dword_86E4D9C + chunkIndex * INDEXED_GFX_CHUNK_SIZE;
+    u32 src = A_battleIndexedGfxChunks_86E4D9C + chunkIndex * INDEXED_GFX_CHUNK_SIZE;
 
     call_QueueEightWordAlignedGFXTransfer_battle_queueIndexedGfxChunk(src, dest, INDEXED_GFX_CHUNK_SIZE);
     return dest + INDEXED_GFX_CHUNK_SIZE;
@@ -5664,7 +5664,7 @@ static void load_beastout_selection_screen_gfx(void) {
     call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenGfx(A_beastoutSelectionScreenTileGfxA,
                                           BEASTOUT_TILES_VRAM,
                                           BEASTOUT_TILES_SIZE);
-    call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenGfx(A_dword_8725854,
+    call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenGfx(A_beastOutSelectionSpriteTileRow_8725854,
                                           A_unk_3001AA0,
                                           BEASTOUT_PALETTE_SIZE);
     /* leaves r2-r7 as this function's outputs */

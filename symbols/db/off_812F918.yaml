@@ -2,13 +2,13 @@ name: off_812F918
 address: '0x0812F918'
 kind: data
 status: hypothesis
-summary: Unidentified 8-byte data block (2 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
-  read by off_812F914
+summary: Unidentified 8-byte data block (2 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
+  by off_812F914
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_812F918 sits at 0x0812F918 in bn6f/data/dat35.s, 8 bytes up to sub_812F920; 2 x .word,
-    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_812F914 (Proposed name: battleSubStateTablePtr_812F914.
+  detail: 'off_812F918 sits at 0x0812F918 in bn6f/data/dat35.s, 8 bytes up to sub_812F920; 2 x .word, 1 x macro
+    thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_812F914 (Proposed name: battleSubStateTablePtr_812F914.
     Pointer to the handler ) before, sub_812F920 after.'
   refs:
   - bn6f/data/dat35.s
@@ -21,7 +21,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812F918' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 open_questions:
-- What off_812F914 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_812F914 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -7,23 +7,27 @@ evidence:
 - method: data-inspection
   date: '2026-12-10'
   detail: 'byte_808058D sits at 0x0808058C in bn6f/data/dat20.s, 12 bytes up to battleBgGfxAnimLoopScript_8080598;
-    1 x .byte. Neighbours: byte_8080550 (Proposed name: gfxAnimTileIndexSetD_8080550. Halfword tile index
-    list ) before, battleBgGfxAnimLoopScript_8080598 (Proposed name: battleBgGfxAnimLoopScript_8080598.
-    Short GFX animation ) after.'
+    1 x .byte. Neighbours: byte_8080550 (Proposed name: gfxAnimTileIndexSetD_8080550. Halfword tile index list )
+    before, battleBgGfxAnimLoopScript_8080598 (Proposed name: battleBgGfxAnimLoopScript_8080598. Short GFX animation
+    ) after.'
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^byte_808058D::' bn6f/data/dat20.s
-  result: 'definition and first lines: byte_808058D:: / .byte 0x0, 0x1C, 0x0, 0x1D, 0x0, 0x1E, 0x0, 0x1F,
-    0x0, 0x0,  / // symdb: Proposed name: battleBgGfxAnimLoopScript_8080598.  / // symdb: probable; evidence
-    and how to reproduce it: recomp / battleBgGfxAnimLoopScript_8080598::'
+  result: 'definition and first lines: byte_808058D:: / .byte 0x0, 0x1C, 0x0, 0x1D, 0x0, 0x1E, 0x0, 0x1F, 0x0, 0x0,  /
+    // symdb: Proposed name: battleBgGfxAnimLoopScript_8080598.  / // symdb: probable; evidence and how to reproduce
+    it: recomp / battleBgGfxAnimLoopScript_8080598::'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808058D' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat20.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from byte_8080550 or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from byte_8080550 or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

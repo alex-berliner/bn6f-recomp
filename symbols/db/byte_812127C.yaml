@@ -2,20 +2,20 @@ name: byte_812127C
 address: '0x0812127C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Fixed-size record of 12 bytes, one of the entries pointed to by off_8121234.
-  Holds three words: 0, 0x28, and a terminator of 0xFFFFFFFF. Likely a small per-entry settings record,
-  but its game purpose is not clear from the context.'
+summary: 'Unidentified data: Fixed-size record of 12 bytes, one of the entries pointed to by off_8121234. Holds
+  three words: 0, 0x28, and a terminator of 0xFFFFFFFF. Likely a small per-entry settings record, but its game purpose
+  is not clear from the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_812127C sits at 0x0812127C in bn6f/data/dat32.s, 12 bytes up to byte_8121288; 1 x .byte.
-    Neighbours: byte_8121270 before, byte_8121288 after.'
+  detail: 'byte_812127C sits at 0x0812127C in bn6f/data/dat32.s, 12 bytes up to byte_8121288; 1 x .byte. Neighbours:
+    byte_8121270 before, byte_8121288 after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_812127C::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_812127C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x28, 0x0, 0x0, 0x0,
-    0xFF, 0xFF, 0 / byte_8121288:: / .byte 0x0, 0x0, 0x0, 0x0, 0x3C, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0 / .byte
-    0xFF, 0xFF, 0xFF, 0xFF'
+  result: 'definition and first lines: byte_812127C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x28, 0x0, 0x0, 0x0, 0xFF, 0xFF,
+    0 / byte_8121288:: / .byte 0x0, 0x0, 0x0, 0x0, 0x3C, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF,
+    0xFF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8121234.
@@ -23,19 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record is 12 bytes and ends in 0xFFFFFFFF. Its second word is 0x28, which is the first step
-    of an increasing series shared with the neighbouring records (0x28, 0x3C, 0x50).
+  detail: The record is 12 bytes and ends in 0xFFFFFFFF. Its second word is 0x28, which is the first step of an
+    increasing series shared with the neighbouring records (0x28, 0x3C, 0x50).
   refs:
   - bn6f/data/dat32.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_8121234 lists this label as one of four pointers, so it is selected as a whole entry rather
-    than read as a loose byte run.
+  detail: off_8121234 lists this label as one of four pointers, so it is selected as a whole entry rather than read
+    as a loose byte run.
   refs:
   - bn6f/data/dat32.s
 open_questions:
 - What game object or setting the 0x28 value stands for, and what the 0xFFFFFFFF terminator marks.
-- What off_8121234 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_8121234 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -1,9 +1,10 @@
 name: byte_8157894
 address: '0x08157894'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One 12-byte record from the same indexed record table, referenced in sequence by byte_8155E8D
-  and pointed to from dword_81BACB0. It is data read through pointer lists, not code.'
+status: probable
+summary: A 12-byte block referenced by pointer from the music song header dword_81BACB0, in the slot described
+  as a voice or instrument data pointer, and from the pointer list in byte_8155E8D. The library info meaning
+  is not supported by these uses.
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -32,6 +33,21 @@ evidence:
     fifth and tenth positions. It has the same overall shape as the neighbouring records with different field values.'
   refs:
   - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BACB0 stores byte_8157894 as its second word, after the 0x800001 flag word. That is
+    the slot the header's own entry calls a voice or instrument data pointer, which conflicts with a library
+    info record meaning.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157894' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8155E8D stores byte_8157894 as a .word in its pointer list. No loop, index scaling or copy
+    length in the context shows a field size for the record.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - The meaning of the 0x17 and 0x1 fields and the game system served by this table are not known from the context.
 - What byte_8155E8D, dword_81BACB0 do with it (element size and count, what each field means); reading their loops
@@ -43,3 +59,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

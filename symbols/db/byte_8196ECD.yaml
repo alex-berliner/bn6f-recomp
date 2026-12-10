@@ -2,21 +2,19 @@ name: byte_8196ECD
 address: '0x08196ECC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte stream of packed command codes, about 910 bytes, one of five entries
-  in the pointer table dword_81973A4. It holds no readable text.'
+summary: 'Unidentified data: Byte stream of packed command codes, about 910 bytes, one of five entries in the pointer
+  table dword_81973A4. It holds no readable text.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8196ECD sits at 0x08196ECC in bn6f/data/dat37.s, 910 bytes up to byte_819725B; 91 x .byte.
-    Neighbours: byte_8196D8F (Proposed name: musicTrackSequenceData_8196D8F. Sequence data for anoth)
-    before, byte_819725B after.'
+  detail: 'byte_8196ECD sits at 0x08196ECC in bn6f/data/dat37.s, 910 bytes up to byte_819725B; 91 x .byte. Neighbours:
+    byte_8196D8F (Proposed name: musicTrackSequenceData_8196D8F. Sequence data for anoth) before, byte_819725B after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8196ECD::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8196ECD:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0x82, 0xBE, 0x44,
-    0x81, 0xBF, 0x / .byte 0x81, 0xC0, 0x40, 0x9B, 0xD5, 0x23, 0x5C, 0xE5, 0x31,  / .byte 0x98, 0xD2,
-    0x2A, 0x34, 0xD5, 0x2D, 0x50, 0x86, 0xD2,  / .byte 0x34, 0x86, 0xD5, 0x23, 0x5C, 0xD2, 0x2A, 0x48,
-    0x86, '
+  result: 'definition and first lines: byte_8196ECD:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0x82, 0xBE, 0x44, 0x81, 0xBF,
+    0x / .byte 0x81, 0xC0, 0x40, 0x9B, 0xD5, 0x23, 0x5C, 0xE5, 0x31,  / .byte 0x98, 0xD2, 0x2A, 0x34, 0xD5, 0x2D,
+    0x50, 0x86, 0xD2,  / .byte 0x34, 0x86, 0xD5, 0x23, 0x5C, 0xD2, 0x2A, 0x48, 0x86, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81973A4.
@@ -24,20 +22,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word entry in dword_81973A4, which lists it alongside byte_8196C38,
-    byte_8196D8F, byte_819725B and byte_819733A. No using function is shown in the context.
+  detail: Its only reference is a .word entry in dword_81973A4, which lists it alongside byte_8196C38, byte_8196D8F,
+    byte_819725B and byte_819733A. No using function is shown in the context.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes repeat small opcode-like values such as 0xBC, 0xBD, 0xBE, 0xD5, 0xD2 and 0x86, with
-    short parameter bytes between them. This looks like a script or command stream, not image or text
-    data.
+  detail: The bytes repeat small opcode-like values such as 0xBC, 0xBD, 0xBE, 0xD5, 0xD2 and 0x86, with short parameter
+    bytes between them. This looks like a script or command stream, not image or text data.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which function reads the pointer table dword_81973A4 and what the command codes mean.
-- What dword_81973A4 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What dword_81973A4 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

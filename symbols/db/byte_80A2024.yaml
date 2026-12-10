@@ -2,20 +2,20 @@ name: byte_80A2024
 address: '0x080A2024'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Per-map data block (about 20 bytes) pointed to from the second Mystery Data
-  map group table. It has a 0x20 marker, small signed-looking values and a 0x32 value, probably map-specific
-  setup or script data.'
+summary: 'Unidentified data: Per-map data block (about 20 bytes) pointed to from the second Mystery Data map group
+  table. It has a 0x20 marker, small signed-looking values and a 0x32 value, probably map-specific setup or script
+  data.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A2024 sits at 0x080A2024 in bn6f/data/dat28.s, 20 bytes up to byte_80A2038; 2 x .byte.
-    Neighbours: byte_80A2010 before, byte_80A2038 after.'
+  detail: 'byte_80A2024 sits at 0x080A2024 in bn6f/data/dat28.s, 20 bytes up to byte_80A2038; 2 x .byte. Neighbours:
+    byte_80A2010 before, byte_80A2038 after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A2024::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2024:: / .byte 0x1, 0x20, 0x7E, 0xFF, 0x12, 0xFF, 0x0,
-    0x0, 0x1, 0x20 / .byte 0x0, 0x32, 0xFF, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A2038:: / .byte 0xA,
-    0x20, 0xFF, 0xFF, 0x73, 0x0, 0x0, 0x0, 0x0, 0x0, '
+  result: 'definition and first lines: byte_80A2024:: / .byte 0x1, 0x20, 0x7E, 0xFF, 0x12, 0xFF, 0x0, 0x0, 0x1,
+    0x20 / .byte 0x0, 0x32, 0xFF, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A2038:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x73,
+    0x0, 0x0, 0x0, 0x0, 0x0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from internetMysteryDataMapGroupTwo_80A1FC4.
@@ -23,20 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: internetMysteryDataMapGroupTwo_80A1FC4 uses this label as a pointer between the word 0x14330005
-    and the next table pointer, so it is one of the per-map blocks in the group.
+  detail: internetMysteryDataMapGroupTwo_80A1FC4 uses this label as a pointer between the word 0x14330005 and the
+    next table pointer, so it is one of the per-map blocks in the group.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 20 bytes with a 0x01 0x20 pair, values 0x7E, 0xFF, 0x12, 0xFF, a second 0x01 0x20
-    pair with 0xBC, then 0x00 0x32 0xFF and zero padding. It has the same layout as the neighbouring blocks.
+  detail: The block is 20 bytes with a 0x01 0x20 pair, values 0x7E, 0xFF, 0x12, 0xFF, a second 0x01 0x20 pair with
+    0xBC, then 0x00 0x32 0xFF and zero padding. It has the same layout as the neighbouring blocks.
   refs:
   - bn6f/data/dat28.s
 open_questions:
-- What the 0x32 value and the 0x7E/0x12 bytes mean, and whether they are coordinates, flags or a script
-  opcode.
-- What internetMysteryDataMapGroupTwo_80A1FC4 do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What the 0x32 value and the 0x7E/0x12 bytes mean, and whether they are coordinates, flags or a script opcode.
+- What internetMysteryDataMapGroupTwo_80A1FC4 do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

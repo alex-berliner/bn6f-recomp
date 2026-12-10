@@ -6,21 +6,26 @@ summary: Unidentified 50-byte data block (5 x .byte) read by off_8138DBC
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8138E3C sits at 0x08138E3C in bn6f/data/dat36.s, 50 bytes up to byte_8138E6E; 5 x .byte.
-    Neighbours: byte_8138DD0 before, byte_8138E6E after.'
+  detail: 'byte_8138E3C sits at 0x08138E3C in bn6f/data/dat36.s, 50 bytes up to byte_8138E6E; 5 x .byte. Neighbours:
+    byte_8138DD0 before, byte_8138E6E after.'
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^byte_8138E3C::' bn6f/data/dat36.s
-  result: 'definition and first lines: byte_8138E3C:: / .byte 0x9, 0x17, 0x33, 0x14, 0x0, 0x0, 0x88, 0xFF,
-    0x0, 0x0, / .byte 0xB, 0x10, 0xFF, 0x10, 0xA0, 0x8, 0x2E, 0xB, 0x15, 0x3 / .byte 0xA, 0x16, 0x3, 0x10,
-    0x96, 0x16, 0x7, 0x10, 0x14, 0x2 / .byte 0x60, 0xEE, 0x21, 0x10, 0x1E, 0x16, 0x13, 0x15, 0x3, 0'
+  result: 'definition and first lines: byte_8138E3C:: / .byte 0x9, 0x17, 0x33, 0x14, 0x0, 0x0, 0x88, 0xFF, 0x0,
+    0x0, / .byte 0xB, 0x10, 0xFF, 0x10, 0xA0, 0x8, 0x2E, 0xB, 0x15, 0x3 / .byte 0xA, 0x16, 0x3, 0x10, 0x96, 0x16,
+    0x7, 0x10, 0x14, 0x2 / .byte 0x60, 0xEE, 0x21, 0x10, 0x1E, 0x16, 0x13, 0x15, 0x3, 0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8138DBC.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138E3C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat36.s'
 open_questions:
-- What off_8138DBC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_8138DBC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

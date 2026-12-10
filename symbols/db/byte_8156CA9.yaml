@@ -2,20 +2,19 @@ name: byte_8156CA9
 address: '0x08156CA8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A block of about 123 bytes in the library info text area. It holds repeated
-  small entries with several word pointers to byte data, probably a list of text or screen layout entries.'
+summary: 'Unidentified data: A block of about 123 bytes in the library info text area. It holds repeated small entries
+  with several word pointers to byte data, probably a list of text or screen layout entries.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8156CA9 sits at 0x08156CA8 in bn6f/data/dat37.s, 124 bytes up to byte_8156D24; 10 x .byte,
-    6 x .word; names byte_81ADAEC, byte_81B48F0, byte_8150B90, byte_81B3824, byte_81B5FFC. Neighbours:
-    byte_8156C95 before, byte_8156D24 (Proposed name: processDescriptorBlock_8156D24. Small 12-byte descripto)
-    after.'
+  detail: 'byte_8156CA9 sits at 0x08156CA8 in bn6f/data/dat37.s, 124 bytes up to byte_8156D24; 10 x .byte, 6 x .word;
+    names byte_81ADAEC, byte_81B48F0, byte_8150B90, byte_81B3824, byte_81B5FFC. Neighbours: byte_8156C95 before,
+    byte_8156D24 (Proposed name: processDescriptorBlock_8156D24. Small 12-byte descripto) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8156CA9::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156CA9:: / .byte 0x0, 0xF, 0x1, 0x0, 0x3C, 0x0, 0x0 / .word
-    byte_81ADAEC / .byte 0xFF, 0x0, 0xE5, 0x0, 0x0, 0x3C, 0x0, 0x0 / .word byte_81B48F0'
+  result: 'definition and first lines: byte_8156CA9:: / .byte 0x0, 0xF, 0x1, 0x0, 0x3C, 0x0, 0x0 / .word byte_81ADAEC
+    / .byte 0xFF, 0x0, 0xE5, 0x0, 0x0, 0x3C, 0x0, 0x0 / .word byte_81B48F0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from LibInfoText_aSramV113_1.
@@ -23,20 +22,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: LibInfoText_aSramV113_1 references this label as the fifth entry of its pointer table, after
-    byte_8156C95.
+  detail: LibInfoText_aSramV113_1 references this label as the fifth entry of its pointer table, after byte_8156C95.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes repeat a fixed pattern of 0xFF, a byte, a 0x3C, and a word pointer to labels such
-    as byte_81ADAEC and byte_81B48F0, which suggests a list of similar entries.
+  detail: The bytes repeat a fixed pattern of 0xFF, a byte, a 0x3C, and a word pointer to labels such as byte_81ADAEC
+    and byte_81B48F0, which suggests a list of similar entries.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The game-level purpose is not clear from this one table reference. The pointed-to data would need to
-  be checked to name it.
-- What LibInfoText_aSramV113_1 do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- The game-level purpose is not clear from this one table reference. The pointed-to data would need to be checked
+  to name it.
+- What LibInfoText_aSramV113_1 do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

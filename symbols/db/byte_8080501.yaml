@@ -6,23 +6,26 @@ summary: Unidentified 8-byte data block (1 x .byte) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8080501 sits at 0x08080500 in bn6f/data/dat20.s, 8 bytes up to byte_8080508; 1 x .byte.
-    Neighbours: byte_80804C0 (Proposed name: gfxAnimTileIndexSetB_80804C0. Halfword tile index list )
-    before, byte_8080508 (Proposed name: gfxAnimTileIndexSetC_8080508. Halfword tile index list ) after.'
+  detail: 'byte_8080501 sits at 0x08080500 in bn6f/data/dat20.s, 8 bytes up to byte_8080508; 1 x .byte. Neighbours:
+    byte_80804C0 (Proposed name: gfxAnimTileIndexSetB_80804C0. Halfword tile index list ) before, byte_8080508 (Proposed
+    name: gfxAnimTileIndexSetC_8080508. Halfword tile index list ) after.'
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^byte_8080501::' bn6f/data/dat20.s
-  result: 'definition and first lines: byte_8080501:: / .byte 0x0, 0x7E, 0x0, 0x7F, 0x0, 0x46, 0x0 / //
-    symdb: Proposed name: gfxAnimTileIndexSetC_8080508. Halfw / // symdb: hypothesis; evidence and how
-    to reproduce it: reco / byte_8080508::'
+  result: 'definition and first lines: byte_8080501:: / .byte 0x0, 0x7E, 0x0, 0x7F, 0x0, 0x46, 0x0 / // symdb: Proposed
+    name: gfxAnimTileIndexSetC_8080508. Halfw / // symdb: hypothesis; evidence and how to reproduce it: reco / byte_8080508::'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080501' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat20.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from byte_80804C0 or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from byte_80804C0 or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

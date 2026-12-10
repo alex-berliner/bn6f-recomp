@@ -2,19 +2,18 @@ name: byte_8160368
 address: '0x08160368'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte opaque block of high-entropy data, pointed to by one 20-byte record
-  in the table at byte_81C4888. Its contents are not readable as a known format from this context.'
+summary: 'Unidentified data: A 12-byte opaque block of high-entropy data, pointed to by one 20-byte record in the
+  table at byte_81C4888. Its contents are not readable as a known format from this context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160368 sits at 0x08160368 in bn6f/data/dat37.s, 12 bytes up to byte_8160374; 2 x .byte.
-    Neighbours: byte_816035C before, byte_8160374 after.'
+  detail: 'byte_8160368 sits at 0x08160368 in bn6f/data/dat37.s, 12 bytes up to byte_8160374; 2 x .byte. Neighbours:
+    byte_816035C before, byte_8160374 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160368::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160368:: / .byte 0xD6, 0xD2, 0xA3, 0xE7, 0xDC, 0x1E, 0xCF,
-    0xF8, 0xC0 / .byte 0x1C, 0x1, 0xCF / byte_8160374:: / .byte 0xD5, 0xCF, 0xE3, 0x1E, 0x1F, 0xF0, 0xD5,
-    0xFB, 0x1C'
+  result: 'definition and first lines: byte_8160368:: / .byte 0xD6, 0xD2, 0xA3, 0xE7, 0xDC, 0x1E, 0xCF, 0xF8, 0xC0
+    / .byte 0x1C, 0x1, 0xCF / byte_8160374:: / .byte 0xD5, 0xCF, 0xE3, 0x1E, 0x1F, 0xF0, 0xD5, 0xFB, 0x1C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4888.
@@ -22,19 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes look random with no readable text or obvious structure. The reference sits in a
-    record with the same header layout as the neighbouring records (0xBC, 0xBB, 0xBD, 0xBE, 0xBF values).
+  detail: The 12 bytes look random with no readable text or obvious structure. The reference sits in a record with
+    the same header layout as the neighbouring records (0xBC, 0xBB, 0xBD, 0xBE, 0xBF values).
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only use is a .word pointer in the record at byte_81C4888 (bn6f/data/dat37.s:50467). No
-    reading function is shown in the context.
+  detail: The only use is a .word pointer in the record at byte_81C4888 (bn6f/data/dat37.s:50467). No reading function
+    is shown in the context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What the 12 bytes encode and which code consumes the record at byte_81C4888.
-- What byte_81C4888 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4888 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

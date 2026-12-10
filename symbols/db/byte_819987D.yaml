@@ -2,22 +2,21 @@ name: byte_819987D
 address: '0x0819987C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Sound sequence data for one music track of the Network song, written as note
-  and command bytes. It holds a word pointing back to its own start, probably a loop or repeat jump inside
-  the track.'
+summary: 'Unidentified data: Sound sequence data for one music track of the Network song, written as note and command
+  bytes. It holds a word pointing back to its own start, probably a loop or repeat jump inside the track.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_819987D sits at 0x0819987C in bn6f/data/dat37.s, 574 bytes up to byte_8199ABB; 64 x .byte,
-    2 x .word; names byte_819987D, byte_819986C. Neighbours: byte_819986C (Proposed name: bgmTrackPhrase_819986C.
-    Short phrase of note and rest b) before, byte_8199ABB (Proposed name: bgmTrackStream_8199ABB. Sound
-    track data stream for bac) after.'
+  detail: 'byte_819987D sits at 0x0819987C in bn6f/data/dat37.s, 574 bytes up to byte_8199ABB; 64 x .byte, 2 x .word;
+    names byte_819987D, byte_819986C. Neighbours: byte_819986C (Proposed name: bgmTrackPhrase_819986C. Short phrase
+    of note and rest b) before, byte_8199ABB (Proposed name: bgmTrackStream_8199ABB. Sound track data stream for
+    bac) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_819987D::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819987D:: / .byte 0xD5, 0x4F, 0x64, 0x8C, 0x4F, 0x28, 0x8C,
-    0x47, 0x64 / .byte 0x8C, 0x4A, 0x8C, 0x4E, 0x8C, 0x4E, 0x28, 0x8C, 0x4C / .byte 0x64, 0x8C, 0x4A,
-    0x8C, 0xB4, 0x45, 0x8C, 0x43, 0x8C / .byte 0x45, 0x8C, 0x47, 0x8C, 0xE7, 0x42, 0xA0, 0xD5, 0x45'
+  result: 'definition and first lines: byte_819987D:: / .byte 0xD5, 0x4F, 0x64, 0x8C, 0x4F, 0x28, 0x8C, 0x47, 0x64
+    / .byte 0x8C, 0x4A, 0x8C, 0x4E, 0x8C, 0x4E, 0x28, 0x8C, 0x4C / .byte 0x64, 0x8C, 0x4A, 0x8C, 0xB4, 0x45, 0x8C,
+    0x43, 0x8C / .byte 0x45, 0x8C, 0x47, 0x8C, 0xE7, 0x42, 0xA0, 0xD5, 0x45'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_819987D.
@@ -25,21 +24,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are a run of note and duration commands, typical of a music sequence stream. The only
-    reference is a .word pointing to the label itself in the middle of the data, which suggests a loop
-    or repeat target.
+  detail: The bytes are a run of note and duration commands, typical of a music sequence stream. The only reference
+    is a .word pointing to the label itself in the middle of the data, which suggests a loop or repeat target.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No function reads this label in the context. The only reference comes from inside the same data
-    block, so the owning song table is not visible here.
+  detail: No function reads this label in the context. The only reference comes from inside the same data block,
+    so the owning song table is not visible here.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which song table or track index owns this sequence, and whether the self pointer is a loop, a subroutine
-  call, or a return target.
-- What byte_819987D do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which song table or track index owns this sequence, and whether the self pointer is a loop, a subroutine call,
+  or a return target.
+- What byte_819987D do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

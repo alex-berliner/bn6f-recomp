@@ -2,19 +2,18 @@ name: byte_815FB58
 address: '0x0815FB58'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Twenty-four bytes of game-encoded data, likely a short text string, passed
-  by address in a three-pointer record. Not yet named.'
+summary: 'Unidentified data: Twenty-four bytes of game-encoded data, likely a short text string, passed by address
+  in a three-pointer record. Not yet named.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FB58 sits at 0x0815FB58 in bn6f/data/dat37.s, 24 bytes up to byte_815FB70; 3 x .byte.
-    Neighbours: byte_815FB4C before, byte_815FB70 after.'
+  detail: 'byte_815FB58 sits at 0x0815FB58 in bn6f/data/dat37.s, 24 bytes up to byte_815FB70; 3 x .byte. Neighbours:
+    byte_815FB4C before, byte_815FB70 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FB58::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FB58:: / .byte 0xDE, 0xC3, 0xC1, 0xCF, 0xC3, 0x1A, 0xF1,
-    0xEA, 0x0 / .byte 0x26, 0xF0, 0x2E, 0x22, 0xF8, 0x26, 0x3, 0x15, 0x2 / .byte 0xA, 0xC, 0xDF, 0xE6,
-    0x10, 0xF8 / byte_815FB70::'
+  result: 'definition and first lines: byte_815FB58:: / .byte 0xDE, 0xC3, 0xC1, 0xCF, 0xC3, 0x1A, 0xF1, 0xEA, 0x0
+    / .byte 0x26, 0xF0, 0x2E, 0x22, 0xF8, 0x26, 0x3, 0x15, 0x2 / .byte 0xA, 0xC, 0xDF, 0xE6, 0x10, 0xF8 / byte_815FB70::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2809.
@@ -22,21 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C2809 stores this label as the first word of a record that also holds byte_81C27EC and
-    byte_81C2809, so it is referenced by address as one data block in a table of such blocks.
+  detail: byte_81C2809 stores this label as the first word of a record that also holds byte_81C27EC and byte_81C2809,
+    so it is referenced by address as one data block in a table of such blocks.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are not instructions or a clear numeric table. Their mix of high and low values and
-    the 0x0 separators resembles the project's encoded text strings, but this is a guess from the byte
-    pattern alone.
+  detail: The bytes are not instructions or a clear numeric table. Their mix of high and low values and the 0x0
+    separators resembles the project's encoded text strings, but this is a guess from the byte pattern alone.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Whether this is text or another packed record, and what game screen or menu reads the record that points
-  to it.
-- What byte_81C2809 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Whether this is text or another packed record, and what game screen or menu reads the record that points to it.
+- What byte_81C2809 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

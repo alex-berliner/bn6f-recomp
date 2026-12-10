@@ -2,20 +2,19 @@ name: byte_81212E8
 address: '0x081212E8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Fixed-size record of about 36 bytes, one of several entries pointed to by
-  off_8121234. It is longer than its neighbours because it has an extra group of fields before the 0xFFFFFFFF
-  terminator, and its first value is 0x8C. It is probably a larger entry for a game object or screen element.'
+summary: 'Unidentified data: Fixed-size record of about 36 bytes, one of several entries pointed to by off_8121234.
+  It is longer than its neighbours because it has an extra group of fields before the 0xFFFFFFFF terminator, and
+  its first value is 0x8C. It is probably a larger entry for a game object or screen element.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81212E8 sits at 0x081212E8 in bn6f/data/dat32.s, 36 bytes up to byte_812130C; 3 x .byte.
-    Neighbours: byte_81212CC before, byte_812130C after.'
+  detail: 'byte_81212E8 sits at 0x081212E8 in bn6f/data/dat32.s, 36 bytes up to byte_812130C; 3 x .byte. Neighbours:
+    byte_81212CC before, byte_812130C after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_81212E8::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_81212E8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x8C, 0x0, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xFF, 0xFF, 0xFF,
-    0xFF / byte_812130C::'
+  result: 'definition and first lines: byte_81212E8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x8C, 0x0, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xFF, 0xFF, 0xFF, 0xFF / byte_812130C::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8121234.
@@ -23,20 +22,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_8121234 lists this label as its fourth pointer, so it is selected from that table, but no
-    function using it is shown in the context.
+  detail: off_8121234 lists this label as its fourth pointer, so it is selected from that table, but no function
+    using it is shown in the context.
   refs:
   - bn6f/data/dat32.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first value is 0x8C, which continues the 0x64, 0x78 steps by 0x14. The record has an extra
-    group of fields (0x14, 1) compared with the 28-byte neighbours, so the record size differs from the
-    others.
+  detail: The first value is 0x8C, which continues the 0x64, 0x78 steps by 0x14. The record has an extra group of
+    fields (0x14, 1) compared with the 28-byte neighbours, so the record size differs from the others.
   refs:
   - bn6f/data/dat32.s
 open_questions:
 - What the fields mean, and why this record is longer than its neighbours, is not shown in the context.
-- What off_8121234 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_8121234 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

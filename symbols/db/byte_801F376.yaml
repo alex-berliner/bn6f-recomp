@@ -6,10 +6,10 @@ summary: Unidentified 86-byte data block (21 x .word, 1 x .byte) that no code na
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_801F376 sits at 0x0801F376 in bn6f/data/dat00.s, 86 bytes up to dword_801F3CC; 21 x .word,
-    1 x .byte; names dword_86F1A40, dword_86F19C0, dword_86F1380, dword_86F1340, dword_86F1800. Neighbours:
-    word_801F374 (Proposed name: dataRecordFlagsHalf_801F374. A single 16-bit value in t) before, dword_801F3CC
-    (Proposed name: programAdvanceAssetSetA_801F3CC. Pointer record for a s) after.'
+  detail: 'byte_801F376 sits at 0x0801F376 in bn6f/data/dat00.s, 86 bytes up to dword_801F3CC; 21 x .word, 1 x .byte;
+    names dword_86F1A40, dword_86F19C0, dword_86F1380, dword_86F1340, dword_86F1800. Neighbours: word_801F374 (Proposed
+    name: dataRecordFlagsHalf_801F374. A single 16-bit value in t) before, dword_801F3CC (Proposed name: programAdvanceAssetSetA_801F3CC.
+    Pointer record for a s) after.'
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^byte_801F376::' bn6f/data/dat00.s
@@ -17,12 +17,16 @@ evidence:
     / .word dword_86F1380'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_801F376' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat00.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from word_801F374 or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from word_801F374 or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

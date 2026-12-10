@@ -2,20 +2,20 @@ name: byte_815FD74
 address: '0x0815FD74'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 36 byte block of high-entropy data, likely a packed or encrypted payload.
-  It is the largest of the three and is pointed to by a .word entry in the table at byte_81C31A7, after
-  a short run of command-like bytes. What reads it is not visible in this context.'
+summary: 'Unidentified data: A 36 byte block of high-entropy data, likely a packed or encrypted payload. It is the
+  largest of the three and is pointed to by a .word entry in the table at byte_81C31A7, after a short run of command-like
+  bytes. What reads it is not visible in this context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FD74 sits at 0x0815FD74 in bn6f/data/dat37.s, 36 bytes up to byte_815FD98; 4 x .byte.
-    Neighbours: byte_815FD68 before, byte_815FD98 after.'
+  detail: 'byte_815FD74 sits at 0x0815FD74 in bn6f/data/dat37.s, 36 bytes up to byte_815FD98; 4 x .byte. Neighbours:
+    byte_815FD68 before, byte_815FD98 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FD74::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FD74:: / .byte 0xF5, 0xD9, 0xF7, 0xF4, 0xDE, 0xF9, 0x11,
-    0xD2, 0xD9 / .byte 0xE, 0xE9, 0xFB, 0xD5, 0x33, 0xEC, 0xFE, 0x23, 0x6 / .byte 0x5, 0x98, 0xCD, 0x19,
-    0xB8, 0xA9, 0xA4, 0xA7, 0xE0 / .byte 0xCE, 0xCD, 0xB1, 0xEB, 0x21, 0x9A, 0xD4, 0xBE, 0x90'
+  result: 'definition and first lines: byte_815FD74:: / .byte 0xF5, 0xD9, 0xF7, 0xF4, 0xDE, 0xF9, 0x11, 0xD2, 0xD9
+    / .byte 0xE, 0xE9, 0xFB, 0xD5, 0x33, 0xEC, 0xFE, 0x23, 0x6 / .byte 0x5, 0x98, 0xCD, 0x19, 0xB8, 0xA9, 0xA4,
+    0xA7, 0xE0 / .byte 0xCE, 0xCD, 0xB1, 0xEB, 0x21, 0x9A, 0xD4, 0xBE, 0x90'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C31A7.
@@ -23,19 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only one reference exists, a .word entry inside the data block byte_81C31A7. The referencing
-    site is data, not a function, so no reader is shown.
+  detail: Only one reference exists, a .word entry inside the data block byte_81C31A7. The referencing site is data,
+    not a function, so no reader is shown.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 36 bytes look random and show no text or obvious opcodes. Its length differs from the 12
-    byte neighbours, which suggests a different record or chunk size.
+  detail: The 36 bytes look random and show no text or obvious opcodes. Its length differs from the 12 byte neighbours,
+    which suggests a different record or chunk size.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which routine reads this block, what decodes it, and why its size differs from the neighbouring blocks.
-- What byte_81C31A7 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C31A7 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

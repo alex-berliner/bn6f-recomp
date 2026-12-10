@@ -2,19 +2,18 @@ name: byte_81600BC
 address: '0x081600BC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Opaque 12-byte binary block, not text. Pointed to by a word inside a 0x20-byte
-  record in the data run at byte_81C3F04, so something reads it through that record. Its use is unknown.'
+summary: 'Unidentified data: Opaque 12-byte binary block, not text. Pointed to by a word inside a 0x20-byte record
+  in the data run at byte_81C3F04, so something reads it through that record. Its use is unknown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81600BC sits at 0x081600BC in bn6f/data/dat37.s, 12 bytes up to byte_81600C8; 2 x .byte.
-    Neighbours: byte_81600B0 before, byte_81600C8 after.'
+  detail: 'byte_81600BC sits at 0x081600BC in bn6f/data/dat37.s, 12 bytes up to byte_81600C8; 2 x .byte. Neighbours:
+    byte_81600B0 before, byte_81600C8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81600BC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81600BC:: / .byte 0xB2, 0x2, 0x3F, 0xFC, 0xCD, 0xDE, 0x41,
-    0x54, 0xA2 / .byte 0xBA, 0x3C, 0x53 / byte_81600C8:: / .byte 0xE4, 0xBF, 0x41, 0x39, 0xAC, 0xDD, 0x3F,
-    0x3D, 0xD6'
+  result: 'definition and first lines: byte_81600BC:: / .byte 0xB2, 0x2, 0x3F, 0xFC, 0xCD, 0xDE, 0x41, 0x54, 0xA2
+    / .byte 0xBA, 0x3C, 0x53 / byte_81600C8:: / .byte 0xE4, 0xBF, 0x41, 0x39, 0xAC, 0xDD, 0x3F, 0x3D, 0xD6'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3F04.
@@ -22,19 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word in the data record at byte_81C3F04, not in any function, so the
-    reader is not visible in this context.
+  detail: Its only reference is a .word in the data record at byte_81C3F04, not in any function, so the reader is
+    not visible in this context.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Nine bytes of varied high-bit values, with no text-like pattern, so it is probably graphics,
-    compressed data or a lookup block.
+  detail: Nine bytes of varied high-bit values, with no text-like pattern, so it is probably graphics, compressed
+    data or a lookup block.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which code reads the record at byte_81C3F04 and what it does with this pointer.
-- What byte_81C3F04 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C3F04 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

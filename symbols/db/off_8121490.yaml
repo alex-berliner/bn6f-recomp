@@ -2,19 +2,19 @@ name: off_8121490
 address: '0x08121490'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Pointer table of about 14 or more words, each pointing to a 20-byte parameter
-  record (byte_81214CC, byte_81214E0, and so on). It is the second of four tables reached from pt_8121200.'
+summary: 'Unidentified data: Pointer table of about 14 or more words, each pointing to a 20-byte parameter record
+  (byte_81214CC, byte_81214E0, and so on). It is the second of four tables reached from pt_8121200.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_8121490 sits at 0x08121490 in bn6f/data/dat32.s, 60 bytes up to byte_81214CC; 15 x .word;
-    names byte_81214CC, byte_81214E0, byte_81214F4, byte_8121510, byte_812152C. Neighbours: off_812148C
-    (Proposed name: sub8121198TableB_812148C. Second of four pointers in th) before, byte_81214CC after.'
+  detail: 'off_8121490 sits at 0x08121490 in bn6f/data/dat32.s, 60 bytes up to byte_81214CC; 15 x .word; names byte_81214CC,
+    byte_81214E0, byte_81214F4, byte_8121510, byte_812152C. Neighbours: off_812148C (Proposed name: sub8121198TableB_812148C.
+    Second of four pointers in th) before, byte_81214CC after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^off_8121490::' bn6f/data/dat32.s
-  result: 'definition and first lines: off_8121490:: / .word byte_81214CC / .word byte_81214E0 / .word
-    byte_81214F4 / .word byte_8121510'
+  result: 'definition and first lines: off_8121490:: / .word byte_81214CC / .word byte_81214E0 / .word byte_81214F4
+    / .word byte_8121510'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_812148C.
@@ -22,15 +22,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_812148C holds this label as its second pointer, and the note says sub_8121198 reads the
-    pointer table pt_8121200 that contains it. The table's entries are all record pointers, so it works
-    as an index into per-record data.
+  detail: off_812148C holds this label as its second pointer, and the note says sub_8121198 reads the pointer table
+    pt_8121200 that contains it. The table's entries are all record pointers, so it works as an index into per-record
+    data.
   refs:
   - bn6f/data/dat32.s
 open_questions:
-- What game object the records describe, and what sub_8121198 does with each record, is not shown in the
-  context.
-- What off_812148C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What game object the records describe, and what sub_8121198 does with each record, is not shown in the context.
+- What off_812148C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

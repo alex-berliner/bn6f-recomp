@@ -2,20 +2,20 @@ name: byte_81907DE
 address: '0x081907DE'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Music track data block made of note bytes and 0xB3 pattern-call commands.
-  It holds a word pointing back to its own start, so it probably repeats a section of a song. It is not
-  in the pointer table shown in the context.'
+summary: 'Unidentified data: Music track data block made of note bytes and 0xB3 pattern-call commands. It holds
+  a word pointing back to its own start, so it probably repeats a section of a song. It is not in the pointer table
+  shown in the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81907DE sits at 0x081907DE in bn6f/data/dat37.s, 230 bytes up to byte_81908C4; 24 x .byte,
-    1 x .word; names byte_81907DE. Neighbours: byte_819079A before, byte_81908C4 after.'
+  detail: 'byte_81907DE sits at 0x081907DE in bn6f/data/dat37.s, 230 bytes up to byte_81908C4; 24 x .byte, 1 x .word;
+    names byte_81907DE. Neighbours: byte_819079A before, byte_81908C4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81907DE::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81907DE:: / .byte 0x84, 0xD7, 0x23, 0x5C, 0xD2, 0x2A, 0x34,
-    0x88, 0xD7 / .byte 0x23, 0x5C, 0xD7, 0x2E, 0x48, 0x88, 0xD2, 0x2A, 0x3C / .byte 0x88, 0x2A, 0x34,
-    0x88, 0x2A, 0x48, 0xD7, 0x2D, 0x64 / .byte 0x88, 0x29, 0x34, 0xD2, 0x2A, 0x3C, 0x88, 0xD7, 0x23'
+  result: 'definition and first lines: byte_81907DE:: / .byte 0x84, 0xD7, 0x23, 0x5C, 0xD2, 0x2A, 0x34, 0x88, 0xD7
+    / .byte 0x23, 0x5C, 0xD7, 0x2E, 0x48, 0x88, 0xD2, 0x2A, 0x3C / .byte 0x88, 0x2A, 0x34, 0x88, 0x2A, 0x48, 0xD7,
+    0x2D, 0x64 / .byte 0x88, 0x29, 0x34, 0xD2, 0x2A, 0x3C, 0x88, 0xD7, 0x23'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81907DE.
@@ -23,20 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The only reference is a .word byte_81907DE inside the block itself, which points to its own
-    start. The bytes are note values mixed with 0xB3 commands, the kind of stream a sound driver reads
-    as a track.
+  detail: The only reference is a .word byte_81907DE inside the block itself, which points to its own start. The
+    bytes are note values mixed with 0xB3 commands, the kind of stream a sound driver reads as a track.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: musicSongTrackPointerTable_81909A8 lists byte_81906B6, byte_819079A, byte_81908C4 and byte_8190929,
-    but not byte_81907DE, so the table does not show what this block is for.
+  detail: musicSongTrackPointerTable_81909A8 lists byte_81906B6, byte_819079A, byte_81908C4 and byte_8190929, but
+    not byte_81907DE, so the table does not show what this block is for.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which song or table reads this block, and whether the self pointer is a loop or a sub-pattern call.
-- What byte_81907DE do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81907DE do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

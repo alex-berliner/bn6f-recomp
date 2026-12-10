@@ -6,23 +6,27 @@ summary: Unidentified 28-byte data block (3 x .byte) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8080115 sits at 0x08080114 in bn6f/data/dat20.s, 28 bytes up to byte_8080130; 3 x .byte.
-    Neighbours: byte_80800E8 (Proposed name: gfxAnimTileFramesC_80800E8. Short frame list of tile in)
-    before, byte_8080130 (Proposed name: gfxAnimTileFramesD_8080130. Frame list of tile indices ) after.'
+  detail: 'byte_8080115 sits at 0x08080114 in bn6f/data/dat20.s, 28 bytes up to byte_8080130; 3 x .byte. Neighbours:
+    byte_80800E8 (Proposed name: gfxAnimTileFramesC_80800E8. Short frame list of tile in) before, byte_8080130 (Proposed
+    name: gfxAnimTileFramesD_8080130. Frame list of tile indices ) after.'
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^byte_8080115::' bn6f/data/dat20.s
-  result: 'definition and first lines: byte_8080115:: / .byte 0x0, 0x15, 0x0, 0x16, 0x0, 0x84, 0x0, 0x85,
-    0x0, 0x24, / .byte 0x0, 0x1B, 0x0, 0x0, 0x0, 0x1C, 0x0, 0x1D, 0x0, 0x1E,  / .byte 0x0, 0x0, 0x0 /
-    // symdb: Proposed name: gfxAnimTileFramesD_8080130. Frame l'
+  result: 'definition and first lines: byte_8080115:: / .byte 0x0, 0x15, 0x0, 0x16, 0x0, 0x84, 0x0, 0x85, 0x0, 0x24,
+    / .byte 0x0, 0x1B, 0x0, 0x0, 0x0, 0x1C, 0x0, 0x1D, 0x0, 0x1E,  / .byte 0x0, 0x0, 0x0 / // symdb: Proposed name:
+    gfxAnimTileFramesD_8080130. Frame l'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080115' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat20.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from byte_80800E8 or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from byte_80800E8 or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -2,19 +2,19 @@ name: byte_81601A0
 address: '0x081601A0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 36-byte high-entropy blob, likely compressed or encrypted payload. Its
-  address is listed as a source pointer in a descriptor block inside byte_81C41E4.'
+summary: 'Unidentified data: A 36-byte high-entropy blob, likely compressed or encrypted payload. Its address is
+  listed as a source pointer in a descriptor block inside byte_81C41E4.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81601A0 sits at 0x081601A0 in bn6f/data/dat37.s, 36 bytes up to byte_81601C4; 4 x .byte.
-    Neighbours: byte_8160188 before, byte_81601C4 after.'
+  detail: 'byte_81601A0 sits at 0x081601A0 in bn6f/data/dat37.s, 36 bytes up to byte_81601C4; 4 x .byte. Neighbours:
+    byte_8160188 before, byte_81601C4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81601A0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81601A0:: / .byte 0x9, 0x21, 0xEF, 0xFF, 0xD7, 0xD7, 0x6,
-    0x12, 0x0, 0xD / .byte 0x4, 0xF, 0x8, 0xE5, 0x13, 0xFA, 0xE7, 0xE9, 0x2, 0x9 / .byte 0xD0, 0x1F, 0x33,
-    0xD5, 0xBF, 0xF5, 0xF6, 0x2, 0x9E, 0 / .byte 0x12, 0xB8, 0xC7, 0x10, 0x29, 0xF7'
+  result: 'definition and first lines: byte_81601A0:: / .byte 0x9, 0x21, 0xEF, 0xFF, 0xD7, 0xD7, 0x6, 0x12, 0x0,
+    0xD / .byte 0x4, 0xF, 0x8, 0xE5, 0x13, 0xFA, 0xE7, 0xE9, 0x2, 0x9 / .byte 0xD0, 0x1F, 0x33, 0xD5, 0xBF, 0xF5,
+    0xF6, 0x2, 0x9E, 0 / .byte 0x12, 0xB8, 0xC7, 0x10, 0x29, 0xF7'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C41E4.
@@ -22,8 +22,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C41E4 holds a .word reference to this address with a second pointer and a 0x80 0x0 field,
-    the same descriptor pattern as the other two blobs.
+  detail: byte_81C41E4 holds a .word reference to this address with a second pointer and a 0x80 0x0 field, the same
+    descriptor pattern as the other two blobs.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -33,7 +33,12 @@ evidence:
   - bn6f/data/dat37.s
 open_questions:
 - What the payload represents and how the descriptor is used at runtime are not shown in the context.
-- What byte_81C41E4 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C41E4 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

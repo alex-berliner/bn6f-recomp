@@ -6,21 +6,24 @@ summary: Unidentified 12-byte data block (3 x .word) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_80809F8 sits at 0x080809F8 in bn6f/data/dat20.s, 12 bytes up to off_8080A04; 3 x .word;
-    names byte_8080A8C. Neighbours: off_80809F4 before, off_8080A04 after.'
+  detail: 'dword_80809F8 sits at 0x080809F8 in bn6f/data/dat20.s, 12 bytes up to off_8080A04; 3 x .word; names byte_8080A8C.
+    Neighbours: off_80809F4 before, off_8080A04 after.'
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^dword_80809F8::' bn6f/data/dat20.s
-  result: 'definition and first lines: dword_80809F8:: / .word 0x8 / .word byte_8080A8C / .word 0x8 /
-    off_8080A04::'
+  result: 'definition and first lines: dword_80809F8:: / .word 0x8 / .word byte_8080A8C / .word 0x8 / off_8080A04::'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80809F8' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat20.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from off_80809F4 or a pointer built from a base plus
-  offset.'
+- 'Which code reads it: look for address arithmetic from off_80809F4 or a pointer built from a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

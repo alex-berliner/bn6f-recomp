@@ -2,19 +2,18 @@ name: byte_815FFCC
 address: '0x0815FFCC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Opaque block of about 12 bytes that looks like compressed or encoded binary
-  data. It is pointed to by a word in the record at byte_81C3BD0, so something reads it through that record.'
+summary: 'Unidentified data: Opaque block of about 12 bytes that looks like compressed or encoded binary data. It
+  is pointed to by a word in the record at byte_81C3BD0, so something reads it through that record.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FFCC sits at 0x0815FFCC in bn6f/data/dat37.s, 12 bytes up to byte_815FFD8; 2 x .byte.
-    Neighbours: byte_815FFC0 before, byte_815FFD8 after.'
+  detail: 'byte_815FFCC sits at 0x0815FFCC in bn6f/data/dat37.s, 12 bytes up to byte_815FFD8; 2 x .byte. Neighbours:
+    byte_815FFC0 before, byte_815FFD8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FFCC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FFCC:: / .byte 0x5, 0x4E, 0x23, 0x6, 0x33, 0x8, 0x34, 0x24,
-    0x45, 0x1 / .byte 0xF9, 0x9 / byte_815FFD8:: / .byte 0x49, 0x2C, 0xC7, 0x6D, 0x34, 0xA3, 0x6, 0x43,
-    0xE3'
+  result: 'definition and first lines: byte_815FFCC:: / .byte 0x5, 0x4E, 0x23, 0x6, 0x33, 0x8, 0x34, 0x24, 0x45,
+    0x1 / .byte 0xF9, 0x9 / byte_815FFD8:: / .byte 0x49, 0x2C, 0xC7, 0x6D, 0x34, 0xA3, 0x6, 0x43, 0xE3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3BD0.
@@ -22,8 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word in the record at byte_81C3BD0, followed by that record's self-pointer.
-    This matches the pointer-pair layout used by the neighbouring records.
+  detail: The only reference is a .word in the record at byte_81C3BD0, followed by that record's self-pointer. This
+    matches the pointer-pair layout used by the neighbouring records.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -33,7 +32,12 @@ evidence:
   - bn6f/data/dat37.s
 open_questions:
 - The payload format and the consumer are unknown. The record at byte_81C3BD0 is not yet identified.
-- What byte_81C3BD0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C3BD0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

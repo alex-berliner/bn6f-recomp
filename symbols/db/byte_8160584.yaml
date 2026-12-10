@@ -2,20 +2,18 @@ name: byte_8160584
 address: '0x08160584'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte data block with no decoded structure. It is pointed to by a record
-  in byte_81C51C8, which sits in a run of similar records, so it is probably a per-entry data chunk for
-  that table.'
+summary: 'Unidentified data: A 12-byte data block with no decoded structure. It is pointed to by a record in byte_81C51C8,
+  which sits in a run of similar records, so it is probably a per-entry data chunk for that table.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160584 sits at 0x08160584 in bn6f/data/dat37.s, 12 bytes up to byte_8160590; 2 x .byte.
-    Neighbours: byte_8160578 before, byte_8160590 after.'
+  detail: 'byte_8160584 sits at 0x08160584 in bn6f/data/dat37.s, 12 bytes up to byte_8160590; 2 x .byte. Neighbours:
+    byte_8160578 before, byte_8160590 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160584::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160584:: / .byte 0x36, 0x25, 0xD1, 0xE5, 0x9, 0xFB, 0xD,
-    0x40, 0x3D, 0x / .byte 0x15, 0xEB / byte_8160590:: / .byte 0x5, 0x1D, 0x7, 0x2E, 0x3C, 0x2E, 0x19,
-    0xCB, 0xC6, 0x'
+  result: 'definition and first lines: byte_8160584:: / .byte 0x36, 0x25, 0xD1, 0xE5, 0x9, 0xFB, 0xD, 0x40, 0x3D,
+    0x / .byte 0x15, 0xEB / byte_8160590:: / .byte 0x5, 0x1D, 0x7, 0x2E, 0x3C, 0x2E, 0x19, 0xCB, 0xC6, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C51C8.
@@ -23,20 +21,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C51C8 holds a .word pointing to byte_8160584, followed by a .word back to byte_81C51C8,
-    after a 0xB1-tagged record. The pattern suggests a descriptor entry for that table.
+  detail: byte_81C51C8 holds a .word pointing to byte_8160584, followed by a .word back to byte_81C51C8, after a
+    0xB1-tagged record. The pattern suggests a descriptor entry for that table.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes look like unstructured values with no obvious text, pointer or repeating pattern,
-    so the record type is not clear from the bytes alone.
+  detail: The 12 bytes look like unstructured values with no obvious text, pointer or repeating pattern, so the
+    record type is not clear from the bytes alone.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the 12 bytes encode and what the 0xB1 record fields mean are not known. The table's game-level
-  purpose is also unclear.
-- What byte_81C51C8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the 12 bytes encode and what the 0xB1 record fields mean are not known. The table's game-level purpose is
+  also unclear.
+- What byte_81C51C8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

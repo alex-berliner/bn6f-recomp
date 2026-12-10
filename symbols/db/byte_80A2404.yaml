@@ -2,30 +2,35 @@ name: byte_80A2404
 address: '0x080A2404'
 kind: data
 status: hypothesis
-summary: 'Proposed name: mysteryDataPayload_80A2404. Small twelve-byte data block that one entry of the
-  mystery data table dword_80A23D0 points to.'
+summary: 'Proposed name: mysteryDataPayload_80A2404. Small twelve-byte data block that one entry of the mystery
+  data table dword_80A23D0 points to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A23D0 uses it as the second word of an entry, so it is the data attached to a mystery
-    data table entry.
+  detail: dword_80A23D0 uses it as the second word of an entry, so it is the data attached to a mystery data table
+    entry.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2404|mysteryDataPayload_80A2404' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2404|mysteryDataPayload_80A2404' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A23D0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes are small values with a 0x20 byte and a 0xFE byte, a compact data block rather
-    than code or text.
+  detail: The 12 bytes are small values with a 0x20 byte and a 0xFE byte, a compact data block rather than code
+    or text.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A2404|mysteryDataPayload_80A2404)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2404:: / .byte 0x1, 0x20, 0x2, 0x0, 0x4C, 0xFE, 0x40, 0x0,
-    0x0, 0x0,  / // symdb: Proposed name: mysteryDataPayload_80A2410. Small 1 / // symdb: hypothesis;
-    evidence and how to reproduce it: reco / byte_80A2410::'
+  result: 'definition and first lines: byte_80A2404:: / .byte 0x1, 0x20, 0x2, 0x0, 0x4C, 0xFE, 0x40, 0x0, 0x0, 0x0,  /
+    // symdb: Proposed name: mysteryDataPayload_80A2410. Small 1 / // symdb: hypothesis; evidence and how to reproduce
+    it: reco / byte_80A2410::'
 open_questions:
-- The exact content and how the game reads it are unknown. The existing symdb note proposes a suffix address
-  (80A2410) that does not match this label's address (80A2404), so the suffix should be checked.
+- The exact content and how the game reads it are unknown. The existing symdb note proposes a suffix address (80A2410)
+  that does not match this label's address (80A2404), so the suffix should be checked.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

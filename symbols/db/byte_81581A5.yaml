@@ -2,21 +2,19 @@ name: byte_81581A5
 address: '0x081581A4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Seven-byte block that is almost all zeros, with a single 0xF byte at offset
-  5. It is one of five word pointers in the table off_81CA450, sitting in the same LibInfoText area as
-  the neighbouring entries.'
+summary: 'Unidentified data: Seven-byte block that is almost all zeros, with a single 0xF byte at offset 5. It is
+  one of five word pointers in the table off_81CA450, sitting in the same LibInfoText area as the neighbouring entries.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81581A5 sits at 0x081581A4 in bn6f/data/dat37.s, 8 bytes up to dword_81581AC; 1 x .byte.
-    Neighbours: byte_81581A0 before, dword_81581AC (Proposed name: libInfoTextSingleEntry_81581AC. Three-word
-    entry in the) after.'
+  detail: 'byte_81581A5 sits at 0x081581A4 in bn6f/data/dat37.s, 8 bytes up to dword_81581AC; 1 x .byte. Neighbours:
+    byte_81581A0 before, dword_81581AC (Proposed name: libInfoTextSingleEntry_81581AC. Three-word entry in the)
+    after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81581A5::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81581A5:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / // symdb:
-    Proposed name: libInfoTextSingleEntry_81581AC. Thr / // symdb: hypothesis; evidence and how to reproduce
-    it: reco / dword_81581AC::'
+  result: 'definition and first lines: byte_81581A5:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / // symdb: Proposed
+    name: libInfoTextSingleEntry_81581AC. Thr / // symdb: hypothesis; evidence and how to reproduce it: reco / dword_81581AC::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81CA450.
@@ -24,20 +22,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The seven bytes are 0x0 except for one 0xF at index 5, which looks like a small flag or field
-    record rather than text.
+  detail: The seven bytes are 0x0 except for one 0xF at index 5, which looks like a small flag or field record rather
+    than text.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_81CA450 lists this label between byte_8158199 and byte_81581B9 as word pointers, so it is
-    treated as one entry in a pointer table.
+  detail: off_81CA450 lists this label between byte_8158199 and byte_81581B9 as word pointers, so it is treated
+    as one entry in a pointer table.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The exact record layout and what the 0xF field controls are not shown. The symdb note for the neighbouring
-  dword_81581AC is only a proposal and is not confirmed for this label.
-- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The exact record layout and what the 0xF field controls are not shown. The symdb note for the neighbouring dword_81581AC
+  is only a proposal and is not confirmed for this label.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

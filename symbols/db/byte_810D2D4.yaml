@@ -2,20 +2,19 @@ name: byte_810D2D4
 address: '0x0810D2D4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Small table of 8-byte entries, one per alliance. The code indexes it with
-  the battle object''s alliance (shifted left by 3) and reads a word from the entry, so it holds per-alliance
-  parameter words.'
+summary: 'Unidentified data: Small table of 8-byte entries, one per alliance. The code indexes it with the battle
+  object''s alliance (shifted left by 3) and reads a word from the entry, so it holds per-alliance parameter words.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_810D2D4 sits at 0x0810D2D4 in bn6f/data/dat31.s, 16 bytes up to sub_810D2E4; 2 x .byte,
-    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810D2D0 (Proposed name: allianceParamTablePtr_810D2D0.
+  detail: 'byte_810D2D4 sits at 0x0810D2D4 in bn6f/data/dat31.s, 16 bytes up to sub_810D2E4; 2 x .byte, 1 x macro
+    thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810D2D0 (Proposed name: allianceParamTablePtr_810D2D0.
     Pointer to the per-allia) before, sub_810D2E4 after.'
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^byte_810D2D4::' bn6f/data/dat31.s
-  result: 'definition and first lines: byte_810D2D4:: / .byte 0x10, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0, 0x0,
-    0x20, 0x0, 0 / .byte 0x0, 0x88, 0xF / thumb_func_end sub_810D280 / '
+  result: 'definition and first lines: byte_810D2D4:: / .byte 0x10, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0, 0x0, 0x20, 0x0,
+    0 / .byte 0x0, 0x88, 0xF / thumb_func_end sub_810D280 / '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_810D2D0.
@@ -23,19 +22,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The pointer off_810D2D0 points here. The use reads oBattleObject_Alliance, multiplies it by
-    8, adds the table base and loads a word, so each alliance gets one 8-byte record.
+  detail: The pointer off_810D2D0 points here. The use reads oBattleObject_Alliance, multiplies it by 8, adds the
+    table base and loads a word, so each alliance gets one 8-byte record.
   refs:
   - bn6f/data/dat31.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 16 bytes hold the values 0x10, 0x20, 0x20 and 0x80, with 0x88 and 0xF at the end. Each record
-    is two words, which fits the 8-byte stride, but the field meanings are not clear from this context.
+  detail: The 16 bytes hold the values 0x10, 0x20, 0x20 and 0x80, with 0x88 and 0xF at the end. Each record is two
+    words, which fits the 8-byte stride, but the field meanings are not clear from this context.
   refs:
   - bn6f/data/dat31.s
 open_questions:
 - What the two words in each alliance record mean, and whether the table is larger than the 16 bytes shown.
-- What off_810D2D0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_810D2D0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

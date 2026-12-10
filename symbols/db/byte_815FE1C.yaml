@@ -2,20 +2,19 @@ name: byte_815FE1C
 address: '0x0815FE1C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte opaque data block in the dat37 data bank. It is referenced only
-  by one record (byte_81C3430) that holds a word pointer to it, so it is probably a payload block read
-  through a pointer table. Its contents do not show what kind of data it is.'
+summary: 'Unidentified data: A 12-byte opaque data block in the dat37 data bank. It is referenced only by one record
+  (byte_81C3430) that holds a word pointer to it, so it is probably a payload block read through a pointer table.
+  Its contents do not show what kind of data it is.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FE1C sits at 0x0815FE1C in bn6f/data/dat37.s, 12 bytes up to byte_815FE28; 2 x .byte.
-    Neighbours: byte_815FE10 before, byte_815FE28 after.'
+  detail: 'byte_815FE1C sits at 0x0815FE1C in bn6f/data/dat37.s, 12 bytes up to byte_815FE28; 2 x .byte. Neighbours:
+    byte_815FE10 before, byte_815FE28 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FE1C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FE1C:: / .byte 0xC8, 0x4, 0x14, 0xED, 0x16, 0xE9, 0xD2,
-    0xF9, 0x32 / .byte 0xF2, 0x1, 0x3E / byte_815FE28:: / .byte 0x5A, 0x3E, 0x29, 0x79, 0x60, 0x2E, 0x5C,
-    0x61, 0x21'
+  result: 'definition and first lines: byte_815FE1C:: / .byte 0xC8, 0x4, 0x14, 0xED, 0x16, 0xE9, 0xD2, 0xF9, 0x32
+    / .byte 0xF2, 0x1, 0x3E / byte_815FE28:: / .byte 0x5A, 0x3E, 0x29, 0x79, 0x60, 0x2E, 0x5C, 0x61, 0x21'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3430.
@@ -23,20 +22,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word inside the record byte_81C3430, which sits between byte_81C3408
-    and byte_81C3460 in the same chain of records. Those records pair a payload pointer with a back pointer
-    to their own record, but no reading function is shown in the context.
+  detail: The only reference is a .word inside the record byte_81C3430, which sits between byte_81C3408 and byte_81C3460
+    in the same chain of records. Those records pair a payload pointer with a back pointer to their own record,
+    but no reading function is shown in the context.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes (0xC8, 0x04, 0x14, 0xED, and so on) show no text or clear structure, so the element
-    type is unknown.
+  detail: The bytes (0xC8, 0x04, 0x14, 0xED, and so on) show no text or clear structure, so the element type is
+    unknown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which code reads this block, and what format it uses.
-- What byte_81C3430 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C3430 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

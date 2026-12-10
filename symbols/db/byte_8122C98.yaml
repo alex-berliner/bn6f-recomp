@@ -2,20 +2,20 @@ name: byte_8122C98
 address: '0x08122C98'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 36-byte record in a five-entry table (off_8122BFC) of fixed-layout records
-  ending in FF FF FF FF. Its first word after a zero word is 0x12C (0x2C, 0x1 bytes), and it shares the
-  0x10, 0x1 and 0x0C/0x24 fields of its neighbours.'
+summary: 'Unidentified data: One 36-byte record in a five-entry table (off_8122BFC) of fixed-layout records ending
+  in FF FF FF FF. Its first word after a zero word is 0x12C (0x2C, 0x1 bytes), and it shares the 0x10, 0x1 and 0x0C/0x24
+  fields of its neighbours.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8122C98 sits at 0x08122C98 in bn6f/data/dat32.s, 36 bytes up to byte_8122CBC; 3 x .byte.
-    Neighbours: byte_8122C7C before, byte_8122CBC after.'
+  detail: 'byte_8122C98 sits at 0x08122C98 in bn6f/data/dat32.s, 36 bytes up to byte_8122CBC; 3 x .byte. Neighbours:
+    byte_8122C7C before, byte_8122CBC after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_8122C98::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122C98:: / .byte 0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0,
-    0x10, 0x0, 0x / .byte 0x0, 0xC, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x24, 0x0 / .byte 0x0, 0x0, 0xFF,
-    0xFF, 0xFF, 0xFF / byte_8122CBC::'
+  result: 'definition and first lines: byte_8122C98:: / .byte 0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0, 0x10, 0x0,
+    0x / .byte 0x0, 0xC, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x24, 0x0 / .byte 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF /
+    byte_8122CBC::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8122BFC.
@@ -23,21 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record has the same 36-byte layout as byte_8122CBC, with a 0x10 field, a 0x1 field, a 0x0C
-    field, a 0x24 field and the 0xFFFFFFFF terminator. It sits between byte_8122C7C and byte_8122CBC in
-    the table.
+  detail: The record has the same 36-byte layout as byte_8122CBC, with a 0x10 field, a 0x1 field, a 0x0C field,
+    a 0x24 field and the 0xFFFFFFFF terminator. It sits between byte_8122C7C and byte_8122CBC in the table.
   refs:
   - bn6f/data/dat32.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is the pointer table off_8122BFC, and no reading function is shown in the
-    context.
+  detail: The only reference is the pointer table off_8122BFC, and no reading function is shown in the context.
   refs:
   - bn6f/data/dat32.s
 open_questions:
-- The meaning of the varying first value (0x12C here) and of the repeated 0x10, 0x0C and 0x24 fields.
-  The reading function is not in the context.
-- What off_8122BFC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The meaning of the varying first value (0x12C here) and of the repeated 0x10, 0x0C and 0x24 fields. The reading
+  function is not in the context.
+- What off_8122BFC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

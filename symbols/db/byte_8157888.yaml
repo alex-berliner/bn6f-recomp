@@ -1,9 +1,9 @@
 name: byte_8157888
 address: '0x08157888'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One 12-byte record from the same indexed record table, referenced in sequence by byte_8155E8D
-  and pointed to from dword_81BAC94. It is data read through pointer lists, not code.'
+status: probable
+summary: A 12-byte block referenced by pointer from the music song header dword_81BAC94 and from the pointer
+  list in byte_8155E8D. Its fields and exact role are not shown.
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -31,6 +31,21 @@ evidence:
     layout as the other records of the run but a different first byte, so the first byte likely varies per entry.'
   refs:
   - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8155E8D only stores byte_8157888 as a .word in a pointer list. The context shows no read
+    of the record's bytes, so no element size or stride is established.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157888' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BAC94 stores byte_8157888 as its second word, between the 0x800001 flag word and byte_81BAC34.
+    This places the label in a music header slot, which supports a music link, but the context does not
+    show what the header does with the pointer.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - The meaning of the individual fields and the game system this table serves are not established by the context.
 - What byte_8155E8D, dword_81BAC94 do with it (element size and count, what each field means); reading their loops
@@ -42,3 +57,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

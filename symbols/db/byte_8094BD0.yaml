@@ -2,20 +2,20 @@ name: byte_8094BD0
 address: '0x08094BD0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Cutscene command script for the CyberAcademy map. The map script starts it
-  once while event E22 is unset. It locks the player, fades the screen, shows a text archive, runs a camera
-  script, spawns NPC objects, hides the player and installs a skip script.'
+summary: 'Unidentified data: Cutscene command script for the CyberAcademy map. The map script starts it once while
+  event E22 is unset. It locks the player, fades the screen, shows a text archive, runs a camera script, spawns
+  NPC objects, hides the player and installs a skip script.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8094BD0 sits at 0x08094BD0 in bn6f/data/dat27.s, 164 bytes up to cutscenescript_8094C75;
-    15 x macro cs_pause, 6 x macro cs_run_cutscene_camera_script, 5 x macro cs_run_text_script_not_from_mem.
-    Neighbours: ccs_8094BC8 before, cutscenescript_8094C75 after.'
+  detail: 'byte_8094BD0 sits at 0x08094BD0 in bn6f/data/dat27.s, 164 bytes up to cutscenescript_8094C75; 15 x macro
+    cs_pause, 6 x macro cs_run_cutscene_camera_script, 5 x macro cs_run_text_script_not_from_mem. Neighbours: ccs_8094BC8
+    before, cutscenescript_8094C75 after.'
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^byte_8094BD0::' bn6f/data/dat27.s
-  result: 'definition and first lines: byte_8094BD0:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+  result: 'definition and first lines: byte_8094BD0:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/data.s.
@@ -23,22 +23,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat27.s, bn6f/maps/CyberAcademy/data.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only use is in the top-level CyberAcademy map script (bn6f/maps/CyberAcademy/data.s:1344).
-    It checks flag E22, sets it, then calls ms_start_cutscene on this label, so the label is a one-time
-    scene for that map.
+  detail: The only use is in the top-level CyberAcademy map script (bn6f/maps/CyberAcademy/data.s:1344). It checks
+    flag E22, sets it, then calls ms_start_cutscene on this label, so the label is a one-time scene for that map.
   refs:
   - bn6f/data/dat27.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The body is a sequence of cs_ commands: player lock, pause, fade, decompress text CompText87D16D0,
-    camera script ccs_8094B8C, spawn NPC list npcscript_list_8057D98, hide player, then a second fade
-    and a skip script cutscenescript_8094CA7.'
+  detail: 'The body is a sequence of cs_ commands: player lock, pause, fade, decompress text CompText87D16D0, camera
+    script ccs_8094B8C, spawn NPC list npcscript_list_8057D98, hide player, then a second fade and a skip script
+    cutscenescript_8094CA7.'
   refs:
   - bn6f/data/dat27.s
 open_questions:
-- Which story scene this is, since the text and NPC list are only referenced by label and not described
-  in the context.
-- What bn6f/maps/CyberAcademy/data.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- Which story scene this is, since the text and NPC list are only referenced by label and not described in the context.
+- What bn6f/maps/CyberAcademy/data.s do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

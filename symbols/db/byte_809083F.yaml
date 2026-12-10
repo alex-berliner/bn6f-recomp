@@ -6,23 +6,28 @@ summary: Unidentified 36-byte data block (3 x .byte) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_809083F sits at 0x0809083E in bn6f/data/dat25.s, 36 bytes up to cutsceneSkipEndState_8090862;
-    3 x .byte. Neighbours: cutscenescript_8090748 before, cutsceneSkipEndState_8090862 (Proposed name:
-    cutsceneSkipEndState_8090862. Final overworld state a c) after.'
+  detail: 'byte_809083F sits at 0x0809083E in bn6f/data/dat25.s, 36 bytes up to cutsceneSkipEndState_8090862; 3
+    x .byte. Neighbours: cutscenescript_8090748 before, cutsceneSkipEndState_8090862 (Proposed name: cutsceneSkipEndState_8090862.
+    Final overworld state a c) after.'
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^byte_809083F::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_809083F:: / .byte 0x54, 0x0, 0x3E, 0x7, 0x9, 0x8, 0x8, 0x2,
-    0xFF, 0x1E,  / .byte 0x1C, 0x4, 0x80, 0x2, 0xFF, 0x1E, 0x35, 0x8, 0x12, 0x9 / .byte 0x2, 0xFF, 0x1E,
-    0x3A, 0xFF, 0x35, 0x4, 0x80, 0x2, 0xF / // symdb: Proposed name: cutsceneSkipEndState_8090862. Final'
+  result: 'definition and first lines: byte_809083F:: / .byte 0x54, 0x0, 0x3E, 0x7, 0x9, 0x8, 0x8, 0x2, 0xFF, 0x1E,  /
+    .byte 0x1C, 0x4, 0x80, 0x2, 0xFF, 0x1E, 0x35, 0x8, 0x12, 0x9 / .byte 0x2, 0xFF, 0x1E, 0x3A, 0xFF, 0x35, 0x4,
+    0x80, 0x2, 0xF / // symdb: Proposed name: cutsceneSkipEndState_8090862. Final'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809083F' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat25.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from cutscenescript_8090748 or a pointer built from
-  a base plus offset.'
+- 'Which code reads it: look for address arithmetic from cutscenescript_8090748 or a pointer built from a base plus
+  offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

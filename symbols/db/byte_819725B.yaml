@@ -2,19 +2,19 @@ name: byte_819725B
 address: '0x0819725A'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte stream of about 223 bytes of packed command codes, one of the five entries
-  in the pointer table dword_81973A4.'
+summary: 'Unidentified data: Byte stream of about 223 bytes of packed command codes, one of the five entries in
+  the pointer table dword_81973A4.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_819725B sits at 0x0819725A in bn6f/data/dat37.s, 224 bytes up to byte_819733A; 25 x .byte.
-    Neighbours: byte_8196ECD before, byte_819733A after.'
+  detail: 'byte_819725B sits at 0x0819725A in bn6f/data/dat37.s, 224 bytes up to byte_819733A; 25 x .byte. Neighbours:
+    byte_8196ECD before, byte_819733A after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_819725B::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819725B:: / .byte 0xBC, 0x0, 0xBD, 0x19, 0x81, 0xBE, 0x4B,
-    0x81, 0xBF / .byte 0x64, 0x81, 0xC0, 0x40, 0x9B, 0x81, 0xBD, 0x19, 0xCF / .byte 0x37, 0x64, 0xA4,
-    0xB0, 0x98, 0xCE, 0xBD, 0x1D, 0xDB / .byte 0x35, 0x8C, 0xBD, 0x19, 0xCF, 0x37, 0xA4, 0x9F, 0x81'
+  result: 'definition and first lines: byte_819725B:: / .byte 0xBC, 0x0, 0xBD, 0x19, 0x81, 0xBE, 0x4B, 0x81, 0xBF
+    / .byte 0x64, 0x81, 0xC0, 0x40, 0x9B, 0x81, 0xBD, 0x19, 0xCF / .byte 0x37, 0x64, 0xA4, 0xB0, 0x98, 0xCE, 0xBD,
+    0x1D, 0xDB / .byte 0x35, 0x8C, 0xBD, 0x19, 0xCF, 0x37, 0xA4, 0x9F, 0x81'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81973A4.
@@ -28,13 +28,18 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes use the same opcode-style values as the neighbouring streams (0xBC, 0xBD, 0xBF, 0xC0,
-    0x81, 0x82), with short operands in between. It is a command stream, not text.
+  detail: The bytes use the same opcode-style values as the neighbouring streams (0xBC, 0xBD, 0xBF, 0xC0, 0x81,
+    0x82), with short operands in between. It is a command stream, not text.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which function reads dword_81973A4 and what this entry's commands do.
-- What dword_81973A4 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What dword_81973A4 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

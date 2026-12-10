@@ -1,9 +1,9 @@
 name: byte_808A16F
 address: '0x0808A16E'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneEarlyExitTailScript_808A16F. Short end-of-cutscene tail. It unlocks the player
-  after non-NPC dialogue and ends the script for a map reload.'
+status: probable
+summary: 'Proposed name: cutsceneEarlyExitTailScript_808A16F. Shared early-exit tail of a cutscene script.
+  It unlocks the player after non-NPC dialogue and ends the script for a map reload.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,6 +23,21 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_808A16F|cutsceneEarlyExitTailScript_808A16F)::' bn6f/data/dat23.s
   result: 'definition and first lines: byte_808A16F:: / cs_unlock_player_after_non_npc_dialogue_809e122 / cs_end_for_map_reload_maybe_8037c64
     /  / end_cutscenescript_808A172:'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: beastSpEvolveCutscene_808A128 uses cs_jump_if_var_equal on variable 4 with values 5 and 6, and
+    both branches jump to this label. So it is a shared destination reached by conditional jumps, not
+    a fall-through end.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A16F' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The two jumps end the evolution cutscene early for those variable values, which matches the
+    idea of an early-exit tail that unlocks the player and ends the script.
+  refs:
+  - bn6f/data/dat23.s
 open_questions:
 - What the variable 4 values 5 and 6 mean in game terms, and whether the map reload is always intended.
 sources:
@@ -32,3 +47,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-110827)
+  tool: tools/name_data.py promote

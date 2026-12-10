@@ -1,0 +1,41 @@
+name: overworldNpcGroupScript_8138F95
+address: '0x08138F94'
+kind: data
+status: probable
+summary: 'Proposed name: overworldNpcGroupScript_8138F95. Bytecode script for one overworld NPC in an
+  NPC group, ending in a pointer to shared data at byte_809F6CC.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owNpcGroupScriptTable_8138F10 lists this label as its second NPC script pointer, so it is one
+    entry of the group's script table.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138F95|overworldNpcGroupScript_8138F95'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s; referenced from owNpcGroupScriptTable_8138F10; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 19 bytes are short command-style bytes (0x17, 0x14, 0x16, 0x36 recur) and finish with a
+    .word pointer to byte_809F6CC, which fits a script that refers to other data.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_8138F95|overworldNpcGroupScript_8138F95)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_8138F95:: / .byte 0x8, 0x17, 0x48, 0x14, 0x1C, 0x0, 0xE4,
+    0xFF, 0x0, 0x0 / .byte 0x4, 0x10, 0x64, 0x36 / .word byte_809F6CC / byte_8138FA8::'
+open_questions:
+- The exact command meanings and what byte_809F6CC holds are not known from this context.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8138F95 -> overworldNpcGroupScript_8138F95
+  where: bn6f 12a842e2
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8138F95

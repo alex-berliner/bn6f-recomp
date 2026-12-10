@@ -2,20 +2,19 @@ name: byte_815FAA4
 address: '0x0815FAA4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Twelve-byte raw blob, referenced once from a record in byte_81C2564 that
-  also holds a Shift-JIS-looking byte pair and a pointer back to that record. Likely a small data chunk
-  tied to a text or script entry, but its content is not clear from the context.'
+summary: 'Unidentified data: Twelve-byte raw blob, referenced once from a record in byte_81C2564 that also holds
+  a Shift-JIS-looking byte pair and a pointer back to that record. Likely a small data chunk tied to a text or script
+  entry, but its content is not clear from the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FAA4 sits at 0x0815FAA4 in bn6f/data/dat37.s, 12 bytes up to byte_815FAB0; 2 x .byte.
-    Neighbours: byte_815FA98 before, byte_815FAB0 after.'
+  detail: 'byte_815FAA4 sits at 0x0815FAA4 in bn6f/data/dat37.s, 12 bytes up to byte_815FAB0; 2 x .byte. Neighbours:
+    byte_815FA98 before, byte_815FAB0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FAA4::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FAA4:: / .byte 0xF, 0xB, 0xE3, 0x11, 0xD, 0x24, 0xE3, 0xEE,
-    0x4, 0xC / .byte 0xE7, 0x33 / byte_815FAB0:: / .byte 0x2C, 0xEC, 0x10, 0xD2, 0x21, 0xD, 0x1, 0xD8,
-    0xD3, 0x'
+  result: 'definition and first lines: byte_815FAA4:: / .byte 0xF, 0xB, 0xE3, 0x11, 0xD, 0x24, 0xE3, 0xEE, 0x4,
+    0xC / .byte 0xE7, 0x33 / byte_815FAB0:: / .byte 0x2C, 0xEC, 0x10, 0xD2, 0x21, 0xD, 0x1, 0xD8, 0xD3, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2564.
@@ -23,21 +22,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes show no obvious text, table, or pointer structure. The bytes are not readable as
-    ASCII or Shift-JIS on their own.
+  detail: The 12 bytes show no obvious text, table, or pointer structure. The bytes are not readable as ASCII or
+    Shift-JIS on their own.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word in the block of byte_81C2564 (dat37.s:49167), which is followed
-    by a .word for byte_81C2564 itself. This pairs the blob with the container label, but no using function
-    is named in the context.
+  detail: The only reference is a .word in the block of byte_81C2564 (dat37.s:49167), which is followed by a .word
+    for byte_81C2564 itself. This pairs the blob with the container label, but no using function is named in the
+    context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the 12 bytes encode and which game feature reads them. The containing label byte_81C2564 is also
-  unnamed, so its purpose is unknown.
-- What byte_81C2564 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the 12 bytes encode and which game feature reads them. The containing label byte_81C2564 is also unnamed,
+  so its purpose is unknown.
+- What byte_81C2564 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

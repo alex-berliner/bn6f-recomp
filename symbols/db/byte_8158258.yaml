@@ -2,18 +2,18 @@ name: byte_8158258
 address: '0x08158258'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Single byte with value 0xDD. It is pointed to by a word entry in the record
-  table byte_81569A5, next to fixed-size records that hold word pointers and flag bytes.'
+summary: 'Unidentified data: Single byte with value 0xDD. It is pointed to by a word entry in the record table byte_81569A5,
+  next to fixed-size records that hold word pointers and flag bytes.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8158258 sits at 0x08158258 in bn6f/data/dat37.s, 16 bytes up to byte_8158268; 1 x .byte.
-    Neighbours: byte_8158251 before, byte_8158268 after.'
+  detail: 'byte_8158258 sits at 0x08158258 in bn6f/data/dat37.s, 16 bytes up to byte_8158268; 1 x .byte. Neighbours:
+    byte_8158251 before, byte_8158268 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8158258::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8158258:: / .byte 0xDD / byte_8158259:: / .byte 0xDD, 0xDD,
-    0xDD, 0xDD, 0xDD, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_8158258:: / .byte 0xDD / byte_8158259:: / .byte 0xDD, 0xDD, 0xDD, 0xDD,
+    0xDD, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81569A5.
@@ -26,15 +26,19 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81569A5 uses .word byte_8158258 inside its fixed-size record list, so this byte is a value
-    referenced by that record table.
+  detail: byte_81569A5 uses .word byte_8158258 inside its fixed-size record list, so this byte is a value referenced
+    by that record table.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The meaning of the 0xDD value and whether it is a standalone flag, an index, or a short string tail
-  is not shown by the context. The proposed name libInfoSpawnListB_81569A5 belongs to the referencing
-  table, not to this label.
-- What byte_81569A5 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The meaning of the 0xDD value and whether it is a standalone flag, an index, or a short string tail is not shown
+  by the context. The proposed name libInfoSpawnListB_81569A5 belongs to the referencing table, not to this label.
+- What byte_81569A5 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

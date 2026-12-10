@@ -2,20 +2,19 @@ name: byte_815FB70
 address: '0x0815FB70'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Twelve bytes of game-encoded data, likely a short text string, referenced
-  by address in a three-pointer record. Not yet named.'
+summary: 'Unidentified data: Twelve bytes of game-encoded data, likely a short text string, referenced by address
+  in a three-pointer record. Not yet named.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FB70 sits at 0x0815FB70 in bn6f/data/dat37.s, 12 bytes up to byte_815FB7C; 2 x .byte.
-    Neighbours: byte_815FB58 before, byte_815FB7C (Proposed name: shortEncodedTextRecordA_815FB7C. Short
-    text string in t) after.'
+  detail: 'byte_815FB70 sits at 0x0815FB70 in bn6f/data/dat37.s, 12 bytes up to byte_815FB7C; 2 x .byte. Neighbours:
+    byte_815FB58 before, byte_815FB7C (Proposed name: shortEncodedTextRecordA_815FB7C. Short text string in t) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FB70::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FB70:: / .byte 0xC3, 0x6, 0xEB, 0xE6, 0x1, 0xE7, 0x33,
-    0x19, 0x1D, 0x / .byte 0xC3, 0xF6 / // symdb: Proposed name: shortEncodedTextRecordA_815FB7C. Sh /
-    // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: byte_815FB70:: / .byte 0xC3, 0x6, 0xEB, 0xE6, 0x1, 0xE7, 0x33, 0x19, 0x1D,
+    0x / .byte 0xC3, 0xF6 / // symdb: Proposed name: shortEncodedTextRecordA_815FB7C. Sh / // symdb: hypothesis;
+    evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C283C.
@@ -23,20 +22,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C283C uses this label as the first word of a record with the same layout as the other
-    records here, so it is a data block selected by pointer.
+  detail: byte_81C283C uses this label as the first word of a record with the same layout as the other records here,
+    so it is a data block selected by pointer.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes look like the same encoded text style as the neighbouring blocks, but the sample is
-    short and the evidence is thin.
+  detail: The bytes look like the same encoded text style as the neighbouring blocks, but the sample is short and
+    the evidence is thin.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Exact text content and which caller consumes the record. The neighbouring label byte_815FB7C has its
-  own proposed name in the symdb note, so this one is kept undefined here.
-- What byte_81C283C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Exact text content and which caller consumes the record. The neighbouring label byte_815FB7C has its own proposed
+  name in the symdb note, so this one is kept undefined here.
+- What byte_81C283C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

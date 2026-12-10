@@ -6,23 +6,27 @@ summary: Unidentified 2-byte data block (1 x .byte) that no code names
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C055B sits at 0x081C055A in bn6f/data/dat37.s, 2 bytes up to byte_81C055C; 1 x .byte.
-    Neighbours: audioInterpSampleTable_81C04A8 (Proposed name: audioInterpSampleTable_81C04A8. Table of
-    decoded sample) before, byte_81C055C (Proposed name: audioSampleSlotTable_81C055C. Table of 32-bit
-    entries i) after.'
+  detail: 'byte_81C055B sits at 0x081C055A in bn6f/data/dat37.s, 2 bytes up to byte_81C055C; 1 x .byte. Neighbours:
+    audioInterpSampleTable_81C04A8 (Proposed name: audioInterpSampleTable_81C04A8. Table of decoded sample) before,
+    byte_81C055C (Proposed name: audioSampleSlotTable_81C055C. Table of 32-bit entries i) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C055B::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C055B:: / .byte 0xB / byte_81C055C:: / .byte 0x0, 0x0, 0x0,
-    0x80, 0x97, 0x7C, 0x9C, 0x87, 0x1E, 0xD / .byte 0xAC, 0x8F, 0x52, 0xF0, 0x37, 0x98, 0xCC, 0x17, 0x45, '
+  result: 'definition and first lines: byte_81C055B:: / .byte 0xB / byte_81C055C:: / .byte 0x0, 0x0, 0x0, 0x80,
+    0x97, 0x7C, 0x9C, 0x87, 0x1E, 0xD / .byte 0xAC, 0x8F, 0x52, 0xF0, 0x37, 0x98, 0xCC, 0x17, 0x45, '
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
-    a neighbour or as part of a bigger block.
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour
+    or as part of a bigger block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C055B' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
-- 'Which code reads it: look for address arithmetic from audioInterpSampleTable_81C04A8 or a pointer built
-  from a base plus offset.'
+- 'Which code reads it: look for address arithmetic from audioInterpSampleTable_81C04A8 or a pointer built from
+  a base plus offset.'
 sources:
 - tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

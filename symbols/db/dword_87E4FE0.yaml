@@ -1,10 +1,10 @@
 name: dword_87E4FE0
 address: '0x087E4FE0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Small 32-byte parameter block of eight words, passed to the shared asset loader along
-  with a RAM buffer and a 0x40 size when loading a fixed set of compressed and plain graphics and palettes. The
-  last five words are zero.'
+status: probable
+summary: 'Proposed name: sharedLoadTable_87E4FE0_87E4FE0. A data block whose address is passed to the
+  shared asset loader, paired with a RAM buffer (unk_30019A0) and a 0x40 size. Its internal layout is
+  not shown by the uses.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -39,6 +39,21 @@ evidence:
     list rather than graphics data.
   refs:
   - bn6f/data/dat38_88.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: decomp_initGfx_8038F30 passes dword_87E4FE0 as one entry of a reference table, next to eDecompBuffer2013A00,
+    with unk_30019A0 and 0x40 following. The label is handed over as an argument, not read or indexed
+    in the shown code.
+  refs:
+  - bn6f/data/dat38_88.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E4FE0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_88.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: copyData_803B216 passes it in the same pattern (unk_2029200, dword_87E4FE0, unk_30019A0, 0x40).
+    Neither function shows a loop, index scaling or copy length that would give an element size or count.
+  refs:
+  - bn6f/data/dat38_88.s
 open_questions:
 - What the first three words refer to, and what the loader does with each entry, is not shown in the context.
 - What decomp_initGfx_8038F30, copyData_803B216 do with it (element size and count, what each field means); reading
@@ -50,3 +65,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

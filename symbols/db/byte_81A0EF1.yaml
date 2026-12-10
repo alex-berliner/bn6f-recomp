@@ -2,22 +2,21 @@ name: byte_81A0EF1
 address: '0x081A0EF0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Sound driver track data of note and command bytes, with a jump word pointing
-  back to its start from inside the same block. Likely a music track sequence next to musicTrackSequence_81A09E5
-  and musicTrackSequence_81A0EE3.'
+summary: 'Unidentified data: Sound driver track data of note and command bytes, with a jump word pointing back to
+  its start from inside the same block. Likely a music track sequence next to musicTrackSequence_81A09E5 and musicTrackSequence_81A0EE3.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81A0EF1 sits at 0x081A0EF0 in bn6f/data/dat37.s, 524 bytes up to musicSongHeader_81A10FC;
-    58 x .byte, 1 x .word; names byte_81A0EF1. Neighbours: musicTrackSequence_81A0EE3 (Proposed name:
-    musicTrackSequence_81A0EE3. Short track sequence data f) before, musicSongHeader_81A10FC (Proposed
-    name: musicSongHeader_81A10FC. Header of a music song: a stat) after.'
+  detail: 'byte_81A0EF1 sits at 0x081A0EF0 in bn6f/data/dat37.s, 524 bytes up to musicSongHeader_81A10FC; 58 x .byte,
+    1 x .word; names byte_81A0EF1. Neighbours: musicTrackSequence_81A0EE3 (Proposed name: musicTrackSequence_81A0EE3.
+    Short track sequence data f) before, musicSongHeader_81A10FC (Proposed name: musicSongHeader_81A10FC. Header
+    of a music song: a stat) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81A0EF1::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A0EF1:: / .byte 0x98, 0xBD, 0x2F, 0x9B, 0x83, 0xBF, 0x0,
-    0x81, 0xD2 / .byte 0x3E, 0x64, 0xD2, 0x42, 0x86, 0x42, 0x34, 0x85, 0xBF / .byte 0x7F, 0x81, 0xD2,
-    0x3E, 0x64, 0xD2, 0x42, 0x85, 0xBF / .byte 0x0, 0x81, 0xD2, 0x86, 0x42, 0x34, 0x85, 0xBF, 0x7F'
+  result: 'definition and first lines: byte_81A0EF1:: / .byte 0x98, 0xBD, 0x2F, 0x9B, 0x83, 0xBF, 0x0, 0x81, 0xD2
+    / .byte 0x3E, 0x64, 0xD2, 0x42, 0x86, 0x42, 0x34, 0x85, 0xBF / .byte 0x7F, 0x81, 0xD2, 0x3E, 0x64, 0xD2, 0x42,
+    0x85, 0xBF / .byte 0x0, 0x81, 0xD2, 0x86, 0x42, 0x34, 0x85, 0xBF, 0x7F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81A0EF1.
@@ -25,19 +24,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes follow the same note and command pattern as the surrounding music track sequences,
-    with 0xBF and 0xD2 style command bytes repeated through the block.
+  detail: The bytes follow the same note and command pattern as the surrounding music track sequences, with 0xBF
+    and 0xD2 style command bytes repeated through the block.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word pointer after a 0xB2 byte inside the same listing, a jump back
-    to the start of this block. No named caller is shown.
+  detail: The only reference is a .word pointer after a 0xB2 byte inside the same listing, a jump back to the start
+    of this block. No named caller is shown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which song header or track table uses this sequence, since no external caller appears in the context.
-- What byte_81A0EF1 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81A0EF1 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

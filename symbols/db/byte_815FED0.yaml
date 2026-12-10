@@ -2,19 +2,18 @@ name: byte_815FED0
 address: '0x0815FED0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Raw byte block of about 24 bytes, referenced by one pointer inside a small
-  data record. The bytes do not look like plain text, and the game use is not clear.'
+summary: 'Unidentified data: Raw byte block of about 24 bytes, referenced by one pointer inside a small data record.
+  The bytes do not look like plain text, and the game use is not clear.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FED0 sits at 0x0815FED0 in bn6f/data/dat37.s, 24 bytes up to byte_815FEE8; 3 x .byte.
-    Neighbours: byte_815FEC4 before, byte_815FEE8 after.'
+  detail: 'byte_815FED0 sits at 0x0815FED0 in bn6f/data/dat37.s, 24 bytes up to byte_815FEE8; 3 x .byte. Neighbours:
+    byte_815FEC4 before, byte_815FEE8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FED0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FED0:: / .byte 0x4, 0xDB, 0xF2, 0x8, 0xD5, 0xDB, 0xEC,
-    0xF7, 0xF2, 0x / .byte 0xFE, 0xEE, 0x37, 0xFB, 0x29, 0x4D, 0x6, 0x5, 0x5E, 0x / .byte 0xED, 0x13,
-    0x31, 0x47 / byte_815FEE8::'
+  result: 'definition and first lines: byte_815FED0:: / .byte 0x4, 0xDB, 0xF2, 0x8, 0xD5, 0xDB, 0xEC, 0xF7, 0xF2,
+    0x / .byte 0xFE, 0xEE, 0x37, 0xFB, 0x29, 0x4D, 0x6, 0x5, 0x5E, 0x / .byte 0xED, 0x13, 0x31, 0x47 / byte_815FEE8::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C365C.
@@ -22,19 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only referenced as a .word pointer inside the record at byte_81C365C, which stores the record's
-    own address as a second word. No function reads it directly.
+  detail: Only referenced as a .word pointer inside the record at byte_81C365C, which stores the record's own address
+    as a second word. No function reads it directly.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes (0x04, 0xDB, 0xF2, ...) have no obvious text or table layout. The block is about
-    twice the size of its neighbours, so it probably is not a simple fixed-size entry.
+  detail: The 24 bytes (0x04, 0xDB, 0xF2, ...) have no obvious text or table layout. The block is about twice the
+    size of its neighbours, so it probably is not a simple fixed-size entry.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What the bytes encode, and which code reads the record that points to this block.
-- What byte_81C365C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C365C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

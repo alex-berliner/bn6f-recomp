@@ -2,26 +2,30 @@ name: byte_810D3DE
 address: '0x0810D3DE'
 kind: data
 status: hypothesis
-summary: Unidentified 12-byte data block (2 x .byte, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
-  read by aiDifficultySfxTablePtr_810D3D4
+summary: Unidentified 12-byte data block (2 x .byte, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
+  by aiDifficultySfxTablePtr_810D3D4
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_810D3DE sits at 0x0810D3DE in bn6f/data/dat31.s, 12 bytes up to sub_810D3EA; 2 x .byte,
-    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: byte_810D3D8 before, sub_810D3EA
-    after.'
+  detail: 'byte_810D3DE sits at 0x0810D3DE in bn6f/data/dat31.s, 12 bytes up to sub_810D3EA; 2 x .byte, 1 x macro
+    thumb_func_end, 1 x macro thumb_local_start. Neighbours: byte_810D3D8 before, sub_810D3EA after.'
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^byte_810D3DE::' bn6f/data/dat31.s
-  result: 'definition and first lines: byte_810D3DE:: / .byte 0xA8, 0x0, 0xA9, 0x0, 0xAA, 0x0, 0xAB, 0x0,
-    0xAC, 0x0, / .byte 0x0 / thumb_func_end sub_810D378 / '
+  result: 'definition and first lines: byte_810D3DE:: / .byte 0xA8, 0x0, 0xA9, 0x0, 0xAA, 0x0, 0xAB, 0x0, 0xAC,
+    0x0, / .byte 0x0 / thumb_func_end sub_810D378 / '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from aiDifficultySfxTablePtr_810D3D4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D3DE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
-- What aiDifficultySfxTablePtr_810D3D4 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What aiDifficultySfxTablePtr_810D3D4 do with it (element size and count, what each field means); reading their
+  loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

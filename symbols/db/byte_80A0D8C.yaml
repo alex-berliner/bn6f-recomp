@@ -2,30 +2,35 @@ name: byte_80A0D8C
 address: '0x080A0D8C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: mapObjectSpawnRecord_80A0D8C. A 12-byte map object spawn record with a different
-  first byte and a 0xFFFF pair, used in the same spawn group table as its sibling record.'
+summary: 'Proposed name: mapObjectSpawnRecord_80A0D8C. A 12-byte map object spawn record with a different first
+  byte and a 0xFFFF pair, used in the same spawn group table as its sibling record.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A0D28 points to this label as an entry of a spawn group, so it is one of the 12-byte
-    records the group table selects from.
+  detail: dword_80A0D28 points to this label as an entry of a spawn group, so it is one of the 12-byte records the
+    group table selects from.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0D8C|mapObjectSpawnRecord_80A0D8C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0D8C|mapObjectSpawnRecord_80A0D8C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0D28; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes share the same 12-byte layout as byte_80A0D80 (small flag-like values, a 0x70 byte
-    and zeros), with 0xFF 0xFF in the middle, which suggests a sentinel or unset field.
+  detail: The bytes share the same 12-byte layout as byte_80A0D80 (small flag-like values, a 0x70 byte and zeros),
+    with 0xFF 0xFF in the middle, which suggests a sentinel or unset field.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A0D8C|mapObjectSpawnRecord_80A0D8C)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0D8C:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / // symdb: Proposed name: mapObjectSpawnRecord_80A0D98. A sho / // symdb: hypothesis;
-    evidence and how to reproduce it: reco / byte_80A0D98::'
+  result: 'definition and first lines: byte_80A0D8C:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    // symdb: Proposed name: mapObjectSpawnRecord_80A0D98. A sho / // symdb: hypothesis; evidence and how to reproduce
+    it: reco / byte_80A0D98::'
 open_questions:
-- The existing symdb note proposes the name mapObjectSpawnRecord_80A0D98, which does not match this label's
-  address. Please check that note before using it. The meaning of the 0xFF 0xFF field is unknown.
+- The existing symdb note proposes the name mapObjectSpawnRecord_80A0D98, which does not match this label's address.
+  Please check that note before using it. The meaning of the 0xFF 0xFF field is unknown.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

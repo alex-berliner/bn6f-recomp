@@ -2,33 +2,34 @@ name: byte_81B88C4
 address: '0x081B88C4'
 kind: data
 status: probable
-summary: 'Proposed name: musicTrackData8F_81B88C4. Track data for music entry 0x8F. Its song header points
-  here as the sequence of sound driver commands, with a run of repeated volume-style values before the
-  end-of-track byte.'
+summary: 'Proposed name: musicTrackData8F_81B88C4. Track data for music entry 0x8F. Its song header points here
+  as the sequence of sound driver commands, with a run of repeated volume-style values before the end-of-track byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: musicSongHeader_81B88E0 stores this label as the track data pointer of the one-track song header
-    for entry 0x8F.
+  detail: musicSongHeader_81B88E0 stores this label as the track data pointer of the one-track song header for entry
+    0x8F.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B88C4|musicTrackData8F_81B88C4' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from musicSongHeader_81B88E0; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B88C4|musicTrackData8F_81B88C4' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from musicSongHeader_81B88E0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes contain sound driver commands (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xDB) and a series of
-    0x8C and 0x3A pairs, then end with 0xB1 and 0x0. The 0x8C and 0x3A pairs are a longer run than in
-    the other two blocks.
+  detail: The bytes contain sound driver commands (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xDB) and a series of 0x8C and
+    0x3A pairs, then end with 0xB1 and 0x0. The 0x8C and 0x3A pairs are a longer run than in the other two blocks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B88C4|musicTrackData8F_81B88C4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B88C4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xDB, 0x3A, 0x7F, 0x8C, 0x3A, 0x60, 0x8C, 0x3A, 0x40,  / .byte 0x3A, 0x20,
-    0x8C, 0x3A, 0x10, 0x8C, 0xB1, 0x0 / // symdb: Proposed name: musicSongHeader_81B88E0. Song heade'
+  result: 'definition and first lines: byte_81B88C4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xDB, 0x3A, 0x7F, 0x8C, 0x3A, 0x60, 0x8C, 0x3A, 0x40,  / .byte 0x3A, 0x20, 0x8C, 0x3A, 0x10, 0x8C,
+    0xB1, 0x0 / // symdb: Proposed name: musicSongHeader_81B88E0. Song heade'
 open_questions:
-- The meaning of the 0x3A and 0x8C pairs is not known, and the 0x8F entry mapping comes from the symdb
-  note.
+- The meaning of the 0x3A and 0x8C pairs is not known, and the 0x8F entry mapping comes from the symdb note.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

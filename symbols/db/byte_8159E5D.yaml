@@ -2,20 +2,20 @@ name: byte_8159E5D
 address: '0x08159E5C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Fixed 20-byte data block with mixed high bytes (0xE7, 0xF4, 0xEF, 0xF9, 0xFA)
-  and small values. It is the fourth of five consecutive entries in a pointer table, so it is probably
-  a short record or script read by index.'
+summary: 'Unidentified data: Fixed 20-byte data block with mixed high bytes (0xE7, 0xF4, 0xEF, 0xF9, 0xFA) and small
+  values. It is the fourth of five consecutive entries in a pointer table, so it is probably a short record or script
+  read by index.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8159E5D sits at 0x08159E5C in bn6f/data/dat37.s, 20 bytes up to byte_8159E71; 2 x .byte.
-    Neighbours: byte_8159E49 before, byte_8159E71 after.'
+  detail: 'byte_8159E5D sits at 0x08159E5C in bn6f/data/dat37.s, 20 bytes up to byte_8159E71; 2 x .byte. Neighbours:
+    byte_8159E49 before, byte_8159E71 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8159E5D::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8159E5D:: / .byte 0xE7, 0x2, 0xF4, 0x0, 0x1, 0x8, 0xEF, 0x2,
-    0x4, 0x7, 0 / .byte 0x18, 0xCA, 0x1C, 0xFA, 0xFA, 0xC, 0xF8, 0x6 / byte_8159E71:: / .byte 0xEB, 0x19,
-    0xEB, 0xFD, 0x17, 0xFD, 0xFC, 0x5, 0x8, 0x'
+  result: 'definition and first lines: byte_8159E5D:: / .byte 0xE7, 0x2, 0xF4, 0x0, 0x1, 0x8, 0xEF, 0x2, 0x4, 0x7,
+    0 / .byte 0x18, 0xCA, 0x1C, 0xFA, 0xFA, 0xC, 0xF8, 0x6 / byte_8159E71:: / .byte 0xEB, 0x19, 0xEB, 0xFD, 0x17,
+    0xFD, 0xFC, 0x5, 0x8, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_81CA450.
@@ -23,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word entry in off_81CA450, between byte_8159E49 and byte_8159E71. The
-    table holds equal-sized blocks, so each one is picked by index.
+  detail: The only reference is a .word entry in off_81CA450, between byte_8159E49 and byte_8159E71. The table holds
+    equal-sized blocks, so each one is picked by index.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes look like a command stream rather than graphics or text, judging by the repeated high-byte
-    values. This is an inference from the pattern alone.
+  detail: The bytes look like a command stream rather than graphics or text, judging by the repeated high-byte values.
+    This is an inference from the pattern alone.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What off_81CA450 is used for and what interprets these bytes. The uses shown do not reveal the meaning
-  of the values.
-- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_81CA450 is used for and what interprets these bytes. The uses shown do not reveal the meaning of the
+  values.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

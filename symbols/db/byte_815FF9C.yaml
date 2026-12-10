@@ -2,19 +2,18 @@ name: byte_815FF9C
 address: '0x0815FF9C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte binary block of unknown purpose. It is pointed to by a record in
-  the table at byte_81C3B14, probably as a data entry for that record.'
+summary: 'Unidentified data: A 12-byte binary block of unknown purpose. It is pointed to by a record in the table
+  at byte_81C3B14, probably as a data entry for that record.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FF9C sits at 0x0815FF9C in bn6f/data/dat37.s, 12 bytes up to byte_815FFA8; 2 x .byte.
-    Neighbours: byte_815FF90 before, byte_815FFA8 after.'
+  detail: 'byte_815FF9C sits at 0x0815FF9C in bn6f/data/dat37.s, 12 bytes up to byte_815FFA8; 2 x .byte. Neighbours:
+    byte_815FF90 before, byte_815FFA8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FF9C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FF9C:: / .byte 0x1F, 0xEF, 0xC8, 0x2A, 0x13, 0x85, 0x1A,
-    0xFE, 0xB5 / .byte 0xD9, 0x4, 0x5 / byte_815FFA8:: / .byte 0x93, 0xFF, 0x5, 0xE7, 0xDE, 0xFC, 0xF,
-    0xD3, 0x0, 0x9'
+  result: 'definition and first lines: byte_815FF9C:: / .byte 0x1F, 0xEF, 0xC8, 0x2A, 0x13, 0x85, 0x1A, 0xFE, 0xB5
+    / .byte 0xD9, 0x4, 0x5 / byte_815FFA8:: / .byte 0x93, 0xFF, 0x5, 0xE7, 0xDE, 0xFC, 0xF, 0xD3, 0x0, 0x9'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3B14.
@@ -22,9 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word pointer in the record at byte_81C3B14. The records at byte_81C3AC8,
-    byte_81C3AEC and byte_81C3B14 are spaced 0x24 bytes apart, which suggests one table of fixed-size
-    entries.
+  detail: Its only reference is a .word pointer in the record at byte_81C3B14. The records at byte_81C3AC8, byte_81C3AEC
+    and byte_81C3B14 are spaced 0x24 bytes apart, which suggests one table of fixed-size entries.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -33,9 +31,14 @@ evidence:
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What reads this block and what its byte format means. The code that dereferences the record at byte_81C3B14
-  is not in the context.
-- What byte_81C3B14 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What reads this block and what its byte format means. The code that dereferences the record at byte_81C3B14 is
+  not in the context.
+- What byte_81C3B14 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
