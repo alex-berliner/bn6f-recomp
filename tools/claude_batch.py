@@ -509,7 +509,15 @@ def _apply(pairs: list[tuple[str, str]], applied: list[tuple[str, str]], failed:
     ok, what = _record(pairs)
     say("record", len(pairs), "renames:", "ok" if ok else "FAILED", what)
     if not ok and sh("git diff --cached --quiet").returncode:
-        raise Stop("a record run failed after staging its renames (bn6f may already have its commit): " + what)
+        # the run renamed, rebuilt and committed bn6f, then its own commit stopped at the gate; the one cause seen
+        # that the tree can fix is a missing build-snapshots link: make the links and commit again through the gate
+        sh([sys.executable, "tools/snapshot_names.py", "--quiet"], 600)
+        r = sh(["git", "commit", "-q", "-F", str(NAMES_DIR / "msg.txt")], 1800)
+        if r.returncode:
+            raise Stop("a record run failed after staging its renames (bn6f has its commit), and committing them "
+                       "again failed: " + what + " / " + (r.stdout + r.stderr)[-300:])
+        ok, what = True, sh("git rev-parse HEAD").stdout.strip()
+        say("record", len(pairs), "renames: committed after tools/snapshot_names.py", what)
     if ok:
         applied += pairs
     elif len(pairs) == 1:
