@@ -6,20 +6,25 @@ summary: Unidentified 32-byte data block (1 x .word) read by bn6f/maps/ExpoSite/
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_858F0B0 sits at 0x0858F0B0 in bn6f/data/dat38_60.s, 32 bytes up to unk_858F0D0; 1 x .word.
-    Neighbours: unk_858F090 before, unk_858F0D0 after.'
+  detail: 'unk_858F0B0 sits at 0x0858F0B0 in bn6f/data/dat38_60.s, 32 bytes up to unk_858F0D0; 1 x .word. Neighbours:
+    unk_858F090 before, unk_858F0D0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_858F0B0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_858F0B0:: / .word 0x74E37865, 0x61A071C4, 0x51205960, 0x08434901,
-    0x6FEF /  / unk_858F0D0:: / .word 0x7DCF7DCF, 0x71C47865, 0x59626583, 0x3CC04D41, 0x77F7'
+  result: 'definition and first lines: unk_858F0B0:: / .word 0x74E37865, 0x61A071C4, 0x51205960, 0x08434901, 0x6FEF
+    /  / unk_858F0D0:: / .word 0x7DCF7DCF, 0x71C47865, 0x59626583, 0x3CC04D41, 0x77F7'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_858F0B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 open_questions:
-- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

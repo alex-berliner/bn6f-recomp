@@ -2,19 +2,19 @@ name: byte_860D248
 address: '0x0860D248'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 32-byte palette frame for an Undernet warp animation. It holds 16 BGR555
-  colours, the first 13 shared with its sibling frames, and is played with a frame delay of 0x12.'
+summary: 'Unidentified data: One 32-byte palette frame for an Undernet warp animation. It holds 16 BGR555 colours,
+  the first 13 shared with its sibling frames, and is played with a frame delay of 0x12.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_860D248 sits at 0x0860D248 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D268; 3 x .byte.
-    Neighbours: byte_860D228 before, byte_860D268 after.'
+  detail: 'byte_860D248 sits at 0x0860D248 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D268; 3 x .byte. Neighbours:
+    byte_860D228 before, byte_860D268 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_860D248::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_860D248:: / .byte 0x0, 0x0, 0xDF, 0x3, 0x1F, 0x3, 0x3D, 0x2E,
-    0xBB, 0x35 / .byte 0x49, 0xF2, 0x34, 0xFF, 0x7F, 0xBB, 0x6F, 0x58, 0x67,  / .byte 0xB7, 0x46, 0xB3,
-    0x29, 0x5C, 0x3, 0xDE, 0x3, 0xFD, 0x / byte_860D268::'
+  result: 'definition and first lines: byte_860D248:: / .byte 0x0, 0x0, 0xDF, 0x3, 0x1F, 0x3, 0x3D, 0x2E, 0xBB,
+    0x35 / .byte 0x49, 0xF2, 0x34, 0xFF, 0x7F, 0xBB, 0x6F, 0x58, 0x67,  / .byte 0xB7, 0x46, 0xB3, 0x29, 0x5C, 0x3,
+    0xDE, 0x3, 0xFD, 0x / byte_860D268::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -22,22 +22,26 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes read as sixteen 16-bit colour values, with 0x0000 first. The 32-byte size matches
-    the gfx_anim_pal_copy size of 0x20, so this is palette data. Only the last six bytes differ from its
-    neighbours.
+  detail: The 32 bytes read as sixteen 16-bit colour values, with 0x0000 first. The 32-byte size matches the gfx_anim_pal_copy
+    size of 0x20, so this is palette data. Only the last six bytes differ from its neighbours.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced from the top-level gfx animation lists in bn6f/maps/Undernet/warps_gfx_anims.s at
-    lines 134 and 140, always with delay 0x12. It sits in an ordered cycle with byte_860D228, byte_860D268,
-    byte_860D288 and byte_860D2A8.
+  detail: Referenced from the top-level gfx animation lists in bn6f/maps/Undernet/warps_gfx_anims.s at lines 134
+    and 140, always with delay 0x12. It sits in an ordered cycle with byte_860D228, byte_860D268, byte_860D288 and
+    byte_860D2A8.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The exact warp type and the playback order of the frames in the cycle are not shown in the context.
-  No enclosing function name is given, only the top-level file.
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The exact warp type and the playback order of the frames in the cycle are not shown in the context. No enclosing
+  function name is given, only the top-level file.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

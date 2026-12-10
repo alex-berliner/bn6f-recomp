@@ -3,19 +3,18 @@ address: '0x086142E4'
 kind: data
 status: hypothesis
 summary: 'Unidentified data: A 32-byte palette frame of 16 BGR555 colors, one of four frames in a color-cycling
-  animation that is copied into palette slot 1 every 8 ticks. Only the last few colors differ from the
-  other frames.'
+  animation that is copied into palette slot 1 every 8 ticks. Only the last few colors differ from the other frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86142E4 sits at 0x086142E4 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614304; 4 x .byte.
-    Neighbours: byte_86142C4 before, byte_8614304 after.'
+  detail: 'byte_86142E4 sits at 0x086142E4 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614304; 4 x .byte. Neighbours:
+    byte_86142C4 before, byte_8614304 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86142E4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86142E4:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9,
-    0x7C, 0x48 / .byte 0x55, 0x6C, 0x66, 0x2E, 0x6F, 0x45, 0x59, 0x92, 0x58 / .byte 0x1F, 0x7C, 0xC, 0x64,
-    0xFF, 0x2C, 0x1B, 0x2C, 0x5C / .byte 0x2C, 0xBE, 0x2C, 0x66, 0x48'
+  result: 'definition and first lines: byte_86142E4:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9, 0x7C, 0x48
+    / .byte 0x55, 0x6C, 0x66, 0x2E, 0x6F, 0x45, 0x59, 0x92, 0x58 / .byte 0x1F, 0x7C, 0xC, 0x64, 0xFF, 0x2C, 0x1B,
+    0x2C, 0x5C / .byte 0x2C, 0xBE, 0x2C, 0x66, 0x48'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -24,20 +23,25 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Listed as a gfx_anim_data_ptr in the top-level gfx_anim_pal_copy sequence in MrWeatherComp/warps_gfx_anims.s
-    (lines 131 and 135), which copies 0x20 bytes to palette_3001960 with delay 8. The four frames are
-    rotated through this sequence.
+    (lines 131 and 135), which copies 0x20 bytes to palette_3001960 with delay 8. The four frames are rotated through
+    this sequence.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first 18 bytes match the other two frames. In the tail, the colors at entries 11 to 15 (0x2CFF,
-    0x2C1B, 0x2C5C, 0x2CBE, 0x2C66) are in a different order than in the neighbouring frames.
+  detail: The first 18 bytes match the other two frames. In the tail, the colors at entries 11 to 15 (0x2CFF, 0x2C1B,
+    0x2C5C, 0x2CBE, 0x2C66) are in a different order than in the neighbouring frames.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The using function is only the top-level script, so the animation's name and the warp context are not
-  confirmed. It is not known which map event or warp triggers it.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The using function is only the top-level script, so the animation's name and the warp context are not confirmed.
+  It is not known which map event or warp triggers it.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

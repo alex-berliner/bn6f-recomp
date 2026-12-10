@@ -1,4 +1,4 @@
-name: dword_86190F4
+name: battleBgAnimTileGfx_86190F4
 address: '0x086190F4'
 kind: data
 status: probable
@@ -38,3 +38,14 @@ open_questions:
   known.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_86190F4 -> battleBgAnimTileGfx_86190F4
+  where: bn6f 8c53cfd8
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86190F4

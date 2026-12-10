@@ -2,32 +2,36 @@ name: byte_80857C5
 address: '0x080857C4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: seasideTownSkipEndScript_80857C5. Ending script for the Seaside Town cutscene
-  skip. It turns off skip mode, fades the screen, respawns the overworld NPCs and makes the player visible
-  again, then sets EVENT_523 and restarts the music.'
+summary: 'Proposed name: seasideTownSkipEndScript_80857C5. Ending script for the Seaside Town cutscene skip. It
+  turns off skip mode, fades the screen, respawns the overworld NPCs and makes the player visible again, then sets
+  EVENT_523 and restarts the music.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: cutsceneSkipDescriptor_80857FC stores this label as the pointer to the skip-ending script, so
-    it runs when the player skips the cutscene.
+  detail: cutsceneSkipDescriptor_80857FC stores this label as the pointer to the skip-ending script, so it runs
+    when the player skips the cutscene.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80857C5|seasideTownSkipEndScript_80857C5'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutsceneSkipDescriptor_80857FC; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80857C5|seasideTownSkipEndScript_80857C5' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutsceneSkipDescriptor_80857FC; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The script starts with cs_disable_cutscene_skip_script and cs_set_screen_fade, then restores
-    the NPCs, camera and player visibility, sets EVENT_523 and calls cs_play_music with 0xFFFF. That is
-    consistent with a skip cleanup.
+  detail: The script starts with cs_disable_cutscene_skip_script and cs_set_screen_fade, then restores the NPCs,
+    camera and player visibility, sets EVENT_523 and calls cs_play_music with 0xFFFF. That is consistent with a
+    skip cleanup.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_80857C5|seasideTownSkipEndScript_80857C5)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_80857C5:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_spawn_ow_npc_objects_from_map'
+  result: 'definition and first lines: byte_80857C5:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_spawn_ow_npc_objects_from_map'
 open_questions:
-- Whether EVENT_523 is the flag that marks this skip as done is not confirmed, and the 7 hidden lines
-  were not shown.
+- Whether EVENT_523 is the flag that marks this skip as done is not confirmed, and the 7 hidden lines were not shown.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

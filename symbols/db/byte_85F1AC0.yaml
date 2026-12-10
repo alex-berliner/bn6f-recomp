@@ -2,20 +2,19 @@ name: byte_85F1AC0
 address: '0x085F1AC0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: About 32 bytes of graphics animation data, read through the gfx_anim_data_ptr
-  entries of the Underground warp animation list. It is one of the frame blobs played with a delay of
-  0x10 during warp effects.'
+summary: 'Unidentified data: About 32 bytes of graphics animation data, read through the gfx_anim_data_ptr entries
+  of the Underground warp animation list. It is one of the frame blobs played with a delay of 0x10 during warp effects.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85F1AC0 sits at 0x085F1AC0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F1AE0; 4 x .byte.
-    Neighbours: byte_85F1AA0 before, byte_85F1AE0 after.'
+  detail: 'byte_85F1AC0 sits at 0x085F1AC0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F1AE0; 4 x .byte. Neighbours:
+    byte_85F1AA0 before, byte_85F1AE0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85F1AC0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85F1AC0:: / .byte 0x80, 0x0, 0x3F, 0x7E, 0xDB, 0x79, 0x98,
-    0x71, 0x96 / .byte 0x55, 0x55, 0x39, 0x91, 0x34, 0xF9, 0x73, 0x79, 0x6B / .byte 0x35, 0x63, 0xD2,
-    0x52, 0x52, 0x4A, 0x6D, 0x39, 0x5F / .byte 0x2, 0xDF, 0x2, 0x7F, 0x3'
+  result: 'definition and first lines: byte_85F1AC0:: / .byte 0x80, 0x0, 0x3F, 0x7E, 0xDB, 0x79, 0x98, 0x71, 0x96
+    / .byte 0x55, 0x55, 0x39, 0x91, 0x34, 0xF9, 0x73, 0x79, 0x6B / .byte 0x35, 0x63, 0xD2, 0x52, 0x52, 0x4A, 0x6D,
+    0x39, 0x5F / .byte 0x2, 0xDF, 0x2, 0x7F, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/Underground/warps_gfx_anims.s.
@@ -23,22 +22,25 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Underground/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Both uses are top-level gfx_anim_data_ptr entries in bn6f/maps/Underground/warps_gfx_anims.s,
-    lines 51 and 55, with delay 0x10. They sit in the same warp animation sequence as the neighbouring
-    blobs. No named function is involved.
+  detail: Both uses are top-level gfx_anim_data_ptr entries in bn6f/maps/Underground/warps_gfx_anims.s, lines 51
+    and 55, with delay 0x10. They sit in the same warp animation sequence as the neighbouring blobs. No named function
+    is involved.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes are very close to byte_85F1AE0 and differ only in the last few bytes (0x02 0xDF
-    0x02 0x7F 0x03 at the tail). This points to a family of similar animation frames rather than unrelated
-    data.
+  detail: The 32 bytes are very close to byte_85F1AE0 and differ only in the last few bytes (0x02 0xDF 0x02 0x7F
+    0x03 at the tail). This points to a family of similar animation frames rather than unrelated data.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The exact frame format and what the bytes encode are not shown. The name for the warp it belongs to
-  is unclear.
-- What bn6f/maps/Underground/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The exact frame format and what the bytes encode are not shown. The name for the warp it belongs to is unclear.
+- What bn6f/maps/Underground/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

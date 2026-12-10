@@ -2,21 +2,20 @@ name: byte_8159DB1
 address: '0x08159DB0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 20 byte data block that is referenced from the off_81CA450 table, sitting
-  among other similar byte labels in that table.'
+summary: 'Unidentified data: A 20 byte data block that is referenced from the off_81CA450 table, sitting among other
+  similar byte labels in that table.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8159DB1 sits at 0x08159DB0 in bn6f/data/dat37.s, 20 bytes up to byte_8159DC5; 2 x .byte.
-    Neighbours: byte_81597A0 (Proposed name: soundSelectDataBlock_81597A0. Large data block of about)
-    before, byte_8159DC5 (Proposed name: soundTypeAuxData_8159DC5. Short auxiliary data block, a) after.'
+  detail: 'byte_8159DB1 sits at 0x08159DB0 in bn6f/data/dat37.s, 20 bytes up to byte_8159DC5; 2 x .byte. Neighbours:
+    byte_81597A0 (Proposed name: soundSelectDataBlock_81597A0. Large data block of about) before, byte_8159DC5 (Proposed
+    name: soundTypeAuxData_8159DC5. Short auxiliary data block, a) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8159DB1::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8159DB1:: / .byte 0xED, 0xB, 0x2C, 0xB7, 0x2E, 0xF1, 0x8,
-    0xE1, 0x1C, 0x / .byte 0x1F, 0x11, 0xED, 0xEE, 0x3, 0x6, 0xE4, 0xB, 0xFB, 0xC / // symdb: Proposed
-    name: soundTypeAuxData_8159DC5. Short aux / // symdb: hypothesis; evidence and how to reproduce it:
-    reco'
+  result: 'definition and first lines: byte_8159DB1:: / .byte 0xED, 0xB, 0x2C, 0xB7, 0x2E, 0xF1, 0x8, 0xE1, 0x1C,
+    0x / .byte 0x1F, 0x11, 0xED, 0xEE, 0x3, 0x6, 0xE4, 0xB, 0xFB, 0xC / // symdb: Proposed name: soundTypeAuxData_8159DC5.
+    Short aux / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from off_81CA450.
@@ -24,19 +23,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_81CA450 uses this label in two places, next to byte_8159DC5, byte_8159E0D, byte_8159E21
-    and byte_8159E35, so it is one of a group of data blocks listed in that table.
+  detail: off_81CA450 uses this label in two places, next to byte_8159DC5, byte_8159E0D, byte_8159E21 and byte_8159E35,
+    so it is one of a group of data blocks listed in that table.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 20 bytes show no obvious text or repeated structure, so the content type cannot be judged
-    from the bytes alone.
+  detail: The 20 bytes show no obvious text or repeated structure, so the content type cannot be judged from the
+    bytes alone.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What the entries in off_81CA450 select or describe, and what this block holds for each of them.
-- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

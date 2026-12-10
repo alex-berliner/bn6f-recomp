@@ -2,20 +2,19 @@ name: dword_860D574
 address: '0x0860D574'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Eight-word frame of 15-bit color values used as a frame in the Undernet warp
-  GFX animation sequence (palette-style data, 16 ticks per frame). The first five words hold packed color
-  pairs, the last words are zero padding.'
+summary: 'Unidentified data: Eight-word frame of 15-bit color values used as a frame in the Undernet warp GFX animation
+  sequence (palette-style data, 16 ticks per frame). The first five words hold packed color pairs, the last words
+  are zero padding.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_860D574 sits at 0x0860D574 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D594; 2 x
-    .word. Neighbours: dword_860D554 before, dword_860D594 after.'
+  detail: 'dword_860D574 sits at 0x0860D574 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D594; 2 x .word. Neighbours:
+    dword_860D554 before, dword_860D594 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_860D574::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_860D574:: / .word 0x77B40080, 0x5AED6F73, 0x45A8526A, 0x681C3128,
-    0x783F / .word 0x789F, 0x0, 0x0 / dword_860D594:: / .word 0x77B40080, 0x5AED6F73, 0x45A8526A, 0x7CBF3128,
-    0x7D9F'
+  result: 'definition and first lines: dword_860D574:: / .word 0x77B40080, 0x5AED6F73, 0x45A8526A, 0x681C3128, 0x783F
+    / .word 0x789F, 0x0, 0x0 / dword_860D594:: / .word 0x77B40080, 0x5AED6F73, 0x45A8526A, 0x7CBF3128, 0x7D9F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -24,20 +23,24 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Referenced only as gfx_anim_data_ptr entries with delay 0x10 in bn6f/maps/Undernet/warps_gfx_anims.s,
-    alongside the other dword_860D5xx frames, which points to an animation frame list for the Undernet
-    warp effect. The using code is a top-level data list, not a named function.
+    alongside the other dword_860D5xx frames, which points to an animation frame list for the Undernet warp effect.
+    The using code is a top-level data list, not a named function.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Words such as 0x77B40080 and 0x5AED6F73 split into 16-bit halves that look like BGR555 colors,
-    and the 32-byte size matches a short palette frame.
+  detail: Words such as 0x77B40080 and 0x5AED6F73 split into 16-bit halves that look like BGR555 colors, and the
+    32-byte size matches a short palette frame.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether these words are palette colors or tile data, and which warp uses this sequence, is not shown
-  by the context.
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Whether these words are palette colors or tile data, and which warp uses this sequence, is not shown by the context.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

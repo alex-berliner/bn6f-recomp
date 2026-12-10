@@ -2,32 +2,36 @@ name: byte_81579D8
 address: '0x081579D8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: libInfoEntryRecordA_81579D8. One 24-byte info record in the long indexed run
-  of LibInfo entries, with a 0x3C0C leading pattern. It is listed in the glyph-style table at byte_8155E8D
-  and in a tagged entry at dword_81BB14C.'
+summary: 'Proposed name: libInfoEntryRecordA_81579D8. One 24-byte info record in the long indexed run of LibInfo
+  entries, with a 0x3C0C leading pattern. It is listed in the glyph-style table at byte_8155E8D and in a tagged
+  entry at dword_81BB14C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8155E8D lists this label between byte_81579CC and dword_81579F0 as part of a run of about
-    1640 bytes of the same indexed records. dword_81BB14C references it as the second word after a 0x800001
-    header, which suggests a tagged entry.
+  detail: byte_8155E8D lists this label between byte_81579CC and dword_81579F0 as part of a run of about 1640 bytes
+    of the same indexed records. dword_81BB14C references it as the second word after a 0x800001 header, which suggests
+    a tagged entry.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81579D8|libInfoEntryRecordA_81579D8' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB14C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81579D8|libInfoEntryRecordA_81579D8' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB14C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24-byte body repeats the 0xC, 0x3C and 0xF, 0x0 byte pairs seen in its neighbours, so it
-    is a fixed-size record of the same kind.
+  detail: The 24-byte body repeats the 0xC, 0x3C and 0xF, 0x0 byte pairs seen in its neighbours, so it is a fixed-size
+    record of the same kind.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81579D8|libInfoEntryRecordA_81579D8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81579D8:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / // symdb: Proposed name:
-    libInfoEntryA_81579F0. One record i / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: byte_81579D8:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / // symdb: Proposed name: libInfoEntryA_81579F0.
+    One record i / // symdb: hypothesis; evidence and how to reproduce it: reco'
 open_questions:
 - The exact meaning of each field is unknown. The 0x800001 tag in dword_81BB14C is not decoded.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

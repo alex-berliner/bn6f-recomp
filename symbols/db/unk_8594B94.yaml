@@ -2,18 +2,18 @@ name: unk_8594B94
 address: '0x08594B94'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Sixteen-colour palette frame (32 bytes of BGR555 values) for the RobotControlComp
-  warp animation. It sits between the other frames in the same colour cycle, with delays of 6 or 16.'
+summary: 'Unidentified data: Sixteen-colour palette frame (32 bytes of BGR555 values) for the RobotControlComp warp
+  animation. It sits between the other frames in the same colour cycle, with delays of 6 or 16.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8594B94 sits at 0x08594B94 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594BB4; 1 x .word.
-    Neighbours: unk_8594B74 before, unk_8594BB4 after.'
+  detail: 'unk_8594B94 sits at 0x08594B94 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594BB4; 1 x .word. Neighbours:
+    unk_8594B74 before, unk_8594BB4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8594B94::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8594B94:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC,
-    0x261F /  / unk_8594BB4:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x269F'
+  result: 'definition and first lines: unk_8594B94:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x261F
+    /  / unk_8594BB4:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x269F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
@@ -21,19 +21,24 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/RobotControlComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced in bn6f/maps/RobotControlComp/warps_gfx_anims.s at lines 119 and 121 with delays
-    0x06 and 0x10, in the same loop as unk_8594B74 and unk_8594BB4.
+  detail: Referenced in bn6f/maps/RobotControlComp/warps_gfx_anims.s at lines 119 and 121 with delays 0x06 and 0x10,
+    in the same loop as unk_8594B74 and unk_8594BB4.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are 15-bit colour values ending in 0x7FFF, and the block is 32 bytes, a palette row
-    that differs slightly from unk_8594B74, consistent with a colour step in an animation.
+  detail: The words are 15-bit colour values ending in 0x7FFF, and the block is 32 bytes, a palette row that differs
+    slightly from unk_8594B74, consistent with a colour step in an animation.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - The handler that copies or uses these frames and the exact target palette are not in the context.
-- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field
-  means); reading their loops would settle it.
+- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

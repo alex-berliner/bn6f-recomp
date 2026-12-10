@@ -2,31 +2,36 @@ name: dword_8611B68
 address: '0x08611B68'
 kind: data
 status: probable
-summary: 'Proposed name: battleBgAnimTileGraphicsB_8611B68. 4bpp tile graphics for an animated battle
-  background, copied into VRAM by a graphics animation script.'
+summary: 'Proposed name: battleBgAnimTileGraphicsB_8611B68. 4bpp tile graphics for an animated battle background,
+  copied into VRAM by a graphics animation script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimScriptSetB_807F900 uses this label as the source of a 4bit tile copy of 0x32
-    tiles into VRAM, then cycles frame tile maps, so it holds the animated tile graphics for that background.
-    The same source is also used by an AquariumComp animation table.
+  detail: battleBgGfxAnimScriptSetB_807F900 uses this label as the source of a 4bit tile copy of 0x32 tiles into
+    VRAM, then cycles frame tile maps, so it holds the animated tile graphics for that background. The same source
+    is also used by an AquariumComp animation table.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8611B68|battleBgAnimTileGraphicsB_8611B68'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8611B68|battleBgAnimTileGraphicsB_8611B68' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/data/dat20.s, bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s;
     referenced from battleBgGfxAnimScriptSetB_807F900; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is a run of 32-bit words holding packed 4bpp pixel nibbles, with 0xF as a common filler
-    value, which fits tile graphics.
+  detail: The data is a run of 32-bit words holding packed 4bpp pixel nibbles, with 0xF as a common filler value,
+    which fits tile graphics.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8611B68|battleBgAnimTileGraphicsB_8611B68)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8611B68:: / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
-    0xFFFF / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF / .word 0xFFFFFFFF, 0xFFFFFFFF,
-    0x3FFFFFFF, 0x663FFFFF, 0x6663 / .word 0x72663FFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x333FFFFF, 0x6666'
+  result: 'definition and first lines: dword_8611B68:: / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF
+    / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF / .word 0xFFFFFFFF, 0xFFFFFFFF, 0x3FFFFFFF, 0x663FFFFF,
+    0x6663 / .word 0x72663FFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x333FFFFF, 0x6666'
 open_questions:
 - Exact background it belongs to and whether it is one of several sets sharing the name pattern with battleBgAnimTileGraphics_8612A28.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

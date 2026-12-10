@@ -2,30 +2,35 @@ name: dword_8613028
 address: '0x08613028'
 kind: data
 status: probable
-summary: 'Proposed name: battleBgAnimTileGraphicsC_8613028. 4bpp tile graphics for an animated battle
-  background, copied into VRAM by a graphics animation script.'
+summary: 'Proposed name: battleBgAnimTileGraphicsC_8613028. 4bpp tile graphics for an animated battle background,
+  copied into VRAM by a graphics animation script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimScriptThree_8080178 copies 0x20 tiles from this label into VRAM and then cycles
-    frame maps, so it is the tile source for that animation.
+  detail: battleBgGfxAnimScriptThree_8080178 copies 0x20 tiles from this label into VRAM and then cycles frame maps,
+    so it is the tile source for that animation.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8613028|battleBgAnimTileGraphicsC_8613028'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8613028|battleBgAnimTileGraphicsC_8613028' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/data/dat20.s, bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s;
     referenced from battleBgGfxAnimScriptThree_8080178; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is packed 4bpp nibble words with repeated runs of identical rows, consistent with tile
-    pixel data.
+  detail: The data is packed 4bpp nibble words with repeated runs of identical rows, consistent with tile pixel
+    data.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8613028|battleBgAnimTileGraphicsC_8613028)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8613028:: / .word 0xAACCCCCC, 0xAACCCCCC, 0xAACBCCCC, 0xAACBCCCC,
-    0xAACB / .word 0xAACBCCCC, 0xAACBCCCC, 0xAACCCCCC, 0xFFFFFFF9, 0xFFFF / .word 0xFFFFFFF9, 0xFFFFFFF9,
-    0xFFFFFFF9, 0xFFFFFFF9, 0x2222 / .word 0xBBBBBBBB, 0x22222222, 0x44444432, 0x44444432, 0xBBBB'
+  result: 'definition and first lines: dword_8613028:: / .word 0xAACCCCCC, 0xAACCCCCC, 0xAACBCCCC, 0xAACBCCCC, 0xAACB
+    / .word 0xAACBCCCC, 0xAACBCCCC, 0xAACCCCCC, 0xFFFFFFF9, 0xFFFF / .word 0xFFFFFFF9, 0xFFFFFFF9, 0xFFFFFFF9, 0xFFFFFFF9,
+    0x2222 / .word 0xBBBBBBBB, 0x22222222, 0x44444432, 0x44444432, 0xBBBB'
 open_questions:
 - Which battle background uses it, beyond the JudgeTreeComp table.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

@@ -2,19 +2,19 @@ name: byte_85ABACC
 address: '0x085ABACC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: About 32 bytes of animation frame data for a graphics animation. It is referenced
-  as a gfx_anim_data_ptr entry, with frame delay 0x08, in the JudgeTreeComp warp animation lists.'
+summary: 'Unidentified data: About 32 bytes of animation frame data for a graphics animation. It is referenced as
+  a gfx_anim_data_ptr entry, with frame delay 0x08, in the JudgeTreeComp warp animation lists.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABACC sits at 0x085ABACC in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABAEC; 3 x .byte.
-    Neighbours: byte_85ABAAC before, byte_85ABAEC after.'
+  detail: 'byte_85ABACC sits at 0x085ABACC in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABAEC; 3 x .byte. Neighbours:
+    byte_85ABAAC before, byte_85ABAEC after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABACC::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABACC:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x59, 0x5, / .byte 0x12, 0x41, 0x1D, 0xC9, 0x1D, 0x96, 0x1A, 0x6F, 0x2F,  / .byte 0xBB, 0x0, 0x5F,
-    0x1, 0x5F, 0x2, 0x9, 0x1F, 0x4, 0x0 / byte_85ABAEC::'
+  result: 'definition and first lines: byte_85ABACC:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
+    0x5, / .byte 0x12, 0x41, 0x1D, 0xC9, 0x1D, 0x96, 0x1A, 0x6F, 0x2F,  / .byte 0xBB, 0x0, 0x5F, 0x1, 0x5F, 0x2,
+    0x9, 0x1F, 0x4, 0x0 / byte_85ABAEC::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -23,21 +23,24 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Both references are top-level gfx_anim_data_ptr entries in bn6f/maps/JudgeTreeComp/warps_gfx_anims.s,
-    next to a gfx_anim_pal_copy and a gfx_anim_loop, so the data drives a looping warp effect. The uses
-    name no enclosing function.
+    next to a gfx_anim_pal_copy and a gfx_anim_loop, so the data drives a looping warp effect. The uses name no
+    enclosing function.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block begins with a 4-byte header (0xBD, 0x37, 0x08, 0x00) that repeats in the neighbouring
-    animation blocks, so it is a structured record table rather than raw tiles. The exact field layout
-    is not confirmed.
+  detail: The block begins with a 4-byte header (0xBD, 0x37, 0x08, 0x00) that repeats in the neighbouring animation
+    blocks, so it is a structured record table rather than raw tiles. The exact field layout is not confirmed.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Which fields are frame indices, tile or palette targets, and sizes, and what the 0x1D/0x12 style bytes
-  encode.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Which fields are frame indices, tile or palette targets, and sizes, and what the 0x1D/0x12 style bytes encode.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

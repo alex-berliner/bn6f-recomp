@@ -2,15 +2,14 @@ name: dword_801F5E4
 address: '0x0801F5E4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A block of words starting with header value 0x4028, followed by pointers
-  to other data labels (dword_86F... and byte_86F...). It is one of a run of similar blocks in the table
-  pt_801EFD4.'
+summary: 'Unidentified data: A block of words starting with header value 0x4028, followed by pointers to other data
+  labels (dword_86F... and byte_86F...). It is one of a run of similar blocks in the table pt_801EFD4.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_801F5E4 sits at 0x0801F5E4 in bn6f/data/dat00.s, 84 bytes up to dword_801F638; 21 x .word;
-    names dword_86F1A40, dword_86F19C0, dword_86F1600, byte_86F1540, dword_86F1380. Neighbours: dword_801F590
-    before, dword_801F638 after.'
+  detail: 'dword_801F5E4 sits at 0x0801F5E4 in bn6f/data/dat00.s, 84 bytes up to dword_801F638; 21 x .word; names
+    dword_86F1A40, dword_86F19C0, dword_86F1600, byte_86F1540, dword_86F1380. Neighbours: dword_801F590 before,
+    dword_801F638 after.'
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^dword_801F5E4::' bn6f/data/dat00.s
@@ -23,22 +22,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat00.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: pt_801EFD4 lists this label as one of five consecutive entries (dword_801F558, dword_801F590,
-    dword_801F5E4, dword_801F638, dword_801F690), so it is a record in a table of records rather than
-    standalone code or data.
+  detail: pt_801EFD4 lists this label as one of five consecutive entries (dword_801F558, dword_801F590, dword_801F5E4,
+    dword_801F638, dword_801F690), so it is a record in a table of records rather than standalone code or data.
   refs:
   - bn6f/data/dat00.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 84 bytes and opens with the word 0x4028, then holds many pointers to dword_86F...
-    and byte_86F... labels. The pointers suggest a list of references to sub-data, but the target types
-    are not known from this context.
+  detail: The block is about 84 bytes and opens with the word 0x4028, then holds many pointers to dword_86F... and
+    byte_86F... labels. The pointers suggest a list of references to sub-data, but the target types are not known
+    from this context.
   refs:
   - bn6f/data/dat00.s
 open_questions:
-- What the pointed-to data is (graphics, animation frames, text, or script), and what the 0x4028 header
-  word means.
-- What pt_801EFD4 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the pointed-to data is (graphics, animation frames, text, or script), and what the 0x4028 header word means.
+- What pt_801EFD4 do with it (element size and count, what each field means); reading their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

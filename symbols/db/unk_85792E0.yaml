@@ -2,19 +2,18 @@ name: unk_85792E0
 address: '0x085792E0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Palette animation frame of 16-bit colors (8 words, two BGR555 colors each)
-  read by the warp graphics animation sequence on the ExpoSite map. Each frame is 32 bytes, one palette-sized
-  block.'
+summary: 'Unidentified data: Palette animation frame of 16-bit colors (8 words, two BGR555 colors each) read by
+  the warp graphics animation sequence on the ExpoSite map. Each frame is 32 bytes, one palette-sized block.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_85792E0 sits at 0x085792E0 in bn6f/data/dat38_59.s, 32 bytes up to unk_8579300; 1 x .word.
-    Neighbours: unk_85792C0 before, unk_8579300 after.'
+  detail: 'unk_85792E0 sits at 0x085792E0 in bn6f/data/dat38_59.s, 32 bytes up to unk_8579300; 1 x .word. Neighbours:
+    unk_85792C0 before, unk_8579300 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_85792E0::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_85792E0:: / .word 0x6E4B4A06, 0x5D485D48, 0x6E4B2611, 0x5D485D48,
-    0x6E4B /  / unk_8579300:: / .word 0x4A064E89, 0x5D486E4B, 0x26112611, 0x5D486E4B, 0x3276'
+  result: 'definition and first lines: unk_85792E0:: / .word 0x6E4B4A06, 0x5D485D48, 0x6E4B2611, 0x5D485D48, 0x6E4B
+    /  / unk_8579300:: / .word 0x4A064E89, 0x5D486E4B, 0x26112611, 0x5D486E4B, 0x3276'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -23,20 +22,24 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Referenced at top level of bn6f/maps/ExpoSite/warps_gfx_anims.s (lines 53 and 57) as a gfx_anim_data_ptr
-    with delay 0x10, in the same sequence as unk_8579300 and unk_8579320. The gfx_anim_pal_copy writes
-    0x20 bytes to unk_3001AE0, matching this 32-byte size.
+    with delay 0x10, in the same sequence as unk_8579300 and unk_8579320. The gfx_anim_pal_copy writes 0x20 bytes
+    to unk_3001AE0, matching this 32-byte size.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words hold packed pairs of 15-bit color values (for example 0x6E4B4A06 gives 0x4A06 and
-    0x6E4B), so the block is a palette frame, not code or tile data.
+  detail: The words hold packed pairs of 15-bit color values (for example 0x6E4B4A06 gives 0x4A06 and 0x6E4B), so
+    the block is a palette frame, not code or tile data.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- Which warp or effect this cycle belongs to, and the name of the enclosing animation script, are not
-  in the context.
-- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Which warp or effect this cycle belongs to, and the name of the enclosing animation script, are not in the context.
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

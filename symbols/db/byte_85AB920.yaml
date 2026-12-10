@@ -2,20 +2,19 @@ name: byte_85AB920
 address: '0x085AB920'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 32-byte frame of 16 BGR555 palette colours, ending in white (0x7FFF),
-  used as a step in a palette animation sequence. It is read through gfx_anim_data_ptr with an 8-frame
-  delay for JudgeTreeComp.'
+summary: 'Unidentified data: One 32-byte frame of 16 BGR555 palette colours, ending in white (0x7FFF), used as a
+  step in a palette animation sequence. It is read through gfx_anim_data_ptr with an 8-frame delay for JudgeTreeComp.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85AB920 sits at 0x085AB920 in bn6f/data/dat38_60.s, 32 bytes up to byte_85AB940; 3 x .byte.
-    Neighbours: byte_85AB900 before, byte_85AB940 after.'
+  detail: 'byte_85AB920 sits at 0x085AB920 in bn6f/data/dat38_60.s, 32 bytes up to byte_85AB940; 3 x .byte. Neighbours:
+    byte_85AB900 before, byte_85AB940 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85AB920::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85AB920:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x88, 0x21 / .byte 0x75, 0x37, 0x31, 0xFC, 0x3D, 0x8, 0x2C, 0x49, 0x3C, 0 / .byte 0xD2, 0x65, 0xB7,
-    0x7E, 0xCD, 0x5D, 0xFF, 0x7F, 0x4, 0 / byte_85AB940::'
+  result: 'definition and first lines: byte_85AB920:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x88,
+    0x21 / .byte 0x75, 0x37, 0x31, 0xFC, 0x3D, 0x8, 0x2C, 0x49, 0x3C, 0 / .byte 0xD2, 0x65, 0xB7, 0x7E, 0xCD, 0x5D,
+    0xFF, 0x7F, 0x4, 0 / byte_85AB940::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -23,8 +22,8 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed as a gfx_anim_data_ptr frame in the gfx_anim_pal_copy sequence that writes 0x20 bytes
-    to unk_3001A40 in JudgeTreeComp warps_gfx_anims.s, and reused in a second loop sequence.
+  detail: Listed as a gfx_anim_data_ptr frame in the gfx_anim_pal_copy sequence that writes 0x20 bytes to unk_3001A40
+    in JudgeTreeComp warps_gfx_anims.s, and reused in a second loop sequence.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
@@ -33,9 +32,14 @@ evidence:
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The name of the palette animation it belongs to is not given, and the using entries are top-level data
-  rather than a named function.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The name of the palette animation it belongs to is not given, and the using entries are top-level data rather
+  than a named function.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

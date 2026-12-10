@@ -2,19 +2,19 @@ name: byte_85E515C
 address: '0x085E515C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 16-colour BGR555 palette frame (32 bytes) in a SeasideArea warp palette
-  cycle. Compared with the frame before it, the last four colours are rotated one step.'
+summary: 'Unidentified data: A 16-colour BGR555 palette frame (32 bytes) in a SeasideArea warp palette cycle. Compared
+  with the frame before it, the last four colours are rotated one step.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85E515C sits at 0x085E515C in bn6f/data/dat38_60.s, 32 bytes up to byte_85E517C; 4 x .byte.
-    Neighbours: byte_85E513C before, byte_85E517C after.'
+  detail: 'byte_85E515C sits at 0x085E515C in bn6f/data/dat38_60.s, 32 bytes up to byte_85E517C; 4 x .byte. Neighbours:
+    byte_85E513C before, byte_85E517C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85E515C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85E515C:: / .byte 0x0, 0x0, 0x24, 0x7F, 0x43, 0x7E, 0xA0,
-    0x7D, 0xE0, 0x / .byte 0xC0, 0x64, 0x40, 0x50, 0xBA, 0x7F, 0x37, 0x73, 0xD4,  / .byte 0x2E, 0x4E,
-    0x6A, 0x35, 0xA7, 0x7F, 0x20, 0x7F, 0xFF,  / .byte 0xF1, 0x7F'
+  result: 'definition and first lines: byte_85E515C:: / .byte 0x0, 0x0, 0x24, 0x7F, 0x43, 0x7E, 0xA0, 0x7D, 0xE0,
+    0x / .byte 0xC0, 0x64, 0x40, 0x50, 0xBA, 0x7F, 0x37, 0x73, 0xD4,  / .byte 0x2E, 0x4E, 0x6A, 0x35, 0xA7, 0x7F,
+    0x20, 0x7F, 0xFF,  / .byte 0xF1, 0x7F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SeasideArea/warps_gfx_anims.s.
@@ -22,20 +22,25 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SeasideArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in warps_gfx_anims.s (lines 127 and 147) as a gfx_anim_data_ptr with delay 8, between the
-    other cycle frames and followed by gfx_anim_loop. It is one step of a looped palette animation.
+  detail: Used in warps_gfx_anims.s (lines 127 and 147) as a gfx_anim_data_ptr with delay 8, between the other cycle
+    frames and followed by gfx_anim_loop. It is one step of a looped palette animation.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The last four colours read 0x7FA7, 0x7F20, 0x7FFF, 0x7FF1. This is the same set as byte_85E511C
-    but in a rotated order, so the four entries cycle through the frames.
+  detail: The last four colours read 0x7FA7, 0x7F20, 0x7FFF, 0x7FF1. This is the same set as byte_85E511C but in
+    a rotated order, so the four entries cycle through the frames.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The meaning of the cycle in game terms (which warp or light effect it drives) is not stated in the context.
-  The destination palette slot unk_3001A20 is unnamed.
-- What bn6f/maps/SeasideArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The meaning of the cycle in game terms (which warp or light effect it drives) is not stated in the context. The
+  destination palette slot unk_3001A20 is unnamed.
+- What bn6f/maps/SeasideArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

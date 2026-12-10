@@ -2,20 +2,20 @@ name: byte_85AB940
 address: '0x085AB940'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Another 32-byte frame of 16 BGR555 palette colours, ending in white (0x7FFF),
-  in the same JudgeTreeComp palette animation cycle as its neighbour frames. It is read through gfx_anim_data_ptr
-  with an 8-frame delay.'
+summary: 'Unidentified data: Another 32-byte frame of 16 BGR555 palette colours, ending in white (0x7FFF), in the
+  same JudgeTreeComp palette animation cycle as its neighbour frames. It is read through gfx_anim_data_ptr with
+  an 8-frame delay.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85AB940 sits at 0x085AB940 in bn6f/data/dat38_60.s, 32 bytes up to byte_85AB960; 3 x .byte.
-    Neighbours: byte_85AB920 before, byte_85AB960 after.'
+  detail: 'byte_85AB940 sits at 0x085AB940 in bn6f/data/dat38_60.s, 32 bytes up to byte_85AB960; 3 x .byte. Neighbours:
+    byte_85AB920 before, byte_85AB960 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85AB940::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85AB940:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x8, 0x3E, / .byte 0xBB, 0x31, 0xBE, 0x3E, 0x8, 0x2C, 0x49, 0x3C, 0xCA, 0 / .byte 0xB7, 0x7E, 0x2D,
-    0x6E, 0xFF, 0x7F, 0x4, 0x0 / byte_85AB960::'
+  result: 'definition and first lines: byte_85AB940:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x8, 0x3E,
+    / .byte 0xBB, 0x31, 0xBE, 0x3E, 0x8, 0x2C, 0x49, 0x3C, 0xCA, 0 / .byte 0xB7, 0x7E, 0x2D, 0x6E, 0xFF, 0x7F, 0x4,
+    0x0 / byte_85AB960::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -23,19 +23,24 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in the JudgeTreeComp warps_gfx_anims.s palette sequence and again in a later loop sequence,
-    alongside byte_85AB920 and byte_85AB960, all with delay 0x08.
+  detail: Used in the JudgeTreeComp warps_gfx_anims.s palette sequence and again in a later loop sequence, alongside
+    byte_85AB920 and byte_85AB960, all with delay 0x08.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are 16-bit colour entries with a trailing 0x7FFF, matching the layout of the neighbouring
-    frame at byte_85AB920.
+  detail: The bytes are 16-bit colour entries with a trailing 0x7FFF, matching the layout of the neighbouring frame
+    at byte_85AB920.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Its exact place in the animation cycle and the name of the animation are not shown in the context.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

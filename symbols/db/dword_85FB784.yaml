@@ -2,20 +2,19 @@ name: dword_85FB784
 address: '0x085FB784'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 32-byte block of packed BGR555 colour pairs (16-bit colours in each halfword)
-  used as one frame of an animated palette for the Sky ACDC area warp effect. Read through gfx_anim_data_ptr
-  with a 0x10 delay.'
+summary: 'Unidentified data: 32-byte block of packed BGR555 colour pairs (16-bit colours in each halfword) used
+  as one frame of an animated palette for the Sky ACDC area warp effect. Read through gfx_anim_data_ptr with a 0x10
+  delay.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_85FB784 sits at 0x085FB784 in bn6f/data/dat38_60.s, 32 bytes up to dword_85FB7A4; 2 x
-    .word. Neighbours: dword_85FB764 before, dword_85FB7A4 after.'
+  detail: 'dword_85FB784 sits at 0x085FB784 in bn6f/data/dat38_60.s, 32 bytes up to dword_85FB7A4; 2 x .word. Neighbours:
+    dword_85FB764 before, dword_85FB7A4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_85FB784::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_85FB784:: / .word 0x7FBD0080, 0x7F587F9A, 0x7E327EF6, 0x3E0698E,
-    0x3FE00 / .word 0x43E0, 0x0, 0x0 / dword_85FB7A4:: / .word 0x7FBD0080, 0x7F587F9A, 0x7E327EF6, 0x1BE0698E,
-    0x5FE0'
+  result: 'definition and first lines: dword_85FB784:: / .word 0x7FBD0080, 0x7F587F9A, 0x7E327EF6, 0x3E0698E, 0x3FE00
+    / .word 0x43E0, 0x0, 0x0 / dword_85FB7A4:: / .word 0x7FBD0080, 0x7F587F9A, 0x7E327EF6, 0x1BE0698E, 0x5FE0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -23,22 +22,25 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words hold paired 15-bit colour values in a palette-like range (for example 0x7FBD0080,
-    0x7F587F9A), so the block is colour data rather than tile pixels. It is 32 bytes, the size of one
-    16-colour palette row.
+  detail: The words hold paired 15-bit colour values in a palette-like range (for example 0x7FBD0080, 0x7F587F9A),
+    so the block is colour data rather than tile pixels. It is 32 bytes, the size of one 16-colour palette row.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The uses are in warps_gfx_anims.s, where this label is one of five gfx_anim_data_ptr entries
-    with delay 0x10. The sequence runs forward and then back, so it is one frame of a looping palette
-    cycle for the warp effect.
+  detail: The uses are in warps_gfx_anims.s, where this label is one of five gfx_anim_data_ptr entries with delay
+    0x10. The sequence runs forward and then back, so it is one frame of a looping palette cycle for the warp effect.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The using routine is only shown as top level data in the warps_gfx_anims.s file, so the exact playback
-  function that consumes these frames is not known.
-- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The using routine is only shown as top level data in the warps_gfx_anims.s file, so the exact playback function
+  that consumes these frames is not known.
+- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

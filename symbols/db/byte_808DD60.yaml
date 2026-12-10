@@ -2,27 +2,31 @@ name: byte_808DD60
 address: '0x0808DD60'
 kind: data
 status: hypothesis
-summary: Unidentified 280-byte data block (15 x macro cs_pause, 14 x macro cs_set_screen_fade, 14 x macro
-  cs_wait_screen_fade) read by bn6f/maps/SkyTown/data.s
+summary: Unidentified 280-byte data block (15 x macro cs_pause, 14 x macro cs_set_screen_fade, 14 x macro cs_wait_screen_fade)
+  read by bn6f/maps/SkyTown/data.s
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_808DD60 sits at 0x0808DD60 in bn6f/data/dat24.s, 280 bytes up to byte_808DE79; 15 x macro
-    cs_pause, 14 x macro cs_set_screen_fade, 14 x macro cs_wait_screen_fade. Neighbours: end_ccs_808DD5D
-    before, byte_808DE79 (Proposed name: cutsceneSkipWarpScript_808DE79. Cutscene body that the ) after.'
+  detail: 'byte_808DD60 sits at 0x0808DD60 in bn6f/data/dat24.s, 280 bytes up to byte_808DE79; 15 x macro cs_pause,
+    14 x macro cs_set_screen_fade, 14 x macro cs_wait_screen_fade. Neighbours: end_ccs_808DD5D before, byte_808DE79
+    (Proposed name: cutsceneSkipWarpScript_808DE79. Cutscene body that the ) after.'
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^byte_808DD60::' bn6f/data/dat24.s
-  result: 'definition and first lines: byte_808DD60:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87BED60 + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+  result: 'definition and first lines: byte_808DD60:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=CompText87BED60 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyTown/data.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808DD60' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat24.s, bn6f/maps/SkyTown/data.s'
 open_questions:
-- What bn6f/maps/SkyTown/data.s do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- What bn6f/maps/SkyTown/data.s do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

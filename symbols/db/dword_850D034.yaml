@@ -2,20 +2,19 @@ name: dword_850D034
 address: '0x0850D034'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Tile graphics data of about 4352 bytes (32-bit words). It is the source of
-  an 8-bit tile copy of 15 tiles into VRAM for CentralTown warp animations, so it likely holds warp effect
-  tiles.'
+summary: 'Unidentified data: Tile graphics data of about 4352 bytes (32-bit words). It is the source of an 8-bit
+  tile copy of 15 tiles into VRAM for CentralTown warp animations, so it likely holds warp effect tiles.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_850D034 sits at 0x0850D034 in bn6f/data/dat38_59.s, 4352 bytes up to byte_850E134; 206
-    x .word, 29 x .byte. Neighbours: byte_850D014 before, byte_850E134 after.'
+  detail: 'dword_850D034 sits at 0x0850D034 in bn6f/data/dat38_59.s, 4352 bytes up to byte_850E134; 206 x .word,
+    29 x .byte. Neighbours: byte_850D014 before, byte_850E134 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^dword_850D034::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: dword_850D034:: / .word 0x3030303, 0x3030303, 0x3030303, 0x3030303,
-    0x3030303 / .word 0x4040303, 0x3030303, 0xC0C0404, 0x4040303, 0x9090C0C / .word 0xC0C0404, 0x7070909,
-    0x9090C0C, 0x6060707, 0x7070909 / .word 0x9090606, 0x4040303, 0x9090C0C, 0xC0C0404, 0x7070909'
+  result: 'definition and first lines: dword_850D034:: / .word 0x3030303, 0x3030303, 0x3030303, 0x3030303, 0x3030303
+    / .word 0x4040303, 0x3030303, 0xC0C0404, 0x4040303, 0x9090C0C / .word 0xC0C0404, 0x7070909, 0x9090C0C, 0x6060707,
+    0x7070909 / .word 0x9090606, 0x4040303, 0x9090C0C, 0xC0C0404, 0x7070909'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 5 reference lines name it, from bn6f/maps/CentralTown/warps_gfx_anims.s.
@@ -29,13 +28,18 @@ evidence:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words hold small repeated byte values such as 0x03, 0x0C, 0x09, 0x06 and 0x80, typical of
-    packed tile pixel data.
+  detail: The words hold small repeated byte values such as 0x03, 0x0C, 0x09, 0x06 and 0x80, typical of packed tile
+    pixel data.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
 - The uses are only in top-level animation data, so the warp effect it belongs to is not confirmed.
-- What bn6f/maps/CentralTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/CentralTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

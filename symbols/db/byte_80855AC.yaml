@@ -2,20 +2,20 @@ name: byte_80855AC
 address: '0x080855AC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Opening cutscene script for Seaside Town, started once when EVENT_520 is
-  not yet set. It locks the player, shows a text archive, runs a camera script and spawns NPC objects
-  before the scene plays out.'
+summary: 'Unidentified data: Opening cutscene script for Seaside Town, started once when EVENT_520 is not yet set.
+  It locks the player, shows a text archive, runs a camera script and spawns NPC objects before the scene plays
+  out.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80855AC sits at 0x080855AC in bn6f/data/dat21.s, 202 bytes up to byte_8085676; 18 x macro
-    cs_pause, 8 x macro cs_run_cutscene_camera_script, 6 x macro cs_wait_camera_script. Neighbours: end_ccs_80855AB
-    before, byte_8085676 (Proposed name: cutsceneSkipFinishScript_8085676. Finishing part of the) after.'
+  detail: 'byte_80855AC sits at 0x080855AC in bn6f/data/dat21.s, 202 bytes up to byte_8085676; 18 x macro cs_pause,
+    8 x macro cs_run_cutscene_camera_script, 6 x macro cs_wait_camera_script. Neighbours: end_ccs_80855AB before,
+    byte_8085676 (Proposed name: cutsceneSkipFinishScript_8085676. Finishing part of the) after.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^byte_80855AC::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_80855AC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_sound_cmd_803810e byte1=0x08 byte2=0x1F / cs_pause byte1=0xFF byte2=0x1E'
+  result: 'definition and first lines: byte_80855AC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_sound_cmd_803810e byte1=0x08 byte2=0x1F / cs_pause byte1=0xFF byte2=0x1E'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/data.s.
@@ -24,19 +24,24 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: The only use is a top-level ms_start_cutscene in the SeasideTown map script, gated by ms_jump_if_flag_set
-    on EVENT_520 and followed by setting that flag. The script body is a long run of cs_ commands for
-    a first-time scene.
+    on EVENT_520 and followed by setting that flag. The script body is a long run of cs_ commands for a first-time
+    scene.
   refs:
   - bn6f/data/dat21.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its neighbour seasideTownCutsceneSkipScript_80856A8 follows directly, so this is the main scene
-    body that the skip script is attached to.
+  detail: Its neighbour seasideTownCutsceneSkipScript_80856A8 follows directly, so this is the main scene body that
+    the skip script is attached to.
   refs:
   - bn6f/data/dat21.s
 open_questions:
 - The exact scene name is not known from this context, and the rest of the 54 hidden lines were not shown.
-- What bn6f/maps/SeasideTown/data.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What bn6f/maps/SeasideTown/data.s do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

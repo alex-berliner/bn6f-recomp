@@ -2,21 +2,20 @@ name: dword_8157EDC
 address: '0x08157EDC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Small 12-byte record of words in the LibInfoText block. It holds one small
-  value, a ROM pointer to data at byte_818887C, and a 0xFF00FF mask. It is one entry of a library info
-  table and is also pointed to from a 0x800001-headed record block.'
+summary: 'Unidentified data: Small 12-byte record of words in the LibInfoText block. It holds one small value, a
+  ROM pointer to data at byte_818887C, and a 0xFF00FF mask. It is one entry of a library info table and is also
+  pointed to from a 0x800001-headed record block.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_8157EDC sits at 0x08157EDC in bn6f/data/dat37.s, 12 bytes up to byte_8157EE8; 3 x .word;
-    names byte_818887C. Neighbours: byte_8157ED0 (Proposed name: spriteAnimRecordHeader_8157ED0. Short
-    12-byte record of) before, byte_8157EE8 (Proposed name: spriteAnimComboRecord_8157EE8. 24-byte block
-    holding tw) after.'
+  detail: 'dword_8157EDC sits at 0x08157EDC in bn6f/data/dat37.s, 12 bytes up to byte_8157EE8; 3 x .word; names
+    byte_818887C. Neighbours: byte_8157ED0 (Proposed name: spriteAnimRecordHeader_8157ED0. Short 12-byte record
+    of) before, byte_8157EE8 (Proposed name: spriteAnimComboRecord_8157EE8. 24-byte block holding tw) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^dword_8157EDC::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157EDC:: / .word 0x3C00 / .word byte_818887C / .word 0xFF00FF
-    / // symdb: Proposed name: spriteAnimComboRecord_8157EE8. 24-b'
+  result: 'definition and first lines: dword_8157EDC:: / .word 0x3C00 / .word byte_818887C / .word 0xFF00FF / //
+    symdb: Proposed name: spriteAnimComboRecord_8157EE8. 24-b'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from byte_81565E1, dword_81BC4E8.
@@ -24,23 +23,26 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81565E1 lists this address as the third word pointer in a record with the same header and
-    pointer layout as its neighbours. dword_81BC4E8 stores it as a word pointer right after the 0x800001
-    header, the same pattern seen for the other record blocks.
+  detail: byte_81565E1 lists this address as the third word pointer in a record with the same header and pointer
+    layout as its neighbours. dword_81BC4E8 stores it as a word pointer right after the 0x800001 header, the same
+    pattern seen for the other record blocks.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The three words are 0x3C00, a pointer to byte_818887C, and 0xFF00FF. The pointer makes this
-    a reference record, and the 0xFF00FF value looks like a color or bit mask, but neither reading is
-    confirmed.
+  detail: The three words are 0x3C00, a pointer to byte_818887C, and 0xFF00FF. The pointer makes this a reference
+    record, and the 0xFF00FF value looks like a color or bit mask, but neither reading is confirmed.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The symdb note proposes spriteAnimComboRecord_8157EE8 for the following 24-byte block, not for this
-  label, so no name is taken from it. What the 0x3C00 value and the mask are for, and what byte_818887C
-  holds, are unknown.
-- What byte_81565E1, dword_81BC4E8 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- The symdb note proposes spriteAnimComboRecord_8157EE8 for the following 24-byte block, not for this label, so
+  no name is taken from it. What the 0x3C00 value and the mask are for, and what byte_818887C holds, are unknown.
+- What byte_81565E1, dword_81BC4E8 do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

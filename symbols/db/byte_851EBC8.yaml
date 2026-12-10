@@ -2,20 +2,19 @@ name: byte_851EBC8
 address: '0x0851EBC8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 64-byte palette animation frame used by the Cyber Academy warp gfx animation
-  script. It repeats one color word (0x7C1F) across most of the frame, and the script copies it into palette
-  RAM at unk_30019A0.'
+summary: 'Unidentified data: A 64-byte palette animation frame used by the Cyber Academy warp gfx animation script.
+  It repeats one color word (0x7C1F) across most of the frame, and the script copies it into palette RAM at unk_30019A0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_851EBC8 sits at 0x0851EBC8 in bn6f/data/dat38_59.s, 64 bytes up to byte_851EC08; 8 x .byte.
-    Neighbours: byte_851EBA8 before, byte_851EC08 after.'
+  detail: 'byte_851EBC8 sits at 0x0851EBC8 in bn6f/data/dat38_59.s, 64 bytes up to byte_851EC08; 8 x .byte. Neighbours:
+    byte_851EBA8 before, byte_851EC08 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_851EBC8::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_851EBC8:: / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
-    0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F,
-    0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F / .byte 0x7C, 0xBF, 0x19, 0x7F, 0x4F, 0x1F, 0x7C, 0x1F, 0x7C'
+  result: 'definition and first lines: byte_851EBC8:: / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F
+    / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
+    0x7C, 0x1F / .byte 0x7C, 0xBF, 0x19, 0x7F, 0x4F, 0x1F, 0x7C, 0x1F, 0x7C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
@@ -29,14 +28,19 @@ evidence:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are mostly the repeated pair 1F 7C, which is one 16-bit color word, followed by a
-    short tail. This fits palette frame data for a color cycle.
+  detail: The bytes are mostly the repeated pair 1F 7C, which is one 16-bit color word, followed by a short tail.
+    This fits palette frame data for a color cycle.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- The animation's name and which warp effect it belongs to are not shown. The top-level script gives no
-  function name to cite.
-- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The animation's name and which warp effect it belongs to are not shown. The top-level script gives no function
+  name to cite.
+- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

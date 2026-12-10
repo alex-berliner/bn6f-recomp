@@ -2,19 +2,19 @@ name: byte_85EACCC
 address: '0x085EACCC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 16-colour palette animation frame (32 bytes of BGR555 colour words) read
-  through gfx_anim_data_ptr in the GreenArea warp animation script.'
+summary: 'Unidentified data: 16-colour palette animation frame (32 bytes of BGR555 colour words) read through gfx_anim_data_ptr
+  in the GreenArea warp animation script.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85EACCC sits at 0x085EACCC in bn6f/data/dat38_60.s, 32 bytes up to byte_85EACEC; 3 x .byte.
-    Neighbours: byte_85EACAC before, byte_85EACEC after.'
+  detail: 'byte_85EACCC sits at 0x085EACCC in bn6f/data/dat38_60.s, 32 bytes up to byte_85EACEC; 3 x .byte. Neighbours:
+    byte_85EACAC before, byte_85EACEC after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85EACCC::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85EACCC:: / .byte 0x80, 0x0, 0xEF, 0x3, 0xC0, 0x3, 0x60, 0x3,
-    0x0, 0x3,  / .byte 0xED, 0x7F, 0xC0, 0x7F, 0xE0, 0x7E, 0x0, 0x7E, 0xE0, 0 / .byte 0xFF, 0x1F, 0x7E,
-    0x7, 0xFF, 0x6, 0x1F, 0x6 / byte_85EACEC::'
+  result: 'definition and first lines: byte_85EACCC:: / .byte 0x80, 0x0, 0xEF, 0x3, 0xC0, 0x3, 0x60, 0x3, 0x0, 0x3,  /
+    .byte 0xED, 0x7F, 0xC0, 0x7F, 0xE0, 0x7E, 0x0, 0x7E, 0xE0, 0 / .byte 0xFF, 0x1F, 0x7E, 0x7, 0xFF, 0x6, 0x1F,
+    0x6 / byte_85EACEC::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
@@ -23,20 +23,24 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: It is listed as a frame pointer in two gfx_anim_data_ptr sequences in bn6f/maps/GreenArea/warps_gfx_anims.s,
-    next to a gfx_anim_pal_copy of 0x20 bytes into unk_3001AC0. The uses are top-level data lists, not
-    named functions.
+    next to a gfx_anim_pal_copy of 0x20 bytes into unk_3001AC0. The uses are top-level data lists, not named functions.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes read as 16 little-endian 16-bit words all below 0x8000, which fits BGR555 colour
-    values. The sequence shifts from blue-green toward warmer values.
+  detail: The 32 bytes read as 16 little-endian 16-bit words all below 0x8000, which fits BGR555 colour values.
+    The sequence shifts from blue-green toward warmer values.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The using code is only top-level data, so the exact animation routine and the palette slot it targets
-  are not confirmed.
-- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The using code is only top-level data, so the exact animation routine and the palette slot it targets are not
+  confirmed.
+- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

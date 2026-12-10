@@ -2,19 +2,19 @@ name: byte_8614180
 address: '0x08614180'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 32-byte frame of the same 16-colour palette cycle for the Mr Weather
-  compound warp area. It differs from its neighbour frames in a few entries around the middle of the palette.'
+summary: 'Unidentified data: One 32-byte frame of the same 16-colour palette cycle for the Mr Weather compound warp
+  area. It differs from its neighbour frames in a few entries around the middle of the palette.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8614180 sits at 0x08614180 in bn6f/data/dat38_60.s, 32 bytes up to byte_86141A0; 4 x .byte.
-    Neighbours: byte_8614160 before, byte_86141A0 after.'
+  detail: 'byte_8614180 sits at 0x08614180 in bn6f/data/dat38_60.s, 32 bytes up to byte_86141A0; 4 x .byte. Neighbours:
+    byte_8614160 before, byte_86141A0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8614180::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8614180:: / .byte 0x0, 0x20, 0xDC, 0x23, 0xD7, 0x3B, 0xCC,
-    0x6F, 0xFF / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDF, 0x6F / .byte 0x1F, 0x7C, 0x9F,
-    0x35, 0x5F, 0x23, 0x9F, 0x2F, 0x7F / .byte 0x1A, 0xFF, 0x1A, 0xBF, 0x17'
+  result: 'definition and first lines: byte_8614180:: / .byte 0x0, 0x20, 0xDC, 0x23, 0xD7, 0x3B, 0xCC, 0x6F, 0xFF
+    / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDF, 0x6F / .byte 0x1F, 0x7C, 0x9F, 0x35, 0x5F, 0x23, 0x9F,
+    0x2F, 0x7F / .byte 0x1A, 0xFF, 0x1A, 0xBF, 0x17'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -22,20 +22,24 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used as a gfx_anim_data_ptr with delay 8 in bn6f/maps/MrWeatherComp/warps_gfx_anims.s, in the
-    same frame sequence as byte_8614140, byte_8614160 and byte_86141A0. The sequence is copied to palette_3001960
-    with gfx_anim_pal_copy.
+  detail: Used as a gfx_anim_data_ptr with delay 8 in bn6f/maps/MrWeatherComp/warps_gfx_anims.s, in the same frame
+    sequence as byte_8614140, byte_8614160 and byte_86141A0. The sequence is copied to palette_3001960 with gfx_anim_pal_copy.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes match the other frames except for a reordering of a few 16-bit entries, which fits
-    a palette shift animation.
+  detail: The bytes match the other frames except for a reordering of a few 16-bit entries, which fits a palette
+    shift animation.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Which effect uses the cycle and what the exact order of the frames is.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

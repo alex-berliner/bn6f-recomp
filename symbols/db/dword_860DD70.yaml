@@ -2,20 +2,18 @@ name: dword_860DD70
 address: '0x0860DD70'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 32-byte record of graphics animation frame data used by the warp graphics
-  animation scripts of the GraveyardImmortalArea map. It is listed as a frame pointer with a delay of
-  0x10 in those scripts.'
+summary: 'Unidentified data: 32-byte record of graphics animation frame data used by the warp graphics animation
+  scripts of the GraveyardImmortalArea map. It is listed as a frame pointer with a delay of 0x10 in those scripts.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_860DD70 sits at 0x0860DD70 in bn6f/data/dat38_60.s, 32 bytes up to dword_860DD90; 2 x
-    .word. Neighbours: dword_860DD50 before, dword_860DD90 after.'
+  detail: 'dword_860DD70 sits at 0x0860DD70 in bn6f/data/dat38_60.s, 32 bytes up to dword_860DD90; 2 x .word. Neighbours:
+    dword_860DD50 before, dword_860DD90 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_860DD70::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_860DD70:: / .word 0x7EFF0080, 0x6A387ABB, 0x453055B7, 0x9D30EA,
-    0x19F011 / .word 0x1DF, 0x0, 0x0 / dword_860DD90:: / .word 0x7EFF0080, 0x6A387ABB, 0x453055B7, 0x21F30EA,
-    0x29F02'
+  result: 'definition and first lines: dword_860DD70:: / .word 0x7EFF0080, 0x6A387ABB, 0x453055B7, 0x9D30EA, 0x19F011
+    / .word 0x1DF, 0x0, 0x0 / dword_860DD90:: / .word 0x7EFF0080, 0x6A387ABB, 0x453055B7, 0x21F30EA, 0x29F02'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
@@ -24,20 +22,25 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Both uses are top-level gfx_anim_data_ptr entries in bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s,
-    each with delay 0x10, so the label is one animation frame in a warp effect sequence. No named function
-    is shown as the user.
+    each with delay 0x10, so the label is one animation frame in a warp effect sequence. No named function is shown
+    as the user.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes hold five words of frame values followed by 0x1DF and two zero words. This layout
-    is consistent with a small frame descriptor, but its exact fields are not known from the context.
+  detail: The 32 bytes hold five words of frame values followed by 0x1DF and two zero words. This layout is consistent
+    with a small frame descriptor, but its exact fields are not known from the context.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Which function or effect runs these warp scripts, and what the individual words control (position, tile
-  index, or palette).
-- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each
-  field means); reading their loops would settle it.
+- Which function or effect runs these warp scripts, and what the individual words control (position, tile index,
+  or palette).
+- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

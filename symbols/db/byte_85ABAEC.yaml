@@ -2,20 +2,20 @@ name: byte_85ABAEC
 address: '0x085ABAEC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: About 32 bytes of animation frame data, same format family as its neighbours.
-  It is referenced as a gfx_anim_data_ptr entry, with frame delay 0x08, in the JudgeTreeComp warp animation
-  lists, and it is looped on itself.'
+summary: 'Unidentified data: About 32 bytes of animation frame data, same format family as its neighbours. It is
+  referenced as a gfx_anim_data_ptr entry, with frame delay 0x08, in the JudgeTreeComp warp animation lists, and
+  it is looped on itself.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABAEC sits at 0x085ABAEC in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABB0C; 3 x .byte.
-    Neighbours: byte_85ABACC before, byte_85ABB0C after.'
+  detail: 'byte_85ABAEC sits at 0x085ABAEC in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABB0C; 3 x .byte. Neighbours:
+    byte_85ABACC before, byte_85ABB0C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABAEC::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABAEC:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x59, 0x5, / .byte 0x12, 0x41, 0x1D, 0xEB, 0x1D, 0xDB, 0x12, 0x96, 0x27,  / .byte 0x3F, 0x1, 0xFF,
-    0x1, 0xDF, 0x2, 0x9, 0x1F, 0x4, 0x0 / byte_85ABB0C::'
+  result: 'definition and first lines: byte_85ABAEC:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
+    0x5, / .byte 0x12, 0x41, 0x1D, 0xEB, 0x1D, 0xDB, 0x12, 0x96, 0x27,  / .byte 0x3F, 0x1, 0xFF, 0x1, 0xDF, 0x2,
+    0x9, 0x1F, 0x4, 0x0 / byte_85ABB0C::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -29,14 +29,19 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: It shares the same 4-byte header and layout as byte_85ABACC, with a different middle section,
-    which suggests a second frame set of the same animation type.
+  detail: It shares the same 4-byte header and layout as byte_85ABACC, with a different middle section, which suggests
+    a second frame set of the same animation type.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether the differing middle bytes are separate frames or different tile and palette targets, and what
-  the trailing 0x09, 0x1F, 0x04 bytes mean.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Whether the differing middle bytes are separate frames or different tile and palette targets, and what the trailing
+  0x09, 0x1F, 0x04 bytes mean.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

@@ -2,18 +2,18 @@ name: unk_859E45C
 address: '0x0859E45C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 32-byte palette frame of 16 colours (BGR555 words) that alternates with
-  unk_859E43C to animate a palette in the AquariumComp map.'
+summary: 'Unidentified data: A 32-byte palette frame of 16 colours (BGR555 words) that alternates with unk_859E43C
+  to animate a palette in the AquariumComp map.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_859E45C sits at 0x0859E45C in bn6f/data/dat38_60.s, 32 bytes up to unk_859E47C; 1 x .word.
-    Neighbours: unk_859E43C before, unk_859E47C after.'
+  detail: 'unk_859E45C sits at 0x0859E45C in bn6f/data/dat38_60.s, 32 bytes up to unk_859E47C; 1 x .word. Neighbours:
+    unk_859E43C before, unk_859E47C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_859E45C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_859E45C:: / .word 0x68E05400, 0x7EC07DC0, 0x7FF37F6B, 0x37F57FFB,
-    0x57FF /  / unk_859E47C:: / .word 0x68E05400, 0x7EC07DC0, 0x7FF37F6B, 0x7E857FFB, 0x46BF'
+  result: 'definition and first lines: unk_859E45C:: / .word 0x68E05400, 0x7EC07DC0, 0x7FF37F6B, 0x37F57FFB, 0x57FF
+    /  / unk_859E47C:: / .word 0x68E05400, 0x7EC07DC0, 0x7FF37F6B, 0x7E857FFB, 0x46BF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
@@ -21,19 +21,23 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The AquariumComp animation script copies 0x20 bytes into the palette buffer at unk_3001A20 and
-    then alternates this label with unk_859E43C at a delay of 6 frames.
+  detail: The AquariumComp animation script copies 0x20 bytes into the palette buffer at unk_3001A20 and then alternates
+    this label with unk_859E43C at a delay of 6 frames.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The eight words hold 16-bit colour values such as 0x7FFF and 0x7EC0, consistent with GBA palette
-    entries.
+  detail: The eight words hold 16-bit colour values such as 0x7FFF and 0x7EC0, consistent with GBA palette entries.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - The effect being animated, such as water or lights, is not stated in the context.
-- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

@@ -2,20 +2,19 @@ name: byte_8614404
 address: '0x08614404'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte block of 32 bytes read as animation data through gfx_anim_data_ptr in
-  the MrWeatherComp warp GFX animation table. Its contents are a run of paired byte values, not a named
-  structure.'
+summary: 'Unidentified data: Byte block of 32 bytes read as animation data through gfx_anim_data_ptr in the MrWeatherComp
+  warp GFX animation table. Its contents are a run of paired byte values, not a named structure.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8614404 sits at 0x08614404 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614424; 4 x .byte.
-    Neighbours: byte_86143E4 before, byte_8614424 after.'
+  detail: 'byte_8614404 sits at 0x08614404 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614424; 4 x .byte. Neighbours:
+    byte_86143E4 before, byte_8614424 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8614404::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8614404:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9,
-    0x7C, 0x4A / .byte 0x4D, 0xB0, 0x52, 0x94, 0x53, 0x30, 0x51, 0x32, 0x3E / .byte 0x6E, 0x55, 0x34,
-    0x5E, 0xFF, 0x22, 0x1F, 0x2B, 0x3F / .byte 0x22, 0x9F, 0x22, 0x66, 0x48'
+  result: 'definition and first lines: byte_8614404:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9, 0x7C, 0x4A
+    / .byte 0x4D, 0xB0, 0x52, 0x94, 0x53, 0x30, 0x51, 0x32, 0x3E / .byte 0x6E, 0x55, 0x34, 0x5E, 0xFF, 0x22, 0x1F,
+    0x2B, 0x3F / .byte 0x22, 0x9F, 0x22, 0x66, 0x48'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -23,20 +22,24 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced twice in the MrWeatherComp warps_gfx_anims table as a gfx_anim_data_ptr with delay
-    0x08, alongside byte_86143C4, byte_86143E4 and byte_8614424, so it is one entry of a set of animation
-    data blocks.
+  detail: Referenced twice in the MrWeatherComp warps_gfx_anims table as a gfx_anim_data_ptr with delay 0x08, alongside
+    byte_86143C4, byte_86143E4 and byte_8614424, so it is one entry of a set of animation data blocks.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its 32 bytes are nearly identical to byte_8614424, differing only in the order of two pairs
-    near the end, which suggests frame variants of the same animation.
+  detail: Its 32 bytes are nearly identical to byte_8614424, differing only in the order of two pairs near the end,
+    which suggests frame variants of the same animation.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Exact frame format and which map or battle background uses this animation set.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

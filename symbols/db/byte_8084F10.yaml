@@ -2,21 +2,20 @@ name: byte_8084F10
 address: '0x08084F10'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Cutscene script bytecode for a Seaside Town scene. It locks the player, shows
-  a text archive, runs a camera script, spawns NPCs, hides the player, sets a skip script and displays
-  text. It is started from the map script as a cutscene entry point.'
+summary: 'Unidentified data: Cutscene script bytecode for a Seaside Town scene. It locks the player, shows a text
+  archive, runs a camera script, spawns NPCs, hides the player, sets a skip script and displays text. It is started
+  from the map script as a cutscene entry point.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8084F10 sits at 0x08084F10 in bn6f/data/dat21.s, 420 bytes up to byte_80850B4; 31 x macro
-    cs_pause, 15 x macro cs_run_text_script_not_from_mem, 15 x macro cs_wait_chatbox. Neighbours: end_ccs_8084F0D
-    before, byte_80850B4 (Proposed name: owCutsceneRevealScript_80850B4. Overworld cutscene comm) after.'
+  detail: 'byte_8084F10 sits at 0x08084F10 in bn6f/data/dat21.s, 420 bytes up to byte_80850B4; 31 x macro cs_pause,
+    15 x macro cs_run_text_script_not_from_mem, 15 x macro cs_wait_chatbox. Neighbours: end_ccs_8084F0D before,
+    byte_80850B4 (Proposed name: owCutsceneRevealScript_80850B4. Overworld cutscene comm) after.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^byte_8084F10::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8084F10:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87AB96C + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+  result: 'definition and first lines: byte_8084F10:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=CompText87AB96C + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/data.s.
@@ -24,19 +23,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/SeasideTown/data.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is in the Seaside Town map data, where ms_start_cutscene uses this label
-    as its script pointer before jumping to dword_805AA50.
+  detail: The only reference is in the Seaside Town map data, where ms_start_cutscene uses this label as its script
+    pointer before jumping to dword_805AA50.
   refs:
   - bn6f/data/dat21.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The script begins with a player lock, decompresses a text archive, runs a camera script and
-    sets a skip script, which fits a full cutscene entry point.
+  detail: The script begins with a player lock, decompresses a text archive, runs a camera script and sets a skip
+    script, which fits a full cutscene entry point.
   refs:
   - bn6f/data/dat21.s
 open_questions:
 - The exact story beat of this cutscene and a proper name are not shown in the context.
-- What bn6f/maps/SeasideTown/data.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What bn6f/maps/SeasideTown/data.s do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

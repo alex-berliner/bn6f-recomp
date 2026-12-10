@@ -1,4 +1,4 @@
-name: byte_8086A37
+name: battleBeastSpCutsceneScriptBody_8086A37
 address: '0x08086A36'
 kind: data
 status: probable
@@ -30,3 +30,14 @@ open_questions:
 - The exact role of each command and the segment order are not fully decoded in this context.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8086A37 -> battleBeastSpCutsceneScriptBody_8086A37
+  where: bn6f 8c53cfd8
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8086A37

@@ -2,20 +2,19 @@ name: unk_859E47C
 address: '0x0859E47C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Eight 16-bit colour values (BGR555 palette data, 32 bytes) followed by a
-  size word of 0x20. It is one of the animation frames read by the AquariumComp warp animation through
-  gfx_anim_data_ptr entries with delay 6, so it is most likely a palette frame for a warp effect.'
+summary: 'Unidentified data: Eight 16-bit colour values (BGR555 palette data, 32 bytes) followed by a size word
+  of 0x20. It is one of the animation frames read by the AquariumComp warp animation through gfx_anim_data_ptr entries
+  with delay 6, so it is most likely a palette frame for a warp effect.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_859E47C sits at 0x0859E47C in bn6f/data/dat38_60.s, 36 bytes up to unk_859E4A0; 2 x .word.
-    Neighbours: unk_859E45C before, unk_859E4A0 after.'
+  detail: 'unk_859E47C sits at 0x0859E47C in bn6f/data/dat38_60.s, 36 bytes up to unk_859E4A0; 2 x .word. Neighbours:
+    unk_859E45C before, unk_859E4A0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_859E47C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_859E47C:: / .word 0x68E05400, 0x7EC07DC0, 0x7FF37F6B, 0x7E857FFB,
-    0x46BF / .word 0x00000020 / unk_859E4A0:: / .word 0x45E050A0, 0x7DA04400, 0x7EE67E81, 0x7E817F4B,
-    0x7E81'
+  result: 'definition and first lines: unk_859E47C:: / .word 0x68E05400, 0x7EC07DC0, 0x7FF37F6B, 0x7E857FFB, 0x46BF
+    / .word 0x00000020 / unk_859E4A0:: / .word 0x45E050A0, 0x7DA04400, 0x7EE67E81, 0x7E817F4B, 0x7E81'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
@@ -23,20 +22,25 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words hold 16-bit colour values in the usual BGR555 layout, followed by 0x00000020 as a
-    size. This is consistent with a palette or colour-cycle frame.
+  detail: The words hold 16-bit colour values in the usual BGR555 layout, followed by 0x00000020 as a size. This
+    is consistent with a palette or colour-cycle frame.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Two top-level gfx_anim_data_ptr lists in bn6f/maps/AquariumComp/warps_gfx_anims.s use it as
-    a frame with delay 6, alternating with unk_859E43C.
+  detail: Two top-level gfx_anim_data_ptr lists in bn6f/maps/AquariumComp/warps_gfx_anims.s use it as a frame with
+    delay 6, alternating with unk_859E43C.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Which warp effect it belongs to and what the trailing size word controls are not shown in the context.
-  The using entries are top-level lists, not named functions.
-- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Which warp effect it belongs to and what the trailing size word controls are not shown in the context. The using
+  entries are top-level lists, not named functions.
+- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

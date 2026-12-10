@@ -6,20 +6,25 @@ summary: Unidentified 32-byte data block (1 x .word) read by bn6f/maps/GreenTown
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_855B13C sits at 0x0855B13C in bn6f/data/dat38_59.s, 32 bytes up to unk_855B15C; 1 x .word.
-    Neighbours: unk_855B11C before, unk_855B15C after.'
+  detail: 'unk_855B13C sits at 0x0855B13C in bn6f/data/dat38_59.s, 32 bytes up to unk_855B15C; 1 x .word. Neighbours:
+    unk_855B11C before, unk_855B15C after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_855B13C::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_855B13C:: / .word 0x7C1F7C1F, 0x0EB67C1F, 0x0EB60EB6, 0x318D18E8,
-    0x318D /  / unk_855B15C:: / .word 0x7C1F7C1F, 0x18E87C1F, 0x3A0E318D, 0x318D18E8, 0x318D'
+  result: 'definition and first lines: unk_855B13C:: / .word 0x7C1F7C1F, 0x0EB67C1F, 0x0EB60EB6, 0x318D18E8, 0x318D
+    /  / unk_855B15C:: / .word 0x7C1F7C1F, 0x18E87C1F, 0x3A0E318D, 0x318D18E8, 0x318D'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/GreenTown/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_855B13C' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/GreenTown/warps_gfx_anims.s'
 open_questions:
-- What bn6f/maps/GreenTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/GreenTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

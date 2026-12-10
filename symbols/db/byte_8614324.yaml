@@ -2,19 +2,19 @@ name: byte_8614324
 address: '0x08614324'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 32-byte palette frame of 16 BGR555 colors, the third frame of the same
-  four-frame color-cycling animation on the MrWeatherComp warps. Its tail is the third rotation step.'
+summary: 'Unidentified data: A 32-byte palette frame of 16 BGR555 colors, the third frame of the same four-frame
+  color-cycling animation on the MrWeatherComp warps. Its tail is the third rotation step.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8614324 sits at 0x08614324 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614344; 4 x .byte.
-    Neighbours: byte_8614304 before, byte_8614344 after.'
+  detail: 'byte_8614324 sits at 0x08614324 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614344; 4 x .byte. Neighbours:
+    byte_8614304 before, byte_8614344 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8614324::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8614324:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9,
-    0x7C, 0x48 / .byte 0x55, 0x6C, 0x66, 0x2E, 0x6F, 0x45, 0x59, 0x92, 0x58 / .byte 0x1F, 0x7C, 0xC, 0x64,
-    0x5C, 0x2C, 0xBE, 0x2C, 0xFF / .byte 0x2C, 0x1B, 0x2C, 0x66, 0x48'
+  result: 'definition and first lines: byte_8614324:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9, 0x7C, 0x48
+    / .byte 0x55, 0x6C, 0x66, 0x2E, 0x6F, 0x45, 0x59, 0x92, 0x58 / .byte 0x1F, 0x7C, 0xC, 0x64, 0x5C, 0x2C, 0xBE,
+    0x2C, 0xFF / .byte 0x2C, 0x1B, 0x2C, 0x66, 0x48'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -22,20 +22,25 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced by gfx_anim_data_ptr in the top-level animation sequences at warps_gfx_anims.s lines
-    133, 135, 137, all using delay 8 and copying to palette_3001960 through gfx_anim_pal_copy.
+  detail: Referenced by gfx_anim_data_ptr in the top-level animation sequences at warps_gfx_anims.s lines 133, 135,
+    137, all using delay 8 and copying to palette_3001960 through gfx_anim_pal_copy.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Shares its first 18 bytes with the other frames. Its tail (0x5C2C, 0xBE2C, 0xFF2C, 0x1B2C, 0x662C
-    order) is a rotated version of the tail colors in byte_86142E4 and byte_8614304.
+  detail: Shares its first 18 bytes with the other frames. Its tail (0x5C2C, 0xBE2C, 0xFF2C, 0x1B2C, 0x662C order)
+    is a rotated version of the tail colors in byte_86142E4 and byte_8614304.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The owning function is not named in the context, so the animation's game-level purpose is unknown. Its
-  use in other map scripts is not checked.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The owning function is not named in the context, so the animation's game-level purpose is unknown. Its use in
+  other map scripts is not checked.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

@@ -6,21 +6,26 @@ summary: Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/MrWeather
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86142C4 sits at 0x086142C4 in bn6f/data/dat38_60.s, 32 bytes up to byte_86142E4; 4 x .byte.
-    Neighbours: byte_86142A0 before, byte_86142E4 after.'
+  detail: 'byte_86142C4 sits at 0x086142C4 in bn6f/data/dat38_60.s, 32 bytes up to byte_86142E4; 4 x .byte. Neighbours:
+    byte_86142A0 before, byte_86142E4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86142C4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86142C4:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9,
-    0x7C, 0x48 / .byte 0x55, 0x6C, 0x66, 0x2E, 0x6F, 0x45, 0x59, 0x92, 0x58 / .byte 0x1F, 0x7C, 0xC, 0x64,
-    0x1B, 0x2C, 0x5C, 0x2C, 0xBE / .byte 0x2C, 0xFF, 0x2C, 0x66, 0x48'
+  result: 'definition and first lines: byte_86142C4:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9, 0x7C, 0x48
+    / .byte 0x55, 0x6C, 0x66, 0x2E, 0x6F, 0x45, 0x59, 0x92, 0x58 / .byte 0x1F, 0x7C, 0xC, 0x64, 0x1B, 0x2C, 0x5C,
+    0x2C, 0xBE / .byte 0x2C, 0xFF, 0x2C, 0x66, 0x48'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86142C4' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 open_questions:
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

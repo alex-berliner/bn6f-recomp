@@ -7,15 +7,14 @@ summary: 'Unidentified data: Table of sprite pointers indexed from 0x0, one of t
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_8032114 sits at 0x08032114 in bn6f/data/SpritePointersList.s, 128 bytes up to npcSpritePtrs;
-    32 x .word; names sprite_8399578, sprite_839AAB8, sprite_839B9C0, sprite_839CCDC, sprite_83A000C.
-    Neighbours: off_8031FA4 (Proposed name: enemySpritePtrs_8031FA4. Table of sprite pointers, inde) before,
-    npcSpritePtrs after.'
+  detail: 'off_8032114 sits at 0x08032114 in bn6f/data/SpritePointersList.s, 128 bytes up to npcSpritePtrs; 32 x
+    .word; names sprite_8399578, sprite_839AAB8, sprite_839B9C0, sprite_839CCDC, sprite_83A000C. Neighbours: off_8031FA4
+    (Proposed name: enemySpritePtrs_8031FA4. Table of sprite pointers, inde) before, npcSpritePtrs after.'
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -n -A8 -E '^off_8032114::' bn6f/data/SpritePointersList.s
-  result: 'definition and first lines: off_8032114:: / .word sprite_8399578 // 0x0 / .word sprite_839AAB8
-    // 0x1 / .word sprite_839B9C0 // 0x2 / .word sprite_839CCDC // 0x3'
+  result: 'definition and first lines: off_8032114:: / .word sprite_8399578 // 0x0 / .word sprite_839AAB8 // 0x1
+    / .word sprite_839B9C0 // 0x2 / .word sprite_839CCDC // 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from SpritePointersList.
@@ -29,13 +28,18 @@ evidence:
   - bn6f/data/SpritePointersList.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Each entry is a .word pointer to a sprite_ label, indexed by sequential numbers 0x0 onward,
-    which is the shape of a per-entity sprite lookup list.
+  detail: Each entry is a .word pointer to a sprite_ label, indexed by sequential numbers 0x0 onward, which is the
+    shape of a per-entity sprite lookup list.
   refs:
   - bn6f/data/SpritePointersList.s
 open_questions:
 - Which entity or map group these sprites belong to, since no user of the table is visible in the context.
-- What SpritePointersList do with it (element size and count, what each field means); reading their loops
-  would settle it.
+- What SpritePointersList do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

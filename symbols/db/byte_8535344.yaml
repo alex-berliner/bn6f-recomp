@@ -2,20 +2,19 @@ name: byte_8535344
 address: '0x08535344'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Palette animation frame of 16 BGR555 colors (32 bytes) in the SeasideTown
-  warp gfx animation''s first palette set. It is cycled with a delay of 0x18 alongside its neighbouring
-  frames.'
+summary: 'Unidentified data: Palette animation frame of 16 BGR555 colors (32 bytes) in the SeasideTown warp gfx
+  animation''s first palette set. It is cycled with a delay of 0x18 alongside its neighbouring frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8535344 sits at 0x08535344 in bn6f/data/dat38_59.s, 32 bytes up to byte_8535364; 4 x .byte.
-    Neighbours: byte_8535324 before, byte_8535364 after.'
+  detail: 'byte_8535344 sits at 0x08535344 in bn6f/data/dat38_59.s, 32 bytes up to byte_8535364; 4 x .byte. Neighbours:
+    byte_8535324 before, byte_8535364 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8535344::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8535344:: / .byte 0x45, 0x35, 0x45, 0x35, 0x30, 0x7F, 0xE4,
-    0x71, 0x23 / .byte 0x31, 0x23, 0x31, 0x30, 0x7F, 0x45, 0x7E, 0xA0, 0x28 / .byte 0xA0, 0x28, 0x30,
-    0x7F, 0x45, 0x7E, 0xA0, 0x28, 0xA0 / .byte 0x28, 0x30, 0x7F, 0x45, 0x7E'
+  result: 'definition and first lines: byte_8535344:: / .byte 0x45, 0x35, 0x45, 0x35, 0x30, 0x7F, 0xE4, 0x71, 0x23
+    / .byte 0x31, 0x23, 0x31, 0x30, 0x7F, 0x45, 0x7E, 0xA0, 0x28 / .byte 0xA0, 0x28, 0x30, 0x7F, 0x45, 0x7E, 0xA0,
+    0x28, 0xA0 / .byte 0x28, 0x30, 0x7F, 0x45, 0x7E'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -23,8 +22,8 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes form 16-bit little-endian color values in the BGR555 range, and they are similar to
-    the neighbouring frames, which suggests a gradual palette cycle.
+  detail: The bytes form 16-bit little-endian color values in the BGR555 range, and they are similar to the neighbouring
+    frames, which suggests a gradual palette cycle.
   refs:
   - bn6f/data/dat38_59.s
 - method: caller-analysis
@@ -34,9 +33,14 @@ evidence:
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- The using code is top-level data with no named function, so the exact animation owner and playback logic
-  are not confirmed.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The using code is top-level data with no named function, so the exact animation owner and playback logic are not
+  confirmed.
+- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

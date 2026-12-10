@@ -2,19 +2,18 @@ name: dword_860D4F0
 address: '0x0860D4F0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 32-byte palette frame (16 BGR555 colors) in the Undernet warp gfx palette
-  animation. It is reused several times across the forward and reverse frame sequences.'
+summary: 'Unidentified data: One 32-byte palette frame (16 BGR555 colors) in the Undernet warp gfx palette animation.
+  It is reused several times across the forward and reverse frame sequences.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_860D4F0 sits at 0x0860D4F0 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D510; 2 x
-    .word. Neighbours: dword_860D4D0 before, dword_860D510 after.'
+  detail: 'dword_860D4F0 sits at 0x0860D4F0 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D510; 2 x .word. Neighbours:
+    dword_860D4D0 before, dword_860D510 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_860D4F0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_860D4F0:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x7D5F3D4A,
-    0x7E1F / .word 0x7E9F, 0x0, 0x0 / dword_860D510:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x7E3F3D4A,
-    0x7E7F'
+  result: 'definition and first lines: dword_860D4F0:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x7D5F3D4A, 0x7E1F
+    / .word 0x7E9F, 0x0, 0x0 / dword_860D510:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x7E3F3D4A, 0x7E7F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -23,19 +22,23 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Used at top level in bn6f/maps/Undernet/warps_gfx_anims.s around lines 162 and 164, inside gfx_anim_data_ptr
-    lists with delay 0x10. It appears several times in each list, which suggests it is a hold or midpoint
-    frame.
+    lists with delay 0x10. It appears several times in each list, which suggests it is a hold or midpoint frame.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'Holds 32 bytes: five packed words of 15-bit color values, then 0x7E9F, then two zero words,
-    the same layout as the neighbouring palette frames.'
+  detail: 'Holds 32 bytes: five packed words of 15-bit color values, then 0x7E9F, then two zero words, the same
+    layout as the neighbouring palette frames.'
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Whether the repeated use means it is a held frame, and which effect the sequence belongs to.
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

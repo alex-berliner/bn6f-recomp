@@ -2,19 +2,18 @@ name: dword_860D4D0
 address: '0x0860D4D0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 32-byte palette frame (16 BGR555 colors) in the Undernet warp gfx palette
-  animation sequence. It sits between the neighbouring frames and is played in order with delay 0x10.'
+summary: 'Unidentified data: One 32-byte palette frame (16 BGR555 colors) in the Undernet warp gfx palette animation
+  sequence. It sits between the neighbouring frames and is played in order with delay 0x10.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_860D4D0 sits at 0x0860D4D0 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D4F0; 2 x
-    .word. Neighbours: dword_860D4B0 before, dword_860D4F0 after.'
+  detail: 'dword_860D4D0 sits at 0x0860D4D0 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D4F0; 2 x .word. Neighbours:
+    dword_860D4B0 before, dword_860D4F0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_860D4D0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_860D4D0:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x701E3D4A,
-    0x7CBF / .word 0x7D1F, 0x0, 0x0 / dword_860D4F0:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x7D5F3D4A,
-    0x7E1F'
+  result: 'definition and first lines: dword_860D4D0:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x701E3D4A, 0x7CBF
+    / .word 0x7D1F, 0x0, 0x0 / dword_860D4F0:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x7D5F3D4A, 0x7E1F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -22,20 +21,25 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used at top level in bn6f/maps/Undernet/warps_gfx_anims.s around lines 161 and 165. Both uses
-    are gfx_anim_data_ptr lists with delay 0x10 that include the same frames as dword_860D4B0 and dword_860D4F0,
-    in forward and reverse order, ending with gfx_anim_loop.
+  detail: Used at top level in bn6f/maps/Undernet/warps_gfx_anims.s around lines 161 and 165. Both uses are gfx_anim_data_ptr
+    lists with delay 0x10 that include the same frames as dword_860D4B0 and dword_860D4F0, in forward and reverse
+    order, ending with gfx_anim_loop.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'Holds 32 bytes: five packed words of 15-bit color values, then 0x7D1F, then two zero words.
-    It has the same layout as the other frames in this group.'
+  detail: 'Holds 32 bytes: five packed words of 15-bit color values, then 0x7D1F, then two zero words. It has the
+    same layout as the other frames in this group.'
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Exact frame order within the warp effect and how the sequence is triggered.
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

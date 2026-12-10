@@ -6,21 +6,26 @@ summary: Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/Undergrou
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85F1678 sits at 0x085F1678 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F1698; 4 x .byte.
-    Neighbours: dword_85EE448 before, byte_85F1698 after.'
+  detail: 'byte_85F1678 sits at 0x085F1678 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F1698; 4 x .byte. Neighbours:
+    dword_85EE448 before, byte_85F1698 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85F1678::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85F1678:: / .byte 0x0, 0x0, 0x7B, 0x7D, 0xD8, 0x70, 0xF3,
-    0x60, 0xF3, 0x / .byte 0x71, 0x30, 0x2E, 0x28, 0x96, 0x67, 0x15, 0x5F, 0xD2,  / .byte 0x2E, 0x46,
-    0xB0, 0x41, 0xA, 0x2D, 0xC0, 0x3E, 0x40, 0 / .byte 0x7F, 0x3'
+  result: 'definition and first lines: byte_85F1678:: / .byte 0x0, 0x0, 0x7B, 0x7D, 0xD8, 0x70, 0xF3, 0x60, 0xF3,
+    0x / .byte 0x71, 0x30, 0x2E, 0x28, 0x96, 0x67, 0x15, 0x5F, 0xD2,  / .byte 0x2E, 0x46, 0xB0, 0x41, 0xA, 0x2D,
+    0xC0, 0x3E, 0x40, 0 / .byte 0x7F, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/Underground/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85F1678' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Underground/warps_gfx_anims.s'
 open_questions:
-- What bn6f/maps/Underground/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/Underground/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

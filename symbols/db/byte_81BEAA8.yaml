@@ -2,22 +2,21 @@ name: byte_81BEAA8
 address: '0x081BEAA8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Block of about 2.6 KB of raw data, referenced as a pointer target from two
-  fixed-size record tables (libInfoSpawnListB and libInfoSpawnListC proposals). It holds the payload those
-  records point at, but its own layout is not clear.'
+summary: 'Unidentified data: Block of about 2.6 KB of raw data, referenced as a pointer target from two fixed-size
+  record tables (libInfoSpawnListB and libInfoSpawnListC proposals). It holds the payload those records point at,
+  but its own layout is not clear.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BEAA8 sits at 0x081BEAA8 in bn6f/data/dat37.s, 2664 bytes up to byte_81BF510; 205 x
-    .byte. Neighbours: byte_81BE880 (Proposed name: battleSceneGfxSetC_81BE880. Small compressed graphics
-    b) before, byte_81BF510 (Proposed name: battleBackdropEffectData_81BF510. Data block that a bat) after.'
+  detail: 'byte_81BEAA8 sits at 0x081BEAA8 in bn6f/data/dat37.s, 2664 bytes up to byte_81BF510; 205 x .byte. Neighbours:
+    byte_81BE880 (Proposed name: battleSceneGfxSetC_81BE880. Small compressed graphics b) before, byte_81BF510 (Proposed
+    name: battleBackdropEffectData_81BF510. Data block that a bat) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BEAA8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BEAA8:: / .byte 0x0, 0x0, 0x0, 0x40, 0x68, 0xC, 0x7B, 0x0,
-    0x14, 0x0,  / .byte 0xA, 0x0, 0x0, 0xEE, 0xFB, 0xD0, 0xD0, 0x2B, 0x29, 0x1 / .byte 0xD8, 0xF1, 0x8,
-    0xE5, 0xFB, 0xEF, 0xFA, 0xD7, 0xD7, 0 / .byte 0x17, 0x1D, 0xCF, 0xEA, 0xD, 0xE5, 0xF9, 0xEF, 0xF9,
-    0'
+  result: 'definition and first lines: byte_81BEAA8:: / .byte 0x0, 0x0, 0x0, 0x40, 0x68, 0xC, 0x7B, 0x0, 0x14, 0x0,  /
+    .byte 0xA, 0x0, 0x0, 0xEE, 0xFB, 0xD0, 0xD0, 0x2B, 0x29, 0x1 / .byte 0xD8, 0xF1, 0x8, 0xE5, 0xFB, 0xEF, 0xFA,
+    0xD7, 0xD7, 0 / .byte 0x17, 0x1D, 0xCF, 0xEA, 0xD, 0xE5, 0xF9, 0xEF, 0xF9, 0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from byte_81569A5, byte_8156C21.
@@ -25,20 +24,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Two tables in byte_81569A5 and byte_8156C21 store a word pointer to byte_81BEAA8 inside 8-byte
-    records that also hold flag bytes. The pointer is the only link shown, and no function reads the block
-    directly.
+  detail: Two tables in byte_81569A5 and byte_8156C21 store a word pointer to byte_81BEAA8 inside 8-byte records
+    that also hold flag bytes. The pointer is the only link shown, and no function reads the block directly.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes look like packed small-value data with runs of 0x1A to 0x2F and 0xE0 to 0xFF. No fixed
-    record size or header is visible in the first lines.
+  detail: The bytes look like packed small-value data with runs of 0x1A to 0x2F and 0xE0 to 0xFF. No fixed record
+    size or header is visible in the first lines.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What the records inside the block are, and which code reads them. Only the referencing tables are known.
-- What byte_81569A5, byte_8156C21 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What byte_81569A5, byte_8156C21 do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

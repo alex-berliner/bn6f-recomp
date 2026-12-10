@@ -2,15 +2,15 @@ name: unk_8089D58
 address: '0x08089D58'
 kind: data
 status: hypothesis
-summary: Unidentified 44-byte data block (3 x macro cs_pause, 2 x macro cs_end_for_map_reload_maybe_8037c64,
-  1 x macro cs_lock_player_for_non_npc_dialogue_809e0b0) read by bn6f/maps/SeasideArea/data.s
+summary: Unidentified 44-byte data block (3 x macro cs_pause, 2 x macro cs_end_for_map_reload_maybe_8037c64, 1 x
+  macro cs_lock_player_for_non_npc_dialogue_809e0b0) read by bn6f/maps/SeasideArea/data.s
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8089D58 sits at 0x08089D58 in bn6f/data/dat23.s, 44 bytes up to cutscenescript_8089D84;
-    3 x macro cs_pause, 2 x macro cs_end_for_map_reload_maybe_8037c64, 1 x macro cs_lock_player_for_non_npc_dialogue_809e0b0.
-    Neighbours: battle_initAIChipQueueSlot3 (Resets/initializes the AI chip-queue slot for battle actor
-    slot 3 (cal) before, cutscenescript_8089D84 after.'
+  detail: 'unk_8089D58 sits at 0x08089D58 in bn6f/data/dat23.s, 44 bytes up to cutscenescript_8089D84; 3 x macro
+    cs_pause, 2 x macro cs_end_for_map_reload_maybe_8037c64, 1 x macro cs_lock_player_for_non_npc_dialogue_809e0b0.
+    Neighbours: battle_initAIChipQueueSlot3 (Resets/initializes the AI chip-queue slot for battle actor slot 3 (cal)
+    before, cutscenescript_8089D84 after.'
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^unk_8089D58::' bn6f/data/dat23.s
@@ -22,7 +22,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8089D58' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat23.s, bn6f/maps/SeasideArea/data.s'
 open_questions:
-- What bn6f/maps/SeasideArea/data.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What bn6f/maps/SeasideArea/data.s do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

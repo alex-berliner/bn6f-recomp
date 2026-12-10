@@ -7,14 +7,14 @@ summary: 'Unidentified data: Sixteen 15-bit colour words (32 bytes), read as fra
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8614220 sits at 0x08614220 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614240; 4 x .byte.
-    Neighbours: byte_8614200 before, byte_8614240 after.'
+  detail: 'byte_8614220 sits at 0x08614220 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614240; 4 x .byte. Neighbours:
+    byte_8614200 before, byte_8614240 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8614220::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8614220:: / .byte 0xBD, 0x37, 0xDC, 0x23, 0xD7, 0x3B, 0xCC,
-    0x6F, 0xFF / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDC, 0x7F / .byte 0x9E, 0x4B, 0x3C,
-    0x7F, 0x71, 0x7E, 0xF3, 0x7E, 0x57 / .byte 0x7F, 0xD, 0x7E, 0xBF, 0x17'
+  result: 'definition and first lines: byte_8614220:: / .byte 0xBD, 0x37, 0xDC, 0x23, 0xD7, 0x3B, 0xCC, 0x6F, 0xFF
+    / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDC, 0x7F / .byte 0x9E, 0x4B, 0x3C, 0x7F, 0x71, 0x7E, 0xF3,
+    0x7E, 0x57 / .byte 0x7F, 0xD, 0x7E, 0xBF, 0x17'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -28,13 +28,18 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes form 16 little-endian halfwords whose high bytes stay within 0x00 to 0x7F, which
-    fits GBA BGR555 colour values. That suggests a 16-colour palette.
+  detail: The 32 bytes form 16 little-endian halfwords whose high bytes stay within 0x00 to 0x7F, which fits GBA
+    BGR555 colour values. That suggests a 16-colour palette.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Which function consumes gfx_anim_data_ptr, and whether the data is a palette or a set of animation frames.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

@@ -2,20 +2,19 @@ name: byte_8605CF0
 address: '0x08605CF0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: About 32 bytes of graphics animation data for the Undernet warp effect. It
-  is one of the gfx_anim_data_ptr frames with delay 0x12, played in a forward list and again in reverse
-  before a loop.'
+summary: 'Unidentified data: About 32 bytes of graphics animation data for the Undernet warp effect. It is one of
+  the gfx_anim_data_ptr frames with delay 0x12, played in a forward list and again in reverse before a loop.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8605CF0 sits at 0x08605CF0 in bn6f/data/dat38_60.s, 32 bytes up to byte_8605D10; 4 x .byte.
-    Neighbours: byte_8605CD0 before, byte_8605D10 after.'
+  detail: 'byte_8605CF0 sits at 0x08605CF0 in bn6f/data/dat38_60.s, 32 bytes up to byte_8605D10; 4 x .byte. Neighbours:
+    byte_8605CD0 before, byte_8605D10 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8605CF0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8605CF0:: / .byte 0x0, 0x0, 0xFF, 0x2E, 0xBF, 0x15, 0x1C,
-    0x45, 0x38, 0x / .byte 0x74, 0x3C, 0xCD, 0x34, 0xBE, 0x7B, 0x1B, 0x6F, 0xB8,  / .byte 0x57, 0x5A,
-    0xD6, 0x45, 0x51, 0x21, 0xA, 0x2B, 0x8A, 0 / .byte 0x6B, 0x2F'
+  result: 'definition and first lines: byte_8605CF0:: / .byte 0x0, 0x0, 0xFF, 0x2E, 0xBF, 0x15, 0x1C, 0x45, 0x38,
+    0x / .byte 0x74, 0x3C, 0xCD, 0x34, 0xBE, 0x7B, 0x1B, 0x6F, 0xB8,  / .byte 0x57, 0x5A, 0xD6, 0x45, 0x51, 0x21,
+    0xA, 0x2B, 0x8A, 0 / .byte 0x6B, 0x2F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -23,21 +22,25 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is used at lines 79 and 85 of bn6f/maps/Undernet/warps_gfx_anims.s with delay 0x12. Line
-    85 plays it in reverse order with byte_8605D30 and byte_8605D10 and then ends with gfx_anim_loop.
-    The same list also loads a palette with gfx_anim_pal_copy. No function name is given.
+  detail: It is used at lines 79 and 85 of bn6f/maps/Undernet/warps_gfx_anims.s with delay 0x12. Line 85 plays it
+    in reverse order with byte_8605D30 and byte_8605D10 and then ends with gfx_anim_loop. The same list also loads
+    a palette with gfx_anim_pal_copy. No function name is given.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data starts with 0x00 0x00 0xFF and has the same 32-byte size as the neighbouring Undernet
-    frames. It is part of the same set of animation blobs.
+  detail: The data starts with 0x00 0x00 0xFF and has the same 32-byte size as the neighbouring Undernet frames.
+    It is part of the same set of animation blobs.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The frame format is not known. It is also unclear whether the Undernet warp is the only use of this
-  blob.
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The frame format is not known. It is also unclear whether the Undernet warp is the only use of this blob.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

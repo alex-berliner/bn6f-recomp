@@ -2,19 +2,19 @@ name: byte_85F1698
 address: '0x085F1698'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 16-colour palette animation frame (32 bytes of BGR555 colour words) read
-  through gfx_anim_data_ptr in the Underground warp animation script.'
+summary: 'Unidentified data: 16-colour palette animation frame (32 bytes of BGR555 colour words) read through gfx_anim_data_ptr
+  in the Underground warp animation script.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85F1698 sits at 0x085F1698 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F16B8; 4 x .byte.
-    Neighbours: byte_85F1678 before, byte_85F16B8 after.'
+  detail: 'byte_85F1698 sits at 0x085F1698 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F16B8; 4 x .byte. Neighbours:
+    byte_85F1678 before, byte_85F16B8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85F1698::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85F1698:: / .byte 0x0, 0x0, 0x7B, 0x7D, 0xD8, 0x70, 0xF3,
-    0x60, 0xF3, 0x / .byte 0x71, 0x30, 0x2E, 0x28, 0x96, 0x67, 0x15, 0x5F, 0xD2,  / .byte 0x2E, 0x46,
-    0xB0, 0x41, 0xA, 0x2D, 0xE0, 0x42, 0x40, 0 / .byte 0x1F, 0x3B'
+  result: 'definition and first lines: byte_85F1698:: / .byte 0x0, 0x0, 0x7B, 0x7D, 0xD8, 0x70, 0xF3, 0x60, 0xF3,
+    0x / .byte 0x71, 0x30, 0x2E, 0x28, 0x96, 0x67, 0x15, 0x5F, 0xD2,  / .byte 0x2E, 0x46, 0xB0, 0x41, 0xA, 0x2D,
+    0xE0, 0x42, 0x40, 0 / .byte 0x1F, 0x3B'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/Underground/warps_gfx_anims.s.
@@ -22,21 +22,26 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Underground/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is listed as a frame pointer with delay 0x12 in bn6f/maps/Underground/warps_gfx_anims.s,
-    in the same sequences as byte_85F16B8 and byte_85F16D8. The first sequence also has a gfx_anim_pal_copy
-    of 0x20 bytes into palette_3001980. The uses are top-level data lists.
+  detail: It is listed as a frame pointer with delay 0x12 in bn6f/maps/Underground/warps_gfx_anims.s, in the same
+    sequences as byte_85F16B8 and byte_85F16D8. The first sequence also has a gfx_anim_pal_copy of 0x20 bytes into
+    palette_3001980. The uses are top-level data lists.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes decode to 16 little-endian words below 0x8000, which fits BGR555 colour values.
-    The first word is zero, which is typical for a transparent or black palette entry.
+  detail: The 32 bytes decode to 16 little-endian words below 0x8000, which fits BGR555 colour values. The first
+    word is zero, which is typical for a transparent or black palette entry.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The using code is only top-level data, so the exact animation routine is not confirmed. Whether the
-  zero first entry is a transparency slot is also unknown.
-- What bn6f/maps/Underground/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The using code is only top-level data, so the exact animation routine is not confirmed. Whether the zero first
+  entry is a transparency slot is also unknown.
+- What bn6f/maps/Underground/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

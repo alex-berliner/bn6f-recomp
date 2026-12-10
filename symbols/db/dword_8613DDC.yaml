@@ -2,17 +2,17 @@ name: dword_8613DDC
 address: '0x08613DDC'
 kind: data
 status: probable
-summary: 'Proposed name: battleBgAnimTileGraphicsD_8613DDC. Small set of 4bpp tile graphics for an animated
-  battle background, copied into VRAM by a graphics animation script.'
+summary: 'Proposed name: battleBgAnimTileGraphicsD_8613DDC. Small set of 4bpp tile graphics for an animated battle
+  background, copied into VRAM by a graphics animation script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimScriptSet_80808D8 copies 9 tiles from this label into VRAM before running its
-    animation frame entries, so it is the tile source for that background.
+  detail: battleBgGfxAnimScriptSet_80808D8 copies 9 tiles from this label into VRAM before running its animation
+    frame entries, so it is the tile source for that background.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8613DDC|battleBgAnimTileGraphicsD_8613DDC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8613DDC|battleBgAnimTileGraphicsD_8613DDC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/data/dat20.s, bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s;
     referenced from battleBgGfxAnimScriptSet_80808D8; line 1 is the definition'
 - method: data-inspection
@@ -21,11 +21,16 @@ evidence:
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8613DDC|battleBgAnimTileGraphicsD_8613DDC)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8613DDC:: / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
-    0xAAAA / .word 0xAEEEAFF1, 0xAAEEAF13, 0xEAAEAF33, 0xFFFFFFFF, 0xFFFF / .word 0xFFFABAFF, 0xFFABBBAF,
-    0xAABBBBBA, 0xAAAAAAAA, 0xAEEE / .word 0xEEDDDDDE, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF'
+  result: 'definition and first lines: dword_8613DDC:: / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xAAAA
+    / .word 0xAEEEAFF1, 0xAAEEAF13, 0xEAAEAF33, 0xFFFFFFFF, 0xFFFF / .word 0xFFFABAFF, 0xFFABBBAF, 0xAABBBBBA, 0xAAAAAAAA,
+    0xAEEE / .word 0xEEDDDDDE, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF'
 open_questions:
-- Which background it is for beyond the MrWeatherComp table, and whether the name pattern matches the
-  other animated tile sets.
+- Which background it is for beyond the MrWeatherComp table, and whether the name pattern matches the other animated
+  tile sets.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

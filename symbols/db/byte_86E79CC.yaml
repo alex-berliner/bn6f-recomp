@@ -7,15 +7,15 @@ summary: Unidentified 1024-byte data block (114 x .byte) read by battle_queueInd
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86E79CC sits at 0x086E79CC in bn6f/data/dat38_85.s, 1024 bytes up to beastSpImageGfx_86E7DCC;
-    114 x .byte. Neighbours: byte_86E7774 before, beastSpImageGfx_86E7DCC (Proposed name: beastSpImageGfx_86E7DCC.
-    Graphics data for the beast SP) after.'
+  detail: 'byte_86E79CC sits at 0x086E79CC in bn6f/data/dat38_85.s, 1024 bytes up to beastSpImageGfx_86E7DCC; 114
+    x .byte. Neighbours: byte_86E7774 before, beastSpImageGfx_86E7DCC (Proposed name: beastSpImageGfx_86E7DCC. Graphics
+    data for the beast SP) after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^byte_86E79CC::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86E79CC:: / .byte 0x11, 0x11, 0x11, 0x11, 0x11, 0x88, 0x28,
-    0x11, 0x11 / .byte 0x81, 0x8D, 0x88, 0x11, 0x11, 0xD8, 0xC1, 0x11, 0x11 / .byte 0x81, 0xBD, 0x11,
-    0x11, 0x11, 0xD8, 0x11, 0x11, 0x11 / .byte 0x81, 0x11, 0x11, 0x11, 0x21, 0x11, 0x11, 0x11, 0x11'
+  result: 'definition and first lines: byte_86E79CC:: / .byte 0x11, 0x11, 0x11, 0x11, 0x11, 0x88, 0x28, 0x11, 0x11
+    / .byte 0x81, 0x8D, 0x88, 0x11, 0x11, 0xD8, 0xC1, 0x11, 0x11 / .byte 0x81, 0xBD, 0x11, 0x11, 0x11, 0xD8, 0x11,
+    0x11, 0x11 / .byte 0x81, 0x11, 0x11, 0x11, 0x21, 0x11, 0x11, 0x11, 0x11'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 6 reference lines name it, from battle_queueIndexedGfxChunk, battleSceneGfxTransferList, call_QueueEightWordAlignedGFXTransfer_battle_queueGfxVariant,
@@ -27,3 +27,8 @@ open_questions:
   do with it (element size and count, what each field means); reading their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

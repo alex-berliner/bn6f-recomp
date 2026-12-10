@@ -2,20 +2,20 @@ name: byte_85D07B0
 address: '0x085D07B0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 32-byte palette frame of 16 BGR555 colors, the matching frame in a second
-  Pavilion warp palette cycle that copies to a different palette buffer (unk_3001AA0). It differs from
-  the first cycle in a few color entries.'
+summary: 'Unidentified data: One 32-byte palette frame of 16 BGR555 colors, the matching frame in a second Pavilion
+  warp palette cycle that copies to a different palette buffer (unk_3001AA0). It differs from the first cycle in
+  a few color entries.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85D07B0 sits at 0x085D07B0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85D07D0; 4 x .byte.
-    Neighbours: byte_85D0790 before, byte_85D07D0 after.'
+  detail: 'byte_85D07B0 sits at 0x085D07B0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85D07D0; 4 x .byte. Neighbours:
+    byte_85D0790 before, byte_85D07D0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85D07B0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85D07B0:: / .byte 0x5F, 0x23, 0x2, 0x2C, 0x68, 0x34, 0xCE,
-    0x38, 0xD6 / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0xAA, 0x34 / .byte 0x30, 0x3D, 0x36,
-    0x46, 0x86, 0x38, 0xE5, 0x44, 0x8B / .byte 0x5E, 0xB1, 0x6F, 0x0, 0x1C'
+  result: 'definition and first lines: byte_85D07B0:: / .byte 0x5F, 0x23, 0x2, 0x2C, 0x68, 0x34, 0xCE, 0x38, 0xD6
+    / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0xAA, 0x34 / .byte 0x30, 0x3D, 0x36, 0x46, 0x86, 0x38, 0xE5,
+    0x44, 0x8B / .byte 0x5E, 0xB1, 0x6F, 0x0, 0x1C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/PavilionComp/warps_gfx_anims.s.
@@ -23,22 +23,26 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used as a gfx_anim_data_ptr frame in warps_gfx_anims.s with delay 0x0C in the first list and
-    0x08 in the reversed list. The same file also has a gfx_anim_pal_copy with index 0x06 into unk_3001AA0,
-    so this cycle feeds a separate palette.
+  detail: Used as a gfx_anim_data_ptr frame in warps_gfx_anims.s with delay 0x0C in the first list and 0x08 in the
+    reversed list. The same file also has a gfx_anim_pal_copy with index 0x06 into unk_3001AA0, so this cycle feeds
+    a separate palette.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes read as 16 BGR555 palette colors. Most bytes match the other frames, but bytes 14
-    to 15 and 26 to 31 differ, which suggests a second, slightly different palette state for the same
-    effect.
+  detail: The bytes read as 16 BGR555 palette colors. Most bytes match the other frames, but bytes 14 to 15 and
+    26 to 31 differ, which suggests a second, slightly different palette state for the same effect.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- It is unclear why this cycle uses a different palette buffer, and what the differing color entries represent
-  in game terms.
-- What bn6f/maps/PavilionComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- It is unclear why this cycle uses a different palette buffer, and what the differing color entries represent in
+  game terms.
+- What bn6f/maps/PavilionComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

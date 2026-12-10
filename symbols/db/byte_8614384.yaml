@@ -2,19 +2,19 @@ name: byte_8614384
 address: '0x08614384'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Another 32-byte Mr. Weather warp animation frame of 16 BGR555 colour values.
-  It reorders the same colour set as its neighbours, forming one more step of a cycled colour animation.'
+summary: 'Unidentified data: Another 32-byte Mr. Weather warp animation frame of 16 BGR555 colour values. It reorders
+  the same colour set as its neighbours, forming one more step of a cycled colour animation.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8614384 sits at 0x08614384 in bn6f/data/dat38_60.s, 32 bytes up to byte_86143A4; 4 x .byte.
-    Neighbours: byte_8614364 before, byte_86143A4 after.'
+  detail: 'byte_8614384 sits at 0x08614384 in bn6f/data/dat38_60.s, 32 bytes up to byte_86143A4; 4 x .byte. Neighbours:
+    byte_8614364 before, byte_86143A4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8614384::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8614384:: / .byte 0xBD, 0x37, 0x47, 0x54, 0x28, 0x64, 0x9,
-    0x7C, 0x29 / .byte 0x59, 0xEC, 0x6D, 0xB0, 0x7E, 0xE0, 0x5C, 0x4B, 0x7D / .byte 0x27, 0x60, 0x4B,
-    0x7C, 0x14, 0x7F, 0x99, 0x7F, 0xD / .byte 0x7E, 0x71, 0x7E, 0x66, 0x48'
+  result: 'definition and first lines: byte_8614384:: / .byte 0xBD, 0x37, 0x47, 0x54, 0x28, 0x64, 0x9, 0x7C, 0x29
+    / .byte 0x59, 0xEC, 0x6D, 0xB0, 0x7E, 0xE0, 0x5C, 0x4B, 0x7D / .byte 0x27, 0x60, 0x4B, 0x7C, 0x14, 0x7F, 0x99,
+    0x7F, 0xD / .byte 0x7E, 0x71, 0x7E, 0x66, 0x48'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -28,14 +28,19 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its 16 halfwords use the same high-byte range (0x7C to 0x7F) as the other frames, and its values
-    are a permutation of theirs, which suggests a repeated cycle of one palette.
+  detail: Its 16 halfwords use the same high-byte range (0x7C to 0x7F) as the other frames, and its values are a
+    permutation of theirs, which suggests a repeated cycle of one palette.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The owning function and the exact effect are not shown. A name would need the code that loads and steps
-  these frames.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The owning function and the exact effect are not shown. A name would need the code that loads and steps these
+  frames.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

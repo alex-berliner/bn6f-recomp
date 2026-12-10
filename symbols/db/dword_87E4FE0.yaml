@@ -2,20 +2,20 @@ name: dword_87E4FE0
 address: '0x087E4FE0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Small 32-byte parameter block of eight words, passed to the shared asset
-  loader along with a RAM buffer and a 0x40 size when loading a fixed set of compressed and plain graphics
-  and palettes. The last five words are zero.'
+summary: 'Unidentified data: Small 32-byte parameter block of eight words, passed to the shared asset loader along
+  with a RAM buffer and a 0x40 size when loading a fixed set of compressed and plain graphics and palettes. The
+  last five words are zero.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_87E4FE0 sits at 0x087E4FE0 in bn6f/data/dat38_88.s, 32 bytes up to byte_87E5000; 1 x
-    .word. Neighbours: comp_87E4500 before, byte_87E5000 after.'
+  detail: 'dword_87E4FE0 sits at 0x087E4FE0 in bn6f/data/dat38_88.s, 32 bytes up to byte_87E5000; 1 x .word. Neighbours:
+    comp_87E4500 before, byte_87E5000 after.'
   refs:
   - bn6f/data/dat38_88.s
   reproduce: grep -n -A8 -E '^dword_87E4FE0::' bn6f/data/dat38_88.s
-  result: 'definition and first lines: dword_87E4FE0:: / .word 0x733A0000, 0x4E3262D7, 0x2D6C39AE, 0x0,
-    0x0, 0x0, 0x0 / byte_87E5000:: / .byte 0x0, 0x0, 0xB, 0xC, 0x1F, 0x0, 0x7C, 0x59, 0x15, 0x4,  / .byte
-    0xE, 0x9F, 0x7F, 0xFF, 0x7F, 0x4B, 0x18, 0xB4, 0x0, 0x'
+  result: 'definition and first lines: dword_87E4FE0:: / .word 0x733A0000, 0x4E3262D7, 0x2D6C39AE, 0x0, 0x0, 0x0,
+    0x0 / byte_87E5000:: / .byte 0x0, 0x0, 0xB, 0xC, 0x1F, 0x0, 0x7C, 0x59, 0x15, 0x4,  / .byte 0xE, 0x9F, 0x7F,
+    0xFF, 0x7F, 0x4B, 0x18, 0xB4, 0x0, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from decomp_initGfx_8038F30, copyData_803B216.
@@ -23,25 +23,30 @@ evidence:
   result: '3 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_88.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: decomp_initGfx_8038F30 passes this address with eDecompBuffer2013A00, unk_30019A0 and 0x40 to
-    the shared asset loader, so it acts as a reference table for that load.
+  detail: decomp_initGfx_8038F30 passes this address with eDecompBuffer2013A00, unk_30019A0 and 0x40 to the shared
+    asset loader, so it acts as a reference table for that load.
   refs:
   - bn6f/data/dat38_88.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: copyData_803B216 passes the same address with unk_30019A0 and 0x40, so the table is reused by
-    a second loader path.
+  detail: copyData_803B216 passes the same address with unk_30019A0 and 0x40, so the table is reused by a second
+    loader path.
   refs:
   - bn6f/data/dat38_88.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Only the first three words hold values and the remaining five are zero, which suggests a short
-    descriptor list rather than graphics data.
+  detail: Only the first three words hold values and the remaining five are zero, which suggests a short descriptor
+    list rather than graphics data.
   refs:
   - bn6f/data/dat38_88.s
 open_questions:
 - What the first three words refer to, and what the loader does with each entry, is not shown in the context.
-- What decomp_initGfx_8038F30, copyData_803B216 do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What decomp_initGfx_8038F30, copyData_803B216 do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

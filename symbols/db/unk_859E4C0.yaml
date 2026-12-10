@@ -3,18 +3,17 @@ address: '0x0859E4C0'
 kind: data
 status: hypothesis
 summary: 'Unidentified data: One 16-colour palette frame (32 bytes) of an animated palette for the AquariumComp
-  warps. It is copied by gfx_anim_pal_copy to a fixed RAM address and cycled through by gfx_anim_data_ptr
-  entries.'
+  warps. It is copied by gfx_anim_pal_copy to a fixed RAM address and cycled through by gfx_anim_data_ptr entries.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_859E4C0 sits at 0x0859E4C0 in bn6f/data/dat38_60.s, 32 bytes up to unk_859E4E0; 1 x .word.
-    Neighbours: unk_859E4A0 before, unk_859E4E0 after.'
+  detail: 'unk_859E4C0 sits at 0x0859E4C0 in bn6f/data/dat38_60.s, 32 bytes up to unk_859E4E0; 1 x .word. Neighbours:
+    unk_859E4A0 before, unk_859E4E0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_859E4C0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_859E4C0:: / .word 0x454050A0, 0x7DA04400, 0x7EC47E81, 0x7EA27F07,
-    0x7EE5 /  / unk_859E4E0:: / .word 0x44A050A0, 0x7DA04400, 0x7EA27E81, 0x7EC47EC4, 0x7F4A'
+  result: 'definition and first lines: unk_859E4C0:: / .word 0x454050A0, 0x7DA04400, 0x7EC47E81, 0x7EA27F07, 0x7EE5
+    /  / unk_859E4E0:: / .word 0x44A050A0, 0x7DA04400, 0x7EA27E81, 0x7EC47EC4, 0x7F4A'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
@@ -22,20 +21,25 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced in bn6f/maps/AquariumComp/warps_gfx_anims.s at two lines. It appears once in the
-    copy setup list after gfx_anim_pal_copy (dest unk_3001A60, size 0x20, index 0x04), with delay 0x0C,
-    and once in the reverse list with delay 0x0C before gfx_anim_loop.
+  detail: Referenced in bn6f/maps/AquariumComp/warps_gfx_anims.s at two lines. It appears once in the copy setup
+    list after gfx_anim_pal_copy (dest unk_3001A60, size 0x20, index 0x04), with delay 0x0C, and once in the reverse
+    list with delay 0x0C before gfx_anim_loop.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The definition is 8 words, which is a 16-colour GBA palette. Its neighbours are sibling frames
-    of the same size, so it is one step of a colour cycle.
+  detail: The definition is 8 words, which is a 16-colour GBA palette. Its neighbours are sibling frames of the
+    same size, so it is one step of a colour cycle.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Which AquariumComp warp object uses this palette cycle, and what it looks like on screen.
-- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

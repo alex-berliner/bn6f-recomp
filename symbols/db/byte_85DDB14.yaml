@@ -2,19 +2,19 @@ name: byte_85DDB14
 address: '0x085DDB14'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 32-byte frame of the same 16-colour palette animation in warps_gfx_anims.s,
-  likely for the central area warp effect. Its middle colours differ from the other frames.'
+summary: 'Unidentified data: One 32-byte frame of the same 16-colour palette animation in warps_gfx_anims.s, likely
+  for the central area warp effect. Its middle colours differ from the other frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85DDB14 sits at 0x085DDB14 in bn6f/data/dat38_60.s, 32 bytes up to byte_85DDB34; 4 x .byte.
-    Neighbours: byte_85DDAF4 before, byte_85DDB34 after.'
+  detail: 'byte_85DDB14 sits at 0x085DDB14 in bn6f/data/dat38_60.s, 32 bytes up to byte_85DDB34; 4 x .byte. Neighbours:
+    byte_85DDAF4 before, byte_85DDB34 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85DDB14::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85DDB14:: / .byte 0x80, 0x0, 0xF9, 0x7B, 0xC7, 0x77, 0x44,
-    0x63, 0xC0 / .byte 0x5A, 0x60, 0x4E, 0xC0, 0x4D, 0xA0, 0x3, 0xA0, 0x3 / .byte 0xA0, 0x3, 0xC0, 0x3,
-    0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x41, 0x7F, 0xE0, 0x7E'
+  result: 'definition and first lines: byte_85DDB14:: / .byte 0x80, 0x0, 0xF9, 0x7B, 0xC7, 0x77, 0x44, 0x63, 0xC0
+    / .byte 0x5A, 0x60, 0x4E, 0xC0, 0x4D, 0xA0, 0x3, 0xA0, 0x3 / .byte 0xA0, 0x3, 0xC0, 0x3, 0x0, 0x0, 0x0, 0x0,
+    0x0 / .byte 0x0, 0x41, 0x7F, 0xE0, 0x7E'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/CentralArea/warps_gfx_anims.s.
@@ -22,20 +22,24 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/CentralArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used by gfx_anim_data_ptr in two animation sequences in warps_gfx_anims.s, next to byte_85DDAD4,
-    byte_85DDAF4, byte_85DDB34 and byte_85DDB54. Those sequences apply the palette frames with a delay
-    of 0x10.
+  detail: Used by gfx_anim_data_ptr in two animation sequences in warps_gfx_anims.s, next to byte_85DDAD4, byte_85DDAF4,
+    byte_85DDB34 and byte_85DDB54. Those sequences apply the palette frames with a delay of 0x10.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The layout matches the other frames: 32 bytes of BGR555 colour values, with the same leading
-    and trailing entries and a changed middle section.'
+  detail: 'The layout matches the other frames: 32 bytes of BGR555 colour values, with the same leading and trailing
+    entries and a changed middle section.'
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - The using sequence has no named function in the context, so the animation's exact purpose is unconfirmed.
-- What bn6f/maps/CentralArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/CentralArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

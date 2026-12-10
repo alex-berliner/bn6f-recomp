@@ -2,20 +2,20 @@ name: byte_85F7C18
 address: '0x085F7C18'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Sixteen 15-bit BGR palette colors (32 bytes) for one frame of a palette animation
-  in the SkyACDCArea warp effect. Read through gfx_anim_data_ptr entries with a delay of 0x10, in a frame
-  sequence with byte_85F7BD8, byte_85F7BF8 and byte_85F7C38.'
+summary: 'Unidentified data: Sixteen 15-bit BGR palette colors (32 bytes) for one frame of a palette animation in
+  the SkyACDCArea warp effect. Read through gfx_anim_data_ptr entries with a delay of 0x10, in a frame sequence
+  with byte_85F7BD8, byte_85F7BF8 and byte_85F7C38.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85F7C18 sits at 0x085F7C18 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F7C38; 4 x .byte.
-    Neighbours: byte_85F7BF8 before, byte_85F7C38 after.'
+  detail: 'byte_85F7C18 sits at 0x085F7C18 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F7C38; 4 x .byte. Neighbours:
+    byte_85F7BF8 before, byte_85F7C38 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85F7C18::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85F7C18:: / .byte 0x80, 0x0, 0xFF, 0x7F, 0xDC, 0x7F, 0x79,
-    0x77, 0x37 / .byte 0x73, 0xD3, 0x66, 0x50, 0x52, 0xB3, 0x7F, 0x64, 0x7F / .byte 0xFD, 0x65, 0xFE,
-    0x69, 0x1F, 0x72, 0x1F, 0x3F, 0xBF / .byte 0x4B, 0xFF, 0x6F, 0xE0, 0x3'
+  result: 'definition and first lines: byte_85F7C18:: / .byte 0x80, 0x0, 0xFF, 0x7F, 0xDC, 0x7F, 0x79, 0x77, 0x37
+    / .byte 0x73, 0xD3, 0x66, 0x50, 0x52, 0xB3, 0x7F, 0x64, 0x7F / .byte 0xFD, 0x65, 0xFE, 0x69, 0x1F, 0x72, 0x1F,
+    0x3F, 0xBF / .byte 0x4B, 0xFF, 0x6F, 0xE0, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -23,21 +23,26 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes are 16 little-endian 16-bit values such as 0x7F80, 0x7FDC and 0x6FFF, which fit
-    GBA BGR555 palette entries. The data is not graphics tile data.
+  detail: The 32 bytes are 16 little-endian 16-bit values such as 0x7F80, 0x7FDC and 0x6FFF, which fit GBA BGR555
+    palette entries. The data is not graphics tile data.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
   detail: Two top-level lines in bn6f/maps/SkyACDCArea/warps_gfx_anims.s (114 and 116) list it as a gfx_anim_data_ptr
-    frame, alternating with the neighbouring frames, which suggests a cycling animation. The uses are
-    not inside a named function, so the game-level purpose is inferred only from the file name.
+    frame, alternating with the neighbouring frames, which suggests a cycling animation. The uses are not inside
+    a named function, so the game-level purpose is inferred only from the file name.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The exact game-level name is unknown because no named function reads it. Which warp, or which part of
-  the warp effect, it colors is also not shown.
-- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The exact game-level name is unknown because no named function reads it. Which warp, or which part of the warp
+  effect, it colors is also not shown.
+- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

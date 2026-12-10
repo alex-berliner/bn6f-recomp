@@ -2,19 +2,18 @@ name: dword_85EAB00
 address: '0x085EAB00'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Eight 32-bit words forming a later frame of the GreenArea warp gfx animation.
-  It is played with delay 16 in a loop alongside dword_85EAAE0 and dword_85EAB20.'
+summary: 'Unidentified data: Eight 32-bit words forming a later frame of the GreenArea warp gfx animation. It is
+  played with delay 16 in a loop alongside dword_85EAAE0 and dword_85EAB20.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_85EAB00 sits at 0x085EAB00 in bn6f/data/dat38_60.s, 32 bytes up to dword_85EAB20; 2 x
-    .word. Neighbours: dword_85EAAE0 before, dword_85EAB20 after.'
+  detail: 'dword_85EAB00 sits at 0x085EAB00 in bn6f/data/dat38_60.s, 32 bytes up to dword_85EAB20; 2 x .word. Neighbours:
+    dword_85EAAE0 before, dword_85EAB20 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_85EAB00::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_85EAB00:: / .word 0xFFF0080, 0x2FD037E, 0x237029B, 0x36001F5,
-    0x3600360 / .word 0x380, 0x0, 0x0 / dword_85EAB20:: / .word 0xFFF0080, 0x2FD037E, 0x237029B, 0x3C001F5,
-    0x3FE003C0'
+  result: 'definition and first lines: dword_85EAB00:: / .word 0xFFF0080, 0x2FD037E, 0x237029B, 0x36001F5, 0x3600360
+    / .word 0x380, 0x0, 0x0 / dword_85EAB20:: / .word 0xFFF0080, 0x2FD037E, 0x237029B, 0x3C001F5, 0x3FE003C0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
@@ -22,20 +21,24 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GreenArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is used as a gfx_anim_data_ptr with delay 0x10 in two warp sequences in warps_gfx_anims.s.
-    One runs forward and the other runs backward through the same neighbouring frames, and both end with
-    gfx_anim_loop.
+  detail: It is used as a gfx_anim_data_ptr with delay 0x10 in two warp sequences in warps_gfx_anims.s. One runs
+    forward and the other runs backward through the same neighbouring frames, and both end with gfx_anim_loop.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: It is laid out like dword_85EAAE0, with the same first three words, then 0x36001F5 and 0x3600360,
-    ending with 0x380 and two zero words. This suggests a closely related frame.
+  detail: It is laid out like dword_85EAAE0, with the same first three words, then 0x36001F5 and 0x3600360, ending
+    with 0x380 and two zero words. This suggests a closely related frame.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - What the differing words encode, and whether the frames are a palette or sprite-position cycle.
-- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
