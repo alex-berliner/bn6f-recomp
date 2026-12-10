@@ -576,6 +576,12 @@ def after_renames(applied: list[tuple[str, str]]) -> None:
                 rj.write_text(changed)
     if not applied:
         return
+    # the suite stage sends only cport/src/game; the renames also changed bn6f (built here: its ELF names the A_
+    # constants the build lifts) and the other paths rename_symbol.py edits
+    for d in ("bn6f/", "cport/src/gba/", "cport/src/runtime/", "cport/host/", "tools/lifter/", "tools/abi/", "symbols/"):
+        r = sh(f"rsync -a --exclude=.git --exclude=__pycache__ {d} {SPARE}:recomp/{d}", 1800)
+        if r.returncode:
+            raise Stop(f"rsync of {d} to the spare failed after the renames: {r.stderr[-300:]}")
     for cmd in ("python3 tools/lifter/golden.py update", "python3 tools/sym/export_imported_symbols.py"):
         r = sh(cmd, 3600)
         if r.returncode:
