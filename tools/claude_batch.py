@@ -616,7 +616,7 @@ def after_renames(applied: list[tuple[str, str]]) -> None:
     if r.returncode:
         raise Stop("pushing bn6f to the spare failed after the renames: " + r.stderr[-300:])
     r = ssh(f"cd ~/recomp && git update-index --cacheinfo 160000,{sha},bn6f && git -C bn6f checkout -q -f {sha} "
-            f"&& git -C bn6f rev-parse HEAD", 600)
+            f"&& rm -f bn6f/*.o && git -C bn6f rev-parse HEAD", 600)   # bn6f's make does not see included .s files change
     if sha not in r.stdout:
         raise Stop("checking out bn6f on the spare failed after the renames: " + (r.stdout + r.stderr)[-300:])
     for d in ("cport/src/gba/", "cport/src/runtime/", "cport/host/", "tools/lifter/", "tools/abi/", "symbols/"):
