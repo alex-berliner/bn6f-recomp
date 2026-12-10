@@ -321,6 +321,29 @@ Next sub_80265FE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getObjectPanelXY ── */
+typedef struct {
+    u8 x;
+    u8 y;
+} PanelXY;
+
+/* Get the battle grid panel (column, row) that a battle object occupies. */
+static PanelXY get_object_panel_xy(u32 object) {
+    PanelXY panel;
+
+    panel.x = LD8(object + oBattleObject_PanelX);
+    panel.y = LD8(object + oBattleObject_PanelY);
+    return panel;
+}
+
+/* battle_getObjectPanelXY(r5 = battle object) -> r0 = panel X, r1 = panel Y */
+Next battle_getObjectPanelXY(void) {
+    PanelXY panel = get_object_panel_xy(R5);
+    R0 = panel.x;
+    R1 = panel.y;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_probePanelChainRows_8026622 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_8026450_result;

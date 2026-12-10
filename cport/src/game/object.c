@@ -4161,6 +4161,66 @@ Next object_getDirDelta(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getPanelSlideDelta ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; bool c, v; } call_object_getPanelDataOffset_result_battle_getPanelSlideDelta;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_battle_getPanelSlideDelta call_object_getPanelDataOffset_battle_getPanelSlideDelta(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_battle_getPanelSlideDelta){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Panel types 9..12 are the road panels that push whatever stands on them. */
+#define FIRST_SLIDE_PANEL_TYPE 9
+#define LAST_SLIDE_PANEL_TYPE  0xC
+
+/* Layout of one entry of byte_800E538 (one per slide panel type: up, down, left, right) */
+#define SLIDE_ENTRY_SIZE 4
+#define SLIDE_DELTA_X    0
+#define SLIDE_DELTA_Y    1
+#define SLIDE_ACTIVE     2
+
+typedef struct {
+    s32 deltaX;   /* panels moved horizontally */
+    s32 deltaY;   /* panels moved vertically */
+    u32 slides;   /* nonzero if the panel slides the object */
+} PanelSlide;
+
+/* How the panel under the battle object pushes it; all zero if it is not a slide panel. */
+static void get_panel_slide_delta(u32 object, PanelSlide *slide) {
+    u32 panelX = LD8(object + oBattleObject_PanelX);
+    u32 panelY = LD8(object + oBattleObject_PanelY);
+    u32 panel = call_object_getPanelDataOffset_battle_getPanelSlideDelta(panelX, panelY).r0;
+
+    slide->deltaX = 0;
+    slide->deltaY = 0;
+    slide->slides = 0;
+
+    if (panel == 0)
+        return;
+
+    u32 type = LD8(panel + oPanelData_Type);
+    if (type < FIRST_SLIDE_PANEL_TYPE || type > LAST_SLIDE_PANEL_TYPE)
+        return;
+
+    u32 entry = A_byte_800E538 + (type - FIRST_SLIDE_PANEL_TYPE) * SLIDE_ENTRY_SIZE;
+    slide->deltaX = LDS8(entry + SLIDE_DELTA_X);
+    slide->deltaY = LDS8(entry + SLIDE_DELTA_Y);
+    slide->slides = LD8(entry + SLIDE_ACTIVE);
+}
+
+/* battle_getPanelSlideDelta(r5 = battle object) -> r0 = X delta, r1 = Y delta, r2 = slides */
+Next battle_getPanelSlideDelta(void) {
+    PanelSlide slide;
+    get_panel_slide_delta(R5, &slide);
+    R0 = (u32)slide.deltaX;
+    R1 = (u32)slide.deltaY;
+    R2 = slide.slides;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getHitModifierOffsets_800E548 ── */
 /* register form: calls object_getEnemyDirection outside this file, which has no typed C interface yet */
 static u32 get_enemy_direction(u32 object_ptr, u32 r4_in, u32 r6_in) {

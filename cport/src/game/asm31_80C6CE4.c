@@ -3259,6 +3259,50 @@ Next battle_spawnPanelEffectObject_80C8806(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_highlightPanelsBehind ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_highlightPanelsBehind;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_battle_highlightPanelsBehind call_object_getFrontDirection_battle_highlightPanelsBehind(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_battle_highlightPanelsBehind){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_object_highlightPanel_result_battle_highlightPanelsBehind;
+/* register form: generated wrapper: object_highlightPanel has no typed C interface yet */
+static inline call_object_highlightPanel_result_battle_highlightPanelsBehind call_object_highlightPanel_battle_highlightPanelsBehind(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_highlightPanel);
+    return (call_object_highlightPanel_result_battle_highlightPanelsBehind){ R0, R1, R2, R3 };
+}
+
+enum { PANELS_TO_HIGHLIGHT = 3 };
+
+/* Highlight the object's own panel and the two behind it, in the same row.
+ * Returns the final loop count, which the original's last compare leaves in the flags. */
+static u32 highlight_panels_behind(u32 object) {
+    u32 distance;
+
+    for (distance = 0; distance < PANELS_TO_HIGHLIGHT; distance++) {
+        /* Step against the way the object is facing. */
+        u32 backward = 0 - call_object_getFrontDirection_battle_highlightPanelsBehind(object).r0;
+        u32 panelX = backward * distance + LD8(object + oBattleObject_PanelX);
+        u32 panelY = LD8(object + oBattleObject_PanelY);
+
+        call_object_highlightPanel_battle_highlightPanelsBehind(panelX, panelY);
+    }
+    return distance;
+}
+
+/* battle_highlightPanelsBehind(r5 = battle object); r0-r3 are left as the last highlight call set them */
+Next battle_highlightPanelsBehind(void) {
+    u32 count = highlight_panels_behind(R5);
+    SET_FLAGS_CMP(count, PANELS_TO_HIGHLIGHT);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x28_80C8FFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0x28_80C8FFC;
@@ -22172,6 +22216,76 @@ Next battle_destroyObjectClearExtraFlag(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initObjAE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_initObjAE;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_initObjAE call_object_spawnType3_battle_initObjAE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_initObjAE){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result_battle_initObjAE;
+/* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
+static inline call_BasicBattleObjectInitialize_result_battle_initObjAE call_BasicBattleObjectInitialize_battle_initObjAE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(BasicBattleObjectInitialize);
+    return (call_BasicBattleObjectInitialize_result_battle_initObjAE){ R1 };
+}
+
+/* Object ID of the type-3 battle object this function creates. */
+#define OBJECT_ID_AE 0xAE
+
+typedef struct {
+    u32 object;       /* the new object, or 0 if none could be spawned */
+    u32 initResult;   /* r1 as left by the initializer (panelX if nothing was spawned) */
+    u32 panelY;
+    u32 initArg;
+    u32 callerObject; /* the caller's r5, restored on return */
+} InitObjAEResult;
+
+/* Spawn battle object 0xAE and, if that succeeded, give it its basic battle setup. */
+static InitObjAEResult init_obj_ae(u32 panelX, u32 panelY, u32 initArg,
+                                   u32 spawnArg, u32 spawnParam, u32 callerObject) {
+    InitObjAEResult result;
+    call_object_spawnType3_result_battle_initObjAE spawned =
+        call_object_spawnType3_battle_initObjAE(OBJECT_ID_AE, panelY, initArg, spawnArg, spawnParam);
+
+    result.object = spawned.r5;
+    result.initResult = panelX;
+    result.panelY = panelY;
+    result.initArg = initArg;
+    result.callerObject = callerObject;
+
+    if (result.object != 0) {
+        result.initResult = call_BasicBattleObjectInitialize_battle_initObjAE(
+            result.object, panelX, panelY, initArg, callerObject, spawned.r6).r1;
+    }
+    return result;
+}
+
+/* battle_initObjAE(r0 = panel X, r1 = panel Y, r2, r3, r4, r5 = caller's object) -> r0 = object */
+Next battle_initObjAE(void) {
+    InitObjAEResult result = init_obj_ae(R0, R1, R2, R3, R4, R5);
+    R0 = result.object;
+    R1 = result.initResult;
+    R2 = result.panelY;
+    R3 = result.initArg;
+    R5 = result.callerObject;
+    SET_FLAGS_ADD(result.object, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_breakPanelSpawnRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_object_spawnDimmingCollisionRegion_result_battle_breakPanelSpawnRegion;
@@ -22260,6 +22374,20 @@ Next battle_countdownObjectTimer(void) {
     R1 = result.r1;
     /* On expiry the final `mov r0, #0` gives the same N/Z as this compare. */
     SET_FLAGS_CMP(result.timer_left, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getRelatedObjectHp ── */
+/* HP of the object linked as this battle object's first related object
+ * (0 if that object has no HP left). */
+static u32 get_related_object_hp(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject1Ptr);
+    return LD16(related + oBattleObject_HP);
+}
+
+/* battle_getRelatedObjectHp(r5 = battle object) -> r0 = related object's HP */
+Next battle_getRelatedObjectHp(void) {
+    R0 = get_related_object_hp(R5);
     RETURN_TO_CALLER();
 }
 

@@ -4903,6 +4903,226 @@ Next GreenArea_SpawnMapObjectsForMap(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── Underground_EnterMapGroup ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_Underground_LoadBGAnim_result;
+/* register form: generated wrapper: Underground_LoadBGAnim has no typed C interface yet */
+static inline call_Underground_LoadBGAnim_result call_Underground_LoadBGAnim(void) {
+    GUEST_CALL(Underground_LoadBGAnim);
+    return (call_Underground_LoadBGAnim_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_Underground_EnterMapGroup;
+/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+static inline call_initMapTilesState_803037c_result_Underground_EnterMapGroup call_initMapTilesState_803037c_Underground_EnterMapGroup(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(initMapTilesState_803037c);
+    return (call_initMapTilesState_803037c_result_Underground_EnterMapGroup){ R5, R8, R9, R12 };
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_Underground_EnterMapGroup;
+/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
+static inline call_decompressCoordEventData_8030aa4_result_Underground_EnterMapGroup call_decompressCoordEventData_8030aa4_Underground_EnterMapGroup(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(decompressCoordEventData_8030aa4);
+    return (call_decompressCoordEventData_8030aa4_result_Underground_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_Underground_EnterMapGroup;
+/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
+static inline call_camera_init_802FF4C_result_Underground_EnterMapGroup call_camera_init_802FF4C_Underground_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(camera_init_802FF4C);
+    return (call_camera_init_802FF4C_result_Underground_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_Underground_EnterMapGroup;
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+static inline call_decompAndCopyMapTiles_8030472_result_Underground_EnterMapGroup call_decompAndCopyMapTiles_8030472_Underground_EnterMapGroup(void) {
+    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    return (call_decompAndCopyMapTiles_8030472_result_Underground_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_Underground_EnterMapGroup;
+/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+static inline call_initUncompSpriteState_80028d4_result_Underground_EnterMapGroup call_initUncompSpriteState_80028d4_Underground_EnterMapGroup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(initUncompSpriteState_80028d4);
+    return (call_initUncompSpriteState_80028d4_result_Underground_EnterMapGroup){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_Underground_EnterMapGroup;
+/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
+static inline call_uncompSprite_8002906_result_Underground_EnterMapGroup call_uncompSprite_8002906_Underground_EnterMapGroup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(uncompSprite_8002906);
+    return (call_uncompSprite_8002906_result_Underground_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_Underground_EnterMapGroup;
+/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
+static inline call_chatbox_uncompMapTextArchives_803FD08_result_Underground_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_Underground_EnterMapGroup(void) {
+    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
+    return (call_chatbox_uncompMapTextArchives_803FD08_result_Underground_EnterMapGroup){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_Underground_SpawnMapObjectsForMap_result;
+/* register form: generated wrapper: Underground_SpawnMapObjectsForMap has no typed C interface yet */
+static inline call_Underground_SpawnMapObjectsForMap_result call_Underground_SpawnMapObjectsForMap(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(Underground_SpawnMapObjectsForMap);
+    return (call_Underground_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Underground_EnterMapGroup(void) {
+    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+}
+
+/* Load everything for the map named in the game state: warp data, background
+ * animation, tiles, coordinate events, camera, sprites, text and map objects. */
+static void enter_underground_map_group(u32 gameState, u32 toolkit) {
+    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
+    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+
+    /* Warp data table, indexed by map number */
+    ST32(warp + oWarp2011bb0_WarpDataPtr, LD32(A_off_80790A4 + mapNumber * 4));
+
+    call_Underground_LoadBGAnim();
+
+    call_initMapTilesState_803037c_Underground_EnterMapGroup(LD8(gameState + oGameState_MapGroup),
+                                   LD8(gameState + oGameState_MapNumber));
+    call_decompressCoordEventData_8030aa4_Underground_EnterMapGroup(LD8(gameState + oGameState_MapGroup),
+                                          LD8(gameState + oGameState_MapNumber));
+
+    /* Place the camera on the player */
+    call_camera_init_802FF4C_Underground_EnterMapGroup(LD32(gameState + oGameState_PlayerX),
+                             LD32(gameState + oGameState_PlayerY),
+                             LD32(gameState + oGameState_PlayerZ),
+                             LD8(gameState + oGameState_MapGroup),
+                             LD8(gameState + oGameState_MapNumber));
+    call_decompAndCopyMapTiles_8030472_Underground_EnterMapGroup();
+
+    /* Reset the uncompressed sprite buffer (0x02037800), then load this map's sprites */
+    call_initUncompSpriteState_80028d4_Underground_EnterMapGroup(A_eT4BattleObject20_LinkedList_Prev);
+    mapNumber = LD8(gameState + oGameState_MapNumber);
+    call_uncompSprite_8002906_Underground_EnterMapGroup(LD32(A_off_8079380 + mapNumber * 4));
+
+    call_chatbox_uncompMapTextArchives_803FD08_Underground_EnterMapGroup();
+    call_Underground_SpawnMapObjectsForMap(gameState);
+    call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Underground_EnterMapGroup();
+}
+
+/* Underground_EnterMapGroup(r5 = game state, r10 = toolkit)
+ * r4-r7 come back as they were on entry; r8-r12 are left as the callees set them. */
+Next Underground_EnterMapGroup(void) {
+    u32 gameState = R5, savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    enter_underground_map_group(gameState, R10);
+    R5 = gameState;
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── Underground_LoadGFXAnims ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_Underground_LoadGFXAnims;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result_Underground_LoadGFXAnims call_LoadGFXAnims_Underground_LoadGFXAnims(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result_Underground_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Start the background/tile graphics animations for an Underground map.
+ * `map` picks that map's GFX animation script list from the table. */
+static void load_underground_gfx_anims(u32 map) {
+    u32 anim_script_list = LD32(A_off_80793AC + map * 4);
+
+    call_LoadGFXAnims_Underground_LoadGFXAnims(anim_script_list);
+}
+
+/* Underground_LoadGFXAnims(r1 = map index) */
+Next Underground_LoadGFXAnims(void) {
+    u32 map = R1;
+
+    /* r1 holds the table offset going into LoadGFXAnims, and callers see it
+     * if LoadGFXAnims leaves r1 alone. */
+    R1 = map * 4;
+    load_underground_gfx_anims(map);
+    RETURN_TO_CALLER();
+}
+
+/* ── Underground_LoadBGAnim ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_Underground_LoadBGAnim;
+/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
+static inline call_SetBGScrollCallbacks_result_Underground_LoadBGAnim call_SetBGScrollCallbacks_Underground_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetBGScrollCallbacks);
+    return (call_SetBGScrollCallbacks_result_Underground_LoadBGAnim){ R2, R3, R4 };
+}
+
+/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+static inline u32 call_GetRenderInfoLCDControl_Underground_LoadBGAnim(void) {
+    GUEST_CALL(GetRenderInfoLCDControl);
+    return R0;
+}
+
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_Underground_LoadBGAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_Underground_LoadBGAnim;
+/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
+static inline call_LoadBGAnimData_result_Underground_LoadBGAnim call_LoadBGAnimData_Underground_LoadBGAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadBGAnimData);
+    return (call_LoadBGAnimData_result_Underground_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Per-map background settings: three scroll callbacks, then extra LCD control bits */
+enum {
+    UNDERGROUND_BG_ENTRY_SIZE = 0x10,
+    UNDERGROUND_BG_LCD_BITS = 0xC,
+};
+
+/* Set up the background of the current Underground map: install its scroll
+ * callbacks, enable its LCD control bits and load its BG tile animation. */
+static void load_underground_bg_anim(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 bg_entry = A_off_8079420
+                 + LD8(game_state + oGameState_MapNumber) * UNDERGROUND_BG_ENTRY_SIZE;
+
+    call_SetBGScrollCallbacks_Underground_LoadBGAnim(LD32(bg_entry), LD32(bg_entry + 4), LD32(bg_entry + 8));
+
+    u32 lcd_control = call_GetRenderInfoLCDControl_Underground_LoadBGAnim();
+    call_SetRenderInfoLCDControl_Underground_LoadBGAnim(lcd_control | LD32(bg_entry + UNDERGROUND_BG_LCD_BITS));
+
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    call_LoadBGAnimData_Underground_LoadBGAnim(LD32(A_off_8079444 + map_number * 4));
+}
+
+Next Underground_LoadBGAnim(void) {
+    /* SetBGScrollCallbacks changes r4, which this function must preserve.
+     * r0-r3 and the flags are left as LoadBGAnimData returns them. */
+    u32 saved_r4 = R4;
+    load_underground_bg_anim(R10);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── Underground_UnkFunction_8079468 ── */
 /* Call a map handler through its code address (Thumb bit included). */
 static void call_underground_map_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
@@ -4927,6 +5147,35 @@ Next Underground_UnkFunction_8079468(void) {
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── Underground_SpawnMapObjectsForMap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Underground_SpawnMapObjectsForMap;
+/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
+static inline call_SpawnObjectsFromList_result_Underground_SpawnMapObjectsForMap call_SpawnObjectsFromList_Underground_SpawnMapObjectsForMap(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SpawnObjectsFromList);
+    return (call_SpawnObjectsFromList_result_Underground_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn the overworld map objects listed for the current map of the Underground area.
+ * The per-map pointer table holds one spawn list for each map number.
+ * `r5_context` is not used here; it is handed on to the spawner as it arrived. */
+static void spawn_underground_map_objects(u32 toolkit, u32 r5_context) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 spawn_list = LD32(A_pt_80794A4 + map_number * 4);
+
+    call_SpawnObjectsFromList_Underground_SpawnMapObjectsForMap(spawn_list, r5_context);
+}
+
+/* Underground_SpawnMapObjectsForMap(r5 = passed through, r10 = toolkit)
+ * Output registers and flags are those SpawnObjectsFromList leaves behind. */
+Next Underground_SpawnMapObjectsForMap(void) {
+    spawn_underground_map_objects(R10, R5);
     RETURN_TO_CALLER();
 }
 
@@ -5522,5 +5771,282 @@ static void undernet_spawn_map_objects(u32 toolkit, u32 r5) {
 /* Undernet_SpawnMapObjectsForMap(r5, r10 = toolkit) -> registers/flags of SpawnObjectsFromList */
 Next Undernet_SpawnMapObjectsForMap(void) {
     undernet_spawn_map_objects(R10, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── GraveyardImmortalArea_EnterMapGroup ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_GraveyardImmortalArea_LoadBGAnim_result;
+/* register form: generated wrapper: GraveyardImmortalArea_LoadBGAnim has no typed C interface yet */
+static inline call_GraveyardImmortalArea_LoadBGAnim_result call_GraveyardImmortalArea_LoadBGAnim(void) {
+    GUEST_CALL(GraveyardImmortalArea_LoadBGAnim);
+    return (call_GraveyardImmortalArea_LoadBGAnim_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_GraveyardImmortalArea_EnterMapGroup;
+/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+static inline call_initMapTilesState_803037c_result_GraveyardImmortalArea_EnterMapGroup call_initMapTilesState_803037c_GraveyardImmortalArea_EnterMapGroup(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(initMapTilesState_803037c);
+    return (call_initMapTilesState_803037c_result_GraveyardImmortalArea_EnterMapGroup){ R5, R8, R9, R12 };
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_GraveyardImmortalArea_EnterMapGroup;
+/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
+static inline call_decompressCoordEventData_8030aa4_result_GraveyardImmortalArea_EnterMapGroup call_decompressCoordEventData_8030aa4_GraveyardImmortalArea_EnterMapGroup(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(decompressCoordEventData_8030aa4);
+    return (call_decompressCoordEventData_8030aa4_result_GraveyardImmortalArea_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_GraveyardImmortalArea_EnterMapGroup;
+/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
+static inline call_camera_init_802FF4C_result_GraveyardImmortalArea_EnterMapGroup call_camera_init_802FF4C_GraveyardImmortalArea_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(camera_init_802FF4C);
+    return (call_camera_init_802FF4C_result_GraveyardImmortalArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_GraveyardImmortalArea_EnterMapGroup;
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+static inline call_decompAndCopyMapTiles_8030472_result_GraveyardImmortalArea_EnterMapGroup call_decompAndCopyMapTiles_8030472_GraveyardImmortalArea_EnterMapGroup(void) {
+    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    return (call_decompAndCopyMapTiles_8030472_result_GraveyardImmortalArea_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_GraveyardImmortalArea_EnterMapGroup;
+/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+static inline call_initUncompSpriteState_80028d4_result_GraveyardImmortalArea_EnterMapGroup call_initUncompSpriteState_80028d4_GraveyardImmortalArea_EnterMapGroup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(initUncompSpriteState_80028d4);
+    return (call_initUncompSpriteState_80028d4_result_GraveyardImmortalArea_EnterMapGroup){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_GraveyardImmortalArea_EnterMapGroup;
+/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
+static inline call_uncompSprite_8002906_result_GraveyardImmortalArea_EnterMapGroup call_uncompSprite_8002906_GraveyardImmortalArea_EnterMapGroup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(uncompSprite_8002906);
+    return (call_uncompSprite_8002906_result_GraveyardImmortalArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_GraveyardImmortalArea_EnterMapGroup;
+/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
+static inline call_chatbox_uncompMapTextArchives_803FD08_result_GraveyardImmortalArea_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_GraveyardImmortalArea_EnterMapGroup(void) {
+    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
+    return (call_chatbox_uncompMapTextArchives_803FD08_result_GraveyardImmortalArea_EnterMapGroup){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GraveyardImmortalArea_SpawnMapObjectsForMap_result;
+/* register form: generated wrapper: GraveyardImmortalArea_SpawnMapObjectsForMap has no typed C interface yet */
+static inline call_GraveyardImmortalArea_SpawnMapObjectsForMap_result call_GraveyardImmortalArea_SpawnMapObjectsForMap(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GraveyardImmortalArea_SpawnMapObjectsForMap);
+    return (call_GraveyardImmortalArea_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GraveyardImmortalArea_EnterMapGroup(void) {
+    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+}
+
+/* Set up everything for entering a map of the Graveyard / Immortal Area map group:
+ * warp data, background animation, tiles, coordinate events, camera, sprites,
+ * text archives, map objects, and any cutscene that starts on entry. */
+static void enter_graveyard_immortal_area(u32 gameState, u32 toolkit) {
+    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
+    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+
+    /* per-map warp data table */
+    ST32(warp + oWarp2011bb0_WarpDataPtr, LD32(A_off_807EA6C + mapNumber * 4));
+
+    call_GraveyardImmortalArea_LoadBGAnim();
+
+    call_initMapTilesState_803037c_GraveyardImmortalArea_EnterMapGroup(LD8(gameState + oGameState_MapGroup),
+                                   LD8(gameState + oGameState_MapNumber));
+    call_decompressCoordEventData_8030aa4_GraveyardImmortalArea_EnterMapGroup(LD8(gameState + oGameState_MapGroup),
+                                          LD8(gameState + oGameState_MapNumber));
+    call_camera_init_802FF4C_GraveyardImmortalArea_EnterMapGroup(LD32(gameState + oGameState_PlayerX),
+                             LD32(gameState + oGameState_PlayerY),
+                             LD32(gameState + oGameState_PlayerZ),
+                             LD8(gameState + oGameState_MapGroup),
+                             LD8(gameState + oGameState_MapNumber));
+    call_decompAndCopyMapTiles_8030472_GraveyardImmortalArea_EnterMapGroup();
+
+    /* load this map's sprites */
+    call_initUncompSpriteState_80028d4_GraveyardImmortalArea_EnterMapGroup(A_eT4BattleObject20_LinkedList_Prev);
+    mapNumber = LD8(gameState + oGameState_MapNumber);
+    call_uncompSprite_8002906_GraveyardImmortalArea_EnterMapGroup(LD32(A_off_807ED34 + mapNumber * 4));
+
+    call_chatbox_uncompMapTextArchives_803FD08_GraveyardImmortalArea_EnterMapGroup();
+    call_GraveyardImmortalArea_SpawnMapObjectsForMap(gameState);
+    call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GraveyardImmortalArea_EnterMapGroup();
+}
+
+/* GraveyardImmortalArea_EnterMapGroup(r5 = game state, r10 = toolkit).
+ * r4-r7 are preserved; r8, r9, r11 and r12 are left as the callees set them. */
+Next GraveyardImmortalArea_EnterMapGroup(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    enter_graveyard_immortal_area(R5, R10);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── GraveyardImmortalArea_LoadGFXAnims ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_GraveyardImmortalArea_LoadGFXAnims;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result_GraveyardImmortalArea_LoadGFXAnims call_LoadGFXAnims_GraveyardImmortalArea_LoadGFXAnims(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result_GraveyardImmortalArea_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Start the background tile animations for one map of the Graveyard / Immortal Area.
+ * off_807ED80 holds one pointer per map to that map's list of GFX animation scripts. */
+static void load_graveyard_immortal_area_gfx_anims(u32 table_offset) {
+    u32 anim_script_list = LD32(A_off_807ED80 + table_offset);
+
+    call_LoadGFXAnims_GraveyardImmortalArea_LoadGFXAnims(anim_script_list);
+}
+
+/* GraveyardImmortalArea_LoadGFXAnims(r1 = map index within the area) */
+/* register form: r1 is also an output. The original leaves the table offset (index * 4) in it
+ * going into LoadGFXAnims, and it stays there if LoadGFXAnims does not overwrite r1. */
+Next GraveyardImmortalArea_LoadGFXAnims(void) {
+    u32 table_offset = R1 << 2;
+
+    R1 = table_offset;
+    load_graveyard_immortal_area_gfx_anims(table_offset);
+    RETURN_TO_CALLER();
+}
+
+/* ── GraveyardImmortalArea_LoadBGAnim ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_GraveyardImmortalArea_LoadBGAnim;
+/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
+static inline call_SetBGScrollCallbacks_result_GraveyardImmortalArea_LoadBGAnim call_SetBGScrollCallbacks_GraveyardImmortalArea_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetBGScrollCallbacks);
+    return (call_SetBGScrollCallbacks_result_GraveyardImmortalArea_LoadBGAnim){ R2, R3, R4 };
+}
+
+/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+static inline u32 call_GetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(void) {
+    GUEST_CALL(GetRenderInfoLCDControl);
+    return R0;
+}
+
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim;
+/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
+static inline call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim call_LoadBGAnimData_GraveyardImmortalArea_LoadBGAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadBGAnimData);
+    return (call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Size of one per-map entry in the scroll table: three callbacks and the LCD control bits. */
+#define SCROLL_ENTRY_SIZE_GraveyardImmortalArea_LoadBGAnim 0x10
+
+/* Set up the animated background of the current Graveyard / Immortal Area map:
+ * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
+static void load_graveyard_bg_anim(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 scroll_entry = A_off_807EE0C + LD8(game_state + oGameState_MapNumber) * SCROLL_ENTRY_SIZE_GraveyardImmortalArea_LoadBGAnim;
+
+    call_SetBGScrollCallbacks_GraveyardImmortalArea_LoadBGAnim(LD32(scroll_entry), LD32(scroll_entry + 4), LD32(scroll_entry + 8));
+
+    u32 lcd_control = call_GetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim();
+    call_SetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(lcd_control | LD32(scroll_entry + 0xC));
+
+    /* The map number is read again to pick this map's animation data. */
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    call_LoadBGAnimData_GraveyardImmortalArea_LoadBGAnim(LD32(A_off_807EE40 + map_number * 4));
+}
+
+/* GraveyardImmortalArea_LoadBGAnim(r10 = toolkit)
+ * r0-r3 and the flags are left as LoadBGAnimData returns them. */
+Next GraveyardImmortalArea_LoadBGAnim(void) {
+    u32 caller_r4 = R4; /* SetBGScrollCallbacks changes r4; the original restores it */
+    load_graveyard_bg_anim(R10);
+    R4 = caller_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── GraveyardImmortalArea_UnkFunction_807ee68 ── */
+/* Call a map's handler through its code address.
+ * register form: the original pushes r4-r7 and pops them after this indirect call,
+ * so they are saved and restored around it. */
+static void call_map_handler_GraveyardImmortalArea_UnkFunction_807ee68(u32 handler) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    GUEST_CALL_ADDR(handler);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* Run the per-map handler for the current map of the Graveyard / Immortal Area group.
+ * The table is indexed by map number; all three of its entries are empty stubs. */
+static void run_graveyard_immortal_area_map_handler(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+
+    call_map_handler_GraveyardImmortalArea_UnkFunction_807ee68(LD32(A_off_807EE80 + map_number * 4));
+}
+
+/* GraveyardImmortalArea_UnkFunction_807ee68(r10 = toolkit) */
+Next GraveyardImmortalArea_UnkFunction_807ee68(void) {
+    run_graveyard_immortal_area_map_handler(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── GraveyardImmortalArea_SpawnMapObjectsForMap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_GraveyardImmortalArea_SpawnMapObjectsForMap;
+/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
+static inline call_SpawnObjectsFromList_result_GraveyardImmortalArea_SpawnMapObjectsForMap call_SpawnObjectsFromList_GraveyardImmortalArea_SpawnMapObjectsForMap(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SpawnObjectsFromList);
+    return (call_SpawnObjectsFromList_result_GraveyardImmortalArea_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn the map objects for the current Graveyard / Immortal Area map.
+ * pt_807EEAC holds one MapObjectSpawnData list per map number. */
+static void spawn_graveyard_map_objects(u32 toolkit, u32 r5) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 spawn_list = LD32(A_pt_807EEAC + map_number * 4);
+
+    call_SpawnObjectsFromList_GraveyardImmortalArea_SpawnMapObjectsForMap(spawn_list, r5);
+}
+
+/* GraveyardImmortalArea_SpawnMapObjectsForMap(r5, r10 = toolkit);
+ * registers and flags are left as SpawnObjectsFromList leaves them. */
+Next GraveyardImmortalArea_SpawnMapObjectsForMap(void) {
+    spawn_graveyard_map_objects(R10, R5);
     RETURN_TO_CALLER();
 }

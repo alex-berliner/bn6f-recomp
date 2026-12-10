@@ -1548,6 +1548,36 @@ Next battle_applyCollectedPanelEntry(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_isTimeStopMirrorActive ── */
+#define TIME_STOP_MIRROR_HELD_BIT 1
+
+typedef struct {
+    u32 active;     /* 1 if the mirror bit is set, else 0 */
+    u32 held;       /* the raw TimeStopMirrorHeld halfword */
+    u32 mask;       /* the bit that was tested */
+} TimeStopMirrorState;
+
+/* Check whether the related object's AI data has the time-stop mirror held. */
+static TimeStopMirrorState check_time_stop_mirror(u32 battle_object) {
+    TimeStopMirrorState state;
+    u32 related_object = LD32(battle_object + oBattleObject_RelatedObject1Ptr);
+    u32 ai_data = LD32(related_object + oBattleObject_AIDataPtr);
+
+    state.held = LD16(ai_data + oAIData_TimeStopMirrorHeld);
+    state.mask = TIME_STOP_MIRROR_HELD_BIT;
+    state.active = (state.held & state.mask) != 0;
+    return state;
+}
+
+/* battle_isTimeStopMirrorActive(r5 = battle object) -> r0 = active, r1 = held value, r2 = mask */
+Next battle_isTimeStopMirrorActive(void) {
+    TimeStopMirrorState state = check_time_stop_mirror(R5);
+    R0 = state.active;
+    R1 = state.held;
+    R2 = state.mask;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_buildKind51Desc ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r5, r7; } call_object_spawnLinkedCopy_result;
@@ -2128,6 +2158,45 @@ static u32 related_object1_hp(u32 object) {
 /* GetRelatedObject1HP(r5 = battle object) -> r0 = related object's HP */
 Next GetRelatedObject1HP(void) {
     R0 = related_object1_hp(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initPhase4Delay ── */
+typedef struct {
+    u32 r0;          /* value left in r0; N and Z follow it */
+    u32 timerBefore; /* timer before this frame's tick; C and V come from (timerBefore - 1) */
+} Phase4DelayResult;
+
+/* Phase delay of a battle object: wait out the Timer, then arm Timer2 and
+ * move on to phase 4 (with its "initialized" byte cleared). */
+static Phase4DelayResult tick_phase4_delay(u32 obj) {
+    Phase4DelayResult result;
+
+    /* First frame of this phase: set up the countdown. */
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        ST16(obj + oBattleObject_Timer, 0);
+        ST8(obj + oBattleObject_PhaseInitialized, 4);
+    }
+
+    result.timerBefore = LD16(obj + oBattleObject_Timer);
+    result.r0 = result.timerBefore - 1;
+    ST16(obj + oBattleObject_Timer, result.r0);
+
+    if ((s32)result.r0 <= 0) {
+        ST16(obj + oBattleObject_Timer2, 10);
+        /* Halfword write: CurPhase = 4, PhaseInitialized = 0. */
+        result.r0 = 4;
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, result.r0);
+    }
+    return result;
+}
+
+/* battle_initPhase4Delay(r5 = battle object) -> r0, flags */
+Next battle_initPhase4Delay(void) {
+    Phase4DelayResult result = tick_phase4_delay(R5);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.timerBefore, 1);
+    SET_FLAGS_NZ(result.r0);
     RETURN_TO_CALLER();
 }
 

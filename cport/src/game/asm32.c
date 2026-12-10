@@ -806,6 +806,45 @@ Next ai_dispatchSweepState(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getObjPanelXy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; } call_sub_810EB86_result;
+/* register form: generated wrapper: sub_810EB86 has no typed C interface yet */
+static inline call_sub_810EB86_result call_sub_810EB86(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_810EB86);
+    return (call_sub_810EB86_result){ R0, R1, R2, R3, R5 };
+}
+
+typedef struct {
+    u32 x;
+    u32 y;
+} PanelXy;
+
+/* Get the panel (column, row) for a battle object. sub_810EB86 gets the first say:
+ * if it returns a nonzero r0, its r0/r1 are the answer. Otherwise the answer is the
+ * panel of the object that r5 points to after that call. */
+static PanelXy get_obj_panel_xy(u32 obj) {
+    call_sub_810EB86_result override = call_sub_810EB86(obj);
+    PanelXy panel = { override.r0, override.r1 };
+
+    if (override.r0 == 0) {
+        panel.x = LD8(override.r5 + oBattleObject_PanelX);
+        panel.y = LD8(override.r5 + oBattleObject_PanelY);
+    }
+    return panel;
+}
+
+/* battle_getObjPanelXy(r5 = battle object) -> r0 = panel X, r1 = panel Y */
+Next battle_getObjPanelXy(void) {
+    u32 obj = R5;
+    PanelXy panel = get_obj_panel_xy(obj);
+    R0 = panel.x;
+    R1 = panel.y;
+    R5 = obj; /* the callee may move r5; the caller's value is preserved */
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_pickRandomPanelNearEnemyPanelThunk ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_ai_pickRandomPanelNearEnemyPanel_result;

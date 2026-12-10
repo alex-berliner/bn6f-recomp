@@ -2262,6 +2262,21 @@ Next battle_advancePhase14Wipe(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getEnemySpriteBySlot ── */
+/* Look up the enemy sprite for the object's current slot:
+ * the byte at +5 selects an entry in the word table starting at +0x30. */
+static u32 get_enemy_sprite_by_slot(u32 object) {
+    u32 slot = LD8(object + 5);
+
+    return LD32(object + 0x30 + slot * 4);
+}
+
+/* battle_getEnemySpriteBySlot(r5 = object) -> r0 = sprite for its current slot */
+Next battle_getEnemySpriteBySlot(void) {
+    R0 = get_enemy_sprite_by_slot(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_queueFourOamFromFixedTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;

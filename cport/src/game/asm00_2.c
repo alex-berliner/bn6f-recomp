@@ -818,6 +818,20 @@ Next battle_getObjectAllianceTeam_800F49E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getAllianceList ── */
+/* Look up the battle object list pointer for the object's alliance (side). */
+static u32 get_alliance_list(u32 obj) {
+    u8 alliance = LD8(obj + oBattleObject_Alliance);
+
+    return LD32(A_battleAllianceLists + alliance * 4);
+}
+
+/* battle_getAllianceList(r5 = battle object) -> r0 = its alliance's list */
+Next battle_getAllianceList(void) {
+    R0 = get_alliance_list(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── setFieldBattleObject_800F614 ── */
 /* Place a battle-object pointer into a slot in the battle state.
  *
@@ -4062,6 +4076,65 @@ static u32 chip_effect_dispatch(u32 which_chip, u32 arg) {
 /* battle_chipEffectDispatcher_80109A4(r0 = which_chip, r1 = arg) -> r0 */
 Next battle_chipEffectDispatcher_80109A4(void) {
     R0 = chip_effect_dispatch(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getPlayerHpMod100 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result_battle_getPlayerHpMod100;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_battle_getPlayerHpMod100 call_battle_findPlayer_battle_getPlayerHpMod100(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_battle_getPlayerHpMod100){ R0, R1, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define SWI_DIV 6
+
+typedef struct {
+    u32 hpMod100;
+    /* addends whose sum yields the C and V flags the function exits with */
+    u32 flagA, flagB;
+} PlayerHpMod100;
+
+/* BIOS Div: returns the remainder (also leaves the BIOS's r1 and r3 behind) */
+static u32 bios_mod(u32 number, u32 divisor) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
+    R0 = number;
+    R1 = divisor;
+    swi_call(SWI_DIV);
+    return R1;
+}
+
+/* Last two decimal digits of the HP of the given side's player, or 0 if there is none. */
+static PlayerHpMod100 get_player_hp_mod_100(u32 alliance) {
+    PlayerHpMod100 result = { 0, 0, 0 };    /* 0 + 0: C and V clear */
+    call_battle_findPlayer_result_battle_getPlayerHpMod100 player = call_battle_findPlayer_battle_getPlayerHpMod100(alliance);
+
+    if (player.r0 != 0) {
+        result.hpMod100 = bios_mod(LD16(player.r0 + oBattleObject_HP), 100);
+        return result;
+    }
+
+    /* no player: C and V stay as the search left them */
+    if (player.c && player.v) {
+        result.flagA = 0x80000000;
+        result.flagB = 0x80000000;
+    } else if (player.c) {
+        result.flagA = 0xFFFFFFFF;
+        result.flagB = 1;
+    } else if (player.v) {
+        result.flagA = 0x7FFFFFFF;
+        result.flagB = 1;
+    }
+    return result;
+}
+
+/* battle_getPlayerHpMod100(r1 = alliance) -> r0 */
+Next battle_getPlayerHpMod100(void) {
+    PlayerHpMod100 result = get_player_hp_mod_100(R1);
+    R0 = result.hpMod100;
+    SET_FLAGS_ADD(result.flagA, result.flagB);   /* C, V */
+    SET_FLAGS_NZ(result.hpMod100);               /* N, Z */
     RETURN_TO_CALLER();
 }
 

@@ -1798,6 +1798,55 @@ Next NPCCommand_end_secondary_script(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── NPCCommand_init_native_callback ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_ReadNPCScriptWord_result_NPCCommand_init_native_callback;
+/* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
+static inline call_ReadNPCScriptWord_result_NPCCommand_init_native_callback call_ReadNPCScriptWord_NPCCommand_init_native_callback(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ReadNPCScriptWord);
+    return (call_ReadNPCScriptWord_result_NPCCommand_init_native_callback){ R0, R3 };
+}
+
+typedef struct { u32 r0; } call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_callback;
+/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
+static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_callback call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(npc_disableScript0x19_809f51e);
+    return (call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_callback){ R0 };
+}
+
+/* NPC script command: switch the NPC over to running a native (code) callback.
+ * The command is 5 bytes long: an opcode followed by the callback's address.
+ * Returns the script position just past the command. */
+static u32 init_native_callback(u32 npc, u32 script) {
+    u32 next_command = script + 5;
+    u32 offset;
+
+    ST32(npc + oOverworldNPCObject_LinkRegister, next_command);
+    ST32(npc + oOverworldNPCObject_Undetected_7c, call_ReadNPCScriptWord_NPCCommand_init_native_callback(script + 1).r0);
+    ST8(npc + oOverworldNPCObject_CurAction, MOVEMENT_FLAG_CALL_NATIVE_FUNCTION);
+    ST16(npc + oOverworldNPCObject_MovementFlag_0a_Unk_0b, 0);
+
+    /* Zero the callback's scratch variables, word by word. The end offset is
+     * inclusive, as in the original. */
+    offset = oOverworldNPCObject_NativeFunctionVars;
+    do {
+        ST32(npc + offset, 0);
+        offset += 4;
+    } while ((s32)offset <= (s32)oOverworldNPCObject_LinkRegister);
+
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback(npc);
+    return next_command;
+}
+
+/* NPCCommand_init_native_callback(r5 = NPC object, r6 = script pointer) -> r2, r6 */
+Next NPCCommand_init_native_callback(void) {
+    R6 = init_native_callback(R5, R6);
+    R2 = oOverworldNPCObject_LinkRegister;   /* left over from the clear loop's bound */
+    RETURN_TO_CALLER();
+}
+
 /* ── NPCCommand_jump_with_link ── */
 /* NPCCommand_jump_with_link(r5 = NPC object, r6 = script program counter):
  * "call subroutine" opcode of the NPC script VM. Stores the address of the
@@ -2170,6 +2219,201 @@ static u32 npc_command_jump_alt_read_target(u32 script_ptr) {
 
 Next NPCCommand_jump_alt(void) {
     R6 = npc_command_jump_alt_read_target(R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── NPCCommand_init_groundman_minigame_prog ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ReadNPCScriptHalfword);
+    return R0;
+}
+
+typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_NPCCommand_init_groundman_minigame_prog;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_NPCCommand_init_groundman_minigame_prog call_TestEventFlag_NPCCommand_init_groundman_minigame_prog(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_NPCCommand_init_groundman_minigame_prog){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r5, r6; } call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex_result;
+/* register form: generated wrapper: GetGroundmanMinigameProgGridCoordsAndTextScriptIndex has no typed C interface yet */
+static inline call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex_result call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetGroundmanMinigameProgGridCoordsAndTextScriptIndex);
+    return (call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex_result){ R1, R2, R5, R6 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result;
+/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
+static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result call_ConvertGroundmanMinigameGridCoordsToMapCoords(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
+    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result){ R0, R1, R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_NPCCommand_init_groundman_minigame_prog;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_NPCCommand_init_groundman_minigame_prog call_sprite_load_NPCCommand_init_groundman_minigame_prog(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_NPCCommand_init_groundman_minigame_prog){ R4, R5 };
+}
+
+typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_NPCCommand_init_groundman_minigame_prog;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_NPCCommand_init_groundman_minigame_prog call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_NPCCommand_init_groundman_minigame_prog){ R4, R5 };
+}
+
+typedef struct { u32 r2, r5; bool c; } call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog;
+/* register form: generated wrapper: FreeOverworldNPCObject has no typed C interface yet */
+static inline call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(FreeOverworldNPCObject);
+    return (call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog){ R2, R5, CARRY_FLAG() };
+}
+
+typedef struct { u32 r0; bool z, n; } call_npc_disableScript0x19_809f51e_result_NPCCommand_init_groundman_minigame_prog;
+/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
+static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_groundman_minigame_prog call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(npc_disableScript0x19_809f51e);
+    return (call_npc_disableScript0x19_809f51e_result_NPCCommand_init_groundman_minigame_prog){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Remove a minigame prog that should not appear: set up a placeholder sprite,
+ * then free the NPC object and disable its script. */
+static void remove_groundman_prog(u32 npc) {
+    ST8(npc + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE);
+    call_sprite_load_NPCCommand_init_groundman_minigame_prog(0x80, 0x1C, 0xA0, npc);
+    call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog(npc);
+    call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog(npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog(npc);
+}
+
+/* NPC script command: spawn one prog of the GroundMan minigame.
+ * `script` points at the command byte; the u16 after it is the prog's event flag.
+ * Returns the new script position (unchanged if the prog was removed). */
+static u32 init_groundman_minigame_prog(u32 npc, u32 script) {
+    u32 progFlag = call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(script + 1);
+
+    /* flag set: this prog was already picked up */
+    if (!call_TestEventFlag_NPCCommand_init_groundman_minigame_prog(progFlag).z) {
+        remove_groundman_prog(npc);
+        return script;
+    }
+
+    progFlag = call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(script + 1);
+    call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex_result prog =
+        call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex(progFlag);
+    u32 gridCoords = prog.r1;
+    u32 textScriptIndex = prog.r2;
+
+    /* no grid coordinates: this prog entry does not exist */
+    if (gridCoords == 0) {
+        remove_groundman_prog(npc);
+        return script;
+    }
+
+    ST8(npc + oOverworldNPCObject_TextScriptIndex, textScriptIndex);
+    ST32(npc + oOverworldNPCObject_TextScriptPtr, A_TextScriptGroundmanMinigame);
+
+    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result pos =
+        call_ConvertGroundmanMinigameGridCoordsToMapCoords(gridCoords);
+    ST32(npc + oOverworldNPCObject_X, pos.r0);
+    ST32(npc + oOverworldNPCObject_Y, pos.r1);
+    ST32(npc + oOverworldNPCObject_Z, pos.r2);
+
+    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+    flags |= OW_NPC_UNK_FLAGS_60_0x1000 | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400;
+    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags);
+
+    return script + 3;
+}
+
+/* NPCCommand_init_groundman_minigame_prog(r5 = NPC object, r6 = script pointer) -> r6
+ * r2 is left as the last callee set it; r5 is unchanged. */
+Next NPCCommand_init_groundman_minigame_prog(void) {
+    R6 = init_groundman_minigame_prog(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── NPCCommand_jack_out ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_sprite_getFrameParameters_result_NPCCommand_jack_out;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_NPCCommand_jack_out call_sprite_getFrameParameters_NPCCommand_jack_out(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_NPCCommand_jack_out){ R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6; } call_SpawnOverworldMapObject_result;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, R4, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* NPC script command "jack out": play the log-out animation on the current NPC,
+ * make it non-interactable and non-solid, spawn the jack-out effect at its
+ * position and play the log-out sound.
+ * Returns the script pointer advanced past this one-byte command. */
+static u32 npc_command_jack_out(u32 npc) {
+    /* The jack-out animations (palette fades to clear) come in 8 facing directions. */
+    u32 facing = call_sprite_getFrameParameters_NPCCommand_jack_out(npc).r2 & 7;
+    u32 animation = facing + 0x21;
+
+    ST8(npc + oOverworldNPCObject_AnimationSelect, animation);
+    /* A value that differs from the selection forces an animation update. */
+    ST8(npc + oOverworldNPCObject_AnimationSelectUpdate, ~animation);
+
+    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+    ST32(npc + oOverworldNPCObject_UnkFlags_60,
+         flags | (OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION
+                  | OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10));
+
+    call_SpawnOverworldMapObject_result effect = call_SpawnOverworldMapObject(
+        0,
+        LD32(npc + oOverworldNPCObject_X),
+        LD32(npc + oOverworldNPCObject_Y),
+        LD32(npc + oOverworldNPCObject_Z),
+        1);
+
+    /* PlaySoundEffect also takes r2, as left by the spawn call. */
+    call_PlaySoundEffect_result sound = call_PlaySoundEffect(SOUND_LOG_OUT_76, effect.r2);
+
+    return sound.r6 + 1;
+}
+
+/* NPCCommand_jack_out(r5 = NPC object, r6 = script pointer) -> r6 */
+Next NPCCommand_jack_out(void) {
+    u32 npc = R5;
+    R6 = npc_command_jack_out(npc);
+    R5 = npc; /* spawning the effect leaves its object in r5 */
     RETURN_TO_CALLER();
 }
 

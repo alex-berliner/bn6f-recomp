@@ -3159,6 +3159,40 @@ Next battle_collisionSetPackedParam(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getCollidingObjects ── */
+/* Collect the parent objects of everything this battle object has collided with.
+ * Each accumulated collision flag, from bit 31 downwards, stands for one eCollisionData
+ * entry in ascending order. Writes object pointers to dest while at least one more
+ * 4-byte pointer fits in destSize, and returns how many were written. */
+static u32 get_colliding_objects(u32 dest, s32 destSize, u32 object) {
+    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 flags = LD32(collisionData + oCollisionData_CollisionFlagsAccumulated);
+    u32 entry = A_eCollisionData;
+    u32 count = 0;
+
+    while (destSize >= 4 && flags != 0) {
+        bool collided = (flags & 0x80000000) != 0;
+        flags <<= 1;
+
+        if (collided) {
+            ST32(dest, LD32(entry + oCollisionData_ParentObjectPtr));
+            dest += 4;
+            destSize -= 4;
+            count++;
+        }
+        entry += oCollisionData_Size;
+    }
+
+    return count;
+}
+
+/* battle_getCollidingObjects(r0 = dest buffer, r1 = buffer size in bytes,
+ *                            r5 = battle object) -> r0 = object count */
+Next battle_getCollidingObjects(void) {
+    R0 = get_colliding_objects(R0, (s32)R1, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_ai_markWindBoxReady_801A506 ── */
 /* register form: calls SetAIData_Unk_44_Flag outside this file, which has no typed C interface yet */
 static void set_ai_data_unk44_flag(u32 flag) {
@@ -3591,6 +3625,50 @@ Next battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A(void) {
     } else {
         SET_FLAGS_CMP(collisionByte, 0xF6);
     }
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_installBarrier ── */
+/* Each battleBarrierParamTable entry is three halfwords. */
+#define BARRIER_PARAMS_SIZE          6
+#define BARRIER_PARAMS_HP            0
+#define BARRIER_PARAMS_RELATED_VALUE 2
+#define BARRIER_PARAMS_COUNTER       4
+
+typedef struct {
+    u32 counter;        /* the barrier's initial counter value */
+    u32 collision_data; /* the object's collision data */
+} InstalledBarrier;
+
+/* Give a battle object the barrier of the given type: record the type and its
+ * index, then load its HP, related value and counter from the parameter table. */
+static InstalledBarrier install_barrier(u32 barrier_type, u32 battle_object) {
+    InstalledBarrier result;
+    u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    u32 params;
+
+    ST8(collision + oCollisionData_Barrier, barrier_type);
+    ST8(collision + oCollisionData_BarrierIndex,
+        LD8(A_battleBarrierIndexTable + barrier_type));
+
+    params = A_battleBarrierParamTable + barrier_type * BARRIER_PARAMS_SIZE;
+    ST8(collision + oCollisionData_BarrierHP, LD16(params + BARRIER_PARAMS_HP));
+    ST8(collision + oCollisionData_BarrierRelatedValue,
+        LD16(params + BARRIER_PARAMS_RELATED_VALUE));
+
+    result.counter = LD16(params + BARRIER_PARAMS_COUNTER);
+    ST16(collision + oCollisionData_BarrierCounterU16, result.counter);
+
+    result.collision_data = collision;
+    return result;
+}
+
+/* battle_installBarrier(r0 = barrier type, r5 = battle object)
+ *   -> r1 = barrier counter, r3 = collision data */
+Next battle_installBarrier(void) {
+    InstalledBarrier barrier = install_barrier(R0, R5);
+    R1 = barrier.counter;
+    R3 = barrier.collision_data;
     RETURN_TO_CALLER();
 }
 

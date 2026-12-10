@@ -1427,6 +1427,74 @@ Next initBattleNaviData_8013554(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initChipSelectState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline void call_ZeroFillByWord_battle_initChipSelectState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+}
+
+/* register form: generated wrapper: GetNaviStatsHword has no typed C interface yet */
+static inline u32 call_GetNaviStatsHword_battle_initChipSelectState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetNaviStatsHword);
+    return R0;
+}
+
+enum {
+    CHIP_SELECT_STATE_SIZE = 0x64,
+    CHIP_SELECT_NAVI_INDEX = 1,
+    CHIP_SELECT_NAVI_STAT  = 0x42
+};
+
+/* Reset the battle chip select (Custom screen) state block to its starting values. */
+static void init_chip_select_state(u32 state) {
+    call_ZeroFillByWord_battle_initChipSelectState(state, CHIP_SELECT_STATE_SIZE);
+
+    ST8(state + 0x04, 0x4C);
+    ST8(state + 0x44, 0x4B);
+    ST8(state + 0x05, 0xFF);
+    ST8(state + 0x07, 0xFF);
+    ST8(state + 0x18, 0);
+    ST8(state + 0x19, 0);
+    ST8(state + 0x08, 0);
+    ST8(state + 0x09, 4);
+    ST8(state + 0x0A, 5);
+    ST8(state + 0x0B, 5);
+    ST8(state + 0x0C, 1);
+    ST8(state + 0x0D, 0);
+    ST8(state + 0x26, 0);
+    ST8(state + 0x12, 0xFF);
+    ST8(state + 0x27, 0x1F);
+    ST8(state + 0x28, 0);
+    ST8(state + 0x0E, 0x99);
+
+    /* The same navi stat seeds three halfword fields. */
+    u32 navi_stat = call_GetNaviStatsHword_battle_initChipSelectState(CHIP_SELECT_NAVI_INDEX, CHIP_SELECT_NAVI_STAT);
+    ST16(state + 0x40, navi_stat);
+    ST16(state + 0x42, navi_stat);
+    ST16(state + 0x3E, navi_stat);
+
+    ST8(state + 0x2C, 0);
+    ST8(state + 0x29, 0x0A);
+    ST8(state + 0x2D, 0);
+
+    /* Mark both slot lists as empty (0xFF). */
+    for (u32 offset = 0x2E; offset <= 0x30; offset++)
+        ST8(state + offset, 0xFF);
+    for (u32 offset = 0x56; offset <= 0x5B; offset++)
+        ST8(state + offset, 0xFF);
+}
+
+/* battle_initChipSelectState(r0 = state block); r4 is left as on entry */
+Next battle_initChipSelectState(void) {
+    init_chip_select_state(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetBattleNaviStatsAddr ── */
 /* GetBattleNaviStatsAddr: returns the address of a navi's stats entry.
  * The index is multiplied by the entry size and offset by the table base.
@@ -2818,6 +2886,55 @@ static void nullsub_46_body(void) {
 /* nullsub_46(void): returns to the caller. Inputs: lr. Outputs: none. */
 Next nullsub_46(void) {
     nullsub_46_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_incrementNaviStatsCounter ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementNaviStatsCounter;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementNaviStatsCounter call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementNaviStatsCounter(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementNaviStatsCounter){ R0, R1, R6 };
+}
+
+typedef struct { u32 r0, r1, r6, r7; bool z, n, c, v; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementNaviStatsCounter;
+/* register form: generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementNaviStatsCounter call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementNaviStatsCounter(u32 r1, u32 r2, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementNaviStatsCounter){ R0, R1, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Navi stats byte that this routine counts up, and the highest value it may reach. */
+#define NAVI_STAT_COUNTER_OFFSET 0x18
+#define NAVI_STAT_COUNTER_MAX    7
+
+/* Add 1 to the counter in the battle navi stats of the object's alliance, capped at
+ * NAVI_STAT_COUNTER_MAX. Returns the incremented value if it was over the cap (nothing
+ * is stored), else whatever the stats setter leaves in r0. */
+/* register form: the caller-visible flags are those of the cap compare when nothing is
+ * stored, but those of the setter when it runs, so the compare's flags must be set here,
+ * before the branch, for the setter to overwrite them. */
+static u32 increment_navi_stats_counter(u32 battle_object) {
+    u32 count = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementNaviStatsCounter(
+                    NAVI_STAT_COUNTER_OFFSET, battle_object).r0 + 1;
+
+    SET_FLAGS_CMP(count, NAVI_STAT_COUNTER_MAX);
+    if ((s32)count > NAVI_STAT_COUNTER_MAX)
+        return count;
+
+    return call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementNaviStatsCounter(
+               NAVI_STAT_COUNTER_OFFSET, count, battle_object).r0;
+}
+
+/* battle_incrementNaviStatsCounter(r5 = battle object) -> r0, flags */
+Next battle_incrementNaviStatsCounter(void) {
+    R0 = increment_navi_stats_counter(R5);
     RETURN_TO_CALLER();
 }
 
@@ -10683,6 +10800,152 @@ Next battleObject_initAndRunAI_8016B02(void) {
     R0 = res.r0;
     R1 = OBJECT_FLAG_GATE_BIT;  /* the original always leaves r1 = 1 << 11 */
     SET_FLAGS_ADD(res.flagTest, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_hoverBobObjectUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_battle_hoverBobObjectUpdate(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchActorAIHandlers_result;
+/* register form: generated wrapper: battle_dispatchActorAIHandlers has no typed C interface yet */
+static inline call_battle_dispatchActorAIHandlers_result call_battle_dispatchActorAIHandlers(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(battle_dispatchActorAIHandlers);
+    return (call_battle_dispatchActorAIHandlers_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2; } call_battle_resetCollisionState_80101C4_result_battle_hoverBobObjectUpdate;
+/* register form: generated wrapper: battle_resetCollisionState_80101C4 has no typed C interface yet */
+static inline call_battle_resetCollisionState_80101C4_result_battle_hoverBobObjectUpdate call_battle_resetCollisionState_80101C4_battle_hoverBobObjectUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_resetCollisionState_80101C4);
+    return (call_battle_resetCollisionState_80101C4_result_battle_hoverBobObjectUpdate){ R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_hoverBobObjectUpdate;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_hoverBobObjectUpdate call_PlaySoundEffect_battle_hoverBobObjectUpdate(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_hoverBobObjectUpdate){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battle_hoverBobObjectUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+enum {
+    OBJECT_FLAG_HOVERING   = 0x100000,    /* cleared when the hover bob starts */
+    HOVER_PHASE_BOBBING    = 4,
+    SOUND_HOVER_START      = 0x12D,
+    SOUND_HOVER_END        = 0x124,
+    COLLISION_TIMER_OFFSET = 0x2C         /* s16 in the collision data; drives the bob */
+};
+
+/* Bit 31 of the object flags keeps the object hovering. */
+#define HOVER_KEEP_FLAG 0x80000000u
+
+typedef struct {
+    u32 r0, r1, r2, r4;
+    u32 flagResult;      /* value that gives the final N/Z flags */
+    u32 addA, addB;      /* an addition that gives the final C/V flags */
+} HoverBobResult;
+
+/* Pick two addends whose sum produces the wanted carry and overflow flags. */
+static void flag_addends(bool carry, bool overflow, u32 *a, u32 *b) {
+    if (carry && overflow) {
+        *a = 0x80000000u;
+        *b = 0x80000000u;
+    } else if (carry) {
+        *a = 0xFFFFFFFFu;
+        *b = 1;
+    } else if (overflow) {
+        *a = 0x7FFFFFFFu;
+        *b = 1;
+    } else {
+        *a = 0;
+        *b = 0;
+    }
+}
+
+/* Bob a hovering object up and down around its saved height. When the object
+ * loses its hover flag, switch to the pending action and restore the height. */
+static HoverBobResult hover_bob_update(u32 entryR4, u32 object, u32 r7, u32 r8) {
+    HoverBobResult result;
+    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+
+    result.r4 = entryR4;
+
+    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+        call_object_clearFlag_battle_hoverBobObjectUpdate(OBJECT_FLAG_HOVERING, object);
+
+        call_battle_dispatchActorAIHandlers_result ai =
+            call_battle_dispatchActorAIHandlers(aiData, object, r7, r8);
+        aiData = ai.r4;
+        object = ai.r5;
+
+        u32 resetR2 = call_battle_resetCollisionState_80101C4_battle_hoverBobObjectUpdate(object).r2;
+        ST32(object + oBattleObject_RelatedObject1Ptr, 0);
+        call_PlaySoundEffect_battle_hoverBobObjectUpdate(SOUND_HOVER_START, resetR2);
+        ST8(object + oBattleObject_PhaseInitialized, HOVER_PHASE_BOBBING);
+    }
+
+    /* Height = saved height + a 32-step wave, advancing every 4 timer ticks. */
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 timer = (u32)LDS16(collision + COLLISION_TIMER_OFFSET);
+    u32 step = (timer >> 2) & 0x1F;
+    s32 bob = LDS8(A_byte_8016BDC + step);
+    ST16(object + oBattleObject_Z16, bob + LD16(aiData + oAIData_SavedZ16));
+
+    u32 flags = call_object_getFlag_battle_hoverBobObjectUpdate(object);
+    if (flags & HOVER_KEEP_FLAG) {
+        result.r0 = flags;
+        result.r1 = HOVER_KEEP_FLAG;
+        result.r2 = COLLISION_TIMER_OFFSET;
+        result.flagResult = HOVER_KEEP_FLAG;
+        flag_addends(false, false, &result.addA, &result.addB);
+        return result;
+    }
+
+    call_PlaySoundEffect_result_battle_hoverBobObjectUpdate sound =
+        call_PlaySoundEffect_battle_hoverBobObjectUpdate(SOUND_HOVER_END, COLLISION_TIMER_OFFSET);
+
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+         LD32(object + oBattleObject_PendingStateAction));
+    ST32(object + oBattleObject_PendingStateAction, 0);
+
+    u32 savedZ = LD16(aiData + oAIData_SavedZ16);
+    ST16(object + oBattleObject_Z16, savedZ);
+
+    result.r0 = savedZ;
+    result.r1 = sound.r1;
+    result.r2 = sound.r2;
+    result.flagResult = 0;
+    flag_addends(sound.c, sound.v, &result.addA, &result.addB);
+    return result;
+}
+
+Next battle_hoverBobObjectUpdate(void) {
+    HoverBobResult result = hover_bob_update(R4, R5, R7, R8);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.r2;
+    R4 = result.r4;
+    SET_FLAGS_ADD(result.addA, result.addB);   /* C and V */
+    SET_FLAGS_NZ(result.flagResult);           /* N and Z */
     RETURN_TO_CALLER();
 }
 

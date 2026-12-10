@@ -2517,6 +2517,32 @@ Next aiAttack_dispatchElementHandler(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_hitElementDispatch ── */
+/* Run a hit-element handler through its code address. The original enters it with
+ * r0 = table offset and r1 = handler address; r1 is still visible to our caller
+ * if the handler leaves it alone. */
+static void call_hit_element_handler_battle_hitElementDispatch(u32 element_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = element_offset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Dispatch to the handler for the attack's hit element.
+ * HitElement is already a byte offset into the table of handler pointers. */
+static void dispatch_hit_element_battle_hitElementDispatch(u32 attack_vars) {
+    u32 element_offset = LD8(attack_vars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_80ECD3C + element_offset);
+
+    call_hit_element_handler_battle_hitElementDispatch(element_offset, handler);
+}
+
+/* battle_hitElementDispatch(r7 = AI attack vars); r2, r5 and r10 pass through to the handler,
+ * and the handler's registers are the results. */
+Next battle_hitElementDispatch(void) {
+    dispatch_hit_element_battle_hitElementDispatch(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_dispatchElementSlashAttack ── */
 /* Call one slash-attack handler through its address, with r0 and r1 as the
  * original leaves them at the call (table offset and handler address). */
@@ -7940,6 +7966,70 @@ Next nullsub_106(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getAttackDuration ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_sub_800FE28_result_battle_getAttackDuration;
+/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+static inline call_sub_800FE28_result_battle_getAttackDuration call_sub_800FE28_battle_getAttackDuration(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_800FE28);
+    return (call_sub_800FE28_result_battle_getAttackDuration){ R0, R2 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battle_getAttackDuration(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+/* Object flags (as returned by object_getFlag) that lengthen the attack. */
+#define ATTACK_EXTENDING_FLAGS 0xA000
+/* Extra duration added when one of those flags is set. */
+#define ATTACK_EXTENSION 0x3C
+
+/* How long the attack of the object at `object` lasts: a base value that
+ * sub_800FE28 selects from the table at dword_80F2CE0, plus an extension
+ * if the object has one of the extending flags. */
+static u32 get_attack_duration_battle_getAttackDuration(u32 object) {
+    u32 duration = call_sub_800FE28_battle_getAttackDuration(A_dword_80F2CE0, object).r0;
+
+    if (call_object_getFlag_battle_getAttackDuration(object) & ATTACK_EXTENDING_FLAGS)
+        duration += ATTACK_EXTENSION;
+
+    return duration;
+}
+
+/* battle_getAttackDuration(r5 = battle object) -> r0 = duration */
+Next battle_getAttackDuration(void) {
+    R0 = get_attack_duration_battle_getAttackDuration(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getHpSpriteVariant ── */
+/* Added to the variant index to pick the low-HP half of the table. */
+#define HP_SPRITE_LOW_HP_OFFSET 4
+
+/* Look up the HP display sprite variant for a battle object.
+ * The table has two rows of four: the second row is used when the
+ * object's HP is below half of its max HP. */
+static u32 get_hp_sprite_variant(u32 variant, u32 object) {
+    u32 half_max_hp = LD16(object + oBattleObject_MaxHP) >> 1;
+    u32 hp = LD16(object + oBattleObject_HP);
+
+    if (half_max_hp > hp)
+        variant += HP_SPRITE_LOW_HP_OFFSET;
+
+    return LD8(A_byte_80F2D80 + variant);
+}
+
+/* battle_getHpSpriteVariant(r0 = variant index, r5 = battle object) -> r0 */
+Next battle_getHpSpriteVariant(void) {
+    R0 = get_hp_sprite_variant(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_battlesweepTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
@@ -8443,6 +8533,29 @@ Next aiAttack_woodElementStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getAiAttackDuration ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_sub_800FE28_result_battle_getAiAttackDuration;
+/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+static inline call_sub_800FE28_result_battle_getAiAttackDuration call_sub_800FE28_battle_getAiAttackDuration(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_800FE28);
+    return (call_sub_800FE28_result_battle_getAiAttackDuration){ R0, R2 };
+}
+
+/* How long (in frames) the AI-controlled object's attack lasts. sub_800FE28 picks the entry
+ * for this object from a 4-byte table; every entry here is 0x3C (60 frames). */
+static u32 get_ai_attack_duration(u32 battle_object) {
+    return call_sub_800FE28_battle_getAiAttackDuration(A_dword_80F65A0, battle_object).r0;
+}
+
+/* battle_getAiAttackDuration(r5 = battle object) -> r0 = duration */
+Next battle_getAiAttackDuration(void) {
+    R0 = get_ai_attack_duration(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_attackSetElement4AndWait60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_ai_attackSetElement4AndWait60;
@@ -8626,6 +8739,52 @@ static void deactivate_battle_object(u32 object) {
 /* battle_deactivateObject(r5 = battle object) */
 Next battle_deactivateObject(void) {
     deactivate_battle_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initGroundedCollider ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_sprite_hasShadow_result;
+/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
+static inline call_sprite_hasShadow_result call_sprite_hasShadow(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_hasShadow);
+    return (call_sprite_hasShadow_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
+static inline void call_object_setCollisionRegion_battle_initGroundedCollider(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionRegion);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6, r7; bool c, v; } call_battle_statusListClaimSlot_801DC7C_result;
+/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
+static inline call_battle_statusListClaimSlot_801DC7C_result call_battle_statusListClaimSlot_801DC7C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
+    return (call_battle_statusListClaimSlot_801DC7C_result){ R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set up the collision data of a battle object that stands on the ground:
+ * zero its height, check the sprite's shadow, then set its collision region
+ * and initialise the rest of its collider. */
+static void init_grounded_collider(u32 object) {
+    ST16(object + oBattleObject_Z16, 0);
+
+    call_sprite_hasShadow(object);
+    call_object_setCollisionRegion_battle_initGroundedCollider(1, object);
+
+    /* The registers and C/V flags this call leaves behind are what callers see. */
+    call_battle_statusListClaimSlot_801DC7C(0, 0, object);
+}
+
+/* battle_initGroundedCollider(r5 = battle object) */
+Next battle_initGroundedCollider(void) {
+    init_grounded_collider(R5);
     RETURN_TO_CALLER();
 }
 
@@ -10806,6 +10965,29 @@ Next sub_80F85D4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getRandomAttackDuration ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_sub_800FE28_result_battle_getRandomAttackDuration;
+/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+static inline call_sub_800FE28_result_battle_getRandomAttackDuration call_sub_800FE28_battle_getRandomAttackDuration(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_800FE28);
+    return (call_sub_800FE28_result_battle_getRandomAttackDuration){ R0, R2 };
+}
+
+/* Pick a random attack duration for the battle object, using the parameter
+ * word at dword_80F85F8 (0x81014). The selection itself is done by sub_800FE28. */
+static u32 get_random_attack_duration(u32 battle_object) {
+    return call_sub_800FE28_battle_getRandomAttackDuration(A_dword_80F85F8, battle_object).r0;
+}
+
+/* battle_getRandomAttackDuration(r5 = battle object) -> r0 = duration */
+Next battle_getRandomAttackDuration(void) {
+    R0 = get_random_attack_duration(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getSignedDistanceToOpposingBattler_80F8610 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; } call_battle_findPlayer_result_sub_80F8610;
@@ -12356,6 +12538,29 @@ Next battleGetPanelChooseDuration(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getDefaultAttackBoost2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_sub_800FE28_result_battle_getDefaultAttackBoost2;
+/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+static inline call_sub_800FE28_result_battle_getDefaultAttackBoost2 call_sub_800FE28_battle_getDefaultAttackBoost2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_800FE28);
+    return (call_sub_800FE28_result_battle_getDefaultAttackBoost2){ R0, R2 };
+}
+
+/* Look up the default attack boost for the battle object, using this function's
+ * parameter word (0x0C0C1212, stored at dword_80FAF40) in sub_800FE28. */
+static u32 get_default_attack_boost2(u32 battle_object) {
+    return call_sub_800FE28_battle_getDefaultAttackBoost2(A_dword_80FAF40, battle_object).r0;
+}
+
+/* battle_getDefaultAttackBoost2(r5 = battle object) -> r0 */
+Next battle_getDefaultAttackBoost2(void) {
+    R0 = get_default_attack_boost2(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiAttackDurationFromTierOrFlag ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_battle_aiAttackDurationFromTierOrFlag;
@@ -12439,6 +12644,37 @@ static void ai_attack_wait(u32 obj, u32 r6, u32 attack_vars) {
  * r1 and r3 are left as object_exitAttackState leaves them, or unchanged. */
 Next ai_attackWaitState(void) {
     ai_attack_wait(R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getClosestMatchingPanelFromOpponentSide ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_getClosestPanelMatchingRowFiltered_result_battle_getClosestMatchingPanelFromOpponentSide;
+/* register form: generated wrapper: object_getClosestPanelMatchingRowFiltered has no typed C interface yet */
+static inline call_object_getClosestPanelMatchingRowFiltered_result_battle_getClosestMatchingPanelFromOpponentSide call_object_getClosestPanelMatchingRowFiltered_battle_getClosestMatchingPanelFromOpponentSide(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_getClosestPanelMatchingRowFiltered);
+    return (call_object_getClosestPanelMatchingRowFiltered_result_battle_getClosestMatchingPanelFromOpponentSide){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Find the closest panel on the opposing side that matches the caller's filters,
+ * searching with respect to the row that `target` stands in and the alliance of `self`.
+ * The search results are left in the registers by the panel search itself. */
+static void get_closest_matching_panel_from_opponent_side(u32 target, u32 self,
+                                                          u32 filter_a, u32 filter_b) {
+    u8 row = LD8(target + oBattleObject_PanelY);
+    u8 alliance = LD8(self + oBattleObject_Alliance);
+
+    call_object_getClosestPanelMatchingRowFiltered_battle_getClosestMatchingPanelFromOpponentSide(alliance, row, filter_a, filter_b);
+}
+
+/* battle_getClosestMatchingPanelFromOpponentSide(r0 = target object, r2, r3 = panel filters,
+ * r5 = own battle object) -> r0, r1, r3, r5 as left by the panel search */
+Next battle_getClosestMatchingPanelFromOpponentSide(void) {
+    get_closest_matching_panel_from_opponent_side(R0, R5, R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -19958,6 +20194,29 @@ Next ai_colonelRandomPanelAttackTurnStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initCombatStateWrapper ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r6, r7; bool z, n, c, v; } call_battle_initObjectCombatState_result;
+/* register form: generated wrapper: battle_initObjectCombatState has no typed C interface yet */
+static inline call_battle_initObjectCombatState_result call_battle_initObjectCombatState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_initObjectCombatState);
+    return (call_battle_initObjectCombatState_result){ R0, R1, R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Initialise the combat state of the battle object being set up.
+ * A plain forwarder: every result register and flag is whatever
+ * battle_initObjectCombatState leaves behind. */
+static void init_combat_state(u32 object) {
+    call_battle_initObjectCombatState(object);
+}
+
+/* battle_initCombatStateWrapper(r5 = battle object) -> callee's registers and flags */
+Next battle_initCombatStateWrapper(void) {
+    init_combat_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_colonelPanelAttackSetTimers ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_ai_colonelPanelAttackSetTimers;
@@ -24150,6 +24409,35 @@ static void clear_object_action(u32 object) {
 /* battle_clearObjectActionWrapper(r5 = battle object) */
 Next battle_clearObjectActionWrapper(void) {
     clear_object_action(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getRandomPanelNearEnemySafe ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_battle_getRandomPanelNearEnemy_result;
+/* register form: generated wrapper: battle_getRandomPanelNearEnemy has no typed C interface yet */
+static inline call_battle_getRandomPanelNearEnemy_result call_battle_getRandomPanelNearEnemy(u32 r4, u32 r5, u32 r6) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_getRandomPanelNearEnemy);
+    return (call_battle_getRandomPanelNearEnemy_result){ R0, R1, R2, R3 };
+}
+
+/* Pick a random panel near the enemy; same results as battle_getRandomPanelNearEnemy. */
+static call_battle_getRandomPanelNearEnemy_result random_panel_near_enemy_safe(u32 r4, u32 r5, u32 r6) {
+    return call_battle_getRandomPanelNearEnemy(r4, r5, r6);
+}
+
+/* battle_getRandomPanelNearEnemySafe(r4, r5, r6) -> r0-r3; r4-r7 are kept for the caller */
+Next battle_getRandomPanelNearEnemySafe(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    call_battle_getRandomPanelNearEnemy_result panel = random_panel_near_enemy_safe(saved_r4, saved_r5, saved_r6);
+    R0 = panel.r0;
+    R1 = panel.r1;
+    R2 = panel.r2;
+    R3 = panel.r3;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;   /* the "Safe" part */
     RETURN_TO_CALLER();
 }
 
