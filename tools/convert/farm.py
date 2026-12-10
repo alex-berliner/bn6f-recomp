@@ -585,13 +585,38 @@ def _compile(name, code, workdir, wrappers):
     return False, "compile errors:\n" + "\n".join(errs)
 
 
-def _difftest(name, snaps, contract, workdir):
+TOOLKIT_PIN = "r10=0x020093B0"      # A_eToolkit
+
+
+def pinned_cfg(name, workdir):
+    """Path of a difftest.cfg for NAME in WORKDIR: the project's, with r10 pinned to A_eToolkit on NAME's line
+    (added when it has none). A function that reads the toolkit as A_eToolkit, and not from a parameter taken
+    from r10, is only equal to its original when the original's r10 is that too."""
+    src = os.environ.get("DIFFTEST_CFG") or os.path.join(HOST, "host", "difftest.cfg")
+    lines = open(src).read().splitlines()
+    for i, line in enumerate(lines):
+        f = line.split()
+        if f and f[0] == name and not line.startswith("#"):
+            if not any(x.startswith("r10=") for x in f[1:]):
+                head, sep, tail = line.partition(" compare=")
+                lines[i] = f"{head} {TOOLKIT_PIN}{sep}{tail}"
+            break
+    else:
+        lines.append(f"{name} {TOOLKIT_PIN}")
+    path = os.path.join(workdir, "difftest.cfg")
+    open(path, "w").write("\n".join(lines) + "\n")
+    return path
+
+
+def _difftest(name, snaps, contract, workdir, code=""):
     """(ok, report): the compiled candidate against the lifted original, on the captured calls, then
-    (when they pass) on random inputs."""
+    (when they pass) on random inputs. CODE that names A_eToolkit runs with r10 pinned to it (pinned_cfg)."""
     so = os.path.join(workdir, "cand.so")
     regs, flags = compare_args(contract)
     base = [DIFFTEST, "-L", so, "-R", ",".join(regs)] + (["-F", ",".join(flags)] if flags else [])
     env = dict(os.environ, BN6F_ROM=gamepaths.ORIG_ROM)
+    if re.search(r"\bA_eToolkit\b", code):
+        env["DIFFTEST_CFG"] = pinned_cfg(name, workdir)
     reports = []
     ok = True
     if not os.path.isdir(snaps):
@@ -745,7 +770,7 @@ def test(name, code, snaps, contract, workdir, check_registers=True, legacy=Fals
             return False, errors
     behaves = False
     if compiled and has_entry:
-        behaves, sections["behaviour"] = _difftest(name, snaps, contract, workdir)
+        behaves, sections["behaviour"] = _difftest(name, snaps, contract, workdir, code)
         if legacy:
             reads = leftover_problems(name, code) if leftovers and behaves else ""
             return (False, reads) if reads else (behaves, sections["behaviour"])

@@ -360,6 +360,8 @@ Rules:
 7. Where a typed function has a `/* register form: why */` note, leave that function as it is.
 {offsets}
 Reply with one ```c code block holding the complete rewritten part: every wrapper, helper, typed function and the
+8. r10 is the toolkit and is always A_eToolkit (the test pins it). A typed function takes no toolkit or r10
+   parameter: read its fields as `A_eToolkit + oToolkit_Field`, and the adapter stops passing R10 on.
 adapter, in the order of the current part. No #include lines, nothing outside the block.
 """
 
@@ -456,10 +458,16 @@ def _first_prompt(name: str) -> str:
     lifted, address = farm.find_lifted(name)
     asm = farm.find_asm(name)
     if lifted is None or asm is None:
+TOOLKIT_NOTE = """
+r10 is the toolkit and is always A_eToolkit (the test pins it): a typed function takes no toolkit or r10 parameter.
+Read the toolkit's fields as `A_eToolkit + oToolkit_Field`; the adapter does not pass R10 on.
+"""
+
+
         raise LookupError(f"{name}: no lifted C or assembly")
     contract = farm.contract_of(lifted)
     text = "\n".join(f"  {k}: {' '.join(v) or '-'}" for k, v in contract.items())
-    return farm.TEMPLATE.format(conventions=farm.CONVENTIONS, name=name, addr=address, contract=text, asm=asm,
+    return farm.TEMPLATE.format(conventions=farm.CONVENTIONS + TOOLKIT_NOTE, name=name, addr=address, contract=text, asm=asm,
                                 lifted=lifted, callees=farm.callees_section(name, lifted))
 
 
