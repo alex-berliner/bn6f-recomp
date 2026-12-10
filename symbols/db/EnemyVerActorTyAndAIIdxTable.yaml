@@ -9,7 +9,9 @@ evidence:
 - method: runtime
   date: '2026-10-13'
   detail: The sync driver resolves enemies' actor types and AI indexes through it.
-  reproduce: grep -n 'ENEMY_KIND' tools/vidsync/syms.py tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'ENEMY_KIND' tools/vidsync/syms.py tools/vidsync/autosync.py
 - method: data-inspection
   date: '2026-12-05'
   detail: 'The first byte is the enemy level variant (V1..SP), not the game version. Ids 0x173-0x178 (navi AI 0x14,
@@ -40,3 +42,7 @@ changes:
   what: rename byte_80182C4 -> EnemyVerActorTyAndAIIdxTable
   where: bn6f e40ea42f
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

@@ -37,7 +37,9 @@ evidence:
   refs:
   - tools/vidsync/autosync.py
   - eStruct2035280
-  reproduce: grep -n 'def try_hp' -A12 tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'def try_hp' -A12 tools/vidsync/autosync.py
   result: 'run8n fix 1: write 0x203a9d4=0xaa/2,0x20352a4=0xaa/2,0x20352c4=0x44d7/4 at game 615427 (data/auto/run8n.0/auto.log
     on the driver PC)'
 - method: runtime
@@ -338,3 +340,8 @@ open_questions:
 - Where MegaMan's HP is kept between battles (navi stats) and when the battle copies it in and out.
 sources:
 - Claude session_01DywpM9x1GYhwUsv45iVPi1 (vidsync try_hp at run8m 615517)
+changes:
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

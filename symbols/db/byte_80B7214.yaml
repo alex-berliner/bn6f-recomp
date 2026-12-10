@@ -41,8 +41,10 @@ evidence:
   - tools/vidsync/probes/fieldrng.py
   - pickBattleSettingsEntry_80AA5F4
   - tools/vidsync/autosync.py
-  reproduce: 'python3 tools/vidsync/probes/btab.py STATE   # on the PC with the vidsync data, through tools/vidsync/remote/py.sh:
-    STATE = build-vidsync/data/auto/run7z.0/fix_0001.state
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && python3 tools/vidsync/probes/btab.py STATE   # on the PC with the vidsync data,
+    through tools/vidsync/remote/py.sh: STATE = build-vidsync/data/auto/run7z.0/fix_0001.state
 
     python3 tools/vidsync/probes/fieldrng.py LOSS STATE 498269 80b7254 498420 OUT.png   # LOSS = build-vidsync/data/auto/run7z.0/loss_498358.json
 
@@ -64,3 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 688dfc0f
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

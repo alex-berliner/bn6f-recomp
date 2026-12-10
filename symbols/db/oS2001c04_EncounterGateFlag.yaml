@@ -36,7 +36,9 @@ evidence:
   - battle_tryEncounter_80AA4C0
   - submenu_subchip_812427C
   - tools/vidsync/autosync.py
-  reproduce: 'grep -n ''def try_pick'' -A12 tools/vidsync/autosync.py
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n ''def try_pick'' -A12 tools/vidsync/autosync.py
 
     grep -n ''ENC_GATE\|ENC_PRESET'' tools/vidsync/syms.py'
   result: 'run8q fix: 0x20013f0=0x6e316ce3/4,...,0x2001c2c=0x8/4,0x2001c30=0x80b5b6c/4 at game 773223 (the 773227
@@ -183,3 +185,8 @@ related:
 - submenu_subchip_812427C
 sources:
 - Claude session_01DywpM9x1GYhwUsv45iVPi1 (vidsync run8o loss 773227)
+changes:
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

@@ -10,7 +10,9 @@ evidence:
 - method: runtime
   date: '2026-10-13'
   detail: Writing an entry changes what that mystery data gives, as the video shows.
-  reproduce: grep -n 'def try_gmd' tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'def try_gmd' tools/vidsync/autosync.py
 - method: runtime
   date: '2026-10-16'
   detail: 'vidsync run run7y: 1 fix(es) by the mystery data handler wrote eMysteryDataRolls+0x56 (games 450203..450203);
@@ -80,3 +82,7 @@ changes:
   what: rename unk_2004348 -> eMysteryDataRolls
   where: bn6f e40ea42f
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

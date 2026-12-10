@@ -38,9 +38,11 @@ evidence:
   - tools/vidsync/autosync.py
   - tools/vidsync/syms.py
   - tools/traces/beastsp.poke
-  reproduce: 'grep -n ''REWARD_NAVI_STATS'' tools/vidsync/syms.py tools/vidsync/autosync.py
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n ''REWARD_NAVI_STATS'' tools/vidsync/syms.py tools/vidsync/autosync.py
 
-    grep -n ''0x203f4ac='' tools/traces/beastsp.poke | head -3'
+    grep -n ''0x203f4ac='' ../../tools/traces/beastsp.poke | head -3'
   result: 'e.g. route line 7: 13394:13395 0x203f4ac=0x0083/2,0x203f4ae=0x0000/2'
 - method: runtime
   date: '2026-10-18'
@@ -2017,3 +2019,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 13c58aec
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

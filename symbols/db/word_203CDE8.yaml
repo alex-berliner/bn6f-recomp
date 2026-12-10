@@ -94,11 +94,13 @@ evidence:
   - tools/vidsync/syms.py:108
   - tools/traces/beastsp.poke
   - symbols/db/eBattleFolder.yaml
-  reproduce: 'grep -n ''b.e.read(FOLDER, 60)\|^FOLDER'' tools/vidsync/autosync.py
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n ''b.e.read(FOLDER, 60)\|^FOLDER'' tools/vidsync/autosync.py
 
-    grep -c ''0x203cde8='' tools/traces/beastsp.poke
+    grep -c ''0x203cde8='' ../../tools/traces/beastsp.poke
 
-    grep -n -m3 -o ''0x203cde8=[0-9a-fx]*/4'' tools/traces/beastsp.poke
+    grep -n -m3 -o ''0x203cde8=[0-9a-fx]*/4'' ../../tools/traces/beastsp.poke
 
     '
   result: 81 folder writes; the first three at route lines 9, 11, 20 write 0x203cde8=0x6052447, 0x24481636, 0x6050236
@@ -611,3 +613,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b95be76c
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

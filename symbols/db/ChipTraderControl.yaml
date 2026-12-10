@@ -58,7 +58,9 @@ evidence:
   - docs/vidsync/BN6F_SYMBOLS.md:38
   - docs/vidsync/RANDOM_EVENTS.md:46
   - docs/vidsync/RANDOM_EVENTS.md:401
-  reproduce: grep -n ChipTraderControl docs/vidsync/BN6F_SYMBOLS.md docs/vidsync/RANDOM_EVENTS.md
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n ChipTraderControl docs/vidsync/BN6F_SYMBOLS.md docs/vidsync/RANDOM_EVENTS.md
 - method: coverage
   date: '2026-10-17'
   detail: No recorded route executes it, so lockstep does not check it anywhere.
@@ -81,3 +83,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b95be76c
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

@@ -48,9 +48,11 @@ evidence:
   - tools/vidsync/autosync.py:1042
   - tools/vidsync/autosync.py:1006
   - tools/traces/beastsp.poke
-  reproduce: 'grep -n ''def try_kill\|def enemies_alive\|a + 0x24\|^T1_OBJS'' tools/vidsync/autosync.py
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n ''def try_kill\|def enemies_alive\|a + 0x24\|^T1_OBJS'' tools/vidsync/autosync.py
 
-    grep -n ''0x203ab84=0x0000/2'' tools/traces/beastsp.poke
+    grep -n ''0x203ab84=0x0000/2'' ../../tools/traces/beastsp.poke
 
     '
   result: '12 route lines (55, 57, 59, 75, 146, 159, 168, 174, 178, 180, 191, 199), e.g. line 55: 144359:144360
@@ -218,3 +220,8 @@ open_questions: []
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
 - Claude session_01DywpM9x1GYhwUsv45iVPi1 (review of Hyper glm-5.3-flash drafts)
+changes:
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

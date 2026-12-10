@@ -4,23 +4,23 @@ kind: function
 previous_names:
 - sub_808FDC0
 status: probable
-summary: 'Mr. Weather comp entry: while flag 0xBFB is clear, zero eWeatherCompState and set its defaults;
-  clear flags 0xBF4..+6, 0xBE9..+5 and 0xBF2, set 0xBE0; then the comp''s setup calls.'
+summary: 'Mr. Weather comp entry: while flag 0xBFB is clear, zero eWeatherCompState and set its defaults; clear
+  flags 0xBF4..+6, 0xBE9..+5 and 0xBF2, set 0xBE0; then the comp''s setup calls.'
 interface: r10 = toolkit -> r0 = 0
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
-  detail: Zero-fills 0x60 bytes, +4 = 0xFF, +0x20 = 0xFF, +8 = 1, +0x16 = 3; ClearEventFlagRange(0xBF4,
-    7), (0xBE9, 6), clears 0xBF2, sets 0xBE0; always runs sub_808FE64, sub_808FED8, sub_808FF9C, sub_808FF30,
-    sub_808FF70, initScenarioEffect_8003914(1), sub_809003C; returns 0.
+  detail: Zero-fills 0x60 bytes, +4 = 0xFF, +0x20 = 0xFF, +8 = 1, +0x16 = 3; ClearEventFlagRange(0xBF4, 7), (0xBE9,
+    6), clears 0xBF2, sets 0xBE0; always runs sub_808FE64, sub_808FED8, sub_808FF9C, sub_808FF30, sub_808FF70, initScenarioEffect_8003914(1),
+    sub_809003C; returns 0.
   reproduce: grep -n -A40 '^weatherComp_init_808FDC0:' bn6f/asm/asm25.s
 - method: runtime
   date: '2026-10-13'
-  detail: 'One-off emulator probe: the block it fills is the comp state that rises with the orb trail
-    in the comp.'
-  reproduce: 'python3 tools/vidsync/probes/trig.py RESULT STATE G   # on the PC with the vidsync
-    data: RESULT/STATE from build-vidsync/data/auto/, run there through tools/vidsync/remote/py.sh;
-    see docs/vidsync/SYMBOL_DOSSIER.md'
+  detail: 'One-off emulator probe: the block it fills is the comp state that rises with the orb trail in the comp.'
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && python3 tools/vidsync/probes/trig.py RESULT STATE G   # on the PC with the vidsync
+    data: RESULT/STATE from build-vidsync/data/auto/, run there through tools/vidsync/remote/py.sh; see docs/vidsync/SYMBOL_DOSSIER.md'
 related:
 - eWeatherCompState
 open_questions: []
@@ -36,3 +36,7 @@ changes:
   what: rename sub_808FDC0 -> weatherComp_init_808FDC0
   where: bn6f e40ea42f
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

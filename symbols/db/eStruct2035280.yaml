@@ -52,7 +52,9 @@ evidence:
   refs:
   - tools/vidsync/autosync.py
   - eT1BattleObject0
-  reproduce: grep -n 'def try_hp' -A60 tools/vidsync/autosync.py | grep -n 'hud\|0x44\|0x24'
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'def try_hp' -A60 tools/vidsync/autosync.py | grep -n 'hud\|0x44\|0x24'
   result: 'run8n fix 1: write 0x203a9d4=0xaa/2,0x20352a4=0xaa/2,0x20352c4=0x44d7/4 at game 615427 (the driver''s
     log on the driver PC, data/auto/run8n.0/auto.log)'
 - method: runtime
@@ -182,3 +184,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 688dfc0f
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

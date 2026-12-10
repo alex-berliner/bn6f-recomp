@@ -10,7 +10,9 @@ evidence:
   detail: 'The sync driver''s SECONDARY fixes change the folder shuffle and Run outcome as predicted (vidsync: a
     RAM fix is kept only when the sync then follows the video for hundreds of frames; writes land at main_awaitFrame''s
     entry, the end of a game frame).'
-  reproduce: grep -n 'SECONDARY' tools/vidsync/rngfix.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'SECONDARY' tools/vidsync/rngfix.py
 - method: runtime
   date: '2026-10-17'
   detail: 'vidsync run run8o: 1 fix(es) by the rng handler wrote eSecondaryRngSeed (games 645917..645917); after
@@ -78,3 +80,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

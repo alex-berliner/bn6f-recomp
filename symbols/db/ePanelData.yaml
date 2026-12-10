@@ -23,8 +23,11 @@ evidence:
   - tools/vidsync/probes/panels.py
   - byte_80B7214
   - tools/vidsync/syms.py
-  reproduce: 'python3 tools/vidsync/probes/panels.py RESULT STATE G   # on the PC with the vidsync data, through
-    tools/vidsync/remote/py.sh: RESULT/STATE = build-vidsync/data/auto/run8b.0/fix_0001.json/.state, G = 498450
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && python3 tools/vidsync/probes/panels.py RESULT STATE G   # on the PC with the
+    vidsync data, through tools/vidsync/remote/py.sh: RESULT/STATE = build-vidsync/data/auto/run8b.0/fix_0001.json/.state,
+    G = 498450
 
     '
   result: 'rows 1-3: 04 04 06 06 04 04 / 04 06 06 06 06 04 / 06 06 06 06 06 06 (the picture: poison and grass)'
@@ -120,3 +123,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 688dfc0f
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

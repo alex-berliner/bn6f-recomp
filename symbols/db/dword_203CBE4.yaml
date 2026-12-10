@@ -17,7 +17,9 @@ evidence:
   detail: 'A primary-RNG fix during a battle intro holds only when this word is written too (vidsync: a RAM fix
     is kept only when the sync then follows the video for hundreds of frames; writes land at main_awaitFrame''s
     entry, the end of a game frame).'
-  reproduce: grep -n 'SEEDS' tools/vidsync/segments.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'SEEDS' tools/vidsync/segments.py
   result: every RNG fix in a battle intro writes the three SEEDS addresses
 - method: runtime
   date: '2026-10-16'
@@ -832,3 +834,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

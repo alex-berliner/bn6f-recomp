@@ -29,7 +29,9 @@ evidence:
   refs:
   - tools/vidsync/autosync.py
   - CompText876210C
-  reproduce: grep -n 'def library_standard' -A10 tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'def library_standard' -A10 tools/vidsync/autosync.py
   result: 'run8s fix: 0x200204d=0xfd/1 at game 813779 (the 814379 loss''s test reached 815000)'
 related:
 - countEventFlagChips_81207F8
@@ -41,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 960d5147
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

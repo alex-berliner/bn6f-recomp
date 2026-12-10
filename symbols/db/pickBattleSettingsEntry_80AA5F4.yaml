@@ -51,7 +51,9 @@ evidence:
   refs:
   - battle_tryEncounter_80AA4C0
   - iCurrFrame
-  reproduce: grep -n 'def try_pick' -A12 tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'def try_pick' -A12 tools/vidsync/autosync.py
   result: the 12-entry cycle above; +2 (write32 at the state) / +3 (as a .poke line at 773223) picks 0x080B5B6C
 - method: readable-c
   date: '2026-10-10'
@@ -111,6 +113,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 49be6545
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)
 coverage:
 - battles1
 - battles2

@@ -20,7 +20,9 @@ evidence:
     from it at phase 8. The reward on its way to the result screen was read at 0x0203F4AC (+8) and its copy at dword_2035268
     (vidsync: a RAM fix is kept only when the sync then follows the video for hundreds of frames; writes land at
     main_awaitFrame''s entry, the end of a game frame).'
-  reproduce: grep -n 'SEEDS' tools/vidsync/segments.py; grep -n 'def check_reward' tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'SEEDS' tools/vidsync/segments.py; grep -n 'def check_reward' tools/vidsync/autosync.py
   result: SEEDS = (rf.PRIMARY, syms.BATTLE_SEED_COPY_LINK, syms.BATTLE_SEED_COPY) at segments.py:42, compared after
     every segment junction (lines 109 and 140); check_reward at autosync.py:873.
 - method: runtime
@@ -852,5 +854,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)
 details: The no-link loopback that fills it runs one word per frame, highest index first (sub_801FF18/sub_801FFD6
   over the transfer buffers), so the seed arrives here about 61-62 frames after battle phase 4.

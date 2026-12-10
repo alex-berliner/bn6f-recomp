@@ -19,15 +19,19 @@ evidence:
   detail: 'The sync driver writes it in almost every luck fix; the game''s next random decisions then follow the
     states the step formula predicts (vidsync: a RAM fix is kept only when the sync then follows the video for hundreds
     of frames; writes land at main_awaitFrame''s entry, the end of a game frame).'
-  reproduce: 'grep -n ''PRIMARY'' tools/vidsync/rngfix.py   # the fixes are made by tools/vidsync/autosync.py (needs
-    the vidsync data)'
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n ''PRIMARY'' tools/vidsync/rngfix.py   # the fixes are made by tools/vidsync/autosync.py
+    (needs the vidsync data)'
   result: rngfix.py:10 (PRIMARY, SECONDARY = syms.PRIMARY_RNG_SEED, syms.SECONDARY_RNG_SEED) and :24 (the 'if addr
     == PRIMARY' writer); the fixes themselves ran over the BeastSP recording - hundreds kept.
 - method: runtime
   date: '2026-10-13'
   detail: 'Determinism from a restored seed: with the same seed, folder and inputs the whole battle replays (AI
     decisions and drops), which is what lets the sync driver''s seed fixes hold for hundreds of frames.'
-  reproduce: grep -n 'SEEDS' tools/vidsync/segments.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'SEEDS' tools/vidsync/segments.py
   result: SEEDS = (rf.PRIMARY, syms.BATTLE_SEED_COPY_LINK, syms.BATTLE_SEED_COPY) at segments.py:42; the per-junction
     check reads all three (lines 109, 140).
 - method: runtime
@@ -843,3 +847,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

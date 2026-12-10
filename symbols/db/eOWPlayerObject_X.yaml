@@ -66,7 +66,10 @@ evidence:
   - tools/vidsync/segments.py:151
   - tools/vidsync/syms.py:92
   - docs/vidsync/BN6F_SYMBOLS.md
-  reproduce: 'grep -n ''def try_relocate\|(0x1C, x), (0x20, y), (0x28, x), (0x2C, y)\|u32(po + 0x1C)'' tools/vidsync/autosync.py
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n ''def try_relocate\|(0x1C, x), (0x20, y), (0x28, x), (0x2C, y)\|u32(po
+    + 0x1C)'' tools/vidsync/autosync.py
 
     grep -n ''po + 0x1C'' tools/vidsync/segments.py; grep -n ''GS_OW_PLAYER_PTR ='' tools/vidsync/syms.py
 
@@ -182,3 +185,8 @@ open_questions:
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
 - Claude session_01DywpM9x1GYhwUsv45iVPi1 (review of Hyper glm-5.3-flash drafts)
+changes:
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

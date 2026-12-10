@@ -9,7 +9,9 @@ evidence:
 - method: runtime
   date: '2026-10-13'
   detail: The reward was read here (copy of 0x0203F4AC) on its way to the result screen.
-  reproduce: grep -n 'def check_reward' tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'def check_reward' tools/vidsync/autosync.py
 - method: runtime
   date: '2026-10-16'
   detail: 'vidsync run run7y: 2 fix(es) by the from handler wrote dword_2035268 (games 440018..483157); after each,
@@ -2000,3 +2002,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

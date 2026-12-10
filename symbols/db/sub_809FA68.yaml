@@ -74,8 +74,10 @@ evidence:
   - tools/vidsync/autosync.py:830
   - tools/vidsync/autosync.py:868
   - eMysteryDataRolls
-  reproduce: grep -n -e 'def gmd_records' -e 'count(b.e.u32(q + 4))' -e 'def try_gmd' -e 'x | y << 8' -e 'GMD_BASE
-    =' tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n -e 'def gmd_records' -e 'count(b.e.u32(q + 4))' -e 'def try_gmd' -e 'x
+    | y << 8' -e 'GMD_BASE =' tools/vidsync/autosync.py
   result: autosync.py:381 (GMD_BASE = eMysteryDataRolls), 383, 407, 830, 867-868
 - method: data-inspection
   date: '2026-10-17'
@@ -92,11 +94,13 @@ evidence:
   - bn6f/data/dat28.s:1289
   - bn6f/data/dat28.s:1313
   - bn6f/data/dat28.s:1338
-  reproduce: 'grep -n ''GMD = '' tools/vidsync/pk2_search.py tools/vidsync/pt_table.py
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n ''GMD = '' tools/vidsync/pk2_search.py tools/vidsync/pt_table.py
 
-    grep -n -A2 -e ''0x14020005'' -e ''0x140B0005'' bn6f/data/dat28.s
+    grep -n -A2 -e ''0x14020005'' -e ''0x140B0005'' ../../bn6f/data/dat28.s
 
-    sed -n ''1289,1295p;1338,1344p'' bn6f/data/dat28.s'
+    sed -n ''1289,1295p;1338,1344p'' ../../bn6f/data/dat28.s'
   result: 'byte_80A1BB8 entries: 1/0x1E, 1/0x36, 1/0x48, 1/0xC0, 3/200z, 3/400z, 3/600z, 5/1; byte_80A1A60 entry
     5 = 3/200z'
 - method: coverage
@@ -125,3 +129,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b95be76c
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

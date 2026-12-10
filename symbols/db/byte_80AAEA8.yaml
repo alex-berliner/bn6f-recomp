@@ -8,7 +8,9 @@ evidence:
 - method: runtime
   date: '2026-10-13'
   detail: The sync driver predicts rewards from these tables.
-  reproduce: grep -n 'REWARD_TABLES' tools/vidsync/syms.py tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'REWARD_TABLES' tools/vidsync/syms.py tools/vidsync/autosync.py
 - method: assembly-reading
   date: '2026-10-13'
   detail: sub_80AAE98 returns byte_80AAEA8 + id * 0x28; damage_jitter_80AAA98 returns the byte offset of the entry
@@ -25,3 +27,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

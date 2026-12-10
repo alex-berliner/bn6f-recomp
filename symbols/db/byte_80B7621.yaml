@@ -25,7 +25,10 @@ evidence:
   - battle_SpawnEnemyObjects_8007358
   - spawnMysteryData_8007424
   - tools/vidsync/probes/fieldrng.py
-  reproduce: 'python3 tools/vidsync/probes/btab.py STATE   # prints each entry''s setup bytes (see byte_80B7214)
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && python3 tools/vidsync/probes/btab.py STATE   # prints each entry''s setup bytes
+    (see byte_80B7214)
 
     '
   result: setup bytes 0022000011140800113608002025 5a00 behind 0x080B7254
@@ -42,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 688dfc0f
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

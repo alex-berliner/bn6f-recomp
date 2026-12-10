@@ -12,7 +12,10 @@ evidence:
   date: '2026-10-13'
   detail: Writing +0x12 = 0x400 makes the next encounter roll able to start a battle (fixed the stall at game frame
     262844); writing +0x24/+0x28 sets the SubChip steps left.
-  reproduce: grep -n 'def try_encounter' tools/vidsync/autosync.py; grep -n 'def try_subchip' tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'def try_encounter' tools/vidsync/autosync.py; grep -n 'def try_subchip'
+    tools/vidsync/autosync.py
 - method: runtime
   date: '2026-10-18'
   detail: 'vidsync run run8s: 1 fix(es) by the library handler wrote eStruct2001c04_Size+0x3c5 (games 813779..813779);
@@ -96,3 +99,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

@@ -13,13 +13,18 @@ evidence:
   date: '2026-10-13'
   detail: 'One-off emulator probe: the per-key held timers at +0x08..+0x0F count up while a key is held and saturate
     near 0x10 (the run shows 10 00 00 10, a fresh reload 01 00 00 01).'
-  reproduce: 'python3 tools/vidsync/probes/seg12joy.py RESULT STATE G   # on the PC with the vidsync data: RESULT/STATE
-    from build-vidsync/data/auto/, run there through tools/vidsync/remote/py.sh; see docs/vidsync/SYMBOL_DOSSIER.md'
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && python3 tools/vidsync/probes/seg12joy.py RESULT STATE G   # on the PC with the
+    vidsync data: RESULT/STATE from build-vidsync/data/auto/, run there through tools/vidsync/remote/py.sh; see
+    docs/vidsync/SYMBOL_DOSSIER.md'
 - method: runtime
   date: '2026-10-13'
   detail: '+0x13 (LowSensitivityTimer) is the key-repeat phase: segment 12 of the recording opened E-Mail instead
     of NaviCust because it was one phase off after a reload; writing +0x08..+0x17 at the junction fixed it.'
-  reproduce: python3 tools/vidsync/probes/seg12fix.py; grep -n 'ALWAYS' tools/vidsync/segments.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && python3 tools/vidsync/probes/seg12fix.py; grep -n 'ALWAYS' tools/vidsync/segments.py
   result: the fixed junction follows the video (NaviCust opens)
 open_questions: []
 sources:
@@ -31,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

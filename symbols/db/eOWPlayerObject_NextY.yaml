@@ -56,7 +56,9 @@ evidence:
   - tools/vidsync/autosync.py:542
   - tools/vidsync/segments.py:150
   - docs/vidsync/BN6F_SYMBOLS.md
-  reproduce: grep -n '(0x1C, x), (0x20, y), (0x28, x), (0x2C, y)' tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n '(0x1C, x), (0x20, y), (0x28, x), (0x2C, y)' tools/vidsync/autosync.py
   result: autosync.py:542 and 546 (the same y at 0x20 and 0x2C)
 - method: runtime
   date: '2026-10-18'
@@ -166,3 +168,8 @@ open_questions:
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
 - Claude session_01DywpM9x1GYhwUsv45iVPi1 (review of Hyper glm-5.3-flash drafts)
+changes:
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

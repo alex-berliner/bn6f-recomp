@@ -8,7 +8,9 @@ evidence:
 - method: runtime
   date: '2026-10-13'
   detail: The sync driver walks these four tables to list a map's possible formations and picks one by writing eGameState.CurBattleDataPtr.
-  reproduce: grep -n 'ENC_ROOTS' tools/vidsync/syms.py tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'ENC_ROOTS' tools/vidsync/syms.py tools/vidsync/autosync.py
 - method: data-inspection
   date: '2026-10-13'
   detail: Candidate-list records read directly in dat30.s.
@@ -27,6 +29,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)
 details: 'The roots point at per-map candidate lists of 0x10-byte records (e.g. byte_80B20A0 for one map): a condition
   byte first (0xFF ends the list), a pointer to the battle settings last; vidsync matched 0x080B1BEC / 0x080B1C4C
   / 0x080B4CAC entries against the video''s enemy layouts.'

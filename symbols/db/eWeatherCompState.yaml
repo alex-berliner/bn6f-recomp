@@ -22,13 +22,18 @@ evidence:
   date: '2026-10-13'
   detail: 'One-off emulator probe: +0x06 rises by 1 every 6 frames while MegaMan''s rainbow-orb trail grows (0x08
     -> 0x10); the run''s loss at 432736 is the frame it reaches 0x10.'
-  reproduce: 'python3 tools/vidsync/probes/trig.py RESULT STATE G   # on the PC with the vidsync data: RESULT/STATE
-    from build-vidsync/data/auto/, run there through tools/vidsync/remote/py.sh; see docs/vidsync/SYMBOL_DOSSIER.md'
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && python3 tools/vidsync/probes/trig.py RESULT STATE G   # on the PC with the vidsync
+    data: RESULT/STATE from build-vidsync/data/auto/, run there through tools/vidsync/remote/py.sh; see docs/vidsync/SYMBOL_DOSSIER.md'
 - method: runtime
   date: '2026-10-13'
   detail: 'One-off emulator probe: +0x40/+0x46 hold tornado 0''s X/Y; writing +0x38 does not change the tornado.'
-  reproduce: 'python3 tools/vidsync/probes/dump300.py RESULT STATE G   # on the PC with the vidsync data: RESULT/STATE
-    from build-vidsync/data/auto/, run there through tools/vidsync/remote/py.sh; see docs/vidsync/SYMBOL_DOSSIER.md'
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && python3 tools/vidsync/probes/dump300.py RESULT STATE G   # on the PC with the
+    vidsync data: RESULT/STATE from build-vidsync/data/auto/, run there through tools/vidsync/remote/py.sh; see
+    docs/vidsync/SYMBOL_DOSSIER.md'
 - method: assembly-reading
   date: '2026-10-13'
   detail: 'weatherComp_init_808FDC0 zero-fills 0x60 bytes here while flag 0xBFB is clear and sets +4 = 0xFF, +0x20
@@ -44,17 +49,21 @@ evidence:
   date: '2026-10-16'
   detail: 'Comp 2 (map 0x83:0x01): +0x0A = 2 and +0x0B = 2 (tornadoes / left) before the first capture; +0x06 counts
     the orbs as MegaMan lays them.'
-  reproduce: 'python3 tools/vidsync/probes/tornstate.py data/auto/run7x.0/loss_435876.json data/auto/run7x.0/w_435564.state
-    435880 10   # on 192.168.1.175 through tools/vidsync/remote/py.sh'
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && python3 tools/vidsync/probes/tornstate.py data/auto/run7x.0/loss_435876.json
+    data/auto/run7x.0/w_435564.state 435880 10   # on 192.168.1.175 through tools/vidsync/remote/py.sh'
   result: '435564: ... orbs 0 c8 1 tor 2/2 strikes 3 ...; 435854: ... orbs 2 c8 1 tor 2/2 strikes 2'
 - method: runtime
   date: '2026-10-16'
   detail: +0x0B (tornadoes left) drops from 2 to 1 at the ring capture of tornado 1 (435932), with tornado 1 written
     onto the video's track at 435769.
-  reproduce: 'mkdir -p build/repro; echo ''[[435769, "0x2011f61=0x0/1,0x2011f5d=0x3/1,0x2011f7c=0xc/1,0x2011f80=0x0/1"]]'' > build/repro/t1.json;
-    bash tools/vidsync/remote/py.sh probes/replaycost.py data/auto/test-tstate-1/loss_435876.json data/auto/test-tstate-1/w_435756.state
-    435900 436060 build/repro/t1.json   # on 192.168.1.175'
-  result: '435930 ... left 2 | 435932 ... left 1'
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && mkdir -p build/repro; echo ''[[435769, "0x2011f61=0x0/1,0x2011f5d=0x3/1,0x2011f7c=0xc/1,0x2011f80=0x0/1"]]''
+    > build/repro/t1.json; bash tools/vidsync/remote/py.sh probes/replaycost.py data/auto/test-tstate-1/loss_435876.json
+    data/auto/test-tstate-1/w_435756.state 435900 436060 build/repro/t1.json   # on 192.168.1.175'
+  result: 435930 ... left 2 | 435932 ... left 1
 - method: assembly-reading
   date: '2026-10-16'
   detail: sub_808FF00 stores dword_808FF2C[map] at +0xA (and +0xB while flag 0xBFB is clear); weatherComp_checkRingCapture_809019C
@@ -82,3 +91,7 @@ changes:
   what: rename unk_2000310 -> eWeatherCompState
   where: bn6f e40ea42f
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)

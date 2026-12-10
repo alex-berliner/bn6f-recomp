@@ -17,7 +17,9 @@ evidence:
   detail: The sync driver sets and clears flags at this address with that mapping (e.g. the tornado-caught flags
     0xBE9+i, SneakRun 0x170A at byte 0x02001F69 mask 0x20, LocEnemy 0x170B mask 0x10) and the game reacts as the
     flags say.
-  reproduce: grep -n 'EVENT_FLAGS' tools/vidsync/autosync.py
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && grep -n 'EVENT_FLAGS' tools/vidsync/autosync.py
 - method: assembly-reading
   date: '2026-10-13'
   detail: TestEventFlag computes the same byte and mask.
@@ -34,3 +36,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)
