@@ -1,0 +1,42 @@
+name: byte_80A1DC0
+address: '0x080A1DC0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short byte blob of about 20 bytes, referenced from the same table dword_80A1D54
+  as its neighbours. It also opens with the 0x01 0x20 pattern, so it is likely one more record of the
+  same kind.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80A1DC0 sits at 0x080A1DC0 in bn6f/data/dat28.s, 20 bytes up to byte_80A1DD4; 2 x .byte.
+    Neighbours: byte_80A1DAC before, byte_80A1DD4 after.'
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^byte_80A1DC0::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A1DC0:: / .byte 0x1, 0x20, 0xE4, 0xFE, 0xCC, 0x0, 0x0, 0x0,
+    0x1, 0x20, / .byte 0x0, 0x6A, 0xFF, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A1DD4:: / .byte 0x1, 0x20,
+    0x66, 0x1, 0x8A, 0xFF, 0x0, 0x0, 0x0, 0x0, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_80A1D54.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1DC0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is one entry of dword_80A1D54, placed between other byte blocks and followed by a packed
+    word 0x14240001 that may index or tag it.
+  refs:
+  - bn6f/data/dat28.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes begin 0x01, 0x20, 0xE4, 0xFE, and contain a second 0x01 0x20 run at offset 10, similar
+    to byte_80A1DAC.
+  refs:
+  - bn6f/data/dat28.s
+open_questions:
+- The meaning of the packed word that follows the pointer, and the reader of this block, are not known
+  from the context.
+- What dword_80A1D54 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

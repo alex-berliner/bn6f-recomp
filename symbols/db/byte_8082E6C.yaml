@@ -1,0 +1,32 @@
+name: byte_8082E6C
+address: '0x08082E6C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: gfxAnimFrameSeqPalTransform_8082E6C. Graphics animation frame sequence: five
+  frames with a 30 tick delay each, which then jumps to the looping frame script. It runs after a palette
+  transform.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block holds five gfx_anim_data frames with data values stepping up by 4 and a 0x1E delay,
+    ending in a gfx_anim_jump to gfxAnimLoopScript_8082EB8.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8082E6C|gfxAnimFrameSeqPalTransform_8082E6C)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8082E6C:: / gfx_anim_data data=0x80000008 delay=0x0000001E
+    / gfx_anim_data data=0x8000000C delay=0x0000001E / gfx_anim_data data=0x80000010 delay=0x0000001E
+    / gfx_anim_data data=0x80000014 delay=0x0000001E'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_8082E9C runs a 12 palette manual transform at index 15, shows one frame, then jumps into
+    byte_8082E6C, so this block is the step that follows the palette transform.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082E6C|gfxAnimFrameSeqPalTransform_8082E6C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from dword_8082E9C; line 1 is the definition'
+open_questions:
+- Only one caller is known, so the exact role of the frame sequence and what graphic it animates are not
+  confirmed.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

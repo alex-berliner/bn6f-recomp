@@ -1,0 +1,42 @@
+name: byte_80A3604
+address: '0x080A3604'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 68-byte table of small 4-byte entries, mostly starting with 0x01 or 0x05
+  0x20 0xFF, ending with 0x2710 and zeros. It is a sub-block pointed to from a larger data block.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80A3604 sits at 0x080A3604 in bn6f/data/dat28.s, 68 bytes up to byte_80A3648; 6 x .byte.
+    Neighbours: byte_80A35C0 (Proposed name: goldMysteryDataSubList_80A35C0. Second gold mystery dat)
+    before, byte_80A3648 after.'
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^byte_80A3604::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A3604:: / .byte 0x1, 0x20, 0xFF, 0x1, 0x3, 0x1, 0x0, 0x0,
+    0x1, 0x20, 0 / .byte 0x7, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0xB, 0x0, 0 / .byte 0x5, 0x20, 0xFF,
+    0xFF, 0xA, 0x0, 0x0, 0x0, 0x1, 0x20,  / .byte 0x3, 0x1, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0x7, 0x0,
+    0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_80A3430.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3604' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_80A3430 holds a .word pointer to this label between other pointer and data entries, so
+    this is a sub-table of that data block rather than code.
+  refs:
+  - bn6f/data/dat28.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The repeated 4-byte groups with a 0x20 or 0xFF marker and a trailing 0x2710 value suggest a
+    list of uniform records, but the field meanings are not clear from the context.
+  refs:
+  - bn6f/data/dat28.s
+open_questions:
+- The record size, what the fields mean, and which game system reads this table are not shown in the context.
+- What byte_80A3430 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

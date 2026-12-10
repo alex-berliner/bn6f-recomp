@@ -1,0 +1,41 @@
+name: byte_860D880
+address: '0x0860D880'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One 32-byte frame of the graveyard warp palette animation. It holds 16 little-endian
+  16-bit colour values and is stepped through by a gfx animation sequence.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_860D880 sits at 0x0860D880 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D8A0; 4 x .byte.
+    Neighbours: byte_860D860 before, byte_860D8A0 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_860D880::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_860D880:: / .byte 0x0, 0x0, 0x18, 0x6B, 0x74, 0x4E, 0x10,
+    0x46, 0x8D, 0x / .byte 0x9, 0x2D, 0xA4, 0x14, 0x17, 0x5F, 0xD4, 0x5E, 0x70, 0 / .byte 0x2D, 0x46,
+    0x87, 0x2D, 0x24, 0x25, 0xE1, 0x5E, 0xC1,  / .byte 0xBE, 0x7C'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_860D880' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes decode as 16 BGR555 colour words. The first 24 bytes match byte_860D860, and the
+    last bytes differ, which fits one frame of a colour cycle.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is used as a gfx_anim_data_ptr entry with delay 0x12 in two lines of warps_gfx_anims.s (lines
+    39 and 41) of GraveyardImmortalArea, where it is reused among byte_860D840, byte_860D860 and byte_860D8A0.
+    The using functions are not named in the context.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The precise effect name and the role of the repeated entries in the sequence are not shown in the context.
+- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each
+  field means); reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

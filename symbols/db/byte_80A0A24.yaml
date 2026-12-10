@@ -1,0 +1,29 @@
+name: byte_80A0A24
+address: '0x080A0A24'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleAnimSetParamBlock_80A0A24. One 12-byte parameter block for an animation
+  or effect set, referenced from the tagged entry table at dword_80A09D8.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_80A09D8 references this block as the first pointer of a tagged pair, with a second block
+    at byte_80A0A54.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0A24|battleAnimSetParamBlock_80A0A24'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A09D8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes start with 0x01 0x20 and hold values such as 0xFFAC and 0xFE40-style words, matching
+    the layout of the neighbouring blocks.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A0A24|battleAnimSetParamBlock_80A0A24)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A0A24:: / .byte 0x1, 0x20, 0x4, 0xFF, 0xAC, 0xFE, 0x40,
+    0x0, 0x0, 0x0, / byte_80A0A30:: / .byte 0x1, 0x20, 0x40, 0x0, 0xF0, 0xFE, 0x0, 0x0, 0x0, 0x0,  / byte_80A0A3C::'
+open_questions:
+- The meaning of each field, and what the tag word 0x15520005 selects, is not known.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: off_812DB10
+address: '0x0812DB10'
+kind: data
+status: hypothesis
+summary: Unidentified 52-byte data block (13 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
+  read by off_812DB0C
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'off_812DB10 sits at 0x0812DB10 in bn6f/data/dat34.s, 52 bytes up to sub_812DB44; 13 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_812DB0C (Proposed name: eStructSubtypePtrTable_812DB0C.
+    Pointer table that pick) before, sub_812DB44 after.'
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -A8 -E '^off_812DB10::' bn6f/data/dat34.s
+  result: 'definition and first lines: off_812DB10:: / .word sub_812DB44+1 / .word sub_812DBE0+1 / .word
+    sub_812DD08+1 / .word sub_812DFAC+1'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_812DB0C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812DB10' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+open_questions:
+- What off_812DB0C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

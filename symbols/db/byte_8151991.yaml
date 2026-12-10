@@ -1,0 +1,41 @@
+name: byte_8151991
+address: '0x08151990'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One of five entries in the pointer table at byte_81C21B8. It is a 12-byte
+  block of raw byte data, and its content type is not clear from the context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8151991 sits at 0x08151990 in bn6f/data/dat37.s, 12 bytes up to byte_815199D; 2 x .byte.
+    Neighbours: byte_8151985 before, byte_815199D after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8151991::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8151991:: / .byte 0xBA, 0xDE, 0x2, 0x13, 0xE, 0x2, 0xCF, 0xA6,
+    0xAD, 0xD / .byte 0xFB, 0x10 / byte_815199D:: / .byte 0x1B, 0x22, 0x23, 0x20, 0x20, 0x20, 0x1A, 0x1C,
+    0x21'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C21B8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8151991' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C21B8 lists this label as a .word pointer, in the third position of five consecutive
+    entries that run from byte_8151971 to byte_81519B1.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes are small values with no obvious text, table, or code pattern, so the data type
+    cannot be confirmed from this context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the entry points to, and whether its 12 bytes are a header, a short table, or compressed data.
+  The table's purpose is also unknown.
+- What byte_81C21B8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

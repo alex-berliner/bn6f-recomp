@@ -1,0 +1,27 @@
+name: byte_8083C07
+address: '0x08083C06'
+kind: data
+status: hypothesis
+summary: Unidentified 2-byte data block (1 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8083C07 sits at 0x08083C06 in bn6f/data/dat21.s, 2 bytes up to byte_8083C09; 1 x .byte.
+    Neighbours: byte_8083C05 before, byte_8083C09 after.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^byte_8083C07::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8083C07:: / .byte 0xC, 0x8 / byte_8083C09:: / .byte 0x7, 0x3F,
+    0x30, 0x3F, 0x18, 0x4A, 0x3, 0x54, 0x1, 0x3 / .byte 0x41, 0x4, 0xFF, 0x1, 0x60, 0x12, 0x60, 0xFB,
+    0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8083C07' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from byte_8083C05 or a pointer built from a base plus
+  offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

@@ -1,0 +1,44 @@
+name: byte_808DEF8
+address: '0x0808DEF8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Cutscene script for a CentralTown event. It is started from the map''s top-level
+  script with ms_start_cutscene, then locks the player, shows a text archive, runs a camera script, spawns
+  NPCs, hides the player, and sets a skip script. The exact event is not known.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_808DEF8 sits at 0x0808DEF8 in bn6f/data/dat24.s, 80 bytes up to cutscenescript_808DF49;
+    6 x macro cs_pause, 2 x macro cs_run_cutscene_camera_script, 2 x macro cs_run_text_script_not_from_mem.
+    Neighbours: end_ccs_808DEF6 before, cutscenescript_808DF49 after.'
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^byte_808DEF8::' bn6f/data/dat24.s
+  result: 'definition and first lines: byte_808DEF8:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87BEE84 + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CentralTown/data.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808DEF8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat24.s, bn6f/maps/CentralTown/data.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only use is in the top-level CentralTown map script (bn6f/maps/CentralTown/data.s:759),
+    where ms_start_cutscene passes it, followed by a fade setup and a jump. No named function is shown
+    as the user.
+  refs:
+  - bn6f/data/dat24.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The script body is a fixed sequence of cs_ commands: player lock, text archive decompression,
+    camera script, NPC spawn from a list, player invisible, then a skip script and text playback.'
+  refs:
+  - bn6f/data/dat24.s
+open_questions:
+- Which CentralTown event this is, and what the text archive CompText87BEE84 says, is not shown in the
+  context.
+- What bn6f/maps/CentralTown/data.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

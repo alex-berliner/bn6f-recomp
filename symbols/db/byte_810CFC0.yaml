@@ -1,0 +1,27 @@
+name: byte_810CFC0
+address: '0x0810CFC0'
+kind: data
+status: hypothesis
+summary: Unidentified 20-byte data block (1 x .byte, 1 x .word) read by off_810CFBC
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_810CFC0 sits at 0x0810CFC0 in bn6f/data/dat31.s, 20 bytes up to byte_810CFD4; 1 x .byte,
+    1 x .word; names byte_810CFD4. Neighbours: off_810CFBC (Proposed name: battleAiPanelParamPtrB_810CFBC.
+    Pointer slot to a secon) before, byte_810CFD4 after.'
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^byte_810CFC0::' bn6f/data/dat31.s
+  result: 'definition and first lines: byte_810CFC0:: / .byte 0x30, 0x0, 0x0, 0x0, 0x80, 0x0, 0x88, 0xF,
+    0x10, 0x0,  / .word byte_810CFD4 / byte_810CFD4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0, 0x0,
+    0x20, 0x0, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_810CFBC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810CFC0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What off_810CFBC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

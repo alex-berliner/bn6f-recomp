@@ -1,0 +1,41 @@
+name: dword_860D5B4
+address: '0x0860D5B4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Second palette frame in the Undernet warp animation sequence, holding 16-color
+  palette words that continue the cycle of byte_860D534; it is used in the same frame lists as dword_860D574
+  and dword_860D594.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_860D5B4 sits at 0x0860D5B4 in bn6f/data/dat38_60.s, 36 bytes up to byte_860D5D8; 4 x
+    .word. Neighbours: dword_860D594 before, byte_860D5D8 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^dword_860D5B4::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_860D5B4:: / .word 0x77B40080, 0x5AED6F73, 0x45A8526A, 0x7D7F3128
+    / .word 0x7DFF7D9F / .word 0x7E1F, 0x0, 0x0 / .word 0x20'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_860D5B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Two gfx_anim_data_ptr lists in warps_gfx_anims.s (lines 175 and 211) reference it alongside
+    dword_860D574 and dword_860D594, the same frame set as byte_860D534.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Its first word 0x77B40080 repeats the first color bytes of byte_860D534, so it looks like a
+    shifted palette frame in the same cycle.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The enclosing function of the two reference lines is not shown, so the exact animation it belongs to
+  is unknown. The trailing 0x7E1F, 0x0, 0x0 and 0x20 words may be a terminator or size.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

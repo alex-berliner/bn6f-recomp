@@ -1,0 +1,26 @@
+name: byte_85E511C
+address: '0x085E511C'
+kind: data
+status: hypothesis
+summary: Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/SeasideArea/warps_gfx_anims.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85E511C sits at 0x085E511C in bn6f/data/dat38_60.s, 32 bytes up to byte_85E513C; 4 x .byte.
+    Neighbours: dword_85E2F90 before, byte_85E513C after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85E511C::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85E511C:: / .byte 0x0, 0x0, 0x24, 0x7F, 0x43, 0x7E, 0xA0,
+    0x7D, 0xE0, 0x / .byte 0xC0, 0x64, 0x40, 0x50, 0xBA, 0x7F, 0x37, 0x73, 0xD4,  / .byte 0x2E, 0x4E,
+    0x6A, 0x35, 0xFF, 0x7F, 0xF1, 0x7F, 0xA7,  / .byte 0x20, 0x7F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/SeasideArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85E511C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SeasideArea/warps_gfx_anims.s'
+open_questions:
+- What bn6f/maps/SeasideArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

@@ -1,0 +1,27 @@
+name: off_812C4FC
+address: '0x0812C4FC'
+kind: data
+status: hypothesis
+summary: Unidentified 16-byte data block (4 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
+  read by off_812C4F8
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'off_812C4FC sits at 0x0812C4FC in bn6f/data/dat33.s, 16 bytes up to sub_812C50C; 4 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_812C4F8 (Proposed name: subDispatchTableRef_812C4F8.
+    Single pointer to the hand) before, sub_812C50C after.'
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -A8 -E '^off_812C4FC::' bn6f/data/dat33.s
+  result: 'definition and first lines: off_812C4FC:: / .word sub_812C50C+1 / .word sub_812C50C+1 / .word
+    sub_812C5D0+1 / .word sub_812C708+1'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_812C4F8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812C4FC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+open_questions:
+- What off_812C4F8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

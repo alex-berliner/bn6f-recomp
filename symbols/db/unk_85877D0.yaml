@@ -1,0 +1,25 @@
+name: unk_85877D0
+address: '0x085877D0'
+kind: data
+status: hypothesis
+summary: Unidentified 32-byte data block (1 x .word) read by bn6f/maps/ExpoSite/warps_gfx_anims.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_85877D0 sits at 0x085877D0 in bn6f/data/dat38_60.s, 32 bytes up to unk_85877F0; 1 x .word.
+    Neighbours: unk_85877B0 before, unk_85877F0 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_85877D0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_85877D0:: / .word 0x53B043F4, 0x2B2F3791, 0x12AC1EED, 0x1208124A,
+    0x7FD9 /  / unk_85877F0:: / .word 0x57D14BF6, 0x2F303B72, 0x1AAD22EE, 0x16291A6B, 0x7FDB'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_85877D0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
+open_questions:
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

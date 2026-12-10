@@ -1,0 +1,43 @@
+name: byte_80A2818
+address: '0x080A2818'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of about 68 bytes made of repeating short records, each starting with
+  a small count-like byte followed by 0x20 0xFF. It is paired with the tag word 0x148A0005 in the pointer
+  table at dword_80A2774.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80A2818 sits at 0x080A2818 in bn6f/data/dat28.s, 68 bytes up to byte_80A285C; 6 x .byte.
+    Neighbours: byte_80A280C before, byte_80A285C after.'
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^byte_80A2818::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A2818:: / .byte 0x6, 0x20, 0xFF, 0x6, 0x7, 0x0, 0x0, 0x0,
+    0x6, 0x20, 0 / .byte 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xB, 0x32, 0x0, 0x0, 0 / .byte 0xFF, 0x1A, 0x9D,
+    0x0, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF / .byte 0x0, 0x3, 0x20, 0xFF, 0xFF, 0xCA, 0x3, 0x0, 0x0, 0x3, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_80A2774.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2818' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced in dword_80A2774 after the tag word 0x148A0005 and the pointer to byte_80A27CC, followed
+    by the tag 0x148B0005 and the pointer to byte_80A27E0.
+  refs:
+  - bn6f/data/dat28.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block repeats records of the form byte, 0x20, 0xFF, then value bytes, about 8 bytes each,
+    and ends in a run of zeros. Its length of 68 bytes is not an exact multiple of 8, so the layout may
+    have a header or a trailing field.
+  refs:
+  - bn6f/data/dat28.s
+open_questions:
+- Whether 68 bytes is one structure or several, and what the per-record value bytes control. The consuming
+  function has not been identified.
+- What dword_80A2774 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,27 @@
+name: off_8080A04
+address: '0x08080A04'
+kind: data
+status: hypothesis
+summary: Unidentified 100-byte data block (23 x .word, 1 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'off_8080A04 sits at 0x08080A04 in bn6f/data/dat20.s, 100 bytes up to byte_8080A68; 23 x .word,
+    1 x .byte; names byte_8080A8C. Neighbours: dword_80809F8 before, byte_8080A68 (Proposed name: gfxAnimTileSeqA_8080A68.
+    first half of a frame sequence) after.'
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^off_8080A04::' bn6f/data/dat20.s
+  result: 'definition and first lines: off_8080A04:: / .word byte_8080A8C / .word 0x8 / .word byte_8080A8C
+    / .word 0x8'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8080A04' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat20.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from dword_80809F8 or a pointer built from a base
+  plus offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

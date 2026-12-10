@@ -1,0 +1,44 @@
+name: byte_8157C30
+address: '0x08157C30'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Small 12-byte data record in the LibInfoText block. Its address is listed
+  as one entry of an info pointer table, and it is also pointed to from a 0x800001-headed record block
+  nearby. Its contents (0xC, 0x3C, 0x1 and 0xF bytes) are not yet understood.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8157C30 sits at 0x08157C30 in bn6f/data/dat37.s, 12 bytes up to byte_8157C3C; 1 x .byte.
+    Neighbours: dword_8157C0C before, byte_8157C3C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8157C30::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157C30:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157C3C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / //
+    symdb: Proposed name: spriteEntryDescriptor_8157C48. A 24'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from byte_815652D, dword_81BBB4C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157C30' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_815652D lists this address as the third word pointer in a table of small records, so it
+    is read as an entry of that table. dword_81BBB4C also stores it as a word pointer right after the
+    0x800001 header, which suggests the same record kind is reached from two places.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes start with 0xC and 0x3C and end with 0xF and 0x0, with a single 0x1 near the middle.
+    This looks like a small fixed-field record, but the field meanings cannot be read from the context
+    alone.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the fields mean and which game data (text, sprite or library info) this record describes. Only
+  two references are visible, so the caller side may be incomplete.
+- What byte_815652D, dword_81BBB4C do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

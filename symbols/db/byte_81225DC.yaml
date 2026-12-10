@@ -1,0 +1,44 @@
+name: byte_81225DC
+address: '0x081225DC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 60-byte parameter record of 32-bit words ending in 0xFFFFFFFF. Its second
+  word is 0x3E8 (1000), which differs from the 0x320 (800) in the neighbouring record byte_81225A0. It
+  is one of the records listed by off_8122338.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81225DC sits at 0x081225DC in bn6f/data/dat32.s, 60 bytes up to off_8122618; 4 x .byte.
+    Neighbours: byte_81225A0 before, off_8122618 after.'
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^byte_81225DC::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_81225DC:: / .byte 0x0, 0x0, 0x0, 0x0, 0xE8, 0x3, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
+    0x0, 0x1, 0x0, 0x0, 0x0, 0x24, 0x0, 0x0 / .byte 0x8, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xFF, 0xFF,
+    0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_8122338.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81225DC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The bytes form the same 15-word layout as byte_81225A0: 0, 0x3E8, 4, 4, 0x10, 2, 0x14, 2, 0xC,
+    1, 0x24, 1, 8, 2, then 0xFFFFFFFF. Only the second and fourth words differ from byte_81225A0.'
+  refs:
+  - bn6f/data/dat32.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: off_8122338 holds a .word pointer to this record, in the list that also contains byte_81225A0
+    and byte_8122564.
+  refs:
+  - bn6f/data/dat32.s
+open_questions:
+- Whether the 0x3E8 and the fourth word (4 here, 3 in byte_81225A0) are scale or timing values is not
+  shown by the context. The symdb note on this label mentions a value of 0x64 (100), which is not in the
+  bytes shown here.
+- What off_8122338 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

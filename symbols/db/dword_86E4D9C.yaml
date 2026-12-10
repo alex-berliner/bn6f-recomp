@@ -1,0 +1,38 @@
+name: dword_86E4D9C
+address: '0x086E4D9C'
+kind: data
+status: probable
+summary: 'Proposed name: battleIndexedGfxChunks_86E4D9C. Battle graphics data split into indexed 0x180
+  byte chunks of 4bpp tile pixels, selected by record and queued for VRAM transfer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_queueIndexedGfxChunk loads this label's address from off_8028360 and the 0x180 chunk
+    size from off_8028364, then queues one chunk per call and advances the destination by 0x180.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E4D9C|battleIndexedGfxChunks_86E4D9C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s; referenced from battle_queueIndexedGfxChunk,
+    queue_indexed_gfx_chunk; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: queue_indexed_gfx_chunk computes the source as this label plus chunkIndex times INDEXED_GFX_CHUNK_SIZE,
+    which is the same indexing as the assembly version.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The words are repeated nibble patterns such as 0x11111111, 0x88888888 and 0xCCCCCCCC. Each nibble
+    is a palette index, which is the layout of 4bpp tile pixels.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86E4D9C|battleIndexedGfxChunks_86E4D9C)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E4D9C:: / .word 0x11111111, 0x11111111, 0x88888831, 0xBBBBBC81,
+    0xCCCC / .word 0xDDDDCB81, 0x444DCB81, 0x444DCB81, 0x11111111, 0x1111 / .word 0x88888888, 0xBBBBBBBB,
+    0xCCCCCCCC, 0xDDDDDDDD, 0x4444 / .word 0x44AAAAAA, 0xAAADCB81, 0x888DCB81, 0x888DCB81, 0x888D'
+open_questions:
+- The chunk count and what each chunk shows (which battle sprite or effect) are not in the context. The
+  data is longer than the 2080 bytes shown.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

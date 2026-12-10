@@ -1,0 +1,42 @@
+name: byte_80A3648
+address: '0x080A3648'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of about 68 bytes of 4-byte words, made of repeated 8-byte groups (a
+  0x20FF-style word then a small count) ending with 0x2710. It is one of several near-identical blocks
+  listed by byte_80A3430, so it is probably a set of script or event records.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80A3648 sits at 0x080A3648 in bn6f/data/dat28.s, 68 bytes up to byte_80A368C; 6 x .byte.
+    Neighbours: byte_80A3604 before, byte_80A368C after.'
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^byte_80A3648::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A3648:: / .byte 0x1, 0x20, 0xFF, 0x1, 0x3, 0x1, 0x0, 0x0,
+    0x1, 0x20, 0 / .byte 0x7, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0xB, 0x0, 0 / .byte 0x5, 0x20, 0xFF,
+    0xFF, 0xA, 0x0, 0x0, 0x0, 0x1, 0x20,  / .byte 0x3, 0x1, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0x7, 0x0,
+    0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_80A3430.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3648' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_80A3430 lists this block as the first field of 12-byte entries, each followed by a word
+    0x20 and a small id word (0x92 here). The entries look like pointer, flags, id records.
+  refs:
+  - bn6f/data/dat28.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is built from repeated 4-byte words in the pattern 01 20 FF xx and 0x00 to 0x0B counts,
+    with a trailing 0x2710 word. This is a record table, not code or graphics.
+  refs:
+  - bn6f/data/dat28.s
+open_questions:
+- What each record field means, and which code reads this block. No reading function is in the context.
+- What byte_80A3430 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

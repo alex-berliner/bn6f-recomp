@@ -1,0 +1,28 @@
+name: byte_8087874
+address: '0x08087874'
+kind: data
+status: hypothesis
+summary: Unidentified 84-byte data block (8 x macro cs_pause, 3 x macro cs_run_text_script_not_from_mem,
+  3 x macro cs_wait_chatbox) read by bn6f/maps/CentralTown/data.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8087874 sits at 0x08087874 in bn6f/data/dat22.s, 84 bytes up to byte_80878C9; 8 x macro
+    cs_pause, 3 x macro cs_run_text_script_not_from_mem, 3 x macro cs_wait_chatbox. Neighbours: end_ccs_8087872
+    before, byte_80878C9 (Proposed name: centralTownEventCutsceneBody_80878C9. Main continuation) after.'
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^byte_8087874::' bn6f/data/dat22.s
+  result: 'definition and first lines: byte_8087874:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87AFB84 + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CentralTown/data.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8087874' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat22.s, bn6f/maps/CentralTown/data.s'
+open_questions:
+- What bn6f/maps/CentralTown/data.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

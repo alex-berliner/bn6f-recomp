@@ -1,0 +1,42 @@
+name: byte_85FEEC8
+address: '0x085FEEC8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Graphics animation frame data for the SkyACDCArea warp effect. It is referenced
+  as a gfx anim data pointer with delay 0x10. Pairs of 16-bit values in the first bytes look like frame
+  or offset records.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85FEEC8 sits at 0x085FEEC8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85FEEE8; 4 x .byte.
+    Neighbours: byte_85FEEA8 before, byte_85FEEE8 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85FEEC8::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85FEEC8:: / .byte 0x80, 0x0, 0xA0, 0x7F, 0x0, 0x7F, 0xA0,
+    0x7E, 0x20, 0x / .byte 0xC0, 0x69, 0x80, 0x51, 0xFE, 0x1E, 0x5E, 0x23, 0x7E,  / .byte 0x9E, 0x17,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x31, 0x46'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85FEEC8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Two entries in warps_gfx_anims.s (SkyACDCArea) use this label as a gfx_anim_data_ptr with delay
+    0x10, in the same lists as its neighbours byte_85FEE88, byte_85FEEA8 and byte_85FEEE8. The using code
+    is top-level, not a named function.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 32 bytes, with a run of 16-bit-looking pairs (0x0080, 0x7FA0, 0x7E A0, 0x7A20 and so on) followed
+    by a zero block and a trailing 0x4631. Consistent with small animation frame records.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The exact frame record layout and which graphics it drives are not clear from the context.
+- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,42 @@
+name: dword_808655C
+address: '0x0808655C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A four-byte-plus setup block of battle object values (a leading word, then
+  a pointer and more values). It is reached only through a pointer stored in the byte block at byte_8086538.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_808655C sits at 0x0808655C in bn6f/data/dat21.s, 4 bytes up to dword_8086560; 1 x .word.
+    Neighbours: byte_8086538 (Proposed name: battleObjSetupVariantA_8086538. Byte command block of s)
+    before, dword_8086560 (Proposed name: battleObjSetupVariantB_8086560. Setup block with a lead) after.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^dword_808655C::' bn6f/data/dat21.s
+  result: 'definition and first lines: dword_808655C:: / .word 0x111EFF02 / // symdb: Proposed name: battleObjSetupVariantB_8086560.
+    Set / // symdb: hypothesis; evidence and how to reproduce it: reco / dword_8086560::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_8086538.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_808655C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is the .word pointer inside byte_8086538, which is a byte command list of
+    setup values next to byte_8086514. So this word is one entry of that setup data, not a standalone
+    function input.
+  refs:
+  - bn6f/data/dat21.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The defined value is the word 0x111EFF02, followed by a pointer and command bytes in the same
+    block. The layout looks like battle object setup, but no reader of this block is in the context.
+  refs:
+  - bn6f/data/dat21.s
+open_questions:
+- Which code reads this setup block and what the leading word 0x111EFF02 encodes are not shown. The proposed
+  name battleObjSetupVariantB is only a symbol note and is not confirmed by any use in the context.
+- What byte_8086538 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

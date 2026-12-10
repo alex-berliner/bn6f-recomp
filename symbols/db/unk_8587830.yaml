@@ -1,0 +1,41 @@
+name: unk_8587830
+address: '0x08587830'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of 16 BGR555 palette colours, one frame of a colour cycle played by
+  the ExpoSite warp GFX animation. It is stepped through with a delay of 8 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_8587830 sits at 0x08587830 in bn6f/data/dat38_60.s, 32 bytes up to unk_8587850; 1 x .word.
+    Neighbours: unk_8587810 before, unk_8587850 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_8587830::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_8587830:: / .word 0x67F663FA, 0x3F544F96, 0x2EF03332, 0x266C2AAE,
+    0x7FFF /  / unk_8587850:: / .word 0x6BF86BFB, 0x3F744BB6, 0x2B313352, 0x2E8D2ECF, 0x7FFF'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8587830' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes hold eight 32-bit words of 15-bit colours (0x7FFF, 0x7F96, 0x4A0A and similar),
+    so this is a 16-colour palette frame rather than tile graphics.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used twice in bn6f/maps/ExpoSite/warps_gfx_anims.s as a gfx_anim_data_ptr entry with delay 0x00000008,
+    alternating with unk_8587810, unk_8587850 and unk_85877F0 in a looping sequence. The only users are
+    top-level data lists, not a named function.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which palette RAM slot the frames are written to, and the exact warp effect, are not shown. The sequence
+  is top-level data with no caller function to confirm the effect.
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

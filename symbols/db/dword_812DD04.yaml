@@ -1,0 +1,36 @@
+name: dword_812DD04
+address: '0x0812DD04'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A constant word 0x814C used as an upper limit. The loop in loc_812DC3C compares
+  it against a halfword at offset 0xA of a struct and branches back when the value is greater.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_812DD04 sits at 0x0812DD04 in bn6f/data/dat34.s, 4 bytes up to sub_812DD08; 1 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: byte_812DCFC (Proposed name: unsetIdSentinelPair_812DCFC.
+    Two halfword sentinel valu) before, sub_812DD08 after.'
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -A8 -E '^dword_812DD04::' bn6f/data/dat34.s
+  result: 'definition and first lines: dword_812DD04:: / .word 0x814C / thumb_func_end sub_812DBE0 /  /
+    thumb_local_start'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from loc_812DC3C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812DD04' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Both uses in loc_812DC3C load this word into r2 and compare it with a halfword at struct offset
+    0xA (once directly from r4, once from r4+0x10), then branch with bgt to loc_812DCDC. It works as a
+    threshold, but the purpose of the value is not visible in this context.
+  refs:
+  - bn6f/data/dat34.s
+open_questions:
+- What the struct field at offset 0xA counts or measures, and what the 0x814C threshold stands for in
+  game terms.
+- What loc_812DC3C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

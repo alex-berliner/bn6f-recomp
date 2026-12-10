@@ -1,0 +1,31 @@
+name: byte_812D32C
+address: '0x0812D32C'
+kind: data
+status: probable
+summary: 'Proposed name: decompInitRefTable_812D32C. A table of decompression setup entries. Each entry
+  holds a compressed source pointer with a flag, a destination address, and a buffer or size word, and
+  the table is read in order by the copy routine.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: decompInitRefsPtr_812D328 holds the address of this table and passes it as the initRefs argument
+    to decompAndCopyData. The copy routine walks the list of references it contains.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812D32C|decompInitRefTable_812D32C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from decompInitRefsPtr_812D328; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The entries are word triples of compressed pointers (with COMPRESSED_PTR_FLAG), fixed RAM or
+    buffer addresses such as eDecompBuffer2013A00, and small sizes like 0x20.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -A8 -E '^(byte_812D32C|decompInitRefTable_812D32C)::' bn6f/data/dat33.s
+  result: 'definition and first lines: byte_812D32C:: / .word comp_86C9D38 + COMPRESSED_PTR_FLAG / .word
+    0x6014980 / .word eDecompBuffer2013A00 / '
+open_questions:
+- The exact meaning of the second and third word in each triple is inferred from the layout and not confirmed.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

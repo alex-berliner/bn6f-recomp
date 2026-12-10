@@ -1,0 +1,27 @@
+name: byte_810D6D4
+address: '0x0810D6D4'
+kind: data
+status: hypothesis
+summary: Unidentified 16-byte data block (2 x .byte) read by off_810D6D0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_810D6D4 sits at 0x0810D6D4 in bn6f/data/dat31.s, 16 bytes up to dword_810D6E4; 2 x .byte.
+    Neighbours: off_810D6D0 (Proposed name: panelAllianceParamPtr_810D6D0. Pointer to the panel par) before,
+    dword_810D6E4 (Proposed name: aiObjectFlagMask_810D6E4. Bit mask (0xA000) tested agai) after.'
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^byte_810D6D4::' bn6f/data/dat31.s
+  result: 'definition and first lines: byte_810D6D4:: / .byte 0x10, 0x0, 0x0, 0x0, 0xA0, 0x0, 0x88, 0xF,
+    0x30, 0x0,  / .byte 0x0, 0x88, 0xF / // symdb: Proposed name: aiObjectFlagMask_810D6E4. Bit mask  /
+    // symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_810D6D0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D6D4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What off_810D6D0 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

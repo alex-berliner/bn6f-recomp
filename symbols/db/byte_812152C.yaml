@@ -1,0 +1,42 @@
+name: byte_812152C
+address: '0x0812152C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A longer record in the same off_8121490 table, 36 bytes, with its own 0xFFFFFFFF
+  terminator. Its second word is 0x12C (300), the largest value of the three records, and it has an extra
+  word compared with the 28-byte entries.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_812152C sits at 0x0812152C in bn6f/data/dat32.s, 36 bytes up to byte_8121550; 3 x .byte.
+    Neighbours: byte_8121510 before, byte_8121550 after.'
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^byte_812152C::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_812152C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x14, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x20, 0x0, 0x / .byte 0xFF, 0xFF, 0xFF,
+    0xFF / byte_8121550::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_8121490.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812152C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The record is 36 bytes, eight words longer than the 28-byte neighbours in the first word groups,
+    and shares the 0x1 and 0x20 fields. It is the only record of this length among the three.
+  refs:
+  - bn6f/data/dat32.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced from off_8121490 at dat32.s:100. The table is the only use shown, so the consuming
+    function is unknown.
+  refs:
+  - bn6f/data/dat32.s
+open_questions:
+- Why this record is longer, what the extra words hold, and whether the table is a per-entry set of parameters
+  indexed by a number.
+- What off_8121490 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,27 @@
+name: off_812C2EC
+address: '0x0812C2EC'
+kind: data
+status: hypothesis
+summary: Unidentified 52-byte data block (13 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
+  read by off_812C2E8
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'off_812C2EC sits at 0x0812C2EC in bn6f/data/dat33.s, 52 bytes up to sub_812C320; 13 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_812C2E8 (Proposed name: chipPackSectionTableRef_812C2E8.
+    Pointer to the table o) before, sub_812C320 after.'
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -A8 -E '^off_812C2EC::' bn6f/data/dat33.s
+  result: 'definition and first lines: off_812C2EC:: / .word sub_812C320+1 / .word sub_812C3BC+1 / .word
+    sub_812C4E8+1 / .word sub_812C7B4+1'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_812C2E8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812C2EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+open_questions:
+- What off_812C2E8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

@@ -1,0 +1,28 @@
+name: dword_86154B4
+address: '0x086154B4'
+kind: data
+status: hypothesis
+summary: Unidentified 308-byte data block (77 x .word) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_86154B4 sits at 0x086154B4 in bn6f/data/dat38_60.s, 308 bytes up to battleBackgroundPalette_86155E8;
+    77 x .word. Neighbours: dword_86154A8 (Proposed name: battleBackgroundLayoutParams_86154A8. Small
+    parameter b) before, battleBackgroundPalette_86155E8 (Proposed name: battleBackgroundPalette_86155E8.
+    Colour palette for the) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^dword_86154B4::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_86154B4:: / .word 0x80010 / .word 0xF000013C / .word 0xF001F001
+    / .word 0x201B001'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86154B4' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_60.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from dword_86154A8 or a pointer built from a base
+  plus offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

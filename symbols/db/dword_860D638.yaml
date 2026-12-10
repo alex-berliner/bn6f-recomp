@@ -1,0 +1,43 @@
+name: dword_860D638
+address: '0x0860D638'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: 32-byte graphics animation frame block for the Undernet warp effect, read
+  as gfx_anim_data_ptr with delay 0x10 in the same warp sequences as dword_860D618. It shares its header
+  words with dword_860D618 but has different later words, so it is a sibling frame.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_860D638 sits at 0x0860D638 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D658; 2 x
+    .word. Neighbours: dword_860D618 before, dword_860D658 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^dword_860D638::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_860D638:: / .word 0x7FBD0080, 0x76777F3A, 0x55AE6DF4, 0x3583D2B,
+    0x39B03 / .word 0x3BB, 0x0, 0x0 / dword_860D658:: / .word 0x7FBD0080, 0x76777F3A, 0x55AE6DF4, 0x3983D2B,
+    0x3BB03'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_860D638' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced at top level in bn6f/maps/Undernet/warps_gfx_anims.s (lines 186 and 188) alongside
+    dword_860D5F8, dword_860D618 and dword_860D658, all at delay 0x10. It appears more than once in each
+    sequence, so it is part of a repeating animation loop.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Words are 0x7FBD0080, 0x76777F3A, 0x55AE6DF4, 0x3583D2B, 0x39B0379, 0x3BB, then two zero words.
+    The first three match dword_860D618, and the rest differ.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The using site is top level, so the exact role is unknown. It is also unclear whether it is a distinct
+  frame or a shared filler used for timing.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

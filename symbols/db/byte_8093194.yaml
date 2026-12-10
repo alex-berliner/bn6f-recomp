@@ -1,0 +1,41 @@
+name: byte_8093194
+address: '0x08093194'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Eight-byte table of values stepping down from 0xC0 to 0, read through a literal
+  pointer loaded in loc_809318C. Likely a per-step falloff or easing table, but the use does not show
+  the exact purpose.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8093194 sits at 0x08093194 in bn6f/data/dat26.s, 8 bytes up to sub_809319C; 1 x .byte,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: loc_809318C before, sub_809319C
+    after.'
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^byte_8093194::' bn6f/data/dat26.s
+  result: 'definition and first lines: byte_8093194:: / .byte 0xC0, 0xA0, 0x80, 0x60, 0x40, 0x0, 0x0,
+    0x0 / thumb_func_end sub_809316C /  / thumb_local_start'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from loc_809318C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8093194' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: loc_809318C loads this address from a literal pool word right after setting r0 to 1 and returning,
+    so the table is read by the code that follows that return path.
+  refs:
+  - bn6f/data/dat26.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The eight bytes C0 A0 80 60 40 00 00 00 form a regular descending sequence in steps of 0x20,
+    which suggests a lookup of values over time or distance.
+  refs:
+  - bn6f/data/dat26.s
+open_questions:
+- What the values scale (alpha, offset, speed) and how many entries the reader actually uses.
+- What loc_809318C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,27 @@
+name: byte_86DFF03
+address: '0x086DFF02'
+kind: data
+status: hypothesis
+summary: Unidentified 1366-byte data block (494 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86DFF03 sits at 0x086DFF02 in bn6f/data/dat38_85.s, 1366 bytes up to dword_86E0458; 494
+    x .byte. Neighbours: battlePanelArtTileIds (Proposed name: battlePanelArtTileIds. Table of tile ID
+    sets for battle) before, dword_86E0458 after.'
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^byte_86DFF03::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86DFF03:: / .byte 0x81 / .byte 0x6F / .byte 0x81, 0x70, 0x85
+    / .byte 0x6F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86DFF03' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_85.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from battlePanelArtTileIds or a pointer built from
+  a base plus offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

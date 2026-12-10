@@ -1,0 +1,48 @@
+name: dword_860D5F8
+address: '0x0860D5F8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Palette frame data (32 bytes, 16 colors) for a second Undernet warp animation,
+  loaded into buffer unk_3001AC0 at index 0x09 and followed by frames byte_860D5D8, dword_860D618 and
+  dword_860D638.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_860D5F8 sits at 0x0860D5F8 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D618; 2 x
+    .word. Neighbours: byte_860D5D8 before, dword_860D618 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^dword_860D5F8::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_860D5F8:: / .word 0x7FBD0080, 0x76777F3A, 0x55AE6DF4, 0x26E03D2B,
+    0x3250 / .word 0x327, 0x0, 0x0 / dword_860D618:: / .word 0x7FBD0080, 0x76777F3A, 0x55AE6DF4, 0x32D3D2B,
+    0x33103'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_860D5F8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: At warps_gfx_anims.s line 184 it is used after gfx_anim_pal_copy to unk_3001AC0 with index 0x09,
+    then in a frame list with byte_860D5D8, dword_860D618 and dword_860D638.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: At line 190 it is used in reverse frame order with dword_860D638 and dword_860D618, ending in
+    gfx_anim_loop, so it is a cycling frame set.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The words hold 15-bit colors starting with 0x7FBD0080, like the other palette frames in this
+    block, and end with 0x327, 0x0, 0x0 padding.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The enclosing function of both reference lines is not shown, so the animation it belongs to is unknown.
+  Whether unk_3001AC0 is a palette buffer is also not confirmed by the context.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,29 @@
+name: byte_86F6002
+address: '0x086F6002'
+kind: data
+status: hypothesis
+summary: Unidentified 242-byte data block (27 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86F6002 sits at 0x086F6002 in bn6f/data/dat38_86.s, 242 bytes up to chipImageGfxShared_86F60F4;
+    27 x .byte. Neighbours: dword_86F5BB4 (Proposed name: chipPlaceholderGfx_86F5BB4. Shared image and
+    palette da) before, chipImageGfxShared_86F60F4 (Proposed name: chipImageGfxShared_86F60F4. Full 4bpp
+    chip artwork imag) after.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^byte_86F6002::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_86F6002:: / .byte 0x77, 0x77, 0x7C, 0x77, 0x77, 0x77, 0x77,
+    0x77, 0x77 / .byte 0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77 / .byte 0x77, 0x77, 0x77,
+    0xCC, 0x77, 0x77, 0x77, 0x77, 0x77 / .byte 0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F6002' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_86.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from dword_86F5BB4 or a pointer built from a base
+  plus offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

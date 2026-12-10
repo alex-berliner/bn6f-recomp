@@ -1,0 +1,41 @@
+name: byte_85D06C8
+address: '0x085D06C8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 16-colour palette frame in the same PavilionComp warp palette cycle as
+  byte_85D06A8, used in the second palette animation that copies into unk_3001A60.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85D06C8 sits at 0x085D06C8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85D06E8; 4 x .byte.
+    Neighbours: byte_85D06A8 before, byte_85D06E8 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85D06C8::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85D06C8:: / .byte 0x5F, 0x23, 0x2, 0x2C, 0x68, 0x34, 0xCE,
+    0x38, 0xD6 / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0xCE, 0x50 / .byte 0x8E, 0x51, 0x6D,
+    0x62, 0xD1, 0x40, 0x56, 0x34, 0xE / .byte 0x4D, 0x2E, 0x55, 0xE, 0x49'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/PavilionComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85D06C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used in warps_gfx_anims.s at lines 70 and 72, both inside the gfx_anim_data_ptr sequences that
+    follow the copy to unk_3001A60, with delays of 0x08 and 0x0C. It is reused several times in one cycle,
+    which fits a short animation loop.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes decode as 16 BGR555 colours. Its first 18 bytes match the same family of frames,
+    and the remaining bytes differ from byte_85D06A8 and byte_85D06E8.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The animation name and the exact palette slots it affects are not known from the context.
+- What bn6f/maps/PavilionComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

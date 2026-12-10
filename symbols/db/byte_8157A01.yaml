@@ -1,0 +1,42 @@
+name: byte_8157A01
+address: '0x08157A00'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Nineteen-byte block of mostly zeros with a few small values. It is one of
+  several entries in the pointer table off_81CA450, so it is a fixed-size record in an indexed table.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8157A01 sits at 0x08157A00 in bn6f/data/dat37.s, 20 bytes up to byte_8157A14; 2 x .byte.
+    Neighbours: byte_81579FC (Proposed name: libInfoEntryB_81579FC. A short five-byte entry in the s)
+    before, byte_8157A14 (Proposed name: libInfoEntryC_8157A14. A twelve-byte entry in the same ) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8157A01::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157A01:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, 0xC,
+    0x3C, 0x0, 0x0 / .byte 0x0, 0x1, 0x0, 0x0 / // symdb: Proposed name: libInfoEntryC_8157A14. A twelve-byt
+    / // symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_81CA450.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157A01' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Listed in off_81CA450 next to byte_81579D1, byte_815792D and byte_81580A1, so it is one entry
+    of the same indexed table.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Contains 0x0C, 0x3C and 0x01 among zero bytes. Those values could be counts, durations or ids,
+    but the context does not show which.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The field meanings and the game feature that reads this table. A name is not supported by the context
+  alone.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

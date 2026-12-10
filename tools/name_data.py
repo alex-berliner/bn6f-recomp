@@ -4,6 +4,10 @@
   tools/name_data.py pick [--limit N] [--skip N]          list the labels to name, most referenced first
   tools/name_data.py context LABEL                        print what the model is shown for one label
   tools/name_data.py run [--limit N] [--skip N] [--per-call 6] [-j 4] [--model haiku] [--dry]
+  tools/name_data.py fill [--limit N] [--per-call 3] [-j 6]   every placeholder data label without an entry gets one
+                                                          (a name when justified, else a hypothesis entry with the facts)
+  tools/name_data.py promote [--limit N] [--skip N]            hypothesis data entries the evidence supports become probable
+  tools/name_data.py fields [--limit N]                          entries for the named struct fields (kind struct-field, keyed by the field name)
   tools/name_data.py document [NAME ...] [--limit N] [--per-call 3] [-j 6]
                                                           entries for named functions that have none (name kept)
   tools/name_data.py functions [NAME ...] [--all-readable] [--limit N] [--per-call 3] [-j 6] [--dry]
@@ -50,6 +54,7 @@ import sys
 import tempfile
 import threading
 import time
+from bisect import bisect_right
 from pathlib import Path
 
 import yaml
@@ -965,6 +970,570 @@ def cmd_document(a) -> None:
           f"dropped {dict((k, v) for k, v in counts.items() if k not in ('probable', 'hypothesis'))}; {time.monotonic() - t0:.0f}s wall")
 
 
+# ── fill: every placeholder data label gets an entry ─────────────────────────────────────────────────────
+
+FILLSYSTEM = SYSTEM.replace(
+    'Use "skip" instead of a name when the context shows nothing about the meaning.',
+    'Use "describe" (no name) when the uses tell you something real about the data but not enough for a name:\n'
+    'meaning says what is known (what reads it, element size, what it holds), status is "hypothesis". Use "skip" only\n'
+    'when the context shows nothing at all.').replace('"decision": "name" | "skip"', '"decision": "name" | "describe" | "skip"')
+
+
+def nm_sorted() -> tuple[list[int], dict[int, str]]:
+    nm = subprocess.run(["arm-none-eabi-nm", str(BN6F / "bn6f.elf")], capture_output=True, text=True, check=True, timeout=120).stdout
+    byaddr: dict[int, str] = {}
+    for line in nm.splitlines():
+        p = line.split()
+        if len(p) == 3 and p[1] in "dDrRtTbB":
+            byaddr.setdefault(int(p[0], 16) & ~1, p[2])
+    return sorted(byaddr), byaddr
+
+
+def content_note(p: Path, i: int) -> str:
+    lines = read_lines(p, {})
+    j, nums, words, kinds = i + 1, [], [], collections.Counter()
+    while j < len(lines) and not LABEL_DEF.match(lines[j]):
+        t = lines[j].strip()
+        if t.startswith("."):
+            kinds[t.split()[0]] += 1
+            for x in re.split(r"[,\s]+", t.split(None, 1)[1] if len(t.split(None, 1)) > 1 else ""):
+                if re.fullmatch(r"-?(0x[0-9A-Fa-f]+|\d+)", x):
+                    nums.append(int(x, 0))
+                elif re.fullmatch(r"[A-Za-z_]\w*", x):
+                    words.append(x)
+        elif t and not t.startswith("//"):
+            kinds["macro " + t.split()[0]] += 1
+        j += 1
+    bits = [", ".join(f"{n} x {k}" for k, n in kinds.most_common(3)) or "no directives"]
+    if nums and not any(nums) and not words:
+        bits.append("all zero")
+    if words:
+        bits.append("names " + ", ".join(list(dict.fromkeys(words))[:5]))
+    return "; ".join(bits)
+
+
+def write_unnamed_entry(label, addr, where, refs, summ, addrs_sorted, byaddr, model, run_id) -> None:
+    dfile = rel(where[0])
+    k = bisect_right(addrs_sorted, addr)
+    nxt = byaddr.get(addrs_sorted[k]) if k < len(addrs_sorted) else None
+    size = (addrs_sorted[k] - addr) if k < len(addrs_sorted) else 0
+    j = bisect_right(addrs_sorted, addr - 1) - 1
+    prv = byaddr.get(addrs_sorted[j]) if j >= 0 and addrs_sorted[j] < addr else None
+
+    def meaning(n):
+        return f"{n} ({summ[n][:70]})" if n in summ else str(n)
+    funcs = list(dict.fromkeys(fn for _, _, fn in refs if fn)) or list(dict.fromkeys(rel(pp) for pp, _, _ in refs))
+    grep = f"grep -rnwE --include='*.s' --include='*.inc' '{label}' bn6f | grep -v '// symdb:'"
+    out = sh(grep).splitlines()
+    files = sorted({l.split(":", 1)[0] for l in out})
+    result = f"{len(out)} lines in {len(files)} files: " + ", ".join(files[:4]) + (f", and {len(files) - 4} more" if len(files) > 4 else "")
+    dgrep = f"grep -n -A8 -E '^{label}::' {dfile}"
+    dout = sh(dgrep).splitlines()
+    dres = "definition and first lines: " + " / ".join(re.sub(r"^\d+[:-]", "", x).strip()[:60] for x in dout[:5])
+    note = content_note(*where)
+    facts = (f"{label} sits at 0x{addr:08X} in {dfile}, {size} bytes up to {nxt or 'the end of the section'}; {note}. "
+             f"Neighbours: {meaning(prv) if prv else 'none'} before, {meaning(nxt) if nxt else 'none'} after.")
+    ev = [{"method": "data-inspection", "date": TODAY, "detail": facts, "refs": [dfile], "reproduce": dgrep, "result": dres}]
+    uses = (f"{len(refs)} reference lines name it, from " + ", ".join(funcs[:6]) + (", ..." if len(funcs) > 6 else "")
+            if refs else "No line of bn6f names it except its definition, so it is reached by address arithmetic from a neighbour or as part of a bigger block")
+    ev.append({"method": "caller-analysis", "date": TODAY, "detail": uses + ".", "reproduce": grep, "result": result})
+    if model:
+        for e in model.get("evidence") or []:
+            if isinstance(e, dict) and clean(e.get("detail")):
+                kind = e.get("kind") if e.get("kind") in ("caller-analysis", "data-inspection") else "caller-analysis"
+                ev.append({"method": kind, "date": TODAY, "detail": clean(e["detail"]), "refs": [dfile]})
+    summary = (f"Unidentified data: {clean(model['meaning'])}" if model and clean(model.get("meaning")) else
+               f"Unidentified {size}-byte data block ({note.split(';')[0]}) " + (f"read by {', '.join(funcs[:3])}" if funcs else "that no code names"))
+    oq = []
+    if model and clean(model.get("open_question")):
+        oq.append(clean(model["open_question"]))
+    oq.append((f"What {', '.join(funcs[:3])} do with it (element size and count, what each field means); reading their loops would settle it."
+               if refs else f"Which code reads it: look for address arithmetic from {prv or 'the neighbouring labels'} or a pointer built from a base plus offset."))
+    entry = {"name": label, "address": f"0x{addr:08X}", "kind": "data", "status": "hypothesis", "summary": summary, "evidence": ev,
+             "open_questions": oq,
+             "sources": [f"tools/name_data.py fill {run_id} (mechanical facts" + ("; claude haiku description" if model else "") + "; no name proposed)"]}
+    (DB / f"{label}.yaml").write_text(yaml.safe_dump(entry, sort_keys=False, width=100, allow_unicode=True))
+
+
+def cmd_fill(a) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    labels = data_labels()
+    elf = elf_symbols()
+    names, addrs, summ = db_index()
+    queued = load_set(OUT / "queue.tsv")
+    cand = [l for l in labels if l in elf and l not in names and elf[l] not in addrs and l not in queued]
+    refs = index_references(set(cand))
+    ranked = sorted((l for l in cand if refs.get(l)), key=lambda l: (-len(refs[l]), elf[l]))
+    rest = sorted((l for l in cand if not refs.get(l)), key=lambda l: elf[l])
+    print(f"{len(labels)} placeholder data labels; {len(cand)} global, no entry: {len(ranked)} referenced, {len(rest)} not")
+    if a.no_model:   # only the labels nothing refers to: their entries are mechanical, no call is made
+        ranked = []
+    ranked, rest = ranked[:a.limit], rest[:max(0, a.limit - len(ranked))]
+    if a.dry:
+        return
+    asorted, byaddr = nm_sorted()
+    ccom = c_function_comments()
+    cache: dict = {}
+    examples = naming_examples()
+    used = load_set(OUT / "queue.tsv", 1) | set(summ)
+    counts, dropped, lock = collections.Counter(), [], threading.Lock()
+
+    def finish(l: str, model) -> None:
+        write_unnamed_entry(l, elf[l], labels[l], refs.get(l, []), summ, asorted, byaddr, model, run_id)
+        counts["unnamed" + (" (model text)" if model else " (mechanical)")] += 1
+        with open(OUT / "processed.tsv", "a") as f:
+            f.write(f"{l}\tfill-{run_id}\n")
+
+    def work(batch: list[str]) -> None:
+        ctx = {l: make_context(l, labels[l], refs, summ, ccom, cache) for l in batch}
+        prompt = ("Existing named data labels of this project, for the style: " + examples + "\n\nName or describe these labels. Context follows.\n\n"
+                  + "\n\n".join(ctx[l][0] for l in batch))
+        props = None
+        for attempt in (1, 2):
+            try:
+                text, _ = ask(a.model, prompt, FILLSYSTEM)
+                props = {str(x.get("label")): x for x in parse_reply(text)}
+                break
+            except Exception:  # noqa: BLE001
+                pass
+        for l in batch:
+            with lock:
+                p = (props or {}).get(l)
+                try:
+                    if p is None:
+                        counts["no usable reply"] += 1
+                        finish(l, None)
+                        continue
+                    p["_model"] = a.model
+                    if p.get("decision") == "name":
+                        reason, name = check_proposal(l, p, ctx[l][1], used | load_set(OUT / "queue.tsv", 1))
+                        if not reason:
+                            used.add(name)
+                            write_entry(l, name, elf[l], p, labels[l], run_id, ctx[l][1])
+                            counts[p["status"]] += 1
+                            if p["status"] == "probable":
+                                with open(OUT / "queue.tsv", "a") as f:
+                                    f.write(f"{l}\t{name}\n")
+                            with open(OUT / "processed.tsv", "a") as f:
+                                f.write(f"{l}\tfill-{run_id}\n")
+                            print(f"{p['status'][:4]} {l} -> {name}: {clean(p['meaning'])[:100]}", flush=True)
+                            continue
+                        counts["name rejected: " + reason.split(":")[0]] += 1
+                    cited = [c for c in (p.get("cited_functions") or []) if isinstance(c, str)]
+                    good = p.get("decision") in ("name", "describe") and clean(p.get("meaning")) and all(c in ctx[l][1] for c in cited)
+                    finish(l, p if good else None)
+                except Exception as e:  # noqa: BLE001
+                    counts["entry not written"] += 1
+                    dropped.append((l, f"fill failed: {str(e)[:100]}"))
+
+    batches = [ranked[i:i + a.per_call] for i in range(0, len(ranked), a.per_call)]
+    t0 = time.monotonic()
+    with futures.ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(work, batches))
+    for l in rest:
+        try:
+            finish(l, None)
+        except Exception as e:  # noqa: BLE001
+            counts["entry not written"] += 1
+            dropped.append((l, f"fill failed: {str(e)[:100]}"))
+    with open(OUT / "dropped.tsv", "a") as f:
+        for l, r in dropped:
+            f.write(f"{l}\t{r}\n")
+    print(f"fill {run_id}: {len(ranked)} referenced, {len(rest)} unreferenced; {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
+
+
+# ── promote: hypothesis entries that the evidence supports become probable ────────────────────────────────
+
+PSYSTEM = """You check a proposed meaning of a data label of a disassembly of Mega Man Battle Network 6 Falzar (GBA).
+You get the label's current entry (its proposed meaning, from a first, quick look), its definition and size, the
+neighbouring labels, and every place that uses it: the using function with its status (probable, confirmed or
+hypothesis) and known meaning, and the assembly around the use. Decide whether the uses support the proposed meaning.
+Answer "yes" only when what the using functions do with the label (reading it, indexing it, copying it, passing it
+as an argument) matches the meaning. Answer "partly" when it is about right but details differ, and say the corrected
+meaning. Answer "no" when the uses contradict it or show nothing. Never claim more than the context shows.
+
+Reply with one JSON array and nothing else, one object per label:
+{"label": "byte_8123456", "holds": "yes" | "partly" | "no", "meaning": "the meaning in one plain line (corrected if needed)",
+ "element_size": 4 or null, "element_count": 16 or null,
+ "cited_functions": ["using functions from the context that show it"],
+ "evidence": [{"detail": "how a using function reads the label (index scaling, loop bounds, copies, pointers into it), one or two sentences"}],
+ "name": "a camelCase name when the uses justify one, else empty", "keep_suffix": true,
+ "open_question": "what is still unknown, or empty"}
+element_size and element_count only when a loop bound, an index scaling or a copy length shows them.
+No em-dashes or en-dashes. Plain, short sentences. Escape double quotes inside strings."""
+
+STOP = set("""data table block value values byte bytes word words used uses that this with from into used each every them
+their there which when what whole part some other between about only then than also like such more most onto over under
+label labels used usage array list entry entries stored store reads read code function functions""".split())
+
+
+def entry_statuses() -> dict[str, str]:
+    out = {}
+    for p in DB.glob("*.yaml"):
+        m = re.search(r"^status:\s*(\w+)", p.read_text(errors="replace"), re.M)
+        if m:
+            out[p.stem] = m[1]
+    return out
+
+
+def words_of(text: str) -> set[str]:
+    text = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
+    return {w for w in re.findall(r"[a-z]{4,}", text.lower()) if w not in STOP}
+
+
+def promote_context(l, where, refs, summ, stat, ccom, cache, e) -> tuple[str, set[str], list[str]]:
+    base, funcs = make_context(l, where, refs, summ, ccom, cache)
+    fl = []
+    for fn in list(dict.fromkeys(fn for _, _, fn in refs.get(l, []) if fn))[:8]:
+        fl.append(f"- {fn}: status {stat.get(fn, 'no entry')}; {summ.get(fn, '(no description)')[:200]}")
+    cur = (f"current entry: status {e.get('status')}; summary: {clean(e.get('summary'))[:400]}; open questions: "
+           f"{' | '.join(clean(x) for x in (e.get('open_questions') or []))[:300]}")
+    text = base + "\n" + cur + "\nusing functions and their entries:\n" + ("\n".join(fl) or "- none")
+    return text, funcs, [fn for fn in funcs if stat.get(fn) in ("probable", "confirmed")]
+
+
+def promote_checks(l, e, p, funcs, good_funcs, stat, summ, size) -> str | None:
+    """None when every mechanical check agrees with the model, else the reason not to promote."""
+    if p.get("holds") != "yes":
+        return f"model says {p.get('holds')}"
+    cited = [c for c in (p.get("cited_functions") or []) if isinstance(c, str)]
+    if not cited or any(c not in funcs for c in cited):
+        return "cited functions are not referencers"
+    named = [f for f in funcs if f in stat]
+    if not good_funcs or len(good_funcs) * 2 < len(named):
+        return f"referencers mostly lack a probable or confirmed entry ({len(good_funcs)} of {len(named)})"
+    meaning_words = words_of(clean(p.get("meaning")) + " " + re.sub(r"^Proposed name: (\w+)\.", r"\1", clean(e.get("summary"))))
+    seen = set()
+    for f in good_funcs:
+        seen |= words_of(f + " " + summ.get(f, ""))
+    if not (meaning_words & seen):
+        return "no referencing function's name or summary mentions what the label is said to be"
+    es, ec = p.get("element_size"), p.get("element_count")
+    if isinstance(es, int) and isinstance(ec, int) and es > 0 and ec > 0 and size:
+        if abs(es * ec - size) > 4 and not (size % es == 0 and es * ec <= size):
+            return f"size mismatch: {ec} x {es} = {es * ec} bytes, the block is {size}"
+    return None
+
+
+def apply_promotion(l, addr, where, e, p, run_id, size, new_name) -> None:
+    path = DB / f"{l}.yaml"
+    text = path.read_text()
+    dfile = rel(where[0])
+    pat = f"{l}"
+    grep = f"grep -rnwE --include='*.s' --include='*.inc' '{pat}' bn6f | grep -v '// symdb:'"
+    out = sh(grep).splitlines()
+    files = sorted({x.split(":", 1)[0] for x in out})
+    result = f"{len(out)} lines in {len(files)} files: " + ", ".join(files[:4]) + (f", and {len(files) - 4} more" if len(files) > 4 else "")
+    items = []
+    for ev in p.get("evidence") or []:
+        if isinstance(ev, dict) and clean(ev.get("detail")):
+            items.append({"method": "caller-analysis", "date": TODAY, "detail": clean(ev["detail"]), "refs": [dfile]})
+    if not items:
+        items.append({"method": "caller-analysis", "date": TODAY, "detail": "; ".join(c for c in p["cited_functions"])})
+    items[0]["reproduce"], items[0]["result"] = grep, result
+    es, ec = p.get("element_size"), p.get("element_count")
+    if isinstance(es, int) and isinstance(ec, int) and size:
+        items.append({"method": "data-inspection", "date": TODAY,
+                      "detail": f"Element size {es} and count {ec} read from the using code; the block is {size} bytes up to the next symbol.",
+                      "refs": [dfile], "reproduce": f"grep -n -A3 -E '^{pat}::' {dfile}", "result": f"{ec} x {es} = {es * ec} of {size} bytes"})
+    block = yaml.safe_dump(items, sort_keys=False, width=100, allow_unicode=True)
+    m = re.search(r"^evidence:\n", text, re.M)
+    nxt = re.search(r"^[A-Za-z_]\w*:", text[m.end():], re.M)
+    at = m.end() + nxt.start() if nxt else len(text)
+    lead = re.match(r"([ ]*)-", text[m.end():])
+    if lead and lead[1]:
+        block = "".join(lead[1] + x if x.strip() else x for x in block.splitlines(True))
+    text = text[:at] + block + text[at:]
+    text = re.sub(r"^status: hypothesis$", "status: probable", text, count=1, flags=re.M)
+    meaning = clean(p["meaning"])
+    summary = f"Proposed name: {new_name}. {meaning}" if new_name else meaning
+    sblock = yaml.safe_dump({"summary": summary}, width=100, allow_unicode=True)
+    text, n = re.subn(r"^summary:.*(?:\n[ ]+\S.*)*\n", lambda _: sblock, text, count=1, flags=re.M)
+    assert n == 1
+    change = yaml.safe_dump([{"date": TODAY, "what": "status hypothesis -> probable: the referencing functions' entries and the code's use of the label agree with the meaning",
+                              "where": f"recomp (the commit of tools/name_data.py promote {run_id})", "tool": "tools/name_data.py promote"}],
+                            sort_keys=False, width=100, allow_unicode=True)
+    cm = re.search(r"^changes:\n", text, re.M)
+    if cm:
+        nx2 = re.search(r"^[A-Za-z_]\w*:", text[cm.end():], re.M)
+        at2 = cm.end() + nx2.start() if nx2 else len(text)
+        text = text[:at2] + change + text[at2:]
+    else:
+        em = re.search(r"^evidence:\n", text, re.M)
+        nx3 = re.search(r"^[A-Za-z_]\w*:", text[em.end():], re.M)
+        at3 = em.end() + nx3.start() if nx3 else len(text)
+        text = text[:at3] + "changes:\n" + change + text[at3:]
+    yaml.safe_load(text)
+    import symdb
+    e2 = yaml.safe_load(text)
+    e2["_file"] = f"symbols/db/{l}.yaml"
+    e2["_reproduce_paths"] = symdb.reproduce_paths(e2)
+    gone = symdb.missing_paths([e2]).get(e2["_file"])
+    if gone:
+        raise ValueError(f"reproduce paths that do not exist: {gone[:2]}")
+    path.write_text(text)
+
+
+def cmd_promote(a) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    sys.path.insert(0, str(ROOT / "tools"))
+    labels = data_labels()
+    elf = elf_symbols()
+    names, addrs, summ = db_index()
+    stat = entry_statuses()
+    # hypothesis data entries of labels that are still placeholders (renamed ones are named by then)
+    cand = []
+    for l in labels:
+        pth = DB / f"{l}.yaml"
+        if l in elf and pth.exists() and stat.get(l) == "hypothesis":
+            e = yaml.safe_load(pth.read_text())
+            if e.get("kind") == "data":
+                cand.append((l, e))
+    refs = index_references({l for l, _ in cand})
+    ccom = c_function_comments()
+    asorted, byaddr = nm_sorted()
+    work_items = []
+    for l, e in cand:
+        funcs = {fn for _, _, fn in refs.get(l, []) if fn}
+        if any(stat.get(f) in ("probable", "confirmed") for f in funcs):
+            work_items.append((l, e))
+    work_items.sort(key=lambda t: (-len(refs[t[0]]), elf[t[0]]))
+    skip = load_set(OUT / "promote-tried.tsv") if not a.retry else set()
+    work_items = [t for t in work_items if t[0] not in skip]
+    print(f"{len(cand)} hypothesis data entries on placeholder labels; {len(work_items)} have a probable or confirmed referencing function")
+    chosen = work_items[a.skip:a.skip + a.limit]
+    if a.dry:
+        return
+    cache: dict = {}
+    used = load_set(OUT / "queue.tsv", 1) | set(summ)
+    counts, lock = collections.Counter(), threading.Lock()
+    results = []
+
+    def size_of(l):
+        k = bisect_right(asorted, elf[l])
+        return (asorted[k] - elf[l]) if k < len(asorted) else 0
+
+    def work(batch):
+        ctx = {l: promote_context(l, labels[l], refs, summ, stat, ccom, cache, e) for l, e in batch}
+        prompt = "Check these labels. Context follows.\n\n" + "\n\n".join(ctx[l][0] for l, _ in batch)
+        props = None
+        for attempt in (1, 2):
+            try:
+                text, _ = ask(a.model, prompt, PSYSTEM)
+                props = {str(x.get("label")): x for x in parse_reply(text)}
+                break
+            except Exception:  # noqa: BLE001
+                pass
+        for l, e in batch:
+            with lock:
+                with open(OUT / "promote-tried.tsv", "a") as f:
+                    f.write(f"{l}\t{run_id}\n")
+                p = (props or {}).get(l)
+                if p is None:
+                    counts["no usable reply"] += 1
+                    continue
+                reason = promote_checks(l, e, p, ctx[l][1], ctx[l][2], stat, summ, size_of(l))
+                if reason:
+                    counts["kept: " + reason.split(":")[0].split(" (")[0][:60]] += 1
+                    results.append((l, "kept", reason))
+                    continue
+                # a name: the entry's proposed one (kept), else the model's when it passes the checks
+                m = re.match(r"Proposed name: (\w+)\.", clean(e.get("summary")))
+                new_name = None
+                if m:
+                    new_name = m[1]
+                elif clean(p.get("name")):
+                    q = {**p, "decision": "name", "status": "probable", "keep_suffix": bool(p.get("keep_suffix", True))}
+                    r, nm = check_proposal(l, q, ctx[l][1], used | load_set(OUT / "queue.tsv", 1))
+                    new_name = None if r else nm
+                try:
+                    apply_promotion(l, elf[l], labels[l], e, p, run_id, size_of(l), new_name)
+                except Exception as ex:  # noqa: BLE001
+                    counts["promotion failed"] += 1
+                    results.append((l, "failed", str(ex)[:100]))
+                    continue
+                counts["promoted"] += 1
+                if new_name and new_name not in load_set(OUT / "queue.tsv", 1) and l not in load_set(OUT / "queue.tsv"):
+                    used.add(new_name)
+                    with open(OUT / "queue.tsv", "a") as f:
+                        f.write(f"{l}\t{new_name}\n")
+                    counts["queued"] += 1
+                with open(OUT / "processed.tsv", "a") as f:
+                    f.write(f"{l}\tpromote-{run_id}\n")
+                print(f"promoted {l}{' -> ' + new_name if new_name else ''}: {clean(p['meaning'])[:100]}", flush=True)
+
+    batches = [chosen[i:i + a.per_call] for i in range(0, len(chosen), a.per_call)]
+    t0 = time.monotonic()
+    with futures.ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(work, batches))
+    with open(OUT / "promote-kept.tsv", "a") as f:
+        for l, k, r in results:
+            f.write(f"{l}\t{k}\t{r}\n")
+    print(f"promote {run_id}: looked at {len(chosen)}; {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
+
+
+# ── fields: entries for the named struct fields of bn6f/include/structs ──────────────────────────────────
+
+FIELD_LINE = re.compile(r"^\s*(u0|u8|u16|u32)\s+(\w+)\b[^\n]*?//[^\n]*?loc=(0x[0-9a-fA-F]+)", re.M)
+FIELD_LINE2 = re.compile(r"^\s*(u0|u8|u16|u32)\s+(\w+)\b[^\n]*$", re.M)
+FIELD_PH = re.compile(r"(Unk|unk)_?[0-9a-fA-F]{2,3}\b")
+SIZES = {"u0": 0, "u8": 1, "u16": 2, "u32": 4}
+
+FIELDSYSTEM = """You document one field of a data structure of Mega Man Battle Network 6 Falzar (GBA, ARM/Thumb assembly).
+The field already has a name. You get the structure, the field's offset and size, and the places that use it (the
+using function with its known meaning, and the assembly around the use, where the field appears as oStruct_Field in
+a load or store). Say what the field holds, in game terms, from how the code reads and writes it. Never invent facts
+that are not in the context.
+
+Reply with one JSON array and nothing else, one object per field, in this form:
+{"label": "STRUCT.FIELD", "meaning": "one plain line, no dashes", "users_agree": true,
+ "cited_functions": ["using functions from the context that show this"],
+ "evidence": [{"detail": "how a using function reads or writes the field, one or two sentences"}],
+ "name_fits": true, "name_problem": "", "open_question": "what is still unknown, or empty"}
+users_agree is true only when at least two different using functions treat the field the same way.
+No em-dashes or en-dashes. Plain, short sentences. Escape double quotes inside strings."""
+
+
+def parse_structs() -> list[dict]:
+    """Every named u0/u8/u16/u32 field: {struct, prefix, field, offset, size, file, sym}."""
+    out = []
+    for p in sorted((BN6F / "include" / "structs").glob("*.inc")):
+        text = p.read_text(errors="replace")
+        prefixes: dict[str, str] = {}
+        for mac, pre in re.findall(r"def_struct_offsets\s+(\w+),\s*(\w+)", text):
+            prefixes.setdefault(mac, pre)
+        for mac, pre in re.findall(r"^\s*(\w+_struct)\s+(o\w+),\s*offset_struct_entry", text, re.M):
+            prefixes.setdefault(mac, pre)
+        for mm in re.finditer(r"^\s*\.macro\s+(\w+)\b(.*?)^\s*\.endm", text, re.M | re.S):
+            macro, body = mm[1], mm[2]
+            prefix = prefixes.get(macro)
+            if not prefix:
+                continue
+            for m in FIELD_LINE.finditer(body):
+                if FIELD_PH.search(m[2]):
+                    continue
+                out.append({"struct": prefix[1:], "prefix": prefix, "field": m[2], "offset": int(m[3], 16), "size": SIZES[m[1]],
+                            "file": rel(p), "sym": f"{prefix}_{m[2]}"})
+    return out
+
+
+def cmd_fields(a) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    fl = parse_structs()
+    by = collections.defaultdict(list)
+    for f in fl:
+        by[f["field"]].append(f)
+    names, addrs, summ = db_index()
+    dups = {n: v for n, v in by.items() if len(v) > 1}
+    todo = [v[0] for n, v in by.items() if len(v) == 1 and n not in names]
+    print(f"{len(fl)} named fields (u0/u8/u16/u32) in {len(by)} distinct names; {len(dups)} names occur in more than one struct "
+          f"({sum(len(v) for v in dups.values())} fields, reported not written); {len(todo)} unique names without an entry")
+    with open(OUT / "fields-duplicates.tsv", "w") as f:
+        for n, v in sorted(dups.items()):
+            f.write(f"{n}\t" + ", ".join(x["sym"] for x in v) + "\n")
+    if a.dry:
+        return
+    todo = todo[:a.limit]
+    wanted = {f["sym"] for f in todo}
+    refs = index_references(wanted)
+    ccom = c_function_comments()
+    cache: dict = {}
+    stat = entry_statuses()
+    counts, lock = collections.Counter(), threading.Lock()
+
+    def ctx_of(f) -> tuple[str, set[str]]:
+        sites = refs.get(f["sym"], [])
+        funcs = list(dict.fromkeys(fn for _, _, fn in sites if fn))
+        out = [f"### {f['struct']}.{f['field']}", f"struct {f['struct']} (bn6f/include/structs, {f['file']}); offset 0x{f['offset']:x}; size {f['size']} byte(s); "
+               f"{len(sites)} lines use {f['sym']}"]
+        per, shown = collections.Counter(), 0
+        for p, i, fn in sites:
+            if shown >= 10 or per[fn] >= 2:
+                continue
+            per[fn] += 1
+            shown += 1
+            out.append(f"- in {fn or '(top level)'} [{rel(p)}:{i + 1}] {summ.get(fn, '(no description)')[:150]}")
+            out.append("    " + snippet(p, i, f["sym"], cache))
+        return "\n".join(out), set(funcs)
+
+    def entry_for(f, model, funcs, nsites) -> str:
+        grep = f"grep -rnwE --include='*.s' --include='*.inc' '{f['sym']}' bn6f | grep -v '// symdb:'"
+        o = sh(grep).splitlines()
+        files = sorted({x.split(":", 1)[0] for x in o})
+        result = (f"{len(o)} lines in {len(files)} files: " + ", ".join(files[:4]) + (f", and {len(files) - 4} more" if len(files) > 4 else "")) if o else "no lines"
+        dgrep = f"grep -n -E '(u0|u8|u16|u32)[[:space:]]+{f['field']}[[:space:]].*loc=0x{f['offset']:x}$' {f['file']}"
+        dout = sh(dgrep).splitlines()
+        ev = [{"method": "data-inspection", "date": TODAY,
+               "detail": f"{f['sym']} is a {f['size']}-byte field at offset 0x{f['offset']:x} of struct {f['struct']}.",
+               "refs": [f["file"]], "reproduce": dgrep, "result": " / ".join(x.strip()[:80] for x in dout[:2]) or "no match"},
+              {"method": "caller-analysis", "date": TODAY,
+               "detail": (f"{nsites} lines use it, from " + ", ".join(sorted(funcs)[:6]) + (", ..." if len(funcs) > 6 else "") + ".") if nsites else "No line of bn6f or the readable C uses it by name.",
+               "reproduce": grep, "result": result}]
+        status = "hypothesis"
+        oq = []
+        if model:
+            for e in model.get("evidence") or []:
+                if isinstance(e, dict) and clean(e.get("detail")):
+                    ev.append({"method": "caller-analysis", "date": TODAY, "detail": clean(e["detail"])})
+            cited = [c for c in (model.get("cited_functions") or []) if isinstance(c, str)]
+            if model.get("users_agree") is True and len(set(cited) & funcs) >= 2 and len(funcs) >= 3 and model.get("name_fits") is not False:
+                status = "probable"
+            if clean(model.get("open_question")):
+                oq.append(clean(model["open_question"]))
+            if model.get("name_fits") is False:
+                oq.insert(0, f"The name may be wrong: {clean(model.get('name_problem')) or 'it does not match the uses'}")
+        else:
+            oq.append("Nothing uses it by name; a user would settle what it holds." if not nsites else "The model gave no usable description; the using functions would settle it.")
+        summary = clean(model["meaning"]) if model and clean(model.get("meaning")) else f"Field {f['field']} of struct {f['struct']} ({f['size']} byte(s) at 0x{f['offset']:x}); meaning not yet established."
+        entry = {"name": f["field"], "address": f"0x{f['offset']:x}", "kind": "struct-field", "status": status, "summary": summary,
+                 "struct": f["struct"], "offset": f"0x{f['offset']:x}", "size": f["size"], "evidence": ev}
+        if oq:
+            entry["open_questions"] = oq
+        entry["sources"] = [f"tools/name_data.py fields {run_id} (grep of {f['sym']} in bn6f and cport/src/game; claude haiku description)"]
+        (DB / f"{f['field']}.yaml").write_text(yaml.safe_dump(entry, sort_keys=False, width=100, allow_unicode=True))
+        return status
+
+    def work(batch):
+        ctx = {f["sym"]: ctx_of(f) for f in batch}
+        used_ctx = [f for f in batch if refs.get(f["sym"])]
+        props = {}
+        if used_ctx:
+            prompt = "Document these fields. Context follows.\n\n" + "\n\n".join(ctx[f["sym"]][0] for f in used_ctx)
+            for attempt in (1, 2):
+                try:
+                    text, _ = ask(a.model, prompt, FIELDSYSTEM)
+                    props = {str(x.get("label")): x for x in parse_reply(text)}
+                    break
+                except Exception:  # noqa: BLE001
+                    pass
+        for f in batch:
+            with lock:
+                p = props.get(f"{f['struct']}.{f['field']}")
+                funcs = ctx[f["sym"]][1]
+                if p is not None:
+                    cited = [c for c in (p.get("cited_functions") or []) if isinstance(c, str)]
+                    if not clean(p.get("meaning")) or any(c not in funcs for c in cited):
+                        counts["model text dropped"] += 1
+                        p = None
+                try:
+                    st = entry_for(f, p, funcs, len(refs.get(f["sym"], [])))
+                except Exception as e:  # noqa: BLE001
+                    counts["entry not written"] += 1
+                    continue
+                counts[st + (" (model)" if p else " (mechanical)")] += 1
+                with open(OUT / "processed.tsv", "a") as fh:
+                    fh.write(f"{f['field']}\tfields-{run_id}\n")
+
+    batches = [todo[i:i + a.per_call] for i in range(0, len(todo), a.per_call)]
+    t0 = time.monotonic()
+    with futures.ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(work, batches))
+    print(f"fields {run_id}: {len(todo)} fields; {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
+
+
 def cmd_functions(a) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -1111,10 +1680,31 @@ def main() -> None:
     d.add_argument("--model", default="haiku")
     d.add_argument("--dry", action="store_true")
     d.add_argument("--retry", action="store_true")
+    fl = sub.add_parser("fill")
+    fl.add_argument("--limit", type=int, default=10**6)
+    fl.add_argument("--per-call", type=int, default=3)
+    fl.add_argument("-j", type=int, default=6)
+    fl.add_argument("--model", default="haiku")
+    fl.add_argument("--dry", action="store_true")
+    fl.add_argument("--no-model", action="store_true", help="only unreferenced labels, mechanical entries")
+    pr = sub.add_parser("promote")
+    pr.add_argument("--limit", type=int, default=10**6)
+    pr.add_argument("--skip", type=int, default=0)
+    pr.add_argument("--per-call", type=int, default=3)
+    pr.add_argument("-j", type=int, default=6)
+    pr.add_argument("--model", default="haiku")
+    pr.add_argument("--dry", action="store_true")
+    pr.add_argument("--retry", action="store_true")
+    fd = sub.add_parser("fields")
+    fd.add_argument("--limit", type=int, default=10**6)
+    fd.add_argument("--per-call", type=int, default=4)
+    fd.add_argument("-j", type=int, default=6)
+    fd.add_argument("--model", default="haiku")
+    fd.add_argument("--dry", action="store_true")
     c = sub.add_parser("context")
     c.add_argument("label")
     a = ap.parse_args()
-    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document}[a.cmd](a)
+    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "fields": cmd_fields}[a.cmd](a)
 
 
 if __name__ == "__main__":

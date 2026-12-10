@@ -1,0 +1,42 @@
+name: byte_8157894
+address: '0x08157894'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One 12-byte record from the same indexed record table, referenced in sequence
+  by byte_8155E8D and pointed to from dword_81BACB0. It is data read through pointer lists, not code.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8157894 sits at 0x08157894 in bn6f/data/dat37.s, 12 bytes up to byte_81578A0; 1 x .byte.
+    Neighbours: byte_8157888 before, byte_81578A0 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8157894::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157894:: / .byte 0x9, 0x3C, 0x0, 0x17, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x1, 0x / byte_81578A0:: / .byte 0x9, 0x3C, 0x0, 0x1C, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0x / .byte
+    0x0, 0x1D, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, 0xC'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from byte_8155E8D, dword_81BACB0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157894' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8155E8D has this record as a consecutive .word entry between byte_8157888 and byte_81578A0,
+    and dword_81BACB0 stores a pointer to it after a 0x800001 header word.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The record is 12 bytes: first byte 0x9, then 0x3C, then a 0x17 in the fourth position and 0x1
+    in the fifth and tenth positions. It has the same overall shape as the neighbouring records with different
+    field values.'
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The meaning of the 0x17 and 0x1 fields and the game system served by this table are not known from the
+  context.
+- What byte_8155E8D, dword_81BACB0 do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,27 @@
+name: byte_8605D50
+address: '0x08605D50'
+kind: data
+status: hypothesis
+summary: Unidentified 388-byte data block (39 x .byte) read by bn6f/maps/Undernet/warps_gfx_anims.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8605D50 sits at 0x08605D50 in bn6f/data/dat38_60.s, 388 bytes up to byte_8605ED4; 39 x
+    .byte. Neighbours: byte_8605D30 before, byte_8605ED4 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_8605D50::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8605D50:: / .byte 0x0, 0x0, 0xFF, 0x2E, 0xBF, 0x15, 0x1C,
+    0x45, 0x38, 0x / .byte 0x74, 0x3C, 0xCD, 0x34, 0xBE, 0x7B, 0x1B, 0x6F, 0xB8,  / .byte 0x57, 0x5A,
+    0xD6, 0x45, 0x51, 0x21, 0xCA, 0x2B, 0xEA,  / .byte 0x9C, 0x2F, 0x0, 0x0, 0xE0, 0x3, 0xE0, 0x3, 0xE0,
+    0x3'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8605D50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
+open_questions:
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

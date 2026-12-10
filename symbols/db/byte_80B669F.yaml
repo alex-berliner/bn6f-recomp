@@ -1,0 +1,42 @@
+name: byte_80B669F
+address: '0x080B669E'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short 9-byte data blob reached through a pointer tail in a battle terminate
+  state record. It has a 0x22 header and one 0x11 group, ending in 0xF0.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80B669F sits at 0x080B669E in bn6f/data/dat30.s, 10 bytes up to off_80B66A8; 1 x .byte.
+    Neighbours: byte_80B668E (Proposed name: battleTerminateRecordB_80B668E. Second of three short b)
+    before, off_80B66A8 (Proposed name: battleTerminateStateTable_80B66A8. Pointer table of byt) after.'
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^byte_80B669F::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B669F:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x57, 0x1,
+    0xF0 / // symdb: Proposed name: battleTerminateStateTable_80B66A8.  / // symdb: hypothesis; evidence
+    and how to reproduce it: reco / off_80B66A8::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_80B63FC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B669F' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_80B63FC is a data block of 0x0A byte records with pointer tails. One of its records stores
+    .word byte_80B669F after a 0xFF byte, so this blob is a per-record payload.
+  refs:
+  - bn6f/data/dat30.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 9 bytes use the same 0x22 header and 0x11 command pattern seen in the neighbouring terminate
+    blobs, but the block is too short to say more.
+  refs:
+  - bn6f/data/dat30.s
+open_questions:
+- The purpose of this blob is unclear. It could be a short script or a settings chunk, and the context
+  does not show which.
+- What byte_80B63FC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

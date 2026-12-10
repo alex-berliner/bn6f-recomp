@@ -1,0 +1,42 @@
+name: byte_815823D
+address: '0x0815823C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 16 byte block of zero bytes with a run of 0xEE fill bytes near the end.
+  It is referenced as word values inside the LibInfoText_aSramV113_1 table, but those words are not pointers
+  in that layout.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815823D sits at 0x0815823C in bn6f/data/dat37.s, 16 bytes up to dword_815824D; 2 x .byte.
+    Neighbours: dword_8158239 (Proposed name: soundPointerTableEntry_8158239. A single word entry (va)
+    before, dword_815824D (Proposed name: soundPointerTableZeroEntry_815824D. A zero word entry i) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815823D::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815823D:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0xEE, 0x0 / // symdb: Proposed name: soundPointerTableZeroEntry_815824D. /
+    // symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from LibInfoText_aSramV113_1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815823D' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are mostly zero with a run of 0xEE padding, which looks like filler or an empty placeholder
+    entry rather than meaningful content.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: LibInfoText_aSramV113_1 lists this label between other word entries and fixed byte rows, and
+    the context marks those word values as not pointers in that layout.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the table entry is supposed to hold, and whether the zero block is an empty slot or a real record.
+- What LibInfoText_aSramV113_1 do with it (element size and count, what each field means); reading their
+  loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

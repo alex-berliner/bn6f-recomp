@@ -1,0 +1,40 @@
+name: byte_81579D1
+address: '0x081579D0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Seven-byte record, mostly zeros with one 0x0F byte near the end. It is one
+  of five entries in the pointer table off_81CA450, so it is an entry in an indexed data table.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81579D1 sits at 0x081579D0 in bn6f/data/dat37.s, 8 bytes up to byte_81579D8; 1 x .byte.
+    Neighbours: byte_81579CC before, byte_81579D8 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81579D1::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81579D1:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_81579D8::
+    / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_81CA450.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81579D1' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Listed as one of five .word pointers in off_81CA450, which is a table of pointers to similar
+    small records. The table's use is not in the context.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Seven bytes of 0x00 except 0x0F at offset 5. The short size and the flag-like byte suggest a
+    small per-entry settings or status record.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What off_81CA450 indexes and what the 0x0F byte means. No function that reads the record is in the context.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

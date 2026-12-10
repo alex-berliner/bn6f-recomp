@@ -1,0 +1,40 @@
+name: byte_8158251
+address: '0x08158250'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Seven zero bytes used as a pointed-to blank field inside the LibInfoText
+  block. It is referenced by a word pointer in the LibInfoText_aSramV113_1 data.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8158251 sits at 0x08158250 in bn6f/data/dat37.s, 8 bytes up to byte_8158258; 1 x .byte;
+    all zero. Neighbours: dword_815824D (Proposed name: soundPointerTableZeroEntry_815824D. A zero word
+    entry i) before, byte_8158258 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8158251::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8158251:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_8158258::
+    / .byte 0xDD / byte_8158259::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from LibInfoText_aSramV113_1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158251' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The label holds seven 0x0 bytes, which reads as padding or an empty placeholder entry.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: LibInfoText_aSramV113_1 stores .word byte_8158251 next to other word pointers into the same
+    block, so it is one of the addressed entries there.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The purpose of the zero block is not shown. Whether it is intentional padding or an empty record is
+  unknown.
+- What LibInfoText_aSramV113_1 do with it (element size and count, what each field means); reading their
+  loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,42 @@
+name: byte_85D06A8
+address: '0x085D06A8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 16-colour palette frame for a second palette animation on the PavilionComp
+  warp graphics. It is copied into the palette work buffer at unk_3001A60 and is used in the cycle with
+  byte_85D0688, byte_85D06C8 and byte_85D06E8.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85D06A8 sits at 0x085D06A8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85D06C8; 4 x .byte.
+    Neighbours: byte_85D0688 before, byte_85D06C8 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85D06A8::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85D06A8:: / .byte 0x5F, 0x23, 0x2, 0x2C, 0x68, 0x34, 0xCE,
+    0x38, 0xD6 / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0xCE, 0x50 / .byte 0x6C, 0x51, 0xC, 0x5E,
+    0xEE, 0x48, 0xB0, 0x40, 0x2C / .byte 0x55, 0x4C, 0x6D, 0xC, 0x49'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/PavilionComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85D06A8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used in warps_gfx_anims.s in a gfx_anim_pal_copy sequence with dest unk_3001A60 and size 0x20,
+    with delays of 0x0C and 0x08. It appears in the forward cycle and in the reverse loop tail, which
+    points to a looping palette cycle.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The first 18 bytes match the other frames in this family, and the last 14 bytes differ from
+    byte_85D06C8. The bytes are 16 BGR555 colours, so this is palette frame data.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The exact animation name and which palette slots it covers are not known from the context.
+- What bn6f/maps/PavilionComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

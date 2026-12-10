@@ -1,0 +1,27 @@
+name: off_812FD5C
+address: '0x0812FD5C'
+kind: data
+status: hypothesis
+summary: Unidentified 16-byte data block (4 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
+  read by t4SubTypeDispatchTablePtr_812FD58
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'off_812FD5C sits at 0x0812FD5C in bn6f/data/dat35.s, 16 bytes up to sub_812FD6C; 4 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: t4SubTypeDispatchTablePtr_812FD58
+    (Proposed name: t4SubTypeDispatchTablePtr_812FD58. Pointer to the handl) before, sub_812FD6C after.'
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -A8 -E '^off_812FD5C::' bn6f/data/dat35.s
+  result: 'definition and first lines: off_812FD5C:: / .word sub_812AC14+1 / .word sub_812FD6C+1 / .word
+    sub_812FDC0+1 / .word sub_812FE0C+1'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from t4SubTypeDispatchTablePtr_812FD58.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812FD5C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+open_questions:
+- What t4SubTypeDispatchTablePtr_812FD58 do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

@@ -1,0 +1,27 @@
+name: off_810C538
+address: '0x0810C538'
+kind: data
+status: hypothesis
+summary: Unidentified 12-byte data block (3 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
+  read by off_810C534
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'off_810C538 sits at 0x0810C538 in bn6f/data/dat31.s, 12 bytes up to sub_810C544; 3 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810C534 (Proposed name: attackHitElementTablePtr_810C534.
+    Literal-pool pointer ) before, sub_810C544 after.'
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^off_810C538::' bn6f/data/dat31.s
+  result: 'definition and first lines: off_810C538:: / .word sub_810C544+1 / .word sub_810C604+1 / .word
+    sub_810C686+1 / thumb_func_end sub_810C524'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_810C534.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C538' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What off_810C534 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

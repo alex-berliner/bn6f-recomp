@@ -1,0 +1,41 @@
+name: byte_810D3D8
+address: '0x0810D3D8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of six bytes, all 0x40. It is referenced only as the second entry of
+  the pointer table off_810D3D0, so it is probably a per-difficulty data block, but no reader of it was
+  found.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_810D3D8 sits at 0x0810D3D8 in bn6f/data/dat31.s, 6 bytes up to byte_810D3DE; 1 x .byte.
+    Neighbours: aiDifficultySfxTablePtr_810D3D4 (Proposed name: aiDifficultySfxTablePtr_810D3D4. Pointer
+    to the per-dif) before, byte_810D3DE after.'
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^byte_810D3D8::' bn6f/data/dat31.s
+  result: 'definition and first lines: byte_810D3D8:: / .byte 0x40, 0x40, 0x40, 0x40, 0x40, 0x40 / byte_810D3DE::
+    / .byte 0xA8, 0x0, 0xA9, 0x0, 0xAA, 0x0, 0xAB, 0x0, 0xAC, 0x0, / .byte 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_810D3D0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D3D8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is the word in off_810D3D0 that points here. The sound effect lookup in aiDifficultySfxTablePtr_810D3D4
+    uses byte_810D3DE, the block after this one, not this block.
+  refs:
+  - bn6f/data/dat31.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Six identical bytes of 0x40 follow the pointer table. A repeated value like this suggests a
+    default or placeholder fill, not a list of sound IDs.
+  refs:
+  - bn6f/data/dat31.s
+open_questions:
+- Which code reads this block through off_810D3D0, and what the 0x40 value controls.
+- What off_810D3D0 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

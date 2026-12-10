@@ -1,0 +1,41 @@
+name: byte_8159E49
+address: '0x08159E48'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Fixed 20-byte data block with a mix of high opcode-like bytes (0xC2, 0xDE,
+  0xE4, 0xE9) and small values. It is the third of five consecutive entries in a pointer table, so it
+  is probably a short record or script read by index.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8159E49 sits at 0x08159E48 in bn6f/data/dat37.s, 20 bytes up to byte_8159E5D; 3 x .byte.
+    Neighbours: byte_8159E35 before, byte_8159E5D after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8159E49::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8159E49:: / .byte 0x12, 0xE9, 0xB, 0xE5, 0x34, 0xC2, 0x13,
+    0xF2, 0xC / .byte 0xF8, 0xFE, 0x0, 0x1C, 0xE4, 0x7, 0x6, 0xDE, 0x28 / .byte 0xCA, 0x34 / byte_8159E5D::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_81CA450.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8159E49' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word entry in off_81CA450, between byte_8159E35 and byte_8159E5D. The
+    table holds equal-sized blocks, so each one is picked by index.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes look like a command stream rather than graphics or text, judging by the repeated high-byte
+    values. This is an inference from the pattern alone.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What off_81CA450 is used for and what interprets these bytes. The uses shown do not reveal the meaning
+  of the values.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

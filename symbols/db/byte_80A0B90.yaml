@@ -1,0 +1,40 @@
+name: byte_80A0B90
+address: '0x080A0B90'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte block of mystery data. It is the second pointer under tag word
+  0x15810001 in the tag table, and it uses the same 0x01 0x20 0xFF record header as its neighbours.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80A0B90 sits at 0x080A0B90 in bn6f/data/dat28.s, 12 bytes up to byte_80A0B9C; 1 x .byte.
+    Neighbours: byte_80A0B84 before, byte_80A0B9C after.'
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^byte_80A0B90::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A0B90:: / .byte 0x1, 0x20, 0xFF, 0x19, 0xA0, 0x0, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A0B9C:: / .byte 0x1, 0x20, 0xFF, 0x16, 0x33, 0x0, 0x0, 0x0, 0x1, 0x20, / .byte
+    0x1, 0x3C, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xF, 0x9E, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_80A0B20.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0B90' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_80A0B20 lists byte_80A0B90 as the second pointer after tag word 0x15810001, paired with
+    byte_80A0B60.
+  refs:
+  - bn6f/data/dat28.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 01 20 FF 19 A0 followed by zeros. It has the same header shape as byte_80A0B84,
+    so the blocks are likely records of one format, with the 0x19 and 0xA0 bytes as the varying fields.
+  refs:
+  - bn6f/data/dat28.s
+open_questions:
+- What the 0x19 and 0xA0 fields hold, and what tag 0x15810001 selects.
+- What dword_80A0B20 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

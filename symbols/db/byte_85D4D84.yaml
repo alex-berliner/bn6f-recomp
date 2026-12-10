@@ -1,0 +1,29 @@
+name: byte_85D4D84
+address: '0x085D4D84'
+kind: data
+status: hypothesis
+summary: Unidentified 196-byte data block (18 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85D4D84 sits at 0x085D4D84 in bn6f/data/dat38_60.s, 196 bytes up to mapBgSharedTileset_85D4E48;
+    18 x .byte. Neighbours: mapBgTilemapData_85D44B0 (Proposed name: mapBgTilemapData_85D44B0. Background
+    tilemap for map ba) before, mapBgSharedTileset_85D4E48 (Proposed name: mapBgSharedTileset_85D4E48.
+    Shared 4bpp background tile) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85D4D84::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85D4D84:: / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xFF,
+    0xF0, 0x1, / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0xFF,
+    0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0 / .byte 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xFF, 0xF0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85D4D84' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_60.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from mapBgTilemapData_85D44B0 or a pointer built from
+  a base plus offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

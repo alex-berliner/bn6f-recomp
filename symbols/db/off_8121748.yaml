@@ -1,0 +1,31 @@
+name: off_8121748
+address: '0x08121748'
+kind: data
+status: hypothesis
+summary: 'Proposed name: paramSetListHead_8121748. One-word pointer to a list of parameter records, one
+  of five such pointers in the table read by sub_8121198.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_8121198 reads a run of five pointers, and off_8121748 is the third of them. Each pointer
+    leads to a separate record set.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8121748|paramSetListHead_8121748' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s; referenced from sub_8121198; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The entry is a single .word that points onward to off_812174C, so it acts as a list head rather
+    than a record itself.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(off_8121748|paramSetListHead_8121748)::' bn6f/data/dat32.s
+  result: 'definition and first lines: off_8121748:: / .word off_812174C / // symdb: Proposed name: effectParamSetTable_812174C.
+    Table  / // symdb: hypothesis; evidence and how to reproduce it: reco / off_812174C::'
+open_questions:
+- The exact content of the records behind the pointer, and which subsystem sub_8121198 belongs to, are
+  not visible in this context.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

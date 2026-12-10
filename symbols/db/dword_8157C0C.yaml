@@ -1,0 +1,35 @@
+name: dword_8157C0C
+address: '0x08157C0C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: libInfoPointerEntry_8157C0C. A 36-byte entry that starts with a 0x3C00 word,
+  then a pointer to byte_8176F70, then fixed bytes. It is one of the entry lists inside the LibInfoText
+  block and is also tagged 0x800002 in dword_81BBB14.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_815652D lists this label as the third word pointer among dword_8157BF4, dword_8157C00,
+    byte_8157C30 and byte_8157C3C, so it is one entry of a grouped list. dword_81BBB14 references it as
+    the second word after a 0x800002 header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157C0C|libInfoPointerEntry_8157C0C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBB14; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The record opens with a 0x3C00 word and a word pointer to byte_8176F70, which means it carries
+    an address that the other entries in the list may also use. The byte run contains the same 0xC, 0x3C
+    and 0xF, 0x0 pattern as the 24-byte records.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157C0C|libInfoPointerEntry_8157C0C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157C0C:: / .word 0x3C00 / .word byte_8176F70 / .byte 0xFF,
+    0x0, 0xFF, 0x0, 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0 / .byte 0xF, 0x0, 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0'
+open_questions:
+- The target of the pointer at byte_8176F70 is not known. The 0x800002 tag differs from the 0x800001 tag
+  used by the 24-byte records, so its role may differ.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

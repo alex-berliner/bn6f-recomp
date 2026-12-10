@@ -1,0 +1,43 @@
+name: byte_8122CE0
+address: '0x08122CE0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One of five 32-bit record blocks listed in the pointer table off_8122BFC.
+  It is a 44-byte block of little-endian words: a leading value of 0x190, a small count word, then (value,
+  1) pairs ending in a 0xFFFFFFFF terminator. The pattern suggests a list of positions or keyed entries,
+  but the reader is unknown.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8122CE0 sits at 0x08122CE0 in bn6f/data/dat32.s, 44 bytes up to byte_8122D0C; 3 x .byte.
+    Neighbours: byte_8122CBC before, byte_8122D0C after.'
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^byte_8122CE0::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8122CE0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x90, 0x1, 0x0, 0x0,
+    0x10, 0x0, 0x / .byte 0x0, 0x14, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xC, 0x0 / .byte 0x0, 0x0, 0x24,
+    0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xF / byte_8122D0C::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_8122BFC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122CE0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is a run of 32-bit words with a 0xFFFFFFFF end marker, and its leading word (0x190)
+    differs from its siblings (0x1C2, 0x1F4). Its size is 44 bytes, shorter than the 52-byte siblings.
+  refs:
+  - bn6f/data/dat32.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only use in the context is as the third entry of the pointer table off_8122BFC, alongside
+    byte_8122C98, byte_8122CBC, byte_8122D0C and byte_8122D40. No function that reads the table is shown,
+    so the subsystem cannot be determined.
+  refs:
+  - bn6f/data/dat32.s
+open_questions:
+- Which function indexes off_8122BFC and what the leading word and the (value, 1) pairs mean in game terms.
+- What off_8122BFC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

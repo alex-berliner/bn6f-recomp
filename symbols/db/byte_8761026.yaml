@@ -1,0 +1,28 @@
+name: byte_8761026
+address: '0x08761026'
+kind: data
+status: hypothesis
+summary: Unidentified 526-byte data block (53 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8761026 sits at 0x08761026 in bn6f/data/dat38_87.s, 526 bytes up to CompText8761234; 53
+    x .byte. Neighbours: dword_8760D38 before, CompText8761234 after.'
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^byte_8761026::' bn6f/data/dat38_87.s
+  result: 'definition and first lines: byte_8761026:: / .byte 0x34, 0x2B, 0x0, 0x6E, 0x1, 0x12, 0xC1,
+    0x2, 0xDF, 0x1 / .byte 0x5, 0x27, 0x2E, 0x2C, 0xA4, 0xE9, 0x0, 0xF2, 0x4C, 0x / .byte 0x60, 0xF1,
+    0x89, 0x1, 0x10, 0x6D, 0x11, 0xAB, 0x3C, 0 / .byte 0x58, 0x3B, 0x1, 0xEC, 0x2B, 0x0, 0x7, 0x2, 0xD2,
+    0xE9'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8761026' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_87.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from dword_8760D38 or a pointer built from a base
+  plus offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

@@ -1,0 +1,28 @@
+name: dword_8080338
+address: '0x08080338'
+kind: data
+status: hypothesis
+summary: Unidentified 104-byte data block (24 x .word, 1 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_8080338 sits at 0x08080338 in bn6f/data/dat20.s, 104 bytes up to animTileFrameMapA_80803A0;
+    24 x .word, 1 x .byte; names byte_8080478, byte_80804C0, byte_8080508, byte_8080550, animTileFrameMapBShort_80803E8.
+    Neighbours: off_8080314 before, animTileFrameMapA_80803A0 (Proposed name: animTileFrameMapA_80803A0.
+    Third copy of the first fram) after.'
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^dword_8080338::' bn6f/data/dat20.s
+  result: 'definition and first lines: dword_8080338:: / .word 0x8 / .word byte_8080478 / .word 0x8 /
+    .word byte_80804C0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8080338' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat20.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from off_8080314 or a pointer built from a base plus
+  offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

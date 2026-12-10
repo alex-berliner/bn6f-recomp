@@ -1,0 +1,42 @@
+name: byte_8420000
+address: '0x08420000'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of about 428 bytes of sprite-style records, referenced twice from the
+  table dword_81D4314. The records look like OAM-style shape, size, and tile data for sprite parts, with
+  a pointer to this block inside each reference.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8420000 sits at 0x08420000 in bn6f/data/dat38_36.s, 428 bytes up to sprite_84201AC; 39
+    x .byte. Neighbours: sprite_841C9C4 before, sprite_84201AC after.'
+  refs:
+  - bn6f/data/dat38_36.s
+  reproduce: grep -n -A8 -E '^byte_8420000::' bn6f/data/dat38_36.s
+  result: 'definition and first lines: byte_8420000:: / .byte 0x1, 0x2, 0xF8, 0xDF, 0x42, 0x2, 0xA, 0xF8,
+    0xFF, 0x40 / .byte 0xC, 0xF0, 0xEF, 0x40, 0x0, 0xFF, 0xFF, 0xFF, 0xFF, 0x / .byte 0x0, 0x0, 0x4, 0x0,
+    0x0, 0x0, 0x0, 0xF8, 0xFE, 0x40, 0 / .byte 0x2, 0xFA, 0xE0, 0x42, 0x2, 0xA, 0xFA, 0x0, 0x40, 0x1,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from dword_81D4314.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8420000' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat37.s, bn6f/data/dat38_36.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Entries repeat in groups of 6 to 10 bytes with values such as 0x40, 0x41, 0x42 and 0xFF runs,
+    which resembles GBA sprite attribute data for part shapes and positions.
+  refs:
+  - bn6f/data/dat38_36.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Two entries in dword_81D4314 each store a word pointer to byte_8420000, followed by small count
+    and flag bytes. No function is shown reading this table directly in the context.
+  refs:
+  - bn6f/data/dat38_36.s
+open_questions:
+- Whether this is OAM sprite part data or another record type, and which function reads dword_81D4314
+  to use it.
+- What dword_81D4314 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

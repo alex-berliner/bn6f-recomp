@@ -1,0 +1,40 @@
+name: unk_8594B74
+address: '0x08594B74'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Sixteen-colour palette frame (32 bytes of BGR555 values) for the RobotControlComp
+  warp animation. It is one step in a looping colour sequence with delay 8 or 14.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_8594B74 sits at 0x08594B74 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594B94; 1 x .word.
+    Neighbours: unk_8594B54 before, unk_8594B94 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_8594B74::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_8594B74:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC,
+    0x255F /  / unk_8594B94:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x261F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8594B74' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/RobotControlComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used in bn6f/maps/RobotControlComp/warps_gfx_anims.s at line 118 with delay 0x08 and at line
+    122 with delay 0x0E, interleaved with unk_8594B94 and unk_8594BB4 in a loop ended by gfx_anim_loop.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The last word is 0x7FFF (white) and the others are 15-bit colour values, so the block is a palette
+    row. Its neighbour unk_8594B94 differs only in a few entries, which suggests a gradual fade.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Whether this row is copied into palette RAM at the gfx_anim_pal_copy destination (unk_3001A40) or used
+  another way is not shown, and the animation handler is not named in the context.
+- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field
+  means); reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,37 @@
+name: dword_87343D4
+address: '0x087343D4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: beastOutChipUseSpriteTileRow_87343D4. Sprite tile row used while a Beast Out
+  chip is in use, queued from ROM into VRAM as a 0x20-byte block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: beastout_loadChipUseGfx loads this address as the source of a 0x20-byte VRAM transfer, the same
+    pattern as the sprite tile row loader.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87343D4|beastOutChipUseSpriteTileRow_87343D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s; referenced from beastout_loadChipUseGfx,
+    load_chip_use_gfx; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: load_chip_use_gfx describes its loads as a sprite tile row, chip preview tiles and palette,
+    and selection sprite sheets, so this block is the tile row part of that set.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Eight words in a 32-byte block, the same size and shape as the other sprite tile row source.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(dword_87343D4|beastOutChipUseSpriteTileRow_87343D4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_87343D4:: / .word 0x31870000, 0x420B39C9, 0x161B4A8D, 0xEFF169E,
+    0x31877 / .word 0x420B39C9, 0x161B4A8D, 0xEFF169E / // symdb: Proposed name: chipPreviewTileSetB_87343F4.
+    Second / // symdb: hypothesis; evidence and how to reproduce it: reco'
+open_questions:
+- The context does not confirm whether this block is the chip preview graphic itself or a separate tile
+  row beside it. The neighbouring preview label may be the chip graphic.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,42 @@
+name: unk_85877B0
+address: '0x085877B0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Palette animation frame of 16-bit colors (8 words, two BGR555 colors each)
+  used by a graphics animation script on the ExpoSite map. Frames are 32 bytes and played with a short
+  delay of 0x08.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_85877B0 sits at 0x085877B0 in bn6f/data/dat38_60.s, 32 bytes up to unk_85877D0; 1 x .word.
+    Neighbours: byte_8586074 before, unk_85877D0 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_85877B0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_85877B0:: / .word 0x4F6F3FB3, 0x22CE3310, 0x164A1A8C, 0x09E60E08,
+    0x7FB6 /  / unk_85877D0:: / .word 0x53B043F4, 0x2B2F3791, 0x12AC1EED, 0x1208124A, 0x7FD9'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_85877B0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced at top level in bn6f/maps/ExpoSite/warps_gfx_anims.s (lines 83 and 84) under the
+    label byte_8062958, as a gfx_anim_data_ptr with delay 0x08. It sits next to unk_85877D0 and unk_85877F0,
+    which are played in the same sequence after a gfx_anim_pal_copy to unk_3001AA0 of 0x20 bytes.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The words are packed pairs of 15-bit colors (for example 0x4F6F3FB3 and 0x22CE3310), so the
+    block is palette data, not code or tile graphics.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The effect this sequence drives, and whether the label byte_8062958 is a single named animation, are
+  not in the context.
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

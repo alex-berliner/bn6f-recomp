@@ -1,0 +1,43 @@
+name: byte_8527B48
+address: '0x08527B48'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32-byte palette frame of 16 little-endian 15-bit colors (BGR555 style)
+  for a warp palette animation. The gfx_anim_data_ptr frames that read it are played in a loop during
+  the CyberAcademy warp effect.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8527B48 sits at 0x08527B48 in bn6f/data/dat38_59.s, 32 bytes up to byte_8527B68; 4 x .byte.
+    Neighbours: byte_8527B28 before, byte_8527B68 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_8527B48::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_8527B48:: / .byte 0xD6, 0x7F, 0xAC, 0x7F, 0x1F, 0x7C, 0xFE,
+    0x1E, 0x3A / .byte 0x2A, 0xD9, 0x5, 0x4B, 0x6B, 0xC9, 0x56, 0x47, 0x4A / .byte 0xE5, 0x3D, 0x63, 0x31,
+    0x82, 0x24, 0x7F, 0x76, 0xDB / .byte 0x51, 0x35, 0x31, 0x2C, 0x1D'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8527B48' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes form 16 little-endian 16-bit words in the 0x7Fxx and 0x7Cxx ranges, which fits
+    15-bit color entries, so each entry is a full palette frame rather than tile pixel data.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In warps_gfx_anims.s the label is used as a frame pointer after a gfx_anim_pal_copy of size
+    0x20 into iGfxTransferBuffer, alternating with byte_8527B28 and byte_8527B68 at delays 0x18 and 0x0C,
+    then gfx_anim_loop. This shows it is one step of a looping palette cycle.
+  refs:
+  - bn6f/data/dat38_59.s
+open_questions:
+- The exact warp effect and the palette slot it targets are not shown in the context. Whether the same
+  frame is shared with other maps is unknown.
+- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

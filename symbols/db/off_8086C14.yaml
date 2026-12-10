@@ -1,0 +1,28 @@
+name: off_8086C14
+address: '0x08086C14'
+kind: data
+status: probable
+summary: 'Proposed name: overworldStateBlockPtr_8086C14. Pointer word to the overworld state block at
+  unk_2011A90. Callers read a position index at +0xC and write a value at +0x7.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dead_8086B7C loads this pointer and reads the byte at +0xC as an index to move the overworld
+    player to a fixed position from a small coordinate table.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8086C14|overworldStateBlockPtr_8086C14'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from dead_8086B7C, sub_8086C08; line 1 is
+    the definition'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_8086C08 loads this pointer and stores the value 3 at +0x7 of the same block, which the readable
+    comment ties to byte_2011A97.
+  refs:
+  - bn6f/data/dat21.s
+open_questions:
+- The exact name of the state block at unk_2011A90 and what the +0x7 flag field controls are not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

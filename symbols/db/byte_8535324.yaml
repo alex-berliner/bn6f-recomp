@@ -1,0 +1,44 @@
+name: byte_8535324
+address: '0x08535324'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Palette animation frame of 16 BGR555 colors (32 bytes), one step of the warp
+  palette cycle in the SeasideTown warp gfx animation. It is played with a delay of 0x18 as part of the
+  first palette set.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8535324 sits at 0x08535324 in bn6f/data/dat38_59.s, 32 bytes up to byte_8535344; 4 x .byte.
+    Neighbours: byte_8535304 before, byte_8535344 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_8535324::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_8535324:: / .byte 0x45, 0x35, 0x30, 0x7F, 0x45, 0x7E, 0xA4,
+    0x69, 0x23 / .byte 0x31, 0x30, 0x7F, 0x45, 0x7E, 0xA4, 0x69, 0xA0, 0x28 / .byte 0x30, 0x7F, 0x45,
+    0x7E, 0xA4, 0x69, 0xA0, 0x28, 0x30 / .byte 0x7F, 0x45, 0x7E, 0xA4, 0x69'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8535324' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes read as 16-bit little-endian color values in the 0x3xxx to 0x7Fxx range, which
+    fits BGR555 palette entries. Successive frames differ by only a few entries, consistent with a color
+    cycle.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It appears as a gfx_anim_data_ptr with delay 0x18 in two top-level sequences in warps_gfx_anims.s.
+    Both follow a gfx_anim_pal_copy into unk_3001AA0 (size 0x20, index 0x01), and one sequence ends with
+    gfx_anim_loop.
+  refs:
+  - bn6f/data/dat38_59.s
+open_questions:
+- The using code is top-level data with no named function, so the exact animation owner and playback logic
+  are not confirmed.
+- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

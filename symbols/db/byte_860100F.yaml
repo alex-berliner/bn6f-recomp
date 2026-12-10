@@ -1,0 +1,29 @@
+name: byte_860100F
+address: '0x0860100E'
+kind: data
+status: hypothesis
+summary: Unidentified 5506-byte data block (612 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_860100F sits at 0x0860100E in bn6f/data/dat38_60.s, 5506 bytes up to mapBgPaletteData_8602590;
+    612 x .byte. Neighbours: mapBGSharedTileset_85FEF08 (Proposed name: mapBGSharedTileset_85FEF08. Shared
+    background tileset g) before, mapBgPaletteData_8602590 (Proposed name: mapBgPaletteData_8602590. Background
+    palette block for ) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_860100F::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_860100F:: / .byte 0x39, 0xBA, 0x8B, 0xCB, 0x8A, 0x28, 0xBA,
+    0xAB, 0x21 / .byte 0x5E, 0xAC, 0x50, 0xC8, 0xA8, 0xAA, 0xC8, 0x84, 0x1 / .byte 0xF6, 0xC8, 0x8C, 0xAA,
+    0x88, 0x0, 0x56, 0xBB, 0x8A / .byte 0xBE, 0x0, 0xA4, 0xA8, 0x1, 0xC9, 0x1, 0xCE, 0x1F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_860100F' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_60.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from mapBGSharedTileset_85FEF08 or a pointer built
+  from a base plus offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

@@ -1,0 +1,45 @@
+name: byte_814FE98
+address: '0x0814FE98'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 97 byte block of mostly small signed values. It is not a named table itself.
+  Its address is stored as a word pointer in fixed-size records of the table byte_81569A5, where it appears
+  next to other record pointers.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_814FE98 sits at 0x0814FE98 in bn6f/data/dat37.s, 96 bytes up to byte_814FEF9; 9 x .byte.
+    Neighbours: rfuConnectionContext_814FE94 (Proposed name: rfuConnectionContext_814FE94. Context block
+    for the RFU) before, byte_814FEF9 (Proposed name: gfxLoadBlob_814FEF9. Large graphics data block whose
+    ad) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_814FE98::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_814FE98:: / .byte 0x0, 0x0, 0x0, 0x40, 0xAC, 0x9F, 0x6D, 0x0,
+    0xF9, 0x6, / .byte 0xE5, 0xC, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x1, 0x1, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0xFF, 0xFF, 0xFE, 0xFC, 0x0, 0xFE, 0xFD'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from byte_81569A5.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_814FE98' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81569A5 uses this address as a word pointer in two consecutive records, each followed by
+    flag bytes and a second pointer, so it is the data half of a record list.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a mix of small values near zero and values such as 0xFE, 0xFD, 0xFA and 0xFF,
+    which suggests signed bytes. No recognisable structure is visible in the dump.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the bytes are for, and whether the record list in byte_81569A5 gives the game-level purpose. The
+  neighbouring proposal (gfxLoadBlob_814FEF9) belongs to byte_814FEF9, not to this label, so it is not
+  applied here.
+- What byte_81569A5 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

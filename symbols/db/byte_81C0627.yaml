@@ -1,0 +1,28 @@
+name: byte_81C0627
+address: '0x081C0626'
+kind: data
+status: hypothesis
+summary: Unidentified 2-byte data block (1 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C0627 sits at 0x081C0626 in bn6f/data/dat37.s, 2 bytes up to mplayNotePitchBendPool_81C0628;
+    1 x .byte. Neighbours: byte_81C05A4 (Proposed name: mplayNotePackedScaleTable_81C05A4. Packed lookup
+    table ) before, mplayNotePitchBendPool_81C0628 (Proposed name: mplayNotePitchBendPool_81C0628. Pool
+    of signed 16-bit p) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C0627::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C0627:: / .byte 0xAB / // symdb: Proposed name: mplayNotePitchBendPool_81C0628.
+    Poo / // symdb: probable; evidence and how to reproduce it: recomp / mplayNotePitchBendPool_81C0628::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C0627' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat37.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from byte_81C05A4 or a pointer built from a base plus
+  offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

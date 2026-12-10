@@ -1,0 +1,42 @@
+name: unk_858CCC4
+address: '0x0858CCC4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of 16 BGR555 palette colours, one frame of a colour cycle for the ExpoSite
+  warp GFX animation. It is stepped through with a delay of 20 frames and is copied to palette RAM at
+  0x3001A20 in the same sequence.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_858CCC4 sits at 0x0858CCC4 in bn6f/data/dat38_60.s, 32 bytes up to unk_858CCE4; 1 x .word.
+    Neighbours: unk_858CCA4 before, unk_858CCE4 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_858CCC4::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_858CCC4:: / .word 0x7C1F7C1F, 0x03FF7F12, 0x03FF1ACF, 0x5E076B88,
+    0x6247 /  / unk_858CCE4:: / .word 0x7C1F7C1F, 0x7F126F9C, 0x1ACF03FF, 0x61E766E0, 0x5E07'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_858CCC4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes hold eight 32-bit words of 15-bit colours (0x7C1F, 0x03FF, 0x7F12 and similar),
+    so this is a 16-colour palette frame.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used in bn6f/maps/ExpoSite/warps_gfx_anims.s at lines 107 and 111, as gfx_anim_data_ptr entries
+    with delay 0x00000014. Line 107 starts with a gfx_anim_pal_copy to dest unk_3001A20, size 0x20. The
+    users are top-level, not a named function.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The exact warp effect and whether the frames are for a specific palette slot beyond the 0x3001A20 copy
+  are not shown.
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

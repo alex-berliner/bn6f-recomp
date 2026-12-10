@@ -1,0 +1,44 @@
+name: byte_81579CC
+address: '0x081579CC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short 5-byte record starting with 0x09 0x3C, a small entry in the indexed
+  table at byte_8155E8D that is also referenced from the header at dword_81BB114.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81579CC sits at 0x081579CC in bn6f/data/dat37.s, 4 bytes up to byte_81579D1; 1 x .byte.
+    Neighbours: byte_81579C0 (Proposed name: spriteBlockRecordF_81579C0. 12-byte descriptor record i)
+    before, byte_81579D1 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81579CC::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81579CC:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2 / byte_81579D1::
+    / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_81579D8::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from byte_8155E8D, dword_81BB114.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81579CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8155E8D lists this label as an indexed entry in the same run of records as byte_81578A0.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BB114 references it right after the 0x800001 ID word, the same header pattern used by
+    dword_81BAFE4.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are 0x09, 0x3C, 0x00, 0x00, 0x02, the same lead pattern as byte_81578A0.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The meaning of the 0x09 0x3C lead and the 0x02 trailer, and what the record describes.
+- What byte_8155E8D, dword_81BB114 do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

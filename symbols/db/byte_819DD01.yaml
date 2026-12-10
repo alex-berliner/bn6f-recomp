@@ -1,0 +1,28 @@
+name: byte_819DD01
+address: '0x0819DD00'
+kind: data
+status: hypothesis
+summary: Unidentified 158-byte data block (18 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_819DD01 sits at 0x0819DD00 in bn6f/data/dat37.s, 158 bytes up to byte_819DD9E; 18 x .byte.
+    Neighbours: byte_819DC64 (Proposed name: effectAnimScriptB_819DC64. Second animation script bloc)
+    before, byte_819DD9E (Proposed name: animCommandStreamAlt_819DD9E. Command stream of about 1) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_819DD01::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819DD01:: / .byte 0x83, 0x5C, 0x28, 0x83, 0x50, 0x5C, 0x83,
+    0x50, 0x28 / .byte 0x83, 0x5B, 0x5C, 0x83, 0x5B, 0x28, 0x83, 0x50, 0x5C / .byte 0x83, 0x50, 0x28,
+    0x83, 0x59, 0x5C, 0x83, 0x59, 0x28 / .byte 0x83, 0x57, 0x5C, 0x83, 0x57, 0x28, 0x83, 0x54, 0x5C'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819DD01' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat37.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from byte_819DC64 or a pointer built from a base plus
+  offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

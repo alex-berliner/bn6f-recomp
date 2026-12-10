@@ -1,0 +1,40 @@
+name: byte_80A1DD4
+address: '0x080A1DD4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short 12-byte blob, the last small block in this run of three, referenced
+  from dword_80A1D54. It opens with the same 0x01 0x20 pattern and ends in zeros, which may be a terminator.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80A1DD4 sits at 0x080A1DD4 in bn6f/data/dat28.s, 12 bytes up to byte_80A1DE0; 1 x .byte.
+    Neighbours: byte_80A1DC0 before, byte_80A1DE0 after.'
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^byte_80A1DD4::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A1DD4:: / .byte 0x1, 0x20, 0x66, 0x1, 0x8A, 0xFF, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A1DE0:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A1DEC::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_80A1D54.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1DD4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is referenced from dword_80A1D54 with a following word of 0x0, the only entry in this group
+    where the trailing packed word is zero, which may mark the end of the list.
+  refs:
+  - bn6f/data/dat28.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: It is 12 bytes long, starts with 0x01 0x20 0x66, and ends with six zero bytes, which is consistent
+    with a small record followed by padding.
+  refs:
+  - bn6f/data/dat28.s
+open_questions:
+- Whether the trailing zero word marks an end of list and what the record fields mean are unknown from
+  this context.
+- What dword_80A1D54 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

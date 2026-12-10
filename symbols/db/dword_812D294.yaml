@@ -1,0 +1,42 @@
+name: dword_812D294
+address: '0x0812D294'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A literal pool word holding the constant 0xFEDC. It is loaded into a register
+  and stored as a 16-bit value into two struct fields (offsets 0x26 and 0x2A) and into the fields at [r0,#8]
+  and [r0,#0xa].'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_812D294 sits at 0x0812D294 in bn6f/data/dat33.s, 4 bytes up to sub_812D298; 1 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: dword_812D290 (Proposed name: battleFieldOffsetConstant_812D290.
+    Single signed offset) before, sub_812D298 after.'
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -A8 -E '^dword_812D294::' bn6f/data/dat33.s
+  result: 'definition and first lines: dword_812D294:: / .word 0xFEDC / thumb_func_end sub_812D204 /  /
+    thumb_local_start'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from loc_812D220.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812D294' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: loc_812D220 does ldr r1 from dword_812D294 (=0xfedc), then strh r1 into several struct offsets,
+    so it is a fill value written to paired fields.
+  refs:
+  - bn6f/data/dat33.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Single .word 0xFEDC, with one reference, placed in a literal pool before sub_812D298 and after
+    sub_812D204.
+  refs:
+  - bn6f/data/dat33.s
+open_questions:
+- What the value 0xFEDC means in game terms (a sentinel, a default position, or a fixed parameter) is
+  not shown in this context.
+- What loc_812D220 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

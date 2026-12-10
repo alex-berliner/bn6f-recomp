@@ -1,0 +1,34 @@
+name: byte_8086BA0
+address: '0x08086BA0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: overworldPlayerWarpEntries_8086BA0. Table of 8-byte overworld player warp records,
+  each holding a signed position pair and a few flag bytes, picked by index.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: warp_player_to_indexed_position computes an entry address as the table base plus index times
+    the 8-byte entry size, then moves the overworld player to that position, and the C comment says the
+    table coordinates are whole units shifted into 16.16 fixed point.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086BA0|overworldPlayerWarpEntries_8086BA0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from off_8086B9C, warp_player_to_indexed_position;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Entries are 8 bytes and begin with signed 16-bit values such as 0xFF7A and 0xFEC8, which fits
+    x and y coordinates followed by padding and flag bytes.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8086BA0|overworldPlayerWarpEntries_8086BA0)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8086BA0:: / .byte 0x7A, 0xFF, 0xC8, 0xFE, 0x10, 0x0, 0x0,
+    0x0, 0xDC, 0xF / .byte 0xC8, 0xFE, 0x10, 0x0, 0x0, 0x0, 0x3E, 0x0, 0xC8, 0xFE / .byte 0x10, 0x0, 0x0,
+    0x0, 0x40, 0x1, 0x5C, 0xFF, 0x10, 0x0 / .byte 0x0, 0x0, 0x40, 0x1, 0xBC, 0xFF, 0x10, 0x0, 0x0, 0x0'
+open_questions:
+- A separate caller, off_8086B9C, was proposed to read this as a battle toolkit record table using an
+  index byte in a toolkit object. That reading conflicts with the overworld warp use, so the table may
+  be shared or the proposal may be wrong. The meaning of the trailing 4 bytes is also unknown.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

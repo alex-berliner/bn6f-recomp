@@ -1,0 +1,30 @@
+name: byte_81518C5
+address: '0x081518C4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: frameOffsetCurveTable_81518C5. A short table of 20 signed per-frame offsets.
+  It is one of several similar tables that byte_81C21B8 points to as a set of word pointers.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C21B8 lists this address as a word pointer next to byte_81518D9 and byte_8151921 in two
+    places, so it is one entry of a group of similar tables.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81518C5|frameOffsetCurveTable_81518C5'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C21B8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 20 bytes run from 0xFE to 0x05 with values such as 0xE8, 0xCF and 0xD3 that look like signed
+    offsets, consistent with a per-frame offset curve.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81518C5|frameOffsetCurveTable_81518C5)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81518C5:: / .byte 0xFE, 0xE8, 0xCF, 0xC9, 0xD3, 0xD8, 0xDD,
+    0xE4, 0xEC / .byte 0xEA, 0xE7, 0xED, 0xF9, 0x5, 0x4, 0xFA, 0xF4, 0xEC / .byte 0xE9, 0xEE / // symdb:
+    Proposed name: frameOffsetCurveTable_81518D9. Shor'
+open_questions:
+- Which animation or movement uses this curve, and how the index into the group in byte_81C21B8 is chosen.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

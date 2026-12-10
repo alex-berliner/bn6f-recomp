@@ -1,0 +1,41 @@
+name: byte_8159E7D
+address: '0x08159E7C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Small block of signed byte values, about 11 bytes, entry 4 of the pointer
+  table off_81CA450. Same kind of small signed numeric record as its neighbours.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8159E7D sits at 0x08159E7C in bn6f/data/dat37.s, 12 bytes up to byte_8159E89; 2 x .byte.
+    Neighbours: byte_8159E71 before, byte_8159E89 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8159E7D::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8159E7D:: / .byte 0x8, 0xFD, 0x13, 0xE8, 0xA, 0x6, 0xB, 0xF0,
+    0x2, 0xE,  / .byte 0xB / byte_8159E89:: / .byte 0xEE, 0x1E, 0xF1, 0xC, 0xEF, 0x4, 0xF, 0xE5, 0x7,
+    0xA'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_81CA450.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8159E7D' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced once, as the fourth .word in off_81CA450, between byte_8159E89 and byte_8159E71 in
+    the table order.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Values such as 0x8, 0xFD, 0x13, 0xE8, 0xF0 are small signed numbers in the same range as the
+    neighbouring blocks. No obvious structure beyond that.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The meaning of the values and of the record, and what consumes off_81CA450. The function that reads
+  the table is not in the context.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

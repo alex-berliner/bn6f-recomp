@@ -1,0 +1,25 @@
+name: byte_8091308
+address: '0x08091308'
+kind: data
+status: hypothesis
+summary: Unidentified 4-byte data block (1 x .word, 1 x .byte) that no code names
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8091308 sits at 0x08091308 in bn6f/data/dat25.s, 4 bytes up to cutscenescript_809130D;
+    1 x .word, 1 x .byte. Neighbours: cutscenescript_809125C before, cutscenescript_809130D after.'
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^byte_8091308::' bn6f/data/dat25.s
+  result: 'definition and first lines: byte_8091308:: / .word 0xFF028004 / .byte 0x3C /  / cutscenescript_809130D:'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f names it except its definition, so it is reached by address arithmetic from
+    a neighbour or as part of a bigger block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8091308' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat25.s'
+open_questions:
+- 'Which code reads it: look for address arithmetic from cutscenescript_809125C or a pointer built from
+  a base plus offset.'
+sources:
+- tools/name_data.py fill 20261210-101516 (mechanical facts; no name proposed)

@@ -1,0 +1,40 @@
+name: byte_815FA2C
+address: '0x0815FA2C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Twelve-byte binary blob with no readable text. A record inside byte_81C232C
+  points to it, so it is a data chunk referenced from a table.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FA2C sits at 0x0815FA2C in bn6f/data/dat37.s, 12 bytes up to byte_815FA38; 2 x .byte.
+    Neighbours: byte_815FA20 before, byte_815FA38 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FA2C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FA2C:: / .byte 0x39, 0x1D, 0xD3, 0xE9, 0x6, 0xDD, 0xC,
+    0xE0, 0x40, 0x / .byte 0xC5, 0x1F / byte_815FA38:: / .byte 0x5B, 0x0, 0xF5, 0x7E, 0xF4, 0x1D, 0x2D,
+    0x2B, 0xD, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C232C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FA2C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are non-text binary (39 1D D3 E9 ...). The referencing record ends with 0x80 0x00
+    and two .word pointers, one to this label and one to byte_81C232C.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The single reference is a data record in byte_81C232C, not a named code function, so its purpose
+    is not shown.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the bytes contain and which routine consumes the record in byte_81C232C.
+- What byte_81C232C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

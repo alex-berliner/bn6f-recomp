@@ -1,0 +1,43 @@
+name: byte_8159E89
+address: '0x08159E88'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Block of about 20 bytes of small signed values, entry 5 of the pointer table
+  off_81CA450. The tail of the block runs into a different-looking byte pattern (0x23, 0x95, 0x99 repeated,
+  0x28), so the block may end early or contain more than one record.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8159E89 sits at 0x08159E88 in bn6f/data/dat37.s, 20 bytes up to byte_8159E9D; 2 x .byte.
+    Neighbours: byte_8159E7D before, byte_8159E9D after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8159E89::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8159E89:: / .byte 0xEE, 0x1E, 0xF1, 0xC, 0xEF, 0x4, 0xF, 0xE5,
+    0x7, 0xA / .byte 0xE7, 0x1A, 0xF7, 0xFC, 0x8, 0xF1, 0xD, 0xF5, 0x1, 0x4 / byte_8159E9D:: / .byte 0x5,
+    0xFB, 0xF2, 0x6, 0xFA, 0xF8, 0xFD, 0xD, 0xF6, 0xE'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_81CA450.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8159E89' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced once, as the third-from-last .word group in off_81CA450. The table line that uses
+    it also contains raw .byte values after the .word entries, so this may be the end of the table.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The first 10 bytes are small signed values like the earlier blocks. The bytes after that in
+    the reference line (0x23, 0x95, 0x99 repeated, 0x28) look different, which suggests a boundary or
+    a different data type.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Where the block really ends, and whether the 0x95 and 0x99 run is separate data. Also unknown is what
+  the records mean and what reads off_81CA450.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

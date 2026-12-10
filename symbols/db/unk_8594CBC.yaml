@@ -1,0 +1,42 @@
+name: unk_8594CBC
+address: '0x08594CBC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One 16-colour palette frame (32 bytes) of a palette animation sequence for
+  the RobotControlComp warps. It is copied to the GFX transfer buffer by gfx_anim_pal_copy and then stepped
+  through by gfx_anim_data_ptr entries.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_8594CBC sits at 0x08594CBC in bn6f/data/dat38_60.s, 32 bytes up to unk_8594CDC; 1 x .word.
+    Neighbours: unk_8594C9C before, unk_8594CDC after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_8594CBC::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_8594CBC:: / .word 0x73102242, 0x7FB07B6D, 0x332D53F7, 0x23712B10,
+    0x6E4D /  / unk_8594CDC:: / .word 0x7F532242, 0x6B987FB6, 0x1F582BFF, 0x23792779, 0x7B2F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8594CBC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/RobotControlComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced twice in bn6f/maps/RobotControlComp/warps_gfx_anims.s, once as a gfx_anim_data_ptr
+    entry (delay 0x0A) in the forward sequence and once in the reverse sequence (delay 0x0E), next to
+    gfx_anim_pal_copy with size 0x20. Both sequences end in gfx_anim_loop.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The definition is 8 words, which is 16 colours at 2 bytes each, the size of a GBA palette. The
+    frame sits between sibling frames with the same layout, so it is one step of a colour cycle.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which object or effect on the RobotControlComp warp uses this palette cycle, and whether the sequence
+  is driven from a function not shown in the context.
+- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field
+  means); reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

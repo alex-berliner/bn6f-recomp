@@ -1,0 +1,41 @@
+name: byte_8158259
+address: '0x08158258'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Small 15-byte block of mostly zeros with a run of 0xDD filler at its start,
+  referenced as a pointer entry in the music table off_81CA450. It looks like filler or a placeholder
+  inside the sound data area.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8158259 sits at 0x08158258 in bn6f/data/dat37.s, 16 bytes up to byte_8158268; 2 x .byte.
+    Neighbours: byte_8158251 before, byte_8158268 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8158259::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8158259:: / .byte 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0 / byte_8158268:: / .byte 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD,
+    0xDD, 0xDD, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_81CA450.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158259' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 15 bytes are five 0xDD filler bytes followed by ten zero bytes, which reads as padding or
+    a placeholder rather than real music commands.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: off_81CA450 uses it as one of several pointers. A source comment notes that this pointer would
+    disturb the pointers in sound_MusicTable, so it sits among the music pointer entries.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Whether this block is read by the sound engine at all, or is only padding that keeps the table aligned.
+- What off_81CA450 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

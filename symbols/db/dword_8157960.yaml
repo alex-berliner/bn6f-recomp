@@ -1,0 +1,41 @@
+name: dword_8157960
+address: '0x08157960'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Small 12-byte record holding a 16-bit style value, a pointer to the data
+  block at byte_81787AC, and a 0xFF00FF mask. It is listed in the indexed table and in the header at dword_81BAFE4.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_8157960 sits at 0x08157960 in bn6f/data/dat37.s, 12 bytes up to dword_815796C; 3 x .word;
+    names byte_81787AC. Neighbours: byte_8157954 (Proposed name: libInfoRecordEntry_8157954. One 12-byte
+    indexed record ) before, dword_815796C (Proposed name: spriteBlockRecordA_815796C. Small 12-byte data
+    record t) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^dword_8157960::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157960:: / .word 0x3C00 / .word byte_81787AC / .word 0xFF00FF
+    / // symdb: Proposed name: spriteBlockRecordA_815796C. Small 1'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from byte_8155E8D, dword_81BAFE4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157960' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The three words are 0x3C00, a pointer to byte_81787AC, and 0xFF00FF, a mix of value, pointer
+    and mask-like data.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8155E8D lists it as an indexed entry, and dword_81BAFE4 references it after the 0x800001
+    ID word.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the 0x3C00 and 0xFF00FF fields control, and what the pointed-to block at byte_81787AC holds.
+- What byte_8155E8D, dword_81BAFE4 do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

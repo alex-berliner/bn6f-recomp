@@ -1,0 +1,43 @@
+name: byte_85DDAF4
+address: '0x085DDAF4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One 32-byte frame of a 16-colour palette animation, likely for the central
+  area warp effect. Read through gfx_anim_data_ptr in warps_gfx_anims.s. Its colours differ from its neighbour
+  frames only in a few entries.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85DDAF4 sits at 0x085DDAF4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85DDB14; 4 x .byte.
+    Neighbours: byte_85DDAD4 before, byte_85DDB14 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85DDAF4::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85DDAF4:: / .byte 0x80, 0x0, 0xF9, 0x7B, 0xC7, 0x77, 0x44,
+    0x63, 0xC0 / .byte 0x5A, 0x60, 0x4E, 0xC0, 0x4D, 0x40, 0x3, 0x60, 0x3 / .byte 0x80, 0x3, 0xA0, 0x3,
+    0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x41, 0x7F, 0xE0, 0x7E'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/CentralArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85DDAF4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/CentralArea/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Listed as a gfx_anim_data_ptr frame in the warps_gfx_anims.s animation sequences, alongside
+    byte_85DDAD4, byte_85DDB14, byte_85DDB34 and byte_85DDB54. The first of these sequences starts with
+    a gfx_anim_pal_copy of 0x20 bytes, which marks these frames as palette data.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes look like sixteen little-endian BGR555 colours. The first nine colours are identical
+    across the frames, and only the middle entries change, which fits a palette cycle over a warp effect.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The exact warp type is not shown in the context. The using sequence is not named, and the colour values
+  have not been decoded to confirm the visual effect.
+- What bn6f/maps/CentralArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
