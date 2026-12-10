@@ -4843,6 +4843,45 @@ Next battle_spawnOwnerHelperPair_8010FD8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnObject56WithRomParam ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56WithRomParam;
+/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
+static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56WithRomParam call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56WithRomParam(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
+    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56WithRomParam){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn a type 0x56 battle object linked to its owner, with its parameter word
+ * built from `variant`, and record it as the owner's second related object.
+ * Returns the callee's r0 (the spawned object). */
+static u32 spawn_object56_with_rom_param(u32 r1, u32 variant, u32 r3, u32 owner) {
+    /* parameter word: 0x0900010F with the variant added into bits 16 and up */
+    u32 romParam = 0xF + (variant << 16) + (1 << 8) + (9u << 24);
+
+    /* r2 still holds the last constant (9 << 24) at the time of the call */
+    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56WithRomParam spawned =
+        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56WithRomParam(r1, 9u << 24, r3, romParam, owner);
+
+    /* the owner pointer is whatever r5 holds after the spawn */
+    ST32(spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+    return spawned.r0;
+}
+
+/* battle_spawnObject56WithRomParam(r1, r2 = variant, r3, r5 = owner) -> r0;
+ * r3, r5, r6, r7 are as the spawn leaves them, r4 is preserved */
+Next battle_spawnObject56WithRomParam(void) {
+    u32 savedR4 = R4;
+    R0 = spawn_object56_with_rom_param(R1, R2, R3, R5);
+    R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getObjectNameID_8011020 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_callActorActionHandler_801102A_result;
