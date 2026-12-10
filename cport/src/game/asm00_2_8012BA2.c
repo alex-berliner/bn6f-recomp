@@ -1337,10 +1337,11 @@ Next battle_initSlotsOrderPhaseB_80133EC(void) {
 /* ── battle_InitNaviStatsByIndex_8013422 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4; } call_initNaviStats_WithDefaultStatsMaybe_8013438_result;
-/* register form: generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 has no typed C interface yet */
+void init_navi_stats(u32 stats);
+/* register form: generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 runs its typed function init_navi_stats directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initNaviStats_WithDefaultStatsMaybe_8013438_result call_initNaviStats_WithDefaultStatsMaybe_8013438(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initNaviStats_WithDefaultStatsMaybe_8013438);
+    init_navi_stats(R0);
     return (call_initNaviStats_WithDefaultStatsMaybe_8013438_result){ R3, R4 };
 }
 
@@ -1366,7 +1367,7 @@ static void zero_fill_by_word(u32 mem, u32 size) {
 }
 
 /* Initialize a 0x64-byte Navi battle-stats block with default values. */
-static void init_navi_stats(u32 stats) {
+void init_navi_stats(u32 stats) {
     zero_fill_by_word(stats, 0x64);
 
     /* Core battle / alliance flags */
@@ -1831,10 +1832,11 @@ Next GetBattleNaviStatsHword_AllianceFromBattleObject(void) {
 
 /* ── SetCurPETNaviStatsByte ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi has no typed C interface yet */
+u32 get_navi_stats_index(u32 pet_navi);
+/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi runs its typed function get_navi_stats_index directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsByte(u32 r0) {
     R0 = r0;
-    GUEST_CALL(GetNaviStatsIndexGivenCurPETNavi);
+    R0 = get_navi_stats_index(R0);
     return R0;
 }
 
@@ -1871,10 +1873,11 @@ Next SetCurPETNaviStatsByte(void) {
 
 /* ── GetCurPETNaviStatsByte ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi has no typed C interface yet */
+u32 get_navi_stats_index(u32 pet_navi);
+/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi runs its typed function get_navi_stats_index directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_GetNaviStatsIndexGivenCurPETNavi(u32 r0) {
     R0 = r0;
-    GUEST_CALL(GetNaviStatsIndexGivenCurPETNavi);
+    R0 = get_navi_stats_index(R0);
     return R0;
 }
 
@@ -1912,10 +1915,11 @@ Next GetCurPETNaviStatsByte(void) {
 
 /* ── SetCurPETNaviStatsHword ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi has no typed C interface yet */
+u32 get_navi_stats_index(u32 pet_navi);
+/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi runs its typed function get_navi_stats_index directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsHword(u32 r0) {
     R0 = r0;
-    GUEST_CALL(GetNaviStatsIndexGivenCurPETNavi);
+    R0 = get_navi_stats_index(R0);
     return R0;
 }
 
@@ -1953,10 +1957,11 @@ Next SetCurPETNaviStatsHword(void) {
 
 /* ── GetCurPETNaviStatsHword ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi has no typed C interface yet */
+u32 get_navi_stats_index(u32 pet_navi);
+/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi runs its typed function get_navi_stats_index directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_GetCurPETNaviStatsHword(u32 r0) {
     R0 = r0;
-    GUEST_CALL(GetNaviStatsIndexGivenCurPETNavi);
+    R0 = get_navi_stats_index(R0);
     return R0;
 }
 
@@ -3165,7 +3170,7 @@ Next battle_applyNaviStatDamageTick_8013FF8(void) {
 /* ── GetNaviStatsIndexGivenCurPETNavi ── */
 /* Index into CurPETNaviToNaviStatsIndexTable for the given PET navi.
  * Megaman maps to stats index 0; every other navi maps to index 1. */
-static u32 get_navi_stats_index(u32 pet_navi) {
+u32 get_navi_stats_index(u32 pet_navi) {
     return LD8(A_CurPETNaviToNaviStatsIndexTable + pet_navi);
 }
 
@@ -3177,10 +3182,11 @@ Next GetNaviStatsIndexGivenCurPETNavi(void) {
 
 /* ── GetNaviStatsAddrGivenCurPETNavi ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi has no typed C interface yet */
+u32 get_navi_stats_index(u32 pet_navi);
+/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi runs its typed function get_navi_stats_index directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_GetNaviStatsAddrGivenCurPETNavi(u32 r0) {
     R0 = r0;
-    GUEST_CALL(GetNaviStatsIndexGivenCurPETNavi);
+    R0 = get_navi_stats_index(R0);
     return R0;
 }
 
@@ -4393,6 +4399,17 @@ static void set_object_super_armor(u32 battle_object) {
 /* SetObjectSuperArmorFlag(r5 = battle object) */
 Next SetObjectSuperArmorFlag(void) {
     set_object_super_armor(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_4 ── */
+/* An unused hook: does nothing. */
+static void do_nothing_nullsub_4(void) {
+}
+
+/* nullsub_4() */
+Next nullsub_4(void) {
+    do_nothing_nullsub_4();
     RETURN_TO_CALLER();
 }
 

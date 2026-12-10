@@ -2443,6 +2443,27 @@ Next nullsub_67(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_68 ── */
+/* An empty stub in the original game: it does nothing. */
+static void nullsub_68_body(void) {
+}
+
+Next nullsub_68(void) {
+    nullsub_68_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_69 ── */
+/* Does nothing: an intentionally empty routine in the original game. */
+static void do_nothing_nullsub_69(void) {
+}
+
+/* nullsub_69() */
+Next nullsub_69(void) {
+    do_nothing_nullsub_69();
+    RETURN_TO_CALLER();
+}
+
 /* ── MrWeatherComp_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_MrWeatherComp_SpawnMapObjectsForMap;
@@ -5150,6 +5171,28 @@ Next Underground_UnkFunction_8079468(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_79 ── */
+/* Empty stub: does nothing in the game. */
+static void do_nothing_79(void) {
+}
+
+/* nullsub_79() */
+Next nullsub_79(void) {
+    do_nothing_79();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_80 ── */
+/* Empty stub: does nothing. */
+static void do_nothing_nullsub_80(void) {
+}
+
+/* nullsub_80() */
+Next nullsub_80(void) {
+    do_nothing_nullsub_80();
+    RETURN_TO_CALLER();
+}
+
 /* ── Underground_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Underground_SpawnMapObjectsForMap;
@@ -5452,6 +5495,17 @@ Next nullsub_82(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_83 ── */
+/* An empty stub in the original game: it has no effect. */
+static void do_nothing_nullsub_83(void) {
+}
+
+/* nullsub_83() */
+Next nullsub_83(void) {
+    do_nothing_nullsub_83();
+    RETURN_TO_CALLER();
+}
+
 /* ── SkyACDCArea_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap;
@@ -5742,6 +5796,28 @@ Next nullsub_84(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_85 ── */
+/* Empty routine: does nothing in game terms. */
+static void do_nothing_85(void) {
+}
+
+/* nullsub_85() */
+Next nullsub_85(void) {
+    do_nothing_85();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_86 ── */
+/* Intentionally does nothing: a placeholder routine in the original game. */
+static void do_nothing_nullsub_86(void) {
+}
+
+/* nullsub_86() */
+Next nullsub_86(void) {
+    do_nothing_nullsub_86();
+    RETURN_TO_CALLER();
+}
+
 /* ── Undernet_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap;
@@ -6020,6 +6096,17 @@ static void run_graveyard_immortal_area_map_handler(u32 toolkit) {
 /* GraveyardImmortalArea_UnkFunction_807ee68(r10 = toolkit) */
 Next GraveyardImmortalArea_UnkFunction_807ee68(void) {
     run_graveyard_immortal_area_map_handler(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_89 ── */
+/* Empty stub in the original game: does nothing. */
+static void do_nothing_89(void) {
+}
+
+/* nullsub_89() */
+Next nullsub_89(void) {
+    do_nothing_89();
     RETURN_TO_CALLER();
 }
 

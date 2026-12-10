@@ -7062,3 +7062,14 @@ Next sub_800B79A(void) {
 
     RETURN_TO_CALLER();
 }
+
+/* ── nullsub_2 ── */
+/* Does nothing: an empty stub in the original game (a bare return). */
+static void do_nothing(void) {
+}
+
+/* nullsub_2() */
+Next nullsub_2(void) {
+    do_nothing();
+    RETURN_TO_CALLER();
+}

@@ -8344,11 +8344,12 @@ Next getRandomFadeLevel(void) {
 
 /* ── battle_getDirTowardPoint ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
+u32 angle_octant(u32 dx, u32 dy);
+/* register form: generated wrapper: battle_calcAngleOctant_800118A runs its typed function angle_octant directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_calcAngleOctant_800118A_battle_getDirTowardPoint(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(battle_calcAngleOctant_800118A);
+    R0 = angle_octant(R0, R1);
     return R0;
 }
 
@@ -9200,6 +9201,120 @@ static void dispatch_object_state(u32 object) {
 /* dispatchTableCall(r5 = object) */
 Next dispatchTableCall(void) {
     dispatch_object_state(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_triggerCutscene ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; bool z, n; } call_check_playerCanAdvanceForward_8034C36_result;
+/* register form: generated wrapper: check_playerCanAdvanceForward_8034C36 has no typed C interface yet */
+static inline call_check_playerCanAdvanceForward_8034C36_result call_check_playerCanAdvanceForward_8034C36(void) {
+    GUEST_CALL(check_playerCanAdvanceForward_8034C36);
+    return (call_check_playerCanAdvanceForward_8034C36_result){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; bool z, n; } call_checkSubEntryHiddenFlag_8002E04_result;
+/* register form: generated wrapper: checkSubEntryHiddenFlag_8002E04 has no typed C interface yet */
+static inline call_checkSubEntryHiddenFlag_8002E04_result call_checkSubEntryHiddenFlag_8002E04(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(checkSubEntryHiddenFlag_8002E04);
+    return (call_checkSubEntryHiddenFlag_8002E04_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r4, r5; } call_ow_crowLessonGetAreaIndex_8143088_result;
+/* register form: generated wrapper: ow_crowLessonGetAreaIndex_8143088 has no typed C interface yet */
+static inline call_ow_crowLessonGetAreaIndex_8143088_result call_ow_crowLessonGetAreaIndex_8143088(void) {
+    GUEST_CALL(ow_crowLessonGetAreaIndex_8143088);
+    return (call_ow_crowLessonGetAreaIndex_8143088_result){ R0, R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_StartCutscene_result;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result call_StartCutscene_npc_triggerCutscene(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_npc_triggerCutscene;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_npc_triggerCutscene call_PlaySoundEffect_npc_triggerCutscene(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_npc_triggerCutscene){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r4, r5, r7; } call_init_setRandomTimer_result;
+/* register form: generated wrapper: init_setRandomTimer has no typed C interface yet */
+static inline call_init_setRandomTimer_result call_init_setRandomTimer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(init_setRandomTimer);
+    return (call_init_setRandomTimer_result){ R4, R5, R7 };
+}
+
+/* register form: generated wrapper: sub_8143220 has no typed C interface yet */
+static inline void call_sub_8143220(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_8143220);
+}
+
+/* Sound played when the cutscene starts (0x23 + 0xFF) */
+#define SOUND_TRIGGER_CUTSCENE 0x122
+#define CUTSCENE_SCRIPT_808C315 0x808C315
+#define NPC_CUTSCENE_FLAG 0x10000
+
+/* register form: loc_80A8E0A is a branch target that shares this function's
+ * stack frame and is expected to end with pop {r4-r7,pc}, so the frame has to
+ * be on the guest stack when it runs.
+ * NOTE: its body was not available for this conversion. The return through the
+ * saved LR slot under GUEST_CALL is unverified and needs checking in testing. */
+static void run_hidden_entry_path(u32 saved_r5, u32 saved_r7) {
+    SP -= 20;
+    ST32(SP, R4);
+    ST32(SP + 4, saved_r5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, saved_r7);
+    ST32(SP + 16, LR);
+    GUEST_CALL(loc_80A8E0A);
+}
+
+/* If the player can advance into the object ahead, start its cutscene.
+ * entry_r5 and entry_r7 are the caller's values, needed by the shared-frame path. */
+static void trigger_npc_cutscene(u32 entry_r5, u32 entry_r7) {
+    call_check_playerCanAdvanceForward_8034C36_result ahead =
+        call_check_playerCanAdvanceForward_8034C36();
+    if (ahead.z)
+        return;
+
+    u32 npc = ahead.r5;
+    if (call_checkSubEntryHiddenFlag_8002E04(npc).z) {
+        run_hidden_entry_path(entry_r5, entry_r7);
+        return;
+    }
+    if (!(LD32(npc + 0x24) & NPC_CUTSCENE_FLAG))
+        return;
+
+    call_ow_crowLessonGetAreaIndex_8143088_result area =
+        call_ow_crowLessonGetAreaIndex_8143088();
+    call_StartCutscene_result cutscene =
+        call_StartCutscene_npc_triggerCutscene(CUTSCENE_SCRIPT_808C315, area.r0);
+    call_PlaySoundEffect_result_npc_triggerCutscene sound =
+        call_PlaySoundEffect_npc_triggerCutscene(SOUND_TRIGGER_CUTSCENE, cutscene.r2);
+
+    /* each callee hands back the object pointer in r5 */
+    call_init_setRandomTimer_result timer =
+        call_init_setRandomTimer(LD8(sound.r5 + 4));
+    call_sub_8143220(LD8(timer.r5 + 4));
+}
+
+Next npc_triggerCutscene(void) {
+    u32 saved_r5 = R5;
+    u32 saved_r7 = R7;
+    trigger_npc_cutscene(saved_r5, saved_r7);
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

@@ -137,14 +137,15 @@ Next cutscene_storeTableEntry2Ptr_80822B8(void) {
 
 /* ── cutscene_saveRealWorldPosFixed_80824C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: saveRealWorldPos_8001092 has no typed C interface yet */
+void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 toolkit);
+/* register form: generated wrapper: saveRealWorldPos_8001092 runs its typed function save_real_world_position directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sub_8001092(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
-    GUEST_CALL(saveRealWorldPos_8001092);
+    save_real_world_position(R0, R1, R2, R3, R4, R10);
 }
 
 /* What cutscene_saveRealWorldPosFixed_80824C8 hands back: the caller's r4, restored after the call

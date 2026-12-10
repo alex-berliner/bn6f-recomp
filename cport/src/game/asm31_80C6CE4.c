@@ -3565,10 +3565,11 @@ Next battleObject_scanPanelsAhead_80C832E(void) {
 
 /* ── battle_runObjects_80C8368 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_80E1B3C has no typed C interface yet */
+void set_object_field8_if_valid(u32 object);
+/* register form: generated wrapper: sub_80E1B3C runs its typed function set_object_field8_if_valid directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sub_80E1B3C(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80E1B3C);
+    set_object_field8_if_valid(R0);
 }
 
 /* Run the callback for each non-null entry of the five-slot object table at table_base + 0x60.
@@ -5058,6 +5059,72 @@ Next battle_objectTimedVanishUpdate(void) {
     R1 = result.r1;
     SET_FLAGS_CMP(result.minuend, result.subtrahend);
     SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_anim2ThenDestroy ── */
+/* Results of one tick: r0, r1, and a pair of operands whose ADDS yields the
+ * carry and overflow flags the routine leaves behind. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 flag_lhs;
+    u32 flag_rhs;
+} Anim2DestroyResult;
+
+/* First tick: switch to animation 2 and start a 2-frame timer.
+ * Later ticks: count the timer down, and destroy the object when it runs out. */
+static Anim2DestroyResult anim2_then_destroy(u32 object, u32 r1, bool carry, bool overflow) {
+    Anim2DestroyResult result;
+
+    result.r1 = r1;
+
+    if (LD8(object + oBattleObject_CurPhase) == 0) {
+        result.r1 = 4;
+        ST8(object + oBattleObject_CurPhase, result.r1);
+        ST8(object + oBattleObject_CurAnim, 2);
+        result.r0 = 2;
+        ST16(object + oBattleObject_Timer, result.r0);
+    } else {
+        u32 timer = LD16(object + oBattleObject_Timer);
+
+        result.r0 = timer - 1;
+        ST16(object + oBattleObject_Timer, result.r0);
+
+        /* flags of "timer - 1": carry means no borrow, overflow is impossible */
+        carry = timer >= 1;
+        overflow = false;
+
+        if ((s32)result.r0 <= 0) {
+            result.r0 = CUR_STATE_DESTROY;
+            ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, result.r0);
+        }
+    }
+
+    /* Encode carry/overflow as addition operands */
+    if (carry && overflow) {
+        result.flag_lhs = 0x80000000;
+        result.flag_rhs = 0x80000000;
+    } else if (carry) {
+        result.flag_lhs = 0xFFFFFFFF;
+        result.flag_rhs = 1;
+    } else if (overflow) {
+        result.flag_lhs = 0x7FFFFFFF;
+        result.flag_rhs = 1;
+    } else {
+        result.flag_lhs = 0;
+        result.flag_rhs = 0;
+    }
+    return result;
+}
+
+/* object_anim2ThenDestroy(r5 = battle object) -> r0, r1, flags */
+Next object_anim2ThenDestroy(void) {
+    Anim2DestroyResult result = anim2_then_destroy(R5, R1, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);   /* C and V */
+    SET_FLAGS_NZ(result.r0);                           /* N and Z follow r0 */
     RETURN_TO_CALLER();
 }
 
@@ -20910,6 +20977,85 @@ Next battle_slideOffFieldUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnPanelAttackObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_object_spawnType3_result_battle_spawnPanelAttackObject;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_spawnPanelAttackObject call_object_spawnType3_battle_spawnPanelAttackObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_spawnPanelAttackObject){ R5, R6, R7 };
+}
+
+enum {
+    PANEL_ATTACK_OBJECT_INDEX = 0x57,    /* type 3 object index of the panel attack */
+    PANEL_ATTACK_HEADER_FLAG  = 0x10     /* object header flag set on every spawned one */
+};
+
+/* Values left in r1, r3 and r5 for the caller */
+typedef struct {
+    u32 r1;
+    u32 r3;
+    u32 parent;
+} PanelAttackSpawnResult;
+
+/* Spawn a panel attack object at (panelX, panelY) on behalf of `parent`.
+ * The new object takes the parent's alliance and facing, and its address is
+ * written to the slot that object_spawnType3 leaves in r7.
+ * The spawner itself is given panelY, element, spawnArg3 and spawnArg4. */
+static PanelAttackSpawnResult spawn_panel_attack_object(u32 panelX, u32 panelY, u32 element,
+                                                        u32 spawnArg3, u32 spawnArg4,
+                                                        u32 parent) {
+    call_object_spawnType3_result_battle_spawnPanelAttackObject spawned =
+        call_object_spawnType3_battle_spawnPanelAttackObject(PANEL_ATTACK_OBJECT_INDEX, panelY, element, spawnArg3, spawnArg4);
+    u32 object = spawned.r5;
+    u32 damage = spawned.r6;        /* damage and stamina damage / counter disabler */
+    u32 objectSlot = spawned.r7;    /* also stored as the object's ExtraVars */
+    PanelAttackSpawnResult result;
+    u32 allianceAndFlip;
+    u8 headerFlags;
+
+    result.parent = parent;
+
+    if (object == 0) {              /* no free object */
+        result.r1 = panelX;
+        result.r3 = element;
+        return result;
+    }
+
+    ST8(object + oBattleObject_PanelX, panelX);
+    ST8(object + oBattleObject_PanelY, panelY);
+    ST8(object + oBattleObject_Element, element);
+    ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, damage);
+
+    allianceAndFlip = LD16(parent + oBattleObject_AllianceAndDirectionFlip);
+    ST16(object + oBattleObject_AllianceAndDirectionFlip, allianceAndFlip);
+    ST32(object + oBattleObject_RelatedObject1Ptr, parent);
+    ST32(object + oBattleObject_ExtraVars, objectSlot);
+    ST32(objectSlot, object);
+
+    headerFlags = LD8(object + oObjectHeader_Flags);
+    ST8(object + oObjectHeader_Flags, headerFlags | PANEL_ATTACK_HEADER_FLAG);
+
+    result.r1 = PANEL_ATTACK_HEADER_FLAG;
+    result.r3 = allianceAndFlip;
+    return result;
+}
+
+/* battle_spawnPanelAttackObject(r0 = panel X, r1 = panel Y, r2 = element, r3, r4 = spawner args,
+ *                               r5 = parent object, r6 = damage, r7 = object slot) -> r1, r3, r5 */
+Next battle_spawnPanelAttackObject(void) {
+    PanelAttackSpawnResult result = spawn_panel_attack_object(R0, R1, R2, R3, R4, R5);
+    R1 = result.r1;
+    R3 = result.r3;
+    R5 = result.parent;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_findObjectForAlliance ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; } call_battle_getCollidingObjects_result;
@@ -20977,6 +21123,471 @@ Next battle_findObjectForAlliance(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── init_battlePanelObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_isBattleOver_result_init_battlePanelObject;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_init_battlePanelObject call_battle_isBattleOver_init_battlePanelObject(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_init_battlePanelObject){ R0 };
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_init_battlePanelObject;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_init_battlePanelObject call_sprite_load_init_battlePanelObject(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_init_battlePanelObject){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_init_battlePanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_init_battlePanelObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_init_battlePanelObject;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_init_battlePanelObject call_sprite_loadAnimationData_init_battlePanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_init_battlePanelObject){ R4, R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_sprite_update_result_init_battlePanelObject;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_init_battlePanelObject call_sprite_update_init_battlePanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_init_battlePanelObject){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_init_battlePanelObject;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_init_battlePanelObject call_object_getFlip_init_battlePanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_init_battlePanelObject){ R0 };
+}
+
+typedef struct { u32 r2; } call_sprite_setFlip_result_init_battlePanelObject;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result_init_battlePanelObject call_sprite_setFlip_init_battlePanelObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result_init_battlePanelObject){ R2 };
+}
+
+typedef struct { u32 r3; } call_sprite_setPalette_result_init_battlePanelObject;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_init_battlePanelObject call_sprite_setPalette_init_battlePanelObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_init_battlePanelObject){ R3 };
+}
+
+typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_init_battlePanelObject;
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline call_object_setCoordinatesFromPanels_result_init_battlePanelObject call_object_setCoordinatesFromPanels_init_battlePanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+    return (call_object_setCoordinatesFromPanels_result_init_battlePanelObject){ R2 };
+}
+
+typedef struct { u32 r0; } call_object_getFrontDirection_result_init_battlePanelObject;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_init_battlePanelObject call_object_getFrontDirection_init_battlePanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_init_battlePanelObject){ R0 };
+}
+
+typedef struct { u32 r0, r4; } call_object_createCollisionData_result_init_battlePanelObject;
+/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
+static inline call_object_createCollisionData_result_init_battlePanelObject call_object_createCollisionData_init_battlePanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_createCollisionData);
+    return (call_object_createCollisionData_result_init_battlePanelObject){ R0, R4 };
+}
+
+typedef struct { u32 r2, r4, r6, r7; } call_object_setupCollisionData_result_init_battlePanelObject;
+/* register form: generated wrapper: object_setupCollisionData has no typed C interface yet */
+static inline call_object_setupCollisionData_result_init_battlePanelObject call_object_setupCollisionData_init_battlePanelObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(object_setupCollisionData);
+    return (call_object_setupCollisionData_result_init_battlePanelObject){ R2, R4, R6, R7 };
+}
+
+typedef struct { u32 r1; } call_object_setCollisionRegion_result_init_battlePanelObject;
+/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
+static inline call_object_setCollisionRegion_result_init_battlePanelObject call_object_setCollisionRegion_init_battlePanelObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionRegion);
+    return (call_object_setCollisionRegion_result_init_battlePanelObject){ R1 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8; } call_object_presentCollisionData_result_init_battlePanelObject;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_init_battlePanelObject call_object_presentCollisionData_init_battlePanelObject(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_init_battlePanelObject){ R3, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r8; bool z, n, c, v; } call_sub_80CF8B0_result;
+/* register form: generated wrapper: sub_80CF8B0 has no typed C interface yet */
+static inline call_sub_80CF8B0_result call_sub_80CF8B0(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(sub_80CF8B0);
+    return (call_sub_80CF8B0_result){ R0, R1, R2, R3, R4, R5, R6, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_init_battlePanelObject;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_init_battlePanelObject call_object_freeMemory_init_battlePanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_init_battlePanelObject){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set up a newly spawned battle panel object: load its sprite, pick a palette, place it
+ * on its panel and give it collision data, then run its first update.
+ * The object is freed instead if the battle is over or no collision data is available. */
+static void init_battle_panel_object(u32 obj, u32 r8) {
+    if (call_battle_isBattleOver_init_battlePanelObject().r0 != 0) {
+        call_object_freeMemory_init_battlePanelObject(obj);
+        return;
+    }
+
+    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | 3);
+
+    /* sprite */
+    call_sprite_load_init_battlePanelObject(0x80, 0xC, 0x14, obj);
+    call_sprite_noShadow_init_battlePanelObject(obj);
+    ST8(obj + oBattleObject_CurAnim, 0);
+    call_sprite_setAnimation_init_battlePanelObject(0, obj);
+    call_sprite_loadAnimationData_init_battlePanelObject(obj);
+    call_sprite_update_init_battlePanelObject(obj);
+    call_sprite_setFlip_init_battlePanelObject(call_object_getFlip_init_battlePanelObject(obj).r0, obj);
+
+    /* palette: fixed when Param2 is set, otherwise chosen by element */
+    u32 palette = 0xB;
+    if (LD8(obj + oBattleObject_Param2) == 0) {
+        u32 element = LD8(obj + oBattleObject_Element) & 0xF;
+        palette = LD8(A_byte_80CF8A8 + element);
+    }
+    call_sprite_setPalette_init_battlePanelObject(palette, obj);
+
+    /* position and velocity (X velocity is mirrored to face forward) */
+    call_object_setCoordinatesFromPanels_init_battlePanelObject(obj);
+    ST32(obj + oBattleObject_Z, 0x10 << 16);
+    ST16(obj + oBattleObject_Timer, 0);
+    u32 direction = call_object_getFrontDirection_init_battlePanelObject(obj).r0;
+    ST32(obj + oBattleObject_XVelocity, direction * LD32(obj + oBattleObject_XVelocity));
+
+    /* collision */
+    u32 collision = call_object_createCollisionData_init_battlePanelObject(obj).r0;
+    if (collision == 0) {
+        call_object_freeMemory_init_battlePanelObject(obj);
+        return;
+    }
+    call_object_setupCollisionData_init_battlePanelObject(collision, 7, 5, LD8(obj + oBattleObject_Param1), obj);
+    u32 region_r1 = call_object_setCollisionRegion_init_battlePanelObject(4, obj).r1;
+    call_object_presentCollisionData_result_init_battlePanelObject present =
+        call_object_presentCollisionData_init_battlePanelObject(region_r1, obj, r8);
+
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    call_sub_80CF8B0(present.r4, present.r5, present.r7, present.r8);
+}
+
+/* init_battlePanelObject(r5 = object) */
+Next init_battlePanelObject(void) {
+    u32 saved_r7 = R7;   /* the collision callees overwrite r7; the original restores it */
+    init_battle_panel_object(R5, R8);
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnAndInitObject58 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnAndInitObject58;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_spawnAndInitObject58 call_object_spawnType3_battle_spawnAndInitObject58(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_spawnAndInitObject58){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result_battle_spawnAndInitObject58;
+/* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
+static inline call_BasicBattleObjectInitialize_result_battle_spawnAndInitObject58 call_BasicBattleObjectInitialize_battle_spawnAndInitObject58(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(BasicBattleObjectInitialize);
+    return (call_BasicBattleObjectInitialize_result_battle_spawnAndInitObject58){ R1 };
+}
+
+#define OBJECT58_SPAWN_TYPE 0x58
+
+typedef struct {
+    u32 object;     /* spawned object, or 0 if there was no free slot */
+    u32 r1;         /* left by the initializer, or arg0 if nothing was spawned */
+    u32 arg1;
+    u32 arg2;
+    u32 parent;     /* the caller's r5, handed back unchanged */
+} SpawnObject58Result;
+
+/* Spawn battle object 0x58 (type 3) and, if a slot was free, run the basic
+ * battle object setup on it with the caller's three arguments and r5 object. */
+static SpawnObject58Result spawn_and_init_object58(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
+                                                   u32 r4, u32 parent) {
+    SpawnObject58Result result;
+    call_object_spawnType3_result_battle_spawnAndInitObject58 spawned;
+
+    spawned = call_object_spawnType3_battle_spawnAndInitObject58(OBJECT58_SPAWN_TYPE, arg1, arg2, arg3, r4);
+
+    result.object = spawned.r5;
+    result.r1 = arg0;
+    result.arg1 = arg1;
+    result.arg2 = arg2;
+    result.parent = parent;
+
+    if (result.object != 0) {
+        result.r1 = call_BasicBattleObjectInitialize_battle_spawnAndInitObject58(result.object, arg0, arg1, arg2,
+                                                     parent, spawned.r6).r1;
+    }
+    return result;
+}
+
+/* battle_spawnAndInitObject58(r0, r1, r2, r3, r4, r5 = parent) -> r0 = object */
+Next battle_spawnAndInitObject58(void) {
+    SpawnObject58Result result = spawn_and_init_object58(R0, R1, R2, R3, R4, R5);
+    R0 = result.object;
+    R1 = result.r1;
+    R2 = result.arg1;
+    R3 = result.arg2;
+    R5 = result.parent;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initSpriteObjectState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_battle_initSpriteObjectState;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_battle_initSpriteObjectState call_sprite_load_battle_initSpriteObjectState(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_battle_initSpriteObjectState){ R4, R5 };
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battle_initSpriteObjectState;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battle_initSpriteObjectState call_sprite_loadAnimationData_battle_initSpriteObjectState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battle_initSpriteObjectState){ R2, R4, R5 };
+}
+
+typedef struct { u32 r3; } call_sprite_noShadow_result_battle_initSpriteObjectState;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_battle_initSpriteObjectState call_sprite_noShadow_battle_initSpriteObjectState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_battle_initSpriteObjectState){ R3 };
+}
+
+typedef struct { u32 r2; bool c, v; } call_object_setCoordinatesFromPanels_result_battle_initSpriteObjectState;
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline call_object_setCoordinatesFromPanels_result_battle_initSpriteObjectState call_object_setCoordinatesFromPanels_battle_initSpriteObjectState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+    return (call_object_setCoordinatesFromPanels_result_battle_initSpriteObjectState){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_battle_initSpriteObjectState;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_battle_initSpriteObjectState call_object_getFlip_battle_initSpriteObjectState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_battle_initSpriteObjectState){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_sprite_setFlip_result_battle_initSpriteObjectState;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result_battle_initSpriteObjectState call_sprite_setFlip_battle_initSpriteObjectState(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result_battle_initSpriteObjectState){ R1, R2, R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_initSpriteObjectState;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_initSpriteObjectState call_PlaySoundEffect_battle_initSpriteObjectState(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_initSpriteObjectState){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_80CFD64_result;
+/* register form: generated wrapper: sub_80CFD64 has no typed C interface yet */
+static inline call_sub_80CFD64_result call_sub_80CFD64(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_80CFD64);
+    return (call_sub_80CFD64_result){ R0, R1, R2, R3, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Header flag bit held set while the animation fields are reset */
+#define INIT_ANIM_RESET_FLAG 0x02
+
+/* Set up a battle object's sprite: load it with no shadow, reset its animation, place it on
+ * its panel facing the right way, play its appear sound and move it to the update state.
+ * Then run sub_80CFD64 on it right away. */
+static void init_sprite_object_battle_initSpriteObjectState(u32 object, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_sprite_load_result_battle_initSpriteObjectState loaded = call_sprite_load_battle_initSpriteObjectState(0x80, 0x14, 0x1A, object);
+    call_sprite_loadAnimationData_result_battle_initSpriteObjectState anim = call_sprite_loadAnimationData_battle_initSpriteObjectState(loaded.r5);
+    u32 obj = anim.r5;
+    call_sprite_noShadow_battle_initSpriteObjectState(obj);
+
+    /* Reset the animation; CurAnimCopy = 0xFF differs from CurAnim */
+    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | INIT_ANIM_RESET_FLAG);
+    ST8(obj + oBattleObject_CurAnim, 0);
+    ST8(obj + oBattleObject_CurAnimCopy, 0xFF);
+    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) & ~INIT_ANIM_RESET_FLAG);
+
+    call_object_setCoordinatesFromPanels_battle_initSpriteObjectState(obj);
+    call_object_getFlip_result_battle_initSpriteObjectState flip = call_object_getFlip_battle_initSpriteObjectState(obj);
+    call_sprite_setFlip_result_battle_initSpriteObjectState flipped = call_sprite_setFlip_battle_initSpriteObjectState(flip.r0, obj);
+
+    call_PlaySoundEffect_result_battle_initSpriteObjectState sound = call_PlaySoundEffect_battle_initSpriteObjectState(0xED, flipped.r2);
+    ST32(sound.r5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+
+    call_sub_80CFD64(sound.r2, sound.r3, sound.r4, sound.r5, sound.r6, sound.r7,
+                     r8, r9, r11, r12);
+}
+
+/* battle_initSpriteObjectState(r5 = battle object); r4, r6 and r7 are preserved */
+Next battle_initSpriteObjectState(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    init_sprite_object_battle_initSpriteObjectState(R5, R8, R9, R11, R12);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnCollisionRegionAndExpire ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_spawnCollisionRegion_result_battle_spawnCollisionRegionAndExpire;
+/* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
+static inline call_object_spawnCollisionRegion_result_battle_spawnCollisionRegionAndExpire call_object_spawnCollisionRegion_battle_spawnCollisionRegionAndExpire(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_spawnCollisionRegion);
+    return (call_object_spawnCollisionRegion_result_battle_spawnCollisionRegionAndExpire){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct {
+    u32 r0;          /* decremented timer, or CUR_STATE_DESTROY once it runs out */
+    u32 r1;          /* 2 on the spawning frame, else unchanged */
+    u32 timerBefore; /* timer value before this frame's decrement (for the flags) */
+} CollisionExpireResult;
+
+/* On the first frame, spawn a collision region on the object's panel and start
+ * a countdown; destroy the object when the countdown runs out. */
+static CollisionExpireResult spawn_collision_region_and_expire(u32 obj, u32 r1) {
+    CollisionExpireResult result;
+    u32 timer;
+
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        u32 panelX = LD8(obj + oBattleObject_PanelX);
+        u32 panelY = LD8(obj + oBattleObject_PanelY);
+        u32 element = LD8(obj + oBattleObject_Element);
+        u32 damage = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+        u32 param2 = LD8(obj + oBattleObject_Param2);
+
+        call_object_spawnCollisionRegion_battle_spawnCollisionRegionAndExpire(panelX, panelY, element, 0x100000,
+                                         0x4050101, obj, damage, param2);
+
+        ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | 2);
+        ST8(obj + oBattleObject_CurAnim, 0);
+        ST8(obj + oBattleObject_CurAnimCopy, 0xFF);
+        ST16(obj + oBattleObject_Timer, 0x25);
+        ST8(obj + oBattleObject_PhaseInitialized, 4);
+        r1 = 2;
+    }
+
+    timer = LD16(obj + oBattleObject_Timer);
+    result.timerBefore = timer;
+    result.r0 = timer - 1;
+    result.r1 = r1;
+    ST16(obj + oBattleObject_Timer, result.r0);
+
+    if ((s32)result.r0 < 0) {
+        result.r0 = CUR_STATE_DESTROY;
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, result.r0);
+    }
+    return result;
+}
+
+Next battle_spawnCollisionRegionAndExpire(void) {
+    CollisionExpireResult result = spawn_collision_region_and_expire(R5, R1);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_CMP(result.timerBefore, 1); /* C and V from the decrement */
+    SET_FLAGS_NZ(result.r0);              /* N and Z from the final r0 */
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnObject5b ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnObject5b;
@@ -21028,6 +21639,120 @@ Next battle_spawnObject5b(void) {
     R2 = y;
     R3 = z;
     R5 = parent;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnObject5bOnFlaggedPanels ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result_battle_spawnObject5bOnFlaggedPanels;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_battle_spawnObject5bOnFlaggedPanels call_object_getPanelParameters_battle_spawnObject5bOnFlaggedPanels(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_battle_spawnObject5bOnFlaggedPanels){ R0, R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_battle_spawnObject5b_result;
+/* register form: generated wrapper: battle_spawnObject5b has no typed C interface yet */
+static inline call_battle_spawnObject5b_result call_battle_spawnObject5b(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_spawnObject5b);
+    return (call_battle_spawnObject5b_result){ R1, R2, R3, R5 };
+}
+
+enum {
+    FIRST_PANEL_Y = 1,
+    LAST_PANEL_Y = 3
+};
+
+/* Walk the three panel rows of column checkX. On each row whose panel has the flag selected by
+ * the caller's alliance, spawn an object5b at (spawnX, row). Returns how many were spawned.
+ * *r1_out receives what the original leaves in r1 after the last row: the flag mask if that row
+ * was skipped, or battle_spawnObject5b's r1 if it spawned. */
+static u32 spawn_object5b_on_flagged_panels(u32 checkX, u32 spawnX, u32 arg2, u32 arg3,
+                                            u32 arg4, u32 object, u32 arg6, u32 *r1_out) {
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 panelFlagMask = LD32(A_off_80CFEB8 + alliance * 4);
+    u32 spawnCount = 0;
+
+    for (s32 panelY = FIRST_PANEL_Y; panelY <= LAST_PANEL_Y; panelY++) {
+        u32 panelFlags = call_object_getPanelParameters_battle_spawnObject5bOnFlaggedPanels(checkX, panelY).r0;
+
+        if (panelFlags & panelFlagMask) {
+            call_battle_spawnObject5b_result spawned =
+                call_battle_spawnObject5b(spawnX, panelY, arg2, arg3, arg4, object, arg6);
+            object = spawned.r5;    /* r5 carries over to the next spawn */
+            *r1_out = spawned.r1;
+            spawnCount++;
+        } else {
+            *r1_out = panelFlagMask;
+        }
+    }
+
+    return spawnCount;
+}
+
+/* battle_spawnObject5bOnFlaggedPanels(r0 = column to check, r1 = column to spawn at,
+ * r2, r3, r4, r6 = spawn parameters, r5 = battle object) -> r0 = number spawned */
+Next battle_spawnObject5bOnFlaggedPanels(void) {
+    u32 lastR1;
+    R0 = spawn_object5b_on_flagged_panels(R0, R1, R2, R3, R4, R5, R6, &lastR1);
+    R1 = lastR1;
+    SET_FLAGS_CMP(LAST_PANEL_Y + 1, LAST_PANEL_Y);   /* the loop's final cmp */
+    RETURN_TO_CALLER();
+}
+
+/* ── object_advanceActionTimer ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_object_advanceActionTimer;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_object_advanceActionTimer call_object_clearCollisionRegion_object_advanceActionTimer(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_object_advanceActionTimer){ R1 };
+}
+
+enum {
+    CLEAR_COLLISION_TICK = 0x1C, /* timer value at which the collision region is removed */
+    NEXT_ACTION_TIMER    = 0x14, /* timer for the following action (Timer2 becomes 0) */
+    NEXT_ACTION_object_advanceActionTimer          = 0x0C,
+};
+
+/* Count the object's action timer down by one frame, moving on to the next
+ * action when it runs out. *timer_before receives the timer value that was
+ * decremented (it determines the carry and overflow flags).
+ * Returns the decremented timer, or the new action number if the timer expired. */
+static u32 advance_action_timer(u32 obj, u32 *timer_before) {
+    if (LD16(obj + oBattleObject_Timer) == CLEAR_COLLISION_TICK)
+        call_object_clearCollisionRegion_object_advanceActionTimer(obj);
+
+    /* read again: done after the collision region has been cleared */
+    u32 timer = LD16(obj + oBattleObject_Timer);
+    *timer_before = timer;
+
+    u32 remaining = timer - 1;
+    ST16(obj + oBattleObject_Timer, remaining);
+    if (remaining != 0)
+        return remaining;
+
+    ST32(obj + oBattleObject_TimerAndTimer2, NEXT_ACTION_TIMER);
+    ST8(obj + oBattleObject_CurAction, NEXT_ACTION_object_advanceActionTimer);
+    return NEXT_ACTION_object_advanceActionTimer;
+}
+
+/* object_advanceActionTimer(r5 = battle object) -> r0, flags */
+Next object_advanceActionTimer(void) {
+    u32 timer_before;
+    R0 = advance_action_timer(R5, &timer_before);
+    SET_FLAGS_CMP(timer_before, 1); /* C and V come from the decrement */
+    SET_FLAGS_NZ(R0);               /* N and Z match the last value put in r0 */
     RETURN_TO_CALLER();
 }
 
@@ -22517,6 +23242,663 @@ Next battle_spawnObject5FAtPanel_80D04DA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initPanelCrackerObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_isCurrentPanelValid_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
+static inline call_object_isCurrentPanelValid_result_battle_initPanelCrackerObject call_object_isCurrentPanelValid_battle_initPanelCrackerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_isCurrentPanelValid);
+    return (call_object_isCurrentPanelValid_result_battle_initPanelCrackerObject){ R0 };
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_battle_initPanelCrackerObject call_sprite_load_battle_initPanelCrackerObject(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_battle_initPanelCrackerObject){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battle_initPanelCrackerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battle_initPanelCrackerObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r1, r2, r4, r5; } call_sprite_loadAnimationData_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battle_initPanelCrackerObject call_sprite_loadAnimationData_battle_initPanelCrackerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battle_initPanelCrackerObject){ R1, R2, R4, R5 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_setPalette_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_battle_initPanelCrackerObject call_sprite_setPalette_battle_initPanelCrackerObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_battle_initPanelCrackerObject){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_battle_initPanelCrackerObject call_object_getFlip_battle_initPanelCrackerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_battle_initPanelCrackerObject){ R0 };
+}
+
+typedef struct { u32 r3; } call_sprite_setFlip_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result_battle_initPanelCrackerObject call_sprite_setFlip_battle_initPanelCrackerObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result_battle_initPanelCrackerObject){ R3 };
+}
+
+typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline call_object_setCoordinatesFromPanels_result_battle_initPanelCrackerObject call_object_setCoordinatesFromPanels_battle_initPanelCrackerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+    return (call_object_setCoordinatesFromPanels_result_battle_initPanelCrackerObject){ R2 };
+}
+
+typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_battle_initPanelCrackerObject call_object_getFrontDirection_battle_initPanelCrackerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_battle_initPanelCrackerObject){ R0 };
+}
+
+typedef struct { u32 r0, r4; } call_object_createCollisionData_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
+static inline call_object_createCollisionData_result_battle_initPanelCrackerObject call_object_createCollisionData_battle_initPanelCrackerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_createCollisionData);
+    return (call_object_createCollisionData_result_battle_initPanelCrackerObject){ R0, R4 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battle_initPanelCrackerObject call_object_freeMemory_battle_initPanelCrackerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battle_initPanelCrackerObject){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r6, r7; } call_object_setupCollisionData_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_setupCollisionData has no typed C interface yet */
+static inline call_object_setupCollisionData_result_battle_initPanelCrackerObject call_object_setupCollisionData_battle_initPanelCrackerObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(object_setupCollisionData);
+    return (call_object_setupCollisionData_result_battle_initPanelCrackerObject){ R2, R4, R6, R7 };
+}
+
+typedef struct { u32 r3; } call_object_setCollisionHitEffect_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_setCollisionHitEffect has no typed C interface yet */
+static inline call_object_setCollisionHitEffect_result_battle_initPanelCrackerObject call_object_setCollisionHitEffect_battle_initPanelCrackerObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionHitEffect);
+    return (call_object_setCollisionHitEffect_result_battle_initPanelCrackerObject){ R3 };
+}
+
+typedef struct { u32 r3; } call_object_setCollisionStatusEffect1_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_setCollisionStatusEffect1 has no typed C interface yet */
+static inline call_object_setCollisionStatusEffect1_result_battle_initPanelCrackerObject call_object_setCollisionStatusEffect1_battle_initPanelCrackerObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionStatusEffect1);
+    return (call_object_setCollisionStatusEffect1_result_battle_initPanelCrackerObject){ R3 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8; } call_object_presentCollisionData_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_battle_initPanelCrackerObject call_object_presentCollisionData_battle_initPanelCrackerObject(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_battle_initPanelCrackerObject){ R3, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_object_crackPanel_result_battle_initPanelCrackerObject;
+/* register form: generated wrapper: object_crackPanel has no typed C interface yet */
+static inline call_object_crackPanel_result_battle_initPanelCrackerObject call_object_crackPanel_battle_initPanelCrackerObject(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_crackPanel);
+    return (call_object_crackPanel_result_battle_initPanelCrackerObject){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8; bool z, n, c, v; } call_battle_updateTimerObject_result;
+/* register form: generated wrapper: battle_updateTimerObject has no typed C interface yet */
+static inline call_battle_updateTimerObject_result call_battle_updateTimerObject(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(battle_updateTimerObject);
+    return (call_battle_updateTimerObject_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Param1 selects the panel cracker variant. Variants 0 and 2-5 use one sprite and
+ * leave the panel alone; any other variant uses the other sprite and cracks its panel. */
+static bool is_non_cracking_variant(u32 variant) {
+    return variant == 0 || variant == 2 || variant == 3 || variant == 4 || variant == 5;
+}
+
+/* Load the cracker's sprite and place it on its panel. */
+static void setup_panel_cracker_sprite(u32 obj) {
+    u32 category = 0xC;
+    u32 index = 0x1C;
+    if (!is_non_cracking_variant(LD8(obj + oBattleObject_Param1))) {
+        category = 0x10;
+        index = 0x32;
+    }
+    call_sprite_load_battle_initPanelCrackerObject(0x80, category, index, obj);
+    call_sprite_noShadow_battle_initPanelCrackerObject(obj);
+    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | 2);
+    ST8(obj + oBattleObject_CurAnim, 0);
+    ST8(obj + oBattleObject_CurAnimCopy, 0);
+    call_sprite_setAnimation_battle_initPanelCrackerObject(0, obj);
+    call_sprite_loadAnimationData_battle_initPanelCrackerObject(obj);
+    call_sprite_setPalette_battle_initPanelCrackerObject(0, obj);
+    call_sprite_setFlip_battle_initPanelCrackerObject(call_object_getFlip_battle_initPanelCrackerObject(obj).r0, obj);
+    ST16(obj + oBattleObject_Timer, LD8(obj + oBattleObject_Param2));
+    call_object_setCoordinatesFromPanels_battle_initPanelCrackerObject(obj);
+
+    u32 variant = LD8(obj + oBattleObject_Param1);
+    if (variant == 4 || variant == 5) {
+        /* shift half a step forward, then back by 7 units per Param4 */
+        u32 direction = call_object_getFrontDirection_battle_initPanelCrackerObject(obj).r0;
+        u32 x = LD32(obj + oBattleObject_X) + 0x80000 * direction;
+        x -= LD8(obj + oBattleObject_Param4) * 0x70000 * direction;
+        ST32(obj + oBattleObject_X, x);
+    }
+
+    ST32(obj + oBattleObject_Y, LD32(obj + oBattleObject_Y) + 0x20000);
+    ST32(obj + oBattleObject_Z, LD32(obj + oBattleObject_Z) + 0x20000);
+}
+
+/* Initialize a panel cracker: sprite, position and collision, crack the panel for the
+ * cracking variants, then run its first timer update. The object is freed if its panel
+ * is invalid or no collision data is available.
+ * Returns the value left in r7: the collision data pointer, or r7 unchanged if the
+ * panel was invalid. */
+static u32 init_panel_cracker(u32 obj, u32 r7, u32 r8) {
+    if (call_object_isCurrentPanelValid_battle_initPanelCrackerObject(obj).r0 == 0) {
+        call_object_freeMemory_battle_initPanelCrackerObject(obj);
+        return r7;
+    }
+
+    setup_panel_cracker_sprite(obj);
+
+    u32 collision = call_object_createCollisionData_battle_initPanelCrackerObject(obj).r0;
+    if (collision == 0) {
+        call_object_freeMemory_battle_initPanelCrackerObject(obj);
+        return collision;
+    }
+
+    u32 region = LD8(obj + oBattleObject_Param1) == 1 ? 1 : 3;
+    call_object_setupCollisionData_battle_initPanelCrackerObject(collision, 4, 5, region, obj);
+
+    u32 variant = LD8(obj + oBattleObject_Param1);
+    call_object_setCollisionHitEffect_battle_initPanelCrackerObject(variant == 1 ? 3 : 1, obj);
+    if (LD8(obj + oBattleObject_Param1) == 1)
+        call_object_setCollisionStatusEffect1_battle_initPanelCrackerObject(0x12, obj);
+
+    call_object_presentCollisionData_result_battle_initPanelCrackerObject present =
+        call_object_presentCollisionData_battle_initPanelCrackerObject(variant, obj, r8);
+    u32 timer_r4 = present.r4;
+
+    if (!is_non_cracking_variant(LD8(obj + oBattleObject_Param1))) {
+        call_object_crackPanel_result_battle_initPanelCrackerObject crack = call_object_crackPanel_battle_initPanelCrackerObject(
+            LD8(obj + oBattleObject_PanelX), LD8(obj + oBattleObject_PanelY));
+        timer_r4 = crack.r4;
+    }
+
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+
+    /* r7 still holds the collision data pointer for the timer update */
+    return call_battle_updateTimerObject(timer_r4, obj, collision, present.r8).r7;
+}
+
+/* battle_initPanelCrackerObject(r5 = battle object, r8) */
+Next battle_initPanelCrackerObject(void) {
+    R7 = init_panel_cracker(R5, R7, R8);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_updateTimerObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_battle_updateTimerObject;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_battle_updateTimerObject call_object_removeCollisionData_battle_updateTimerObject(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_battle_updateTimerObject){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6; bool c, v; } call_object_spawnCollisionEffect_result_battle_updateTimerObject;
+/* register form: generated wrapper: object_spawnCollisionEffect has no typed C interface yet */
+static inline call_object_spawnCollisionEffect_result_battle_updateTimerObject call_object_spawnCollisionEffect_battle_updateTimerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_spawnCollisionEffect);
+    return (call_object_spawnCollisionEffect_result_battle_updateTimerObject){ R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_updateTimerObject;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_updateTimerObject call_object_clearCollisionRegion_battle_updateTimerObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_updateTimerObject){ R1 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; } call_object_presentCollisionData_result_battle_updateTimerObject;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_battle_updateTimerObject call_object_presentCollisionData_battle_updateTimerObject(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_battle_updateTimerObject){ R2, R3, R4, R5, R6, R7, R8 };
+}
+
+/* register form: generated wrapper: battle_waitForRelatedAction has no typed C interface yet */
+static inline void call_battle_waitForRelatedAction(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_waitForRelatedAction);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_highlightPanel_result_battle_updateTimerObject;
+/* register form: generated wrapper: object_highlightPanel has no typed C interface yet */
+static inline call_object_highlightPanel_result_battle_updateTimerObject call_object_highlightPanel_battle_updateTimerObject(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_highlightPanel);
+    return (call_object_highlightPanel_result_battle_updateTimerObject){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of one timer-object update: r0 plus the values that recreate the exit flags. */
+typedef struct {
+    u32 r0;
+    u32 addA, addB;     /* an addition that produces the exit C and V flags */
+    u32 nzValue;        /* a value that produces the exit N and Z flags */
+} TimerObjectUpdate;
+
+/* Pick operands and a value whose flags are exactly n, z, c, v. */
+static TimerObjectUpdate timer_object_result(u32 r0, bool n, bool z, bool c, bool v) {
+    TimerObjectUpdate result;
+
+    result.r0 = r0;
+    if (c) {
+        result.addA = v ? 0x80000000u : 0xFFFFFFFFu;
+        result.addB = v ? 0x80000000u : 1;
+    } else {
+        result.addA = v ? 0x7FFFFFFFu : 0;
+        result.addB = v ? 1 : 0;
+    }
+    if (z)
+        result.nzValue = 0;
+    else
+        result.nzValue = n ? 0x80000000u : 1;
+    return result;
+}
+
+/* Per-frame update of a timed battle object: refresh its collision, count the timer down,
+ * and either keep it on its (highlighted) panel or switch it to the destroy state. */
+static TimerObjectUpdate update_timer_object(u32 r4, u32 object, u32 r7, u32 r8) {
+    call_object_removeCollisionData_result_battle_updateTimerObject removed = call_object_removeCollisionData_battle_updateTimerObject(r4, object, r7);
+    call_object_spawnCollisionEffect_result_battle_updateTimerObject spawned = call_object_spawnCollisionEffect_battle_updateTimerObject(removed.r5);
+    u32 self = spawned.r5;
+    u32 collision = LD32(self + oBattleObject_CollisionDataPtr);
+    u32 leftoverR1 = spawned.r1;    /* passed on to object_presentCollisionData */
+
+    /* something hit the object this frame */
+    if (LD32(collision + oCollisionData_FlagsFromCollision) != 0)
+        leftoverR1 = call_object_clearCollisionRegion_battle_updateTimerObject(self).r1;
+
+    u32 timer = LD16(self + oBattleObject_Timer);
+    ST16(self + oBattleObject_Timer, timer - 1);
+
+    if ((s32)(timer - 1) > 0) {
+        /* still alive */
+        call_object_presentCollisionData_battle_updateTimerObject(leftoverR1, self, r8);
+        call_battle_waitForRelatedAction(self);
+
+        u32 panelX = LD8(self + oBattleObject_PanelX);
+        u32 panelY = LD8(self + oBattleObject_PanelY);
+        call_object_highlightPanel_result_battle_updateTimerObject panel = call_object_highlightPanel_battle_updateTimerObject(panelX, panelY);
+        return timer_object_result(panel.r0, panel.n, panel.z, panel.c, panel.v);
+    }
+
+    /* time is up: destroy the object */
+    call_object_clearCollisionRegion_battle_updateTimerObject(self);
+    ST32(self + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+
+    /* N and Z come from moving the state into r0; C and V from the timer decrement */
+    return timer_object_result(CUR_STATE_DESTROY, false, false, timer >= 1, false);
+}
+
+/* battle_updateTimerObject(r5 = battle object) */
+Next battle_updateTimerObject(void) {
+    u32 savedR7 = R7;
+    TimerObjectUpdate update = update_timer_object(R4, R5, savedR7, R8);
+    R0 = update.r0;
+    R7 = savedR7;
+    SET_FLAGS_ADD(update.addA, update.addB);
+    SET_FLAGS_NZ(update.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_waitForRelatedAction ── */
+/* Wait for the related object (RelatedObject1) to reach the action that Param1
+ * selects from byte_80D0794. While this object's CurAction is 0, a related object
+ * in any other action reloads the timer with Param3 and stores Param3 as the new
+ * CurAction. When the timer equals Param3, switch to animation 1. */
+static void wait_for_related_action(u32 obj) {
+    if (LD8(obj + oBattleObject_CurAction) == 0) {
+        u32 wantedAction = LD8(A_byte_80D0794 + LD8(obj + oBattleObject_Param1));
+        u32 related = LD32(obj + oBattleObject_RelatedObject1Ptr);
+
+        if (LD8(related + oBattleObject_CurAction) != wantedAction) {
+            u8 delay = LD8(obj + oBattleObject_Param3);
+
+            ST16(obj + oBattleObject_Timer, delay);
+            ST8(obj + oBattleObject_CurAction, delay);
+        }
+    }
+
+    if (LD16(obj + oBattleObject_Timer) == LD8(obj + oBattleObject_Param3))
+        ST8(obj + oBattleObject_CurAnim, 1);
+}
+
+/* battle_waitForRelatedAction(r5 = battle object) */
+Next battle_waitForRelatedAction(void) {
+    wait_for_related_action(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_delayPhaseWait ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_sub_80D0A80_result;
+/* register form: generated wrapper: sub_80D0A80 has no typed C interface yet */
+static inline call_sub_80D0A80_result call_sub_80D0A80(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_80D0A80);
+    return (call_sub_80D0A80_result){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
+static inline void call_object_setCollisionRegion_battle_delayPhaseWait(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionRegion);
+}
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 flagValue;   /* value the final negative/zero flags come from */
+    u32 addLhs;      /* operands of an addition that yields the final carry/overflow flags */
+    u32 addRhs;
+} DelayPhaseResult;
+
+/* Pick two addends whose sum leaves exactly the requested carry and overflow. */
+static void set_carry_overflow_battle_delayPhaseWait(DelayPhaseResult *result, bool carry, bool overflow) {
+    if (carry && overflow) {
+        result->addLhs = 0x80000000;
+        result->addRhs = 0x80000000;
+    } else if (carry) {
+        result->addLhs = 0xFFFFFFFF;
+        result->addRhs = 1;
+    } else if (overflow) {
+        result->addLhs = 0x7FFFFFFF;
+        result->addRhs = 1;
+    } else {
+        result->addLhs = 0;
+        result->addRhs = 0;
+    }
+}
+
+/* Battle object action: wait out a short delay (length chosen by Param1),
+ * then move on to action 8. */
+static void delay_phase_wait(u32 r2, u32 object, DelayPhaseResult *result) {
+    call_sub_80D0A80_result update = call_sub_80D0A80(r2, object);
+
+    if (LD8(object + oBattleObject_CurPhase) == 0) {
+        /* First frame: set the animation and collision region, start the timer. */
+        ST8(object + oBattleObject_CurPhase, 4);
+        ST8(object + oBattleObject_CurAnim, 1);
+        call_object_setCollisionRegion_battle_delayPhaseWait(1, object);
+
+        u32 delay = LD8(A_byte_80D0950 + LD8(object + oBattleObject_Param1));
+        ST16(object + oBattleObject_Timer, delay);
+
+        result->r0 = delay;
+        result->r1 = A_byte_80D0950;
+        result->flagValue = 1;
+        set_carry_overflow_battle_delayPhaseWait(result, update.c, update.v);
+        return;
+    }
+
+    u32 timer = LD16(object + oBattleObject_Timer);
+    u32 remaining = timer - 1;
+    ST16(object + oBattleObject_Timer, remaining);
+
+    if ((s32)remaining < 0) {
+        /* Delay over: switch action and reset the phase. */
+        ST8(object + oBattleObject_CurAction, 8);
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        remaining = 0;
+    }
+
+    result->r0 = remaining;
+    result->r1 = update.r1;
+    result->flagValue = remaining;
+    /* Carry/overflow of "timer - 1": a borrow only happens when the timer was 0. */
+    set_carry_overflow_battle_delayPhaseWait(result, timer >= 1, false);
+}
+
+/* battle_delayPhaseWait(r2, r5 = battle object) -> r0, r1, flags */
+Next battle_delayPhaseWait(void) {
+    DelayPhaseResult result;
+    delay_phase_wait(R2, R5, &result);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_ADD(result.addLhs, result.addRhs);
+    SET_FLAGS_NZ(result.flagValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objectThink ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_battle_objectThink;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_battle_objectThink call_object_removeCollisionData_battle_objectThink(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_battle_objectThink){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_spawnCollisionEffect_result_battle_objectThink;
+/* register form: generated wrapper: object_spawnCollisionEffect has no typed C interface yet */
+static inline call_object_spawnCollisionEffect_result_battle_objectThink call_object_spawnCollisionEffect_battle_objectThink(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_spawnCollisionEffect);
+    return (call_object_spawnCollisionEffect_result_battle_objectThink){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battle_objectThink;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battle_objectThink call_battle_isBattleOver_battle_objectThink(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battle_objectThink){ R0, R3 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_basicHandleBattleObjectDamage_801156A_result_battle_objectThink;
+/* register form: generated wrapper: basicHandleBattleObjectDamage_801156A has no typed C interface yet */
+static inline call_basicHandleBattleObjectDamage_801156A_result_battle_objectThink call_basicHandleBattleObjectDamage_801156A_battle_objectThink(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(basicHandleBattleObjectDamage_801156A);
+    return (call_basicHandleBattleObjectDamage_801156A_result_battle_objectThink){ R0, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_battle_objectThink;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_objectThink call_battle_isTimeStop_battle_objectThink(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_objectThink){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8; bool z, n, c, v; } call_object_presentCollisionData_result_battle_objectThink;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_battle_objectThink call_object_presentCollisionData_battle_objectThink(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_battle_objectThink){ R0, R1, R2, R3, R4, R5, R6, R7, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline void call_object_removePanelReserve_battle_objectThink(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_object_spawnEffect0AtSelf_result;
+/* register form: generated wrapper: object_spawnEffect0AtSelf has no typed C interface yet */
+static inline call_object_spawnEffect0AtSelf_result call_object_spawnEffect0AtSelf(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_spawnEffect0AtSelf);
+    return (call_object_spawnEffect0AtSelf_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_objectThink;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_objectThink call_object_clearCollisionRegion_battle_objectThink(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_objectThink){ R1 };
+}
+
+/* State a per-action handler leaves behind that the collision presentation reads. */
+typedef struct {
+    u32 r1, r5, r8;
+} ThinkActionResult;
+
+typedef struct {
+    u32 r0;       /* value left in r0 */
+    u32 nzValue;  /* a value whose N/Z flags match the ones the original leaves */
+} ThinkResult;
+
+/* Call the handler for the object's current action (register form: called through a table). */
+static ThinkActionResult run_think_action(u32 actionOffset, u32 handler) {
+    R0 = actionOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    return (ThinkActionResult){ R1, R5, R8 };
+}
+
+/* A number that sets the N and Z flags to the given pair. */
+static u32 value_with_nz_battle_objectThink(bool z, bool n) {
+    if (z)
+        return 0;
+    return n ? 0x80000000u : 1;
+}
+
+/* Per-frame think of a battle object: handle collisions and damage, run the current
+ * action (frozen during time stop), or tear the object down once the battle is over,
+ * it has taken a lethal hit, or something has collided with it. */
+static ThinkResult think_battle_object(u32 r4, u32 object, u32 r7, u32 r8) {
+    call_object_removeCollisionData_result_battle_objectThink removed = call_object_removeCollisionData_battle_objectThink(r4, object, r7);
+    call_object_spawnCollisionEffect_result_battle_objectThink spawned = call_object_spawnCollisionEffect_battle_objectThink(removed.r5);
+    object = spawned.r5;
+
+    bool destroy = call_battle_isBattleOver_battle_objectThink().r0 != 0;
+
+    if (!destroy) {
+        call_basicHandleBattleObjectDamage_801156A_result_battle_objectThink damage =
+            call_basicHandleBattleObjectDamage_801156A_battle_objectThink(0, spawned.r2, object);
+        object = damage.r5;
+
+        /* signed "less than" against the overflow flag left by the damage handler */
+        destroy = ((s32)damage.r0 < 0) != damage.v;
+        if (!destroy) {
+            u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+            destroy = LD32(collision + oCollisionData_FlagsFromCollision) != 0;
+        }
+    }
+
+    if (!destroy) {
+        call_battle_isTimeStop_result_battle_objectThink timeStop = call_battle_isTimeStop_battle_objectThink();
+        u32 r1 = timeStop.r1;
+
+        if (timeStop.z) {
+            u32 action = LD8(object + oBattleObject_CurAction);
+            u32 handler = LD32(A_off_80D1084 + action);
+            ThinkActionResult after = run_think_action(action, handler);
+            r1 = after.r1;
+            object = after.r5;
+            r8 = after.r8;
+        }
+
+        call_object_presentCollisionData_result_battle_objectThink shown = call_object_presentCollisionData_battle_objectThink(r1, object, r8);
+        return (ThinkResult){ shown.r0, value_with_nz_battle_objectThink(shown.z, shown.n) };
+    }
+
+    /* Free the panel, show the destroy effect and mark the object for removal. */
+    u32 panelX = LD8(object + oBattleObject_PanelX);
+    u32 panelY = LD8(object + oBattleObject_PanelY);
+    call_object_removePanelReserve_battle_objectThink(panelX, panelY, object);
+
+    call_object_spawnEffect0AtSelf_result effect = call_object_spawnEffect0AtSelf(object);
+    object = effect.r5;
+    call_object_clearCollisionRegion_battle_objectThink(object);
+
+    ST8(object + oBattleObject_CurState, CUR_STATE_DESTROY);
+    return (ThinkResult){ CUR_STATE_DESTROY, CUR_STATE_DESTROY };
+}
+
+Next battle_objectThink(void) {
+    ThinkResult result = think_battle_object(R4, R5, R7, R8);
+    R0 = result.r0;
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_waitParam2FramesThenAction4 ── */
 /* What one frame of the wait leaves behind. */
 typedef struct {
@@ -22574,6 +23956,202 @@ Next battle_waitParam2FramesThenAction4(void) {
     R0 = result.r0;
     R1 = result.r1;
     set_wait_flags(result.counted, result.timerBefore, result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_moveOffscreenAndDestroy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_startEdgeDash_result;
+/* register form: generated wrapper: battle_startEdgeDash has no typed C interface yet */
+static inline call_battle_startEdgeDash_result call_battle_startEdgeDash(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_startEdgeDash);
+    return (call_battle_startEdgeDash_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_battle_moveOffscreenAndDestroy;
+/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
+static inline call_object_setPanelsFromCoordinates_result_battle_moveOffscreenAndDestroy call_object_setPanelsFromCoordinates_battle_moveOffscreenAndDestroy(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setPanelsFromCoordinates);
+    return (call_object_setPanelsFromCoordinates_result_battle_moveOffscreenAndDestroy){ R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r4, r6; } call_object_updateCollisionPanels_result_battle_moveOffscreenAndDestroy;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_battle_moveOffscreenAndDestroy call_object_updateCollisionPanels_battle_moveOffscreenAndDestroy(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_battle_moveOffscreenAndDestroy){ R2, R3, R4, R6 };
+}
+
+typedef struct { u32 r0, r1; bool c, v; } call_object_isCurrentPanelValid_result_battle_moveOffscreenAndDestroy;
+/* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
+static inline call_object_isCurrentPanelValid_result_battle_moveOffscreenAndDestroy call_object_isCurrentPanelValid_battle_moveOffscreenAndDestroy(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_isCurrentPanelValid);
+    return (call_object_isCurrentPanelValid_result_battle_moveOffscreenAndDestroy){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_moveOffscreenAndDestroy;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_moveOffscreenAndDestroy call_object_clearCollisionRegion_battle_moveOffscreenAndDestroy(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_moveOffscreenAndDestroy){ R1 };
+}
+
+/* Final register and flag state. The flags are carried as data because they differ per path:
+ * C and V are those of (addA + addB), N and Z those of nzValue. */
+typedef struct {
+    u32 r0, r1;
+    u32 addA, addB;
+    u32 nzValue;
+} MoveOffscreenResult;
+
+/* Pick two addends whose ADDS produces the wanted carry and overflow flags. */
+static void set_carry_overflow_battle_moveOffscreenAndDestroy(MoveOffscreenResult *result, bool carry, bool overflow) {
+    if (carry && overflow) {
+        result->addA = 0x80000000;
+        result->addB = 0x80000000;
+    } else if (carry) {
+        result->addA = 0xFFFFFFFF;
+        result->addB = 1;
+    } else if (overflow) {
+        result->addA = 0x7FFFFFFF;
+        result->addB = 1;
+    } else {
+        result->addA = 0;
+        result->addB = 0;
+    }
+}
+
+/* Dash the object off the screen. It is destroyed once it hits something
+ * or its timer runs out. */
+static MoveOffscreenResult move_offscreen_and_destroy(u32 obj) {
+    MoveOffscreenResult result;
+
+    /* First frame: set up the dash. */
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        ST8(obj + oBattleObject_CurPhase, 4);
+        ST8(obj + oBattleObject_CurAnim, 3);
+
+        call_battle_startEdgeDash_result dash = call_battle_startEdgeDash(obj);
+        result.r0 = dash.r0;
+        result.r1 = dash.r1;
+        result.nzValue = dash.z ? 0 : (dash.n ? 0x80000000 : 1);
+        set_carry_overflow_battle_moveOffscreenAndDestroy(&result, dash.c, dash.v);
+        return result;
+    }
+
+    /* Advance along X and move the collision region with the object. */
+    u32 newX = LD32(obj + oBattleObject_XVelocity) + LD32(obj + oBattleObject_X);
+    ST32(obj + oBattleObject_X, newX);
+    call_object_setPanelsFromCoordinates_battle_moveOffscreenAndDestroy(obj);
+    call_object_updateCollisionPanels_battle_moveOffscreenAndDestroy(obj);
+
+    call_object_isCurrentPanelValid_result_battle_moveOffscreenAndDestroy panel = call_object_isCurrentPanelValid_battle_moveOffscreenAndDestroy(obj);
+    result.r1 = panel.r1;
+    set_carry_overflow_battle_moveOffscreenAndDestroy(&result, panel.c, panel.v);
+
+    /* Off the field: stop colliding. */
+    if (panel.r0 == 0)
+        result.r1 = call_object_clearCollisionRegion_battle_moveOffscreenAndDestroy(obj).r1;
+
+    u32 collisionData = LD32(obj + oBattleObject_CollisionDataPtr);
+    if (LD32(collisionData + oCollisionData_FlagsFromCollision) == 0) {
+        /* Nothing hit: count down the timer. */
+        u32 timer = LD16(obj + oBattleObject_Timer);
+        u32 remaining = timer - 1;
+        ST16(obj + oBattleObject_Timer, remaining);
+
+        /* C and V of (timer - 1): carry (no borrow) unless the timer was 0; never overflows. */
+        set_carry_overflow_battle_moveOffscreenAndDestroy(&result, timer >= 1, false);
+
+        if ((s32)remaining >= 0) {
+            result.r0 = remaining;
+            result.nzValue = remaining;
+            return result;
+        }
+    }
+
+    result.r1 = call_object_clearCollisionRegion_battle_moveOffscreenAndDestroy(obj).r1;
+    ST8(obj + oBattleObject_CurState, CUR_STATE_DESTROY);
+    result.r0 = CUR_STATE_DESTROY;
+    result.nzValue = CUR_STATE_DESTROY;
+    return result;
+}
+
+/* battle_moveOffscreenAndDestroy(r5 = battle object) */
+Next battle_moveOffscreenAndDestroy(void) {
+    u32 savedR4 = R4;
+    MoveOffscreenResult result = move_offscreen_and_destroy(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_ADD(result.addA, result.addB);
+    SET_FLAGS_NZ(result.nzValue);
+    R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_startEdgeDash ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getEnemyDirection_result_battle_startEdgeDash;
+/* register form: generated wrapper: object_getEnemyDirection has no typed C interface yet */
+static inline call_object_getEnemyDirection_result_battle_startEdgeDash call_object_getEnemyDirection_battle_startEdgeDash(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getEnemyDirection);
+    return (call_object_getEnemyDirection_result_battle_startEdgeDash){ R0 };
+}
+
+/* Column behind the far edge of the field that each side dashes toward. */
+#define EDGE_DASH_RIGHT_COLUMN 7
+#define EDGE_DASH_LEFT_COLUMN 0
+
+/* Distance covered per panel, in the same fixed-point units as the X velocity. */
+#define EDGE_DASH_PANEL_WIDTH 0x280000
+
+typedef struct {
+    u32 duration;        /* frames the dash lasts (BIOS Div quotient) */
+    u32 travel_distance; /* distance to the edge; the original's flags come from this */
+} EdgeDash;
+
+/* BIOS Div (svc 6): leaves the quotient in r0, remainder in r1, |quotient| in r3. */
+static u32 bios_divide_battle_startEdgeDash(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Start a dash toward the enemy's edge of the field: set the X velocity from the
+ * speed level in Param1, and the timer to the time needed to reach the edge. */
+static EdgeDash start_edge_dash(u32 obj) {
+    u32 direction = call_object_getEnemyDirection_battle_startEdgeDash(obj).r0;
+    u32 speed = LD32(A_byte_80D11EC + LD8(obj + oBattleObject_Param1) * 4);
+    ST32(obj + oBattleObject_XVelocity, direction * speed);
+
+    s32 target_column = EDGE_DASH_RIGHT_COLUMN;
+    if (LD8(obj + oBattleObject_Alliance) != 0)
+        target_column = EDGE_DASH_LEFT_COLUMN;
+
+    s32 panels = target_column - (s32)LD8(obj + oBattleObject_PanelX);
+    if (panels < 0)
+        panels = -panels;
+
+    EdgeDash dash;
+    dash.travel_distance = (u32)panels * EDGE_DASH_PANEL_WIDTH;
+    dash.duration = bios_divide_battle_startEdgeDash(dash.travel_distance, speed);
+    ST16(obj + oBattleObject_Timer, dash.duration);
+    return dash;
+}
+
+/* battle_startEdgeDash(r5 = battle object) */
+Next battle_startEdgeDash(void) {
+    EdgeDash dash = start_edge_dash(R5);
+    R0 = dash.duration;
+    R2 = EDGE_DASH_PANEL_WIDTH;
+    SET_FLAGS_ADD(dash.travel_distance, 0); /* N/Z of the distance, C and V clear */
     RETURN_TO_CALLER();
 }
 
@@ -23362,6 +24940,375 @@ Next battle_initSpawnMotion(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initVariantSpriteObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_battle_initVariantSpriteObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_battle_initVariantSpriteObject;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_battle_initVariantSpriteObject call_sprite_load_battle_initVariantSpriteObject(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_battle_initVariantSpriteObject){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battle_initVariantSpriteObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battle_initVariantSpriteObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r1, r2, r4, r5; } call_sprite_loadAnimationData_result_battle_initVariantSpriteObject;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battle_initVariantSpriteObject call_sprite_loadAnimationData_battle_initVariantSpriteObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battle_initVariantSpriteObject){ R1, R2, R4, R5 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_setPalette_result_battle_initVariantSpriteObject;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_battle_initVariantSpriteObject call_sprite_setPalette_battle_initVariantSpriteObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_battle_initVariantSpriteObject){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_battle_initVariantSpriteObject;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_battle_initVariantSpriteObject call_object_getFlip_battle_initVariantSpriteObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_battle_initVariantSpriteObject){ R0 };
+}
+
+typedef struct { u32 r2, r3; bool v; } call_sprite_setFlip_result_battle_initVariantSpriteObject;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result_battle_initVariantSpriteObject call_sprite_setFlip_battle_initVariantSpriteObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result_battle_initVariantSpriteObject){ R2, R3, OVERFLOW_FLAG() };
+}
+
+typedef struct {
+    u32 state;          /* r0: the state word written to the object */
+    u32 variant_table;  /* r1: address of the per-variant value table */
+    bool v;             /* V flag as left by sprite_setFlip */
+} VariantSpriteInit;
+
+/* Set up the sprite of a battle object whose variant is chosen by Param1,
+ * then move the object to its update state. */
+static VariantSpriteInit init_variant_sprite_object(u32 obj) {
+    VariantSpriteInit result;
+
+    /* Place the object on its panel, at ground height. */
+    call_object_setCoordinatesFromPanels_battle_initVariantSpriteObject(obj);
+    ST32(obj + oBattleObject_Z, 0);
+
+    /* Load the sprite (no shadow) and mark the object header with flag 2. */
+    call_sprite_load_battle_initVariantSpriteObject(0x80, 0x10, 0x4A, obj);
+    call_sprite_noShadow_battle_initVariantSpriteObject(obj);
+    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | 2);
+
+    /* Start animation 0 with palette 0, facing the object's way. */
+    ST8(obj + oBattleObject_CurAnim, 0);
+    ST8(obj + oBattleObject_CurAnimCopy, 0);
+    call_sprite_setAnimation_battle_initVariantSpriteObject(0, obj);
+    call_sprite_loadAnimationData_battle_initVariantSpriteObject(obj);
+    call_sprite_setPalette_battle_initVariantSpriteObject(0, obj);
+    u32 flip = call_object_getFlip_battle_initVariantSpriteObject(obj).r0;
+    result.v = call_sprite_setFlip_battle_initVariantSpriteObject(flip, obj).v;
+
+    /* Look up this variant's value and reset the object's working variables. */
+    result.variant_table = A_byte_80D1594;
+    u32 variant = LD8(obj + oBattleObject_Param1);
+    ST32(obj + (oBattleObject_ExtraVars + 4), LD32(result.variant_table + variant * 4));
+    ST32(obj + oBattleObject_ExtraVars, 0);
+    ST8(obj + oBattleObject_Param2, 0);
+
+    /* Switch to the update state (also clears action, phase and init flag). */
+    result.state = CUR_STATE_UPDATE;
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, result.state);
+
+    return result;
+}
+
+/* battle_initVariantSpriteObject(r5 = battle object) */
+Next battle_initVariantSpriteObject(void) {
+    VariantSpriteInit result = init_variant_sprite_object(R5);
+    R0 = result.state;
+    R1 = result.variant_table;
+    /* C ends clear (from the table index shift); V stays as sprite_setFlip left it:
+     * 0 + 0 gives V=0, 0x7FFFFFFF + 1 gives V=1, both without carry. */
+    SET_FLAGS_ADD((u32)result.v * 0x7FFFFFFFu, (u32)result.v);
+    SET_FLAGS_NZ(result.state);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_slideToTargetPanelTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_slideToTargetPanelTick;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_battle_slideToTargetPanelTick call_object_getFrontDirection_battle_slideToTargetPanelTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_battle_slideToTargetPanelTick){ R0 };
+}
+
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_battle_slideToTargetPanelTick;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result_battle_slideToTargetPanelTick call_object_getCoordinatesForPanels_battle_slideToTargetPanelTick(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result_battle_slideToTargetPanelTick){ R0, R1 };
+}
+
+typedef struct { u32 r0, r3; } call_e_isValueInRangeInclusive_result;
+/* register form: generated wrapper: e_isValueInRangeInclusive has no typed C interface yet */
+static inline call_e_isValueInRangeInclusive_result call_e_isValueInRangeInclusive(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(e_isValueInRangeInclusive);
+    return (call_e_isValueInRangeInclusive_result){ R0, R3 };
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_battle_slideToTargetPanelTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+/* register form: generated wrapper: sub_80D172C has no typed C interface yet */
+static inline void call_sub_80D172C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80D172C);
+}
+
+typedef struct { u32 r2, r3, r5, r6; } call_object_setPanelsFromCoordinates_result_battle_slideToTargetPanelTick;
+/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
+static inline call_object_setPanelsFromCoordinates_result_battle_slideToTargetPanelTick call_object_setPanelsFromCoordinates_battle_slideToTargetPanelTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setPanelsFromCoordinates);
+    return (call_object_setPanelsFromCoordinates_result_battle_slideToTargetPanelTick){ R2, R3, R5, R6 };
+}
+
+typedef struct { u32 r2, r3; } call_object_highlightPanel_result_battle_slideToTargetPanelTick;
+/* register form: generated wrapper: object_highlightPanel has no typed C interface yet */
+static inline call_object_highlightPanel_result_battle_slideToTargetPanelTick call_object_highlightPanel_battle_slideToTargetPanelTick(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_highlightPanel);
+    return (call_object_highlightPanel_result_battle_slideToTargetPanelTick){ R2, R3 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_battle_checkPanelIsHoleForAlliance_result;
+/* register form: generated wrapper: battle_checkPanelIsHoleForAlliance has no typed C interface yet */
+static inline call_battle_checkPanelIsHoleForAlliance_result call_battle_checkPanelIsHoleForAlliance(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_checkPanelIsHoleForAlliance);
+    return (call_battle_checkPanelIsHoleForAlliance_result){ R0, R2, R3 };
+}
+
+typedef struct { u32 r0, r1; bool c, v; } call_object_isCurrentPanelValid_result_battle_slideToTargetPanelTick;
+/* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
+static inline call_object_isCurrentPanelValid_result_battle_slideToTargetPanelTick call_object_isCurrentPanelValid_battle_slideToTargetPanelTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_isCurrentPanelValid);
+    return (call_object_isCurrentPanelValid_result_battle_slideToTargetPanelTick){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r5, r7; } call_battle_spawnSlidePanelRegion_result;
+/* register form: generated wrapper: battle_spawnSlidePanelRegion has no typed C interface yet */
+static inline call_battle_spawnSlidePanelRegion_result call_battle_spawnSlidePanelRegion(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_spawnSlidePanelRegion);
+    return (call_battle_spawnSlidePanelRegion_result){ R2, R5, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_slideToTargetPanelTick;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_slideToTargetPanelTick call_PlaySoundEffect_battle_slideToTargetPanelTick(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_slideToTargetPanelTick){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call_battle_spawnLinkedObject31_result;
+/* register form: generated wrapper: battle_spawnLinkedObject31 has no typed C interface yet */
+static inline call_battle_spawnLinkedObject31_result call_battle_spawnLinkedObject31(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnLinkedObject31);
+    return (call_battle_spawnLinkedObject31_result){ R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* CurPhase value once the slide velocity has been set up */
+#define SLIDE_PHASE_MOVING 4
+#define SLIDE_SOUND 0xBD
+
+typedef struct {
+    u32 r0, r1;
+    u32 nzValue; /* value whose N/Z flags match what the tick leaves behind */
+} SlideTickResult;
+
+/* One tick of an object sliding toward a target panel. ExtraVars holds:
+ *   +0: slide axis (bit 0 clear = X, set = Y)
+ *   +4: slide speed
+ *   +8: pointer to a word that is cleared when the object is destroyed */
+static SlideTickResult slide_to_target_panel_tick(u32 obj) {
+    SlideTickResult result;
+
+    /* First tick: set the velocity along the facing direction */
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        ST8(obj + oBattleObject_CurPhase, SLIDE_PHASE_MOVING);
+        call_object_getFrontDirection_result_battle_slideToTargetPanelTick front = call_object_getFrontDirection_battle_slideToTargetPanelTick(obj);
+        ST32(obj + oBattleObject_XVelocity,
+             front.r0 * LD32(obj + (oBattleObject_ExtraVars + 4)));
+        ST32(obj + oBattleObject_YVelocity, 0);
+    }
+
+    /* Coordinate of the target panel along the slide axis */
+    call_object_getCoordinatesForPanels_result_battle_slideToTargetPanelTick target = call_object_getCoordinatesForPanels_battle_slideToTargetPanelTick(
+        LD8(obj + oBattleObject_PanelX), LD8(obj + oBattleObject_PanelY));
+    bool alongY = (LD32(obj + oBattleObject_ExtraVars) & 1) != 0;
+    u32 targetCoord = alongY ? target.r1 : target.r0;
+
+    /* Move */
+    u32 oldX = LD32(obj + oBattleObject_X);
+    u32 newX = LD32(obj + oBattleObject_XVelocity) + oldX;
+    ST32(obj + oBattleObject_X, newX);
+    u32 yVelocity = LD32(obj + oBattleObject_YVelocity);
+    u32 oldY = LD32(obj + oBattleObject_Y);
+    u32 newY = yVelocity + oldY;
+    ST32(obj + oBattleObject_Y, newY);
+
+    u32 oldCoord = alongY ? oldY : oldX;
+    u32 newCoord = alongY ? newY : newX;
+
+    /* Snap to the target panel if this step reached or passed it */
+    if (targetCoord != oldCoord) {
+        call_e_isValueInRangeInclusive_result reached =
+            call_e_isValueInRangeInclusive(newCoord, oldCoord, targetCoord);
+        if (reached.r0 != 0) {
+            call_object_setCoordinatesFromPanels_battle_slideToTargetPanelTick(obj);
+            call_sub_80D172C(obj);
+        }
+    }
+
+    call_object_setPanelsFromCoordinates_battle_slideToTargetPanelTick(obj);
+    call_object_highlightPanel_battle_slideToTargetPanelTick(LD8(obj + oBattleObject_PanelX), LD8(obj + oBattleObject_PanelY));
+
+    /* With Param2 clear, check whether the object is now over a hole */
+    bool overHole = false;
+    if (LD8(obj + oBattleObject_Param2) == 0) {
+        call_battle_checkPanelIsHoleForAlliance_result hole =
+            call_battle_checkPanelIsHoleForAlliance(obj);
+        overHole = hole.r0 != 0;
+    }
+
+    if (overHole) {
+        /* Play the effect and spawn the linked object on this panel */
+        call_battle_spawnSlidePanelRegion_result region = call_battle_spawnSlidePanelRegion(obj);
+        call_PlaySoundEffect_battle_slideToTargetPanelTick(SLIDE_SOUND, region.r2);
+
+        call_object_getCoordinatesForPanels_result_battle_slideToTargetPanelTick pos = call_object_getCoordinatesForPanels_battle_slideToTargetPanelTick(
+            LD8(obj + oBattleObject_PanelX), LD8(obj + oBattleObject_PanelY));
+        u32 params = 8 | ((u32)LD8(obj + oBattleObject_Alliance) << 8);
+        call_battle_spawnLinkedObject31_result spawn = call_battle_spawnLinkedObject31(
+            pos.r0, pos.r1, 0, params, LD32(obj + oBattleObject_RelatedObject1Ptr));
+
+        result.r0 = spawn.r0;
+        result.r1 = spawn.r1;
+        result.nzValue = spawn.z ? 0 : (spawn.n ? 0x80000000u : 1);
+        return result;
+    }
+
+    call_object_isCurrentPanelValid_result_battle_slideToTargetPanelTick panel = call_object_isCurrentPanelValid_battle_slideToTargetPanelTick(obj);
+    if (panel.r0 != 0) {
+        result.r0 = panel.r0;
+        result.r1 = panel.r1;
+    } else {
+        /* Left the field: clear the owner's word and destroy the object */
+        u32 ownerWord = LD32(obj + (oBattleObject_ExtraVars + 8));
+        ST32(ownerWord, 0);
+        ST8(obj + oBattleObject_CurState, CUR_STATE_DESTROY);
+        result.r0 = CUR_STATE_DESTROY;
+        result.r1 = ownerWord;
+    }
+    result.nzValue = result.r0;
+    return result;
+}
+
+/* battle_slideToTargetPanelTick(r5 = battle object); r4, r5 and r6 are kept */
+Next battle_slideToTargetPanelTick(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    SlideTickResult result = slide_to_target_panel_tick(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_NZ(result.nzValue); /* C and V stay as the last callee left them */
+    R4 = savedR4, R5 = savedR5, R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_checkPanelIsHoleForAlliance ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_object_getPanelParameters_result_battle_checkPanelIsHoleForAlliance;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_battle_checkPanelIsHoleForAlliance call_object_getPanelParameters_battle_checkPanelIsHoleForAlliance(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_battle_checkPanelIsHoleForAlliance){ R0, R3 };
+}
+
+/* Is the object standing on its alliance's "hole" panel? If so, set the object's
+ * Param2 and return 1; otherwise return 0. */
+static u32 check_panel_is_hole_for_alliance(u32 object) {
+    call_object_getPanelParameters_result_battle_checkPanelIsHoleForAlliance panel =
+        call_object_getPanelParameters_battle_checkPanelIsHoleForAlliance(LD8(object + oBattleObject_PanelX),
+                                       LD8(object + oBattleObject_PanelY));
+
+    /* one panel-parameter mask per alliance */
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 hole_mask = LD32(A_off_80D1724 + alliance * 4);
+
+    if ((panel.r0 & hole_mask) == 0)
+        return 0;
+
+    ST8(object + oBattleObject_Param2, 1);
+    return 1;
+}
+
+/* battle_checkPanelIsHoleForAlliance(r5 = battle object) -> r0 = is hole,
+ * r2 = mask table address, r3 = as left by object_getPanelParameters */
+Next battle_checkPanelIsHoleForAlliance(void) {
+    R0 = check_panel_is_hole_for_alliance(R5);
+    R2 = A_off_80D1724;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnSlidePanelRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5; } call_object_spawnCollisionRegion_result_battle_spawnSlidePanelRegion;
@@ -23402,6 +25349,522 @@ Next battle_spawnSlidePanelRegion(void) {
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_spawnPanelAttackEffect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_ai_spawnPanelAttackEffect;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_ai_spawnPanelAttackEffect call_object_spawnType3_ai_spawnPanelAttackEffect(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_ai_spawnPanelAttackEffect){ R4, R5, R6, R7 };
+}
+
+/* Type-3 object index of the panel attack effect */
+#define PANEL_ATTACK_EFFECT_OBJECT 0x68
+/* Object header flag bit set on every spawned effect */
+#define PANEL_ATTACK_EFFECT_FLAG 0x10
+
+/* Values the original leaves in r0-r3. */
+typedef struct {
+    u32 object; /* spawned object, or 0 if the spawn failed */
+    u32 r1;
+    u32 r2;
+    u32 r3;
+} PanelAttackEffect;
+
+/* Spawn a panel attack effect at (panelX, panelY) with the given element, owned by
+ * `parent` and facing the same way. The damage word comes from r6, which passes
+ * through the spawn call. spawnArg3 and spawnArg4 are forwarded to the spawner. */
+static PanelAttackEffect spawn_panel_attack_effect(u32 panelX, u32 panelY, u32 element,
+                                                   u32 spawnArg3, u32 spawnArg4, u32 parent) {
+    call_object_spawnType3_result_ai_spawnPanelAttackEffect spawned =
+        call_object_spawnType3_ai_spawnPanelAttackEffect(PANEL_ATTACK_EFFECT_OBJECT, panelY, element, spawnArg3, spawnArg4);
+    u32 object = spawned.r5;
+    PanelAttackEffect result;
+
+    result.object = object;
+    if (object == 0) {
+        /* no free object slot: r1-r3 get back the first three arguments */
+        result.r1 = panelX;
+        result.r2 = panelY;
+        result.r3 = element;
+        return result;
+    }
+
+    ST8(object + oBattleObject_PanelX, panelX);
+    ST8(object + oBattleObject_PanelY, panelY);
+    ST8(object + oBattleObject_Element, element);
+    ST32(object + oBattleObject_RelatedObject1Ptr, parent);
+    ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawned.r6);
+
+    u32 allianceAndFlip = LD16(parent + oBattleObject_AllianceAndDirectionFlip);
+    ST16(object + oBattleObject_AllianceAndDirectionFlip, allianceAndFlip);
+
+    u32 headerFlags = LD8(object + oObjectHeader_Flags) | PANEL_ATTACK_EFFECT_FLAG;
+    ST8(object + oObjectHeader_Flags, headerFlags);
+
+    result.r1 = PANEL_ATTACK_EFFECT_FLAG;
+    result.r2 = headerFlags;
+    result.r3 = allianceAndFlip;
+    return result;
+}
+
+/* ai_spawnPanelAttackEffect(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
+ * r6 = damage) -> r0 = spawned object */
+Next ai_spawnPanelAttackEffect(void) {
+    u32 parent = R5;
+    PanelAttackEffect effect = spawn_panel_attack_effect(R0, R1, R2, R3, R4, parent);
+    R0 = effect.object;
+    R1 = effect.r1;
+    R2 = effect.r2;
+    R3 = effect.r3;
+    R5 = parent;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initPanelObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_battle_initPanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r0, r4; } call_object_createCollisionData_result_battle_initPanelObject;
+/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
+static inline call_object_createCollisionData_result_battle_initPanelObject call_object_createCollisionData_battle_initPanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_createCollisionData);
+    return (call_object_createCollisionData_result_battle_initPanelObject){ R0, R4 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_initPanelObject;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battle_initPanelObject call_object_freeMemory_battle_initPanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battle_initPanelObject){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r4, r6, r7; } call_object_setupCollisionData_result_battle_initPanelObject;
+/* register form: generated wrapper: object_setupCollisionData has no typed C interface yet */
+static inline call_object_setupCollisionData_result_battle_initPanelObject call_object_setupCollisionData_battle_initPanelObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(object_setupCollisionData);
+    return (call_object_setupCollisionData_result_battle_initPanelObject){ R1, R2, R4, R6, R7 };
+}
+
+typedef struct { u32 r3; } call_object_setCollisionHitEffect_result_battle_initPanelObject;
+/* register form: generated wrapper: object_setCollisionHitEffect has no typed C interface yet */
+static inline call_object_setCollisionHitEffect_result_battle_initPanelObject call_object_setCollisionHitEffect_battle_initPanelObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionHitEffect);
+    return (call_object_setCollisionHitEffect_result_battle_initPanelObject){ R3 };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_initPanelObject;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_initPanelObject call_object_clearCollisionRegion_battle_initPanelObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_initPanelObject){ R1 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8; } call_object_presentCollisionData_result_battle_initPanelObject;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_battle_initPanelObject call_object_presentCollisionData_battle_initPanelObject(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_battle_initPanelObject){ R3, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80D1A64_result;
+/* register form: generated wrapper: sub_80D1A64 has no typed C interface yet */
+static inline call_sub_80D1A64_result call_sub_80D1A64(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(sub_80D1A64);
+    return (call_sub_80D1A64_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+/* Height a panel object starts at (16.16 fixed point). */
+#define PANEL_OBJECT_START_Z (0x30 << 16)
+
+/* Collision data argument that is the same for every panel object (passed in r3). */
+#define PANEL_OBJECT_COLLISION_ARG3 3
+
+/* First-frame setup of a panel object: place it on its panel, give it collision data
+ * and move it to the update state. If no collision data can be created, the object
+ * is freed. The output registers are all left behind by the last game function called. */
+static void init_panel_object(u32 object, u32 r8) {
+    call_object_setCoordinatesFromPanels_battle_initPanelObject(object);
+    ST32(object + oBattleObject_Z, PANEL_OBJECT_START_Z);
+
+    u32 collisionData = call_object_createCollisionData_battle_initPanelObject(object).r0;
+    if (collisionData == 0) {
+        call_object_freeMemory_battle_initPanelObject(object);
+        return;
+    }
+
+    u32 param2 = LD8(object + oBattleObject_Param2);
+    u32 param3 = LD8(object + oBattleObject_Param3);
+    call_object_setupCollisionData_battle_initPanelObject(collisionData, param2, param3,
+                                   PANEL_OBJECT_COLLISION_ARG3, object);
+    call_object_setCollisionHitEffect_battle_initPanelObject(LD8(object + oBattleObject_Param4), object);
+
+    u32 clearedR1 = call_object_clearCollisionRegion_battle_initPanelObject(object).r1;
+    call_object_presentCollisionData_result_battle_initPanelObject present =
+        call_object_presentCollisionData_battle_initPanelObject(clearedR1, object, r8);
+
+    ST32(present.r5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    call_sub_80D1A64(present.r4, present.r5, present.r7, present.r8);
+}
+
+/* battle_initPanelObject(r5 = object, r8) */
+Next battle_initPanelObject(void) {
+    init_panel_object(R5, R8);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_stateBreakPanelHit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
+static inline void call_object_setCollisionRegion_battle_stateBreakPanelHit(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionRegion);
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_battle_stateBreakPanelHit;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_battle_stateBreakPanelHit call_object_getFlip_battle_stateBreakPanelHit(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_battle_stateBreakPanelHit){ R0 };
+}
+
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_battle_stateBreakPanelHit;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result_battle_stateBreakPanelHit call_object_getCoordinatesForPanels_battle_stateBreakPanelHit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result_battle_stateBreakPanelHit){ R0, R1 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_stateBreakPanelHit;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_battle_stateBreakPanelHit call_spawn_t1_0x0_EffectObject_battle_stateBreakPanelHit(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_battle_stateBreakPanelHit){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; } call_object_breakPanel_dup3_result;
+/* register form: generated wrapper: object_breakPanel_dup3 has no typed C interface yet */
+static inline call_object_breakPanel_dup3_result call_object_breakPanel_dup3(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_breakPanel_dup3);
+    return (call_object_breakPanel_dup3_result){ R1, R2, R3, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_stateBreakPanelHit;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_stateBreakPanelHit call_object_clearCollisionRegion_battle_stateBreakPanelHit(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_stateBreakPanelHit){ R1 };
+}
+
+#define PANEL_BREAK_PHASE_WAIT    4
+#define PANEL_BREAK_WAIT_FRAMES   10
+#define PANEL_BREAK_EFFECT        0x34
+
+/* Battle object state: break the panel under the object with a hit effect,
+ * wait a few frames with the collision region active, then destroy the object. */
+static void state_break_panel_hit(u32 obj) {
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        ST8(obj + oBattleObject_CurPhase, PANEL_BREAK_PHASE_WAIT);
+        call_object_setCollisionRegion_battle_stateBreakPanelHit(1, obj);
+
+        /* effect parameter: facing in the high byte, effect id in the low byte */
+        u32 effect = (call_object_getFlip_battle_stateBreakPanelHit(obj).r0 << 8) + PANEL_BREAK_EFFECT;
+        call_object_getCoordinatesForPanels_result_battle_stateBreakPanelHit pos =
+            call_object_getCoordinatesForPanels_battle_stateBreakPanelHit(LD8(obj + oBattleObject_PanelX),
+                                                LD8(obj + oBattleObject_PanelY));
+        call_spawn_t1_0x0_EffectObject_battle_stateBreakPanelHit(pos.r0, pos.r1, 0, effect);
+
+        call_object_breakPanel_dup3(LD8(obj + oBattleObject_PanelX),
+                                    LD8(obj + oBattleObject_PanelY));
+        ST16(obj + oBattleObject_Timer, PANEL_BREAK_WAIT_FRAMES);
+    } else {
+        s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+        ST16(obj + oBattleObject_Timer, timer);
+        if (timer <= 0) {
+            call_object_clearCollisionRegion_battle_stateBreakPanelHit(obj);
+            ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        }
+    }
+}
+
+/* battle_stateBreakPanelHit(r5 = battle object) */
+Next battle_stateBreakPanelHit(void) {
+    u32 saved_r4 = R4;   /* the effect spawn takes its parameter in r4 */
+    state_break_panel_hit(R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_spawnType6aPanelStrike ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_object_spawnType3_result_ai_spawnType6aPanelStrike;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_ai_spawnType6aPanelStrike call_object_spawnType3_ai_spawnType6aPanelStrike(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_ai_spawnType6aPanelStrike){ R5, R6, R7 };
+}
+
+#define TYPE6A_OBJECT_ID     0x6A
+#define TYPE6A_HEADER_FLAG   0x10  /* header flag set on every strike spawned here */
+
+typedef struct {
+    u32 r0, r1, r2, r3, r5;
+} PanelStrikeRegs;
+
+/* Spawn the type 0x6A (type 3 object) strike on a panel, on the same side and facing
+ * as the parent object. If no object slot is free, nothing is written and
+ * panelX/panelY/element come back in r1-r3. */
+static PanelStrikeRegs spawn_type6a_panel_strike(u32 panelX, u32 panelY, u32 element,
+                                                 u32 arg3, u32 arg4, u32 parent) {
+    call_object_spawnType3_result_ai_spawnType6aPanelStrike spawn =
+        call_object_spawnType3_ai_spawnType6aPanelStrike(TYPE6A_OBJECT_ID, panelY, element, arg3, arg4);
+    u32 strike = spawn.r5;
+    PanelStrikeRegs out = { strike, panelX, panelY, element, parent };
+
+    if (strike == 0)
+        return out;
+
+    ST8(strike + oBattleObject_PanelX, panelX);
+    ST8(strike + oBattleObject_PanelY, panelY);
+    ST8(strike + oBattleObject_Element, element);
+    ST32(strike + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawn.r6);
+
+    u32 allianceAndFlip = LD16(parent + oBattleObject_AllianceAndDirectionFlip);
+    ST16(strike + oBattleObject_AllianceAndDirectionFlip, allianceAndFlip);
+
+    u32 headerFlags = LD8(strike + oObjectHeader_Flags) | TYPE6A_HEADER_FLAG;
+    ST8(strike + oObjectHeader_Flags, headerFlags);
+
+    /* the original leaves its scratch values in r1-r3 */
+    out.r1 = TYPE6A_HEADER_FLAG;
+    out.r2 = headerFlags;
+    out.r3 = allianceAndFlip;
+    return out;
+}
+
+/* ai_spawnType6aPanelStrike(r0 = panel X, r1 = panel Y, r2 = element, r3/r4 = spawn args,
+ * r5 = parent object, r6 = damage word) -> r0 = new object or 0 */
+Next ai_spawnType6aPanelStrike(void) {
+    PanelStrikeRegs out = spawn_type6a_panel_strike(R0, R1, R2, R3, R4, R5);
+    R0 = out.r0;
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    R5 = out.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnInitCollision ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4; } call_object_createCollisionData_result_battle_spawnInitCollision;
+/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
+static inline call_object_createCollisionData_result_battle_spawnInitCollision call_object_createCollisionData_battle_spawnInitCollision(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_createCollisionData);
+    return (call_object_createCollisionData_result_battle_spawnInitCollision){ R0, R4 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_spawnInitCollision;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battle_spawnInitCollision call_object_freeMemory_battle_spawnInitCollision(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battle_spawnInitCollision){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r6, r7; } call_object_setupCollisionData_result_battle_spawnInitCollision;
+/* register form: generated wrapper: object_setupCollisionData has no typed C interface yet */
+static inline call_object_setupCollisionData_result_battle_spawnInitCollision call_object_setupCollisionData_battle_spawnInitCollision(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(object_setupCollisionData);
+    return (call_object_setupCollisionData_result_battle_spawnInitCollision){ R2, R4, R6, R7 };
+}
+
+typedef struct { u32 r1; } call_object_setCollisionRegion_result_battle_spawnInitCollision;
+/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
+static inline call_object_setCollisionRegion_result_battle_spawnInitCollision call_object_setCollisionRegion_battle_spawnInitCollision(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionRegion);
+    return (call_object_setCollisionRegion_result_battle_spawnInitCollision){ R1 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8; } call_object_presentCollisionData_result_battle_spawnInitCollision;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_battle_spawnInitCollision call_object_presentCollisionData_battle_spawnInitCollision(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_battle_spawnInitCollision){ R3, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r5, r8; } call_battle_waitHitOrTimeoutUpdate_result;
+/* register form: generated wrapper: battle_waitHitOrTimeoutUpdate has no typed C interface yet */
+static inline call_battle_waitHitOrTimeoutUpdate_result call_battle_waitHitOrTimeoutUpdate(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(battle_waitHitOrTimeoutUpdate);
+    return (call_battle_waitHitOrTimeoutUpdate_result){ R5, R8 };
+}
+
+/* Give a freshly spawned battle object its collision data, switch it to the update state and
+ * run its first hit/timeout update. If no collision data can be created, the object is freed.
+ * R5 and R8 are left as the last callee leaves them. */
+static void spawn_init_collision(u32 object, u32 r8_value) {
+    call_object_createCollisionData_result_battle_spawnInitCollision created = call_object_createCollisionData_battle_spawnInitCollision(object);
+    if (created.r0 == 0) {
+        call_object_freeMemory_battle_spawnInitCollision(object);
+        return;
+    }
+
+    call_object_setupCollisionData_battle_spawnInitCollision(created.r0, 0, 0x18, 0, object);
+    ST8(object + oBattleObject_Element, 0);
+
+    call_object_setCollisionRegion_result_battle_spawnInitCollision region = call_object_setCollisionRegion_battle_spawnInitCollision(2, object);
+    call_object_presentCollisionData_result_battle_spawnInitCollision presented =
+        call_object_presentCollisionData_battle_spawnInitCollision(region.r1, object, r8_value);
+
+    /* One word covers the state, action, phase and phase-initialized bytes. */
+    ST32(presented.r5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    call_battle_waitHitOrTimeoutUpdate(presented.r4, presented.r5, presented.r7, presented.r8);
+}
+
+/* battle_spawnInitCollision(r5 = battle object, r8) -> r5, r8 */
+Next battle_spawnInitCollision(void) {
+    spawn_init_collision(R5, R8);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_waitHitOrTimeoutUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_removeCollisionData_result_battle_waitHitOrTimeoutUpdate;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_battle_waitHitOrTimeoutUpdate call_object_removeCollisionData_battle_waitHitOrTimeoutUpdate(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_battle_waitHitOrTimeoutUpdate){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_waitHitOrTimeoutUpdate;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battle_waitHitOrTimeoutUpdate call_battle_isBattleOver_battle_waitHitOrTimeoutUpdate(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battle_waitHitOrTimeoutUpdate){ R0, R1, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8; bool z, n, c, v; } call_object_presentCollisionData_result_battle_waitHitOrTimeoutUpdate;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_battle_waitHitOrTimeoutUpdate call_object_presentCollisionData_battle_waitHitOrTimeoutUpdate(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_battle_waitHitOrTimeoutUpdate){ R0, R1, R2, R3, R4, R5, R6, R7, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_waitHitOrTimeoutUpdate;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_waitHitOrTimeoutUpdate call_object_clearCollisionRegion_battle_waitHitOrTimeoutUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_waitHitOrTimeoutUpdate){ R1 };
+}
+
+/* Per-frame wait of a hit-detecting battle object: it lasts until it hits something
+ * or its timer (Param1) runs out, then removes its collision region and destroys itself.
+ * A qualifying hit also writes 1 to the header flags of the related object. */
+static void wait_hit_or_timeout(u32 r4, u32 obj, u32 r7, u32 r8) {
+    call_object_removeCollisionData_result_battle_waitHitOrTimeoutUpdate removed = call_object_removeCollisionData_battle_waitHitOrTimeoutUpdate(r4, obj, r7);
+    u32 self = removed.r5;
+
+    u8 timer = LD8(self + oBattleObject_Param1) - 1;
+    ST8(self + oBattleObject_Param1, timer);
+
+    if (timer != 0) {
+        u32 collision = LD32(self + oBattleObject_CollisionDataPtr);
+        u32 hit_flags = LD32(collision + oCollisionData_FlagsFromCollision);
+        bool hit_target = false;
+
+        if (hit_flags != 0) {
+            /* which hit flags count depends on the object's side */
+            u32 alliance = LD8(self + oBattleObject_Alliance);
+            u32 target_mask = LD32(A_byte_80D1BE8 + alliance * 4);
+            hit_target = (hit_flags & target_mask) != 0 && (hit_flags & 0x4000) == 0;
+        }
+
+        if (!hit_target) {
+            /* keep waiting: put the collision region back unless the battle has ended */
+            call_battle_isBattleOver_result_battle_waitHitOrTimeoutUpdate battle = call_battle_isBattleOver_battle_waitHitOrTimeoutUpdate();
+            if (battle.r0 == 0)
+                call_object_presentCollisionData_battle_waitHitOrTimeoutUpdate(battle.r1, self, r8);
+            return;
+        }
+
+        u32 related = LD32(self + oBattleObject_RelatedObject1Ptr);
+        ST8(related + oObjectHeader_Flags, 1);
+    }
+
+    call_object_clearCollisionRegion_battle_waitHitOrTimeoutUpdate(self);
+    ST32(self + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+}
+
+/* battle_waitHitOrTimeoutUpdate(r5 = battle object); r5 and r8 are left as the callees leave them */
+Next battle_waitHitOrTimeoutUpdate(void) {
+    wait_hit_or_timeout(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -29313,10 +31776,11 @@ Next object_updateSlideMovement(void) {
 
 /* ── battle_phaseWaitThenAdvance ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_setObjectExtraVar1To10_80D8C06 has no typed C interface yet */
+void set_object_extra_count(u32 object);
+/* register form: generated wrapper: battle_setObjectExtraVar1To10_80D8C06 runs its typed function set_object_extra_count directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_setObjectExtraVar1To10_80D8C06(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_setObjectExtraVar1To10_80D8C06);
+    set_object_extra_count(R5);
 }
 
 /* Frames to wait before advancing; written to the timer on first entry. */
@@ -29730,7 +32194,7 @@ Next battle_spawnPanelElementEffect(void) {
 /* ── battle_setObjectExtraVar1To10_80D8C06 ── */
 /* Store the "extra vars" word of the battle object in r5, setting its second
  * halfword slot to 10. */
-static void set_object_extra_count(u32 object) {
+void set_object_extra_count(u32 object) {
     ST32(object + (oBattleObject_ExtraVars + 4), 0xA);
 }
 
@@ -30413,9 +32877,10 @@ Next battle_objectDestructOnHitPhase_80DA886(void) {
 
 /* ── battle_objectForceAction4OnStateBit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+u32 read_alliance_permission_flags(u32 toolkit);
+/* register form: generated wrapper: battle_getStateUnk5c_800139A runs its typed function read_alliance_permission_flags directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_getStateUnk5c_800139A(void) {
-    GUEST_CALL(battle_getStateUnk5c_800139A);
+    R0 = read_alliance_permission_flags(R10);
     return R0;
 }
 
@@ -31018,6 +33483,40 @@ Next battle_waitThenSetAction4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_beginDestroy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_object_beginDestroy;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_object_beginDestroy call_object_clearCollisionRegion_object_beginDestroy(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_object_beginDestroy){ R1 };
+}
+
+/* Object header flag bit 1: the object is drawn. */
+#define BEGIN_DESTROY_FLAG_VISIBLE 0x02
+
+/* Start destroying a battle object: hide it, drop its collision region and
+ * switch it to the destroy state (action, phase and phase-initialized all reset).
+ * Returns the state word written. */
+static u32 begin_object_destroy(u32 object) {
+    u8 flags = LD8(object + oObjectHeader_Flags);
+    ST8(object + oObjectHeader_Flags, flags & ~BEGIN_DESTROY_FLAG_VISIBLE);
+
+    call_object_clearCollisionRegion_object_beginDestroy(object);
+
+    u32 state = CUR_STATE_DESTROY;
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, state);
+    return state;
+}
+
+/* object_beginDestroy(r5 = object) -> r0 = new state word; r1 is left by the callee */
+Next object_beginDestroy(void) {
+    R0 = begin_object_destroy(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateObjectByAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_battle_updateObjectByAction;
@@ -31345,6 +33844,28 @@ static u32 spawn_object200_at_panel(u32 panelX, u32 panelY, u32 spawnArg2, u32 p
  * r5 = parent object) -> r5 = parent object */
 Next battle_spawnObject200AtPanel(void) {
     R5 = spawn_object200_at_panel(R0, R1, R2, R3, R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_applyPanelXOriginOffset ── */
+/* Width of one panel in the object's X coordinate (40 pixels, 16.16 fixed point). */
+#define PANEL_WIDTH_X 0x280000
+
+/* Shift the X position kept in the object's first ExtraVars word by a whole number of
+ * panels: the object's panel column measured from an origin column that depends on
+ * which way it faces (4 - (alliance ^ direction flip)). */
+static void apply_panel_x_origin_offset(u32 object) {
+    u32 facing = LD8(object + oBattleObject_Alliance) ^ LD8(object + oBattleObject_DirectionFlip);
+    u32 originColumn = 4 - facing;
+    u32 columnsFromOrigin = LD8(object + oBattleObject_PanelX) - originColumn;
+    u32 x = LD32(object + oBattleObject_ExtraVars);
+
+    ST32(object + oBattleObject_ExtraVars, x + columnsFromOrigin * PANEL_WIDTH_X);
+}
+
+/* object_applyPanelXOriginOffset(r5 = battle object) */
+Next object_applyPanelXOriginOffset(void) {
+    apply_panel_x_origin_offset(R5);
     RETURN_TO_CALLER();
 }
 
@@ -32027,10 +34548,11 @@ Next t4_0x2_80E0638(void) {
 /* ── battleObject_setUpdateStateAndDispatch_80E0654 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80E0668_result;
-/* register form: generated wrapper: sub_80E0668 has no typed C interface yet */
+void dispatch_phase(u32 object, u32 r10_pass_through);
+/* register form: generated wrapper: sub_80E0668 runs its typed function dispatch_phase directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_80E0668_result call_sub_80E0668(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80E0668);
+    dispatch_phase(R5, R10);
     return (call_sub_80E0668_result){ R5, R8, R9, R10, R11, R12 };
 }
 
@@ -32078,7 +34600,7 @@ static void call_phase_handler_sub_80E0668(u32 phase, u32 handler) {
 /* Typed body: pick the handler for the object's current phase and call it.
  * r10 passes through to the callee via the guest register file; the callee's
  * register outputs (r5, r8-r12) are left in place by the call itself. */
-static void dispatch_phase(u32 object, u32 r10_pass_through) {
+void dispatch_phase(u32 object, u32 r10_pass_through) {
     u32 phase = LD8(object + oBattleObject_CurPhase);
     u32 handler = LD32(A_off_80E067C + phase);
     call_phase_handler_sub_80E0668(phase, handler);

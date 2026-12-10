@@ -2515,7 +2515,7 @@ Next SetOWPlayerFacingDirection(void) {
 /* ── GetOWPlayerFacingDirection ── */
 /* Returns the facing direction byte of the overworld player object.
  * `toolkit` is the toolkit pointer the caller passes in r10. */
-static u32 get_ow_player_facing_direction(u32 toolkit) {
+u32 get_ow_player_facing_direction(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
     return LD8(player + oOWPlayerObject_FacingDirection);

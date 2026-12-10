@@ -1880,7 +1880,7 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_SuperArmor call_Se
 enum { NAVI_STAT_SUPER_ARMOR = 0x23 };
 
 /* NaviCust program "SuperArmor": enable Super Armor in the current PET navi's stats. */
-static void apply_super_armor_program(void) {
+void apply_super_armor_program(void) {
     call_SetCurPETNaviStatsByte_navicust_NCP_SuperArmor(0, NAVI_STAT_SUPER_ARMOR, 1);
 }
 
@@ -1916,7 +1916,7 @@ enum {
 };
 
 /* NaviCust "Custom +1": raise the current navi's Custom stat by one, capped at 8. */
-static void apply_custom1_program(void) {
+void apply_custom1_program(void) {
     s32 custom = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_Custom1(0, CUSTOM1_STAT).r0 + 1);
 
     if (custom > CUSTOM1_STAT_MAX)
@@ -1959,7 +1959,7 @@ enum {
 
 /* NaviCust program MegFldr1: raise the current navi's MegaChip folder limit by one,
  * capped at 10. */
-static void apply_meg_folder_1(void) {
+void apply_meg_folder_1(void) {
     s32 limit = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr1(0, MEG_FOLDER_STAT).r0 + 1);
 
     if (limit > MEG_FOLDER_STAT_MAX)
@@ -2195,7 +2195,7 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe call_SetC
 
 /* NaviCust program "FlotShoe": give the current PET navi the Float Shoes ability
  * (its FloatShoes stat byte is set to 1). */
-static void install_float_shoes(void) {
+void install_float_shoes(void) {
     call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(0, oNaviStats_FloatShoes, 1);
 }
 
@@ -2218,7 +2218,7 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_AirShoes call_SetC
 }
 
 /* NaviCust program "AirShoes": give the current PET Navi the Air Shoes ability. */
-static void install_air_shoes(void) {
+void install_air_shoes(void) {
     call_SetCurPETNaviStatsByte_navicust_NCP_AirShoes(0, oNaviStats_AirShoes, 1);
 }
 
@@ -2243,7 +2243,7 @@ static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht call_SetC
 /* navicust_NCP_UnderSht: sets the under-shirt PET navi stat byte.
  * Calls SetCurPETNaviStatsByte(0, oNaviStats_UnderShirt, 1). The callee's
  * result registers and flags are left as they are, as in the original. */
-static void set_under_shirt_navi_stat(void) {
+void set_under_shirt_navi_stat(void) {
     call_SetCurPETNaviStatsByte_navicust_NCP_UnderSht(0, oNaviStats_UnderShirt, 1);
 }
 
@@ -2536,30 +2536,34 @@ Next navicust_NCP_BustPack(void) {
 /* ── navicust_NCP_BodyPack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_navicust_NCP_SuperArmor_result;
-/* register form: generated wrapper: navicust_NCP_SuperArmor has no typed C interface yet */
+void apply_super_armor_program(void);
+/* register form: generated wrapper: navicust_NCP_SuperArmor runs its typed function apply_super_armor_program directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_NCP_SuperArmor_result call_navicust_NCP_SuperArmor(void) {
-    GUEST_CALL(navicust_NCP_SuperArmor);
+    apply_super_armor_program();
     return (call_navicust_NCP_SuperArmor_result){ R3 };
 }
 
 typedef struct { u32 r3; } call_navicust_NCP_FlotShoe_result;
-/* register form: generated wrapper: navicust_NCP_FlotShoe has no typed C interface yet */
+void install_float_shoes(void);
+/* register form: generated wrapper: navicust_NCP_FlotShoe runs its typed function install_float_shoes directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_NCP_FlotShoe_result call_navicust_NCP_FlotShoe(void) {
-    GUEST_CALL(navicust_NCP_FlotShoe);
+    install_float_shoes();
     return (call_navicust_NCP_FlotShoe_result){ R3 };
 }
 
 typedef struct { u32 r3; } call_navicust_NCP_AirShoes_result;
-/* register form: generated wrapper: navicust_NCP_AirShoes has no typed C interface yet */
+void install_air_shoes(void);
+/* register form: generated wrapper: navicust_NCP_AirShoes runs its typed function install_air_shoes directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_NCP_AirShoes_result call_navicust_NCP_AirShoes(void) {
-    GUEST_CALL(navicust_NCP_AirShoes);
+    install_air_shoes();
     return (call_navicust_NCP_AirShoes_result){ R3 };
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_navicust_NCP_UnderSht_result;
-/* register form: generated wrapper: navicust_NCP_UnderSht has no typed C interface yet */
+void set_under_shirt_navi_stat(void);
+/* register form: generated wrapper: navicust_NCP_UnderSht runs its typed function set_under_shirt_navi_stat directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_NCP_UnderSht_result call_navicust_NCP_UnderSht(void) {
-    GUEST_CALL(navicust_NCP_UnderSht);
+    set_under_shirt_navi_stat();
     return (call_navicust_NCP_UnderSht_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -2581,16 +2585,18 @@ Next navicust_NCP_BodyPack(void) {
 /* ── navicust_NCP_FldrPak1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_navicust_NCP_MegFldr1_result;
-/* register form: generated wrapper: navicust_NCP_MegFldr1 has no typed C interface yet */
+void apply_meg_folder_1(void);
+/* register form: generated wrapper: navicust_NCP_MegFldr1 runs its typed function apply_meg_folder_1 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_NCP_MegFldr1_result call_navicust_NCP_MegFldr1(void) {
-    GUEST_CALL(navicust_NCP_MegFldr1);
+    apply_meg_folder_1();
     return (call_navicust_NCP_MegFldr1_result){ R2, R3 };
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_navicust_NCP_Custom1_result;
-/* register form: generated wrapper: navicust_NCP_Custom1 has no typed C interface yet */
+void apply_custom1_program(void);
+/* register form: generated wrapper: navicust_NCP_Custom1 runs its typed function apply_custom1_program directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_NCP_Custom1_result call_navicust_NCP_Custom1(void) {
-    GUEST_CALL(navicust_NCP_Custom1);
+    apply_custom1_program();
     return (call_navicust_NCP_Custom1_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 

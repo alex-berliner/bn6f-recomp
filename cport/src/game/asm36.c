@@ -1917,11 +1917,12 @@ Next submenu_handleConfirmOrExitInput(void) {
 /* ── battle_confirmSpawnPanelWrap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r10; } call_battle_confirmSpawnPanel_result;
-/* register form: generated wrapper: battle_confirmSpawnPanel has no typed C interface yet */
+void confirm_spawn_panel(u32 caller_r4, u32 obj);
+/* register form: generated wrapper: battle_confirmSpawnPanel runs its typed function confirm_spawn_panel directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_confirmSpawnPanel_result call_battle_confirmSpawnPanel(u32 r4, u32 r5) {
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(battle_confirmSpawnPanel);
+    confirm_spawn_panel(R4, R5);
     return (call_battle_confirmSpawnPanel_result){ R5, R10 };
 }
 
@@ -3273,7 +3274,7 @@ static inline call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battle_con
  * - Panels listed in +0x5C/+0x60 are refused with a message.
  * - Otherwise the cell cost is checked, then the panel is placed.
  * caller_r4 is the r4 the caller passed in, still live for the message script. */
-static void confirm_spawn_panel(u32 caller_r4, u32 obj) {
+void confirm_spawn_panel(u32 caller_r4, u32 obj) {
     call_getStructFrom2008450_result_battle_confirmSpawnPanel menu = call_getStructFrom2008450_battle_confirmSpawnPanel(4);
     u32 cell = (u32)LD16(obj + 0x20) + LD16(obj + 0x24);
 

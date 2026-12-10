@@ -1907,7 +1907,7 @@ Next battle_SetObjectHitModifier_8019F86(void) {
 /* Store an element byte on a battle object and split it into its two nibbles
  * on the object's collision data: low nibble = primary, high nibble = secondary.
  * Returns 0xF0, the high-nibble mask the original leaves in r2. */
-static u32 battle_object_set_element(u32 object, u32 element) {
+u32 battle_object_set_element(u32 object, u32 element) {
     u32 highMask = 0xF0;
     u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
 
@@ -2252,7 +2252,7 @@ static inline call_object_applySelfCollision_8019F44_result call_object_applySel
  * returns the target-side table argument, which the original leaves in r2
  * unless time is stopped. The self-side lookup uses the caller's r1 as its
  * second argument, as the original does. */
-static u32 update_collision_data(u32 obj, u32 hit_modifier_base,
+u32 update_collision_data(u32 obj, u32 hit_modifier_base,
                                  u32 self_table_arg, u32 target_table_arg) {
     u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
     u32 result_r2 = target_table_arg;

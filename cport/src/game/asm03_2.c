@@ -1259,7 +1259,7 @@ static inline call_sprite_makeUnscalable_result_sub_80468E0 call_sprite_makeUnsc
  * and then let sprite_makeUnscalable do its work on the same object.
  * Everything the caller sees afterwards — r0-r3, the NZCV flags and lr — is
  * exactly what sprite_makeUnscalable leaves behind; r4-r7 are untouched. */
-static void clear_byte_and_make_unscalable(u32 ptr)
+void clear_byte_and_make_unscalable(u32 ptr)
 {
     ST8(ptr, 0);
     call_sprite_makeUnscalable_sub_80468E0(ptr);
@@ -1289,7 +1289,7 @@ static inline call_sprite_makeUnscalable_result_sub_80468EC call_sprite_makeUnsc
  * that callee leaves behind. Because the original pushes/pops r4-r7 around
  * the body, r5 ends the call with its entry-time value even though the
  * pointer is formed in it, so it is passed in and returned unchanged. */
-static u32 clear_entry_and_make_unscalable(u32 index, u32 saved_r5) {
+u32 clear_entry_and_make_unscalable(u32 index, u32 saved_r5) {
     u32 entry = A_byte_2011860 + index * 0x58;
 
     ST8(entry, 0);                        /* mov r0,#0; strb r0,[r5] */
@@ -1306,10 +1306,11 @@ Next battle_clearEntryFlagAndMakeUnscalable_80468EC(void) {
 /* ── sprite_clearScaleOfActiveSlots_8046900 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sprite_clearScaleAndMakeUnscalable_80468E0_result;
-/* register form: generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 has no typed C interface yet */
+void clear_byte_and_make_unscalable(u32 ptr);
+/* register form: generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 runs its typed function clear_byte_and_make_unscalable directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_clearScaleAndMakeUnscalable_80468E0_result call_sprite_clearScaleAndMakeUnscalable_80468E0(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sprite_clearScaleAndMakeUnscalable_80468E0);
+    clear_byte_and_make_unscalable(R5);
     return (call_sprite_clearScaleAndMakeUnscalable_80468E0_result){ R2, R3, R4, R5, R6, R7 };
 }
 
@@ -8739,6 +8740,17 @@ static u32 sub_804C844_impl(u32 obj) {
 
 Next sub_804C844(void) {
     R5 = sub_804C844_impl(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_804CBA0 ── */
+/* Empty hook: does nothing in the original game (it only saves and restores registers). */
+static void empty_hook(void) {
+}
+
+/* nullsub_804CBA0() -> nothing; r4-r7 are left as the caller had them. */
+Next nullsub_804CBA0(void) {
+    empty_hook();
     RETURN_TO_CALLER();
 }
 

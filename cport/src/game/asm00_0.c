@@ -1924,7 +1924,7 @@ Next updatePlayerGameState_800107A(void) {
 /* ── saveRealWorldPos_8001092 ── */
 /* Store the real-world position, facing and map id into the game state.
  * The game state pointer is reached through the toolkit at r10. */
-static void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 toolkit) {
+void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     ST32(game_state + oGameState_SavedRealWorldX, x);
     ST32(game_state + oGameState_SavedRealWorldY, y);
@@ -2177,7 +2177,7 @@ static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r
 
 /* Returns the 2-bit octant of the angle of (dx, dy), plus 1, so the result is 1..4.
  * For the zero vector, returns 0 (the original leaves r0 unchanged, and r0 is 0 there). */
-static u32 angle_octant(u32 dx, u32 dy) {
+u32 angle_octant(u32 dx, u32 dy) {
     if ((dx | dy) == 0)
         return 0;
     u32 angle = call_calcAngle_800117C(dx, dy).r0;
@@ -2470,7 +2470,7 @@ Next battle_orStateFlags5c_8001382(void) {
 /* ── battle_getStateUnk5c_800139A ── */
 /* Reads the alliance permission flags from the battle state that the toolkit
  * (passed in r10) points to. */
-static u32 read_alliance_permission_flags(u32 toolkit) {
+u32 read_alliance_permission_flags(u32 toolkit) {
     u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
     return LD32(battle_state + oBattleState_AlliancePermissionFlags);
 }
@@ -3518,7 +3518,7 @@ static inline call_SetInterruptCallback_result_SetDummyBGScrollCallbacks call_Se
 /* Points both scroll-callback slots and the HBlank slot at do-nothing
  * handlers, then registers the HBlank handler with the interrupt system.
  * Returns the HBlank handler address, which the original leaves in r1. */
-static u32 install_dummy_bg_scroll_callbacks(void) {
+u32 install_dummy_bg_scroll_callbacks(void) {
     u32 empty_scroll_handler = A_nullsub_39 + 1;
     u32 empty_hblank_handler = A_nullsub_38 + 1;
 
@@ -3585,6 +3585,17 @@ Next CallBGScrollCallback1(void) {
     /* push {lr} / pop {pc} in the original just trampoline through to the callback,
      * which returns directly to the caller of CallBGScrollCallback1. No locals survive. */
     call_bg_scroll_callback1();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_35 ── */
+/* Empty stub: does nothing. */
+static void do_nothing_nullsub_35(void) {
+}
+
+/* nullsub_35() */
+Next nullsub_35(void) {
+    do_nothing_nullsub_35();
     RETURN_TO_CALLER();
 }
 

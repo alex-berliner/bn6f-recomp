@@ -2455,6 +2455,57 @@ Next battleObjectStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── objectWaitFramesThenSetStateC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_objectWaitFramesThenSetStateC;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_objectWaitFramesThenSetStateC call_IsScreenFadeActive_objectWaitFramesThenSetStateC(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_objectWaitFramesThenSetStateC){ R0, R1, R3 };
+}
+
+#define WAIT_TIMER_OFFSET   0x40    /* u32 frame counter in the object */
+#define OBJECT_STATE_OFFSET 0x2     /* halfword written when the wait is over */
+
+enum {
+    WAIT_FRAMES     = 0x32,
+    STATE_AFTER_WAIT = 0xC
+};
+
+/* Final r0, plus the values that determine the condition flags on return. */
+typedef struct {
+    u32 r0;
+    u32 cmp_lhs, cmp_rhs;   /* last comparison made (sets C and V) */
+    u32 nz_value;           /* last value that set N and Z */
+} WaitResult;
+
+/* Count one frame on the object. Once at least WAIT_FRAMES have passed and no
+ * screen fade is running, move the object to state 0xC. */
+static WaitResult wait_frames_then_set_state_c(u32 object) {
+    u32 frames = LD32(object + WAIT_TIMER_OFFSET) + 1;
+    ST32(object + WAIT_TIMER_OFFSET, frames);
+
+    if ((s32)frames < WAIT_FRAMES)
+        return (WaitResult){ frames, frames, WAIT_FRAMES, frames - WAIT_FRAMES };
+
+    u32 fading = call_IsScreenFadeActive_objectWaitFramesThenSetStateC().r0;
+    if (fading != 0)
+        return (WaitResult){ fading, fading, 0, fading };
+
+    ST16(object + OBJECT_STATE_OFFSET, STATE_AFTER_WAIT);
+    /* C and V still come from the "fade finished" comparison of 0 with 0 */
+    return (WaitResult){ STATE_AFTER_WAIT, 0, 0, STATE_AFTER_WAIT };
+}
+
+/* objectWaitFramesThenSetStateC(r5 = object) -> r0, flags */
+Next objectWaitFramesThenSetStateC(void) {
+    WaitResult result = wait_frames_then_set_state_c(R5);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
+    SET_FLAGS_NZ(result.nz_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_runFirstTutorialChatboxStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_battle_runFirstTutorialChatboxStep;

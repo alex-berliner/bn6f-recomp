@@ -288,10 +288,11 @@ Next battle_matchTrackedSpriteAndShrink_811CBD0(void) {
 
 /* ── object_setStateHandlerAndReturnOne_811CC02 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_SetStateHandler_811CC4E has no typed C interface yet */
+u32 object_set_state_handler(u32 object);
+/* register form: generated wrapper: object_SetStateHandler_811CC4E runs its typed function object_set_state_handler directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_object_SetStateHandler_811CC4E(u32 r5) {
     R5 = r5;
-    GUEST_CALL(object_SetStateHandler_811CC4E);
+    R0 = object_set_state_handler(R5);
 }
 
 /* Installs the object's state handler (via object_SetStateHandler_811CC4E), then
@@ -416,7 +417,7 @@ Next sub_811CC3A(void) {
  * The state byte at oBattleObject_Param1 indexes the handler table; the handler
  * pointer is stored at the object's +0xC field (oBattleObject_DirectionAngle in bn6f).
  * Returns the handler pointer. */
-static u32 object_set_state_handler(u32 object) {
+u32 object_set_state_handler(u32 object) {
     u32 state_index = LD8(object + oBattleObject_Param1);
     u32 handler_ptr = LD32(A_off_811C9C0 + (state_index << 2));
     ST32(object + oBattleObject_DirectionAngle, handler_ptr);
@@ -4362,13 +4363,14 @@ Next object_computeAndQueueOamEntry_811FA98(void) {
 /* ── battleObject_queueOamFromTableRow_811FAF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r7; } call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+void forward_to_sprite_queueOamEntry(void);
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 runs its typed function forward_to_sprite_queueOamEntry directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4 call_sprite_queueOamEntryThunk_802FE28_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    forward_to_sprite_queueOamEntry();
     return (call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4){ R7 };
 }
 
@@ -5629,13 +5631,14 @@ Next battleObject_drawIndicatorOrStatusIcon_812053C(void) {
 /* ── sprite_queueTwoOamEntries_81205C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+void forward_to_sprite_queueOamEntry(void);
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 runs its typed function forward_to_sprite_queueOamEntry directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0 call_sprite_queueOamEntryThunk_802FE28_sprite_queueTwoOamEntries_81205C0(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    forward_to_sprite_queueOamEntry();
     return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0){ R4, R5, R6, R7 };
 }
 

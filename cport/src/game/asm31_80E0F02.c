@@ -178,6 +178,41 @@ Next battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E(void)
     RETURN_TO_CALLER();
 }
 
+/* ── object_actionStateUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result;
+/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
+static inline call_object_updateSprite_result call_object_updateSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSprite);
+    return (call_object_updateSprite_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run one action-state handler through its code address. The handler works on the
+ * object in r5; r0 and r1 hold the table offset and handler address, as in the original. */
+static void call_action_handler_object_actionStateUpdate(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = action;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of an object: run the handler for its current action
+ * (0 = thrown-object physics, 4 = blink tick), then advance its sprite. */
+static void update_action_state(u32 object) {
+    /* CurAction is stored as a byte offset into the handler table */
+    u32 action = LD8(object + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80E1020 + action);
+
+    call_action_handler_object_actionStateUpdate(action, handler);
+    call_object_updateSprite(object);
+}
+
+/* object_actionStateUpdate(r5 = battle object) */
+Next object_actionStateUpdate(void) {
+    update_action_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnVelocityParticle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnVelocityParticle;
@@ -1210,12 +1245,13 @@ Next battle_ai_findEnemyTargets_80E1670(void) {
 
 /* ── battleObject_computeMoveTargetPanel_80E16CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_aiIterateOverBattleObjectsByRow_80E1704 has no typed C interface yet */
+u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, u32 r6, u32 list_ptr);
+/* register form: generated wrapper: battle_aiIterateOverBattleObjectsByRow_80E1704 runs its typed function battle_aiIterateOverBattleObjectsByRow directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_aiIterateOverBattleObjectsByRow_80E1704(u32 r4, u32 r6, u32 r7) {
     R4 = r4;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(battle_aiIterateOverBattleObjectsByRow_80E1704);
+    R0 = battle_aiIterateOverBattleObjectsByRow(R4, R6, R7);
     return R0;
 }
 
@@ -1295,7 +1331,7 @@ static inline call_battle_pickClosestPanelObject_80E1730_result call_battle_pick
  * row_bits encodes the row: byte 0 = lower PanelX bound, bits 8+ = upper PanelX bound.
  * list_ptr points to a NULL-terminated array of battle object pointers.
  * Returns the best object pointer, or 0 if no object in the list falls in range. */
-static u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, u32 r6, u32 list_ptr) {
+u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, u32 r6, u32 list_ptr) {
     u32 best = 0;
     u32 cur = list_ptr;
 
@@ -2347,7 +2383,7 @@ Next battle_spawnPanelObjectAndLink_80E1B1E(void) {
 /* ── sub_80E1B3C ── */
 /* Move the battle object to state 8, doing nothing if there is no object.
  * The word store starting at the current-state field also sets the three bytes after it to 0. */
-static void set_object_field8_if_valid(u32 object) {
+void set_object_field8_if_valid(u32 object) {
     if (object == 0)
         return;
     ST32(object + oBattleObject_CurState, 8);
@@ -8205,10 +8241,11 @@ Next battle_spawnDimRegionFromParams(void) {
 /* ── battle_setStateUpdatePhase ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battle_dispatchPhaseUpdate_result;
-/* register form: generated wrapper: battle_dispatchPhaseUpdate has no typed C interface yet */
+void dispatch_phase_update(u32 object);
+/* register form: generated wrapper: battle_dispatchPhaseUpdate runs its typed function dispatch_phase_update directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_dispatchPhaseUpdate_result call_battle_dispatchPhaseUpdate(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_dispatchPhaseUpdate);
+    dispatch_phase_update(R5);
     return (call_battle_dispatchPhaseUpdate_result){ R5, R8, R9, R10, R11, R12 };
 }
 
@@ -8239,7 +8276,7 @@ static void call_phase_handler_battle_dispatchPhaseUpdate(u32 phaseOffset, u32 h
  *   4: set up the targeted attack
  *   8: timed self-destruct
  * CurPhase is stored as a byte offset into the handler table. */
-static void dispatch_phase_update(u32 object) {
+void dispatch_phase_update(u32 object) {
     u32 phaseOffset = LD8(object + oBattleObject_CurPhase);
     u32 handler = LD32(A_off_80EA050 + phaseOffset);
 

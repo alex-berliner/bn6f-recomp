@@ -535,11 +535,12 @@ Next battleObject_refreshSpriteAndArm_800F2C6(void) {
 /* ── ai_followTargetObject_800F2F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_800F2FC_result;
-/* register form: generated wrapper: battleObject_faceTargetObject_800F2FC has no typed C interface yet */
+void face_target(u32 targetObj, u32 obj);
+/* register form: generated wrapper: battleObject_faceTargetObject_800F2FC runs its typed function face_target directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_800F2FC_result call_sub_800F2FC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battleObject_faceTargetObject_800F2FC);
+    face_target(R0, R5);
     return (call_sub_800F2FC_result){ R2, R3, R4, R5, R6, R7 };
 }
 
@@ -584,7 +585,7 @@ static void set_same_column_outputs(u32 panelX) {
  * if they share a panel column nothing changes (outputs set by set_same_column_outputs);
  * otherwise the sprite is flipped when the target is to the left, XORed with the object's
  * alliance, and the sprite is refreshed. The target's panel column is at offset 0x12. */
-static void face_target(u32 targetObj, u32 obj) {
+void face_target(u32 targetObj, u32 obj) {
     u32 panelX = LD8(obj + oBattleObject_PanelX);
     s32 columnDelta = (s32)LD8(targetObj + 0x12) - (s32)panelX;
 
@@ -5091,11 +5092,12 @@ Next battle_spawnObject56WithRomParam(void) {
 /* ── battle_getObjectNameID_8011020 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_callActorActionHandler_801102A_result;
-/* register form: generated wrapper: battle_callActorActionHandler_801102A has no typed C interface yet */
+void call_actor_action_handler(u32 enemy_idx);
+/* register form: generated wrapper: battle_callActorActionHandler_801102A runs its typed function call_actor_action_handler directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_callActorActionHandler_801102A_result call_battle_callActorActionHandler_801102A(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battle_callActorActionHandler_801102A);
+    call_actor_action_handler(R0);
     return (call_battle_callActorActionHandler_801102A_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -5139,7 +5141,7 @@ static void run_action_handler(u32 handler, u32 type_offset, u32 ai_offset, bool
 
 /* Call the action handler for an enemy, selected by its actor type and then its AI index.
  * The handler's registers and flags are what the caller gets back. */
-static void call_actor_action_handler(u32 enemy_idx) {
+void call_actor_action_handler(u32 enemy_idx) {
     /* info.r0 points to { u8 version; u8 actor_type; u8 ai_index; } */
     call_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A info = call_GetVerActorTyAndAIIdx_80182B4_battle_callActorActionHandler_801102A(enemy_idx);
     u32 type_offset = LD8(info.r0 + 1) * 4;
@@ -5218,10 +5220,11 @@ Next battle_object_detachRelatedObject2_80111B8(void) {
 /* ── battle_releaseRelatedObject2_80111DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_sub_80C4204_result;
-/* register form: generated wrapper: battle_setActionPhase8 has no typed C interface yet */
+u32 set_action_phase_8(u32 battle_object, u32 passed_value);
+/* register form: generated wrapper: battle_setActionPhase8 runs its typed function set_action_phase_8 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_80C4204_result call_sub_80C4204(u32 r0) {
     R0 = r0;
-    GUEST_CALL(battle_setActionPhase8);
+    R1 = set_action_phase_8(R0, R1);
     return (call_sub_80C4204_result){ R1 };
 }
 
@@ -5282,10 +5285,11 @@ Next battle_releaseRelatedObject2_8011200(void) {
 /* ── battle_deleteRelatedObject2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2;
-/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+u32 set_object_action_phase8(u32 battle_object, u32 incoming_r1);
+/* register form: generated wrapper: battle_objectSetStateActionPhase8 runs its typed function set_object_action_phase8 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2 call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2(u32 r0) {
     R0 = r0;
-    GUEST_CALL(battle_objectSetStateActionPhase8);
+    R1 = set_object_action_phase8(R0, R1);
     return (call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2){ R1 };
 }
 

@@ -66,7 +66,7 @@ Next startScreen_init_802F530(void) {
  * then pops and returns. The callee's results and flags pass straight through. */
 
 /* Calls sprite_queueOamEntry with the caller's registers untouched. */
-static void forward_to_sprite_queueOamEntry(void) { /* register form: calls through a guest code address (noted by the tool) */
+void forward_to_sprite_queueOamEntry(void) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(A_sprite_queueOamEntry + 1);
 }
 
@@ -922,6 +922,17 @@ Next render_ClearScrollOffsets_8030336(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_60 ── */
+/* Empty stub: does nothing. */
+static void do_nothing_nullsub_60(void) {
+}
+
+/* nullsub_60() */
+Next nullsub_60(void) {
+    do_nothing_nullsub_60();
+    RETURN_TO_CALLER();
+}
+
 /* ── initMapTilesState_803037c ── */
 /* Tables used to look up a map's data, split by world:
  *  - descriptor tables: [map_group][map_number] -> MapBGDescriptor
@@ -1275,7 +1286,7 @@ static void redraw_tilemap_at_camera(u32 toolkit) {
 /* register form: the original pushes r4-r7, r8, r9 and r12 and pops them after the
  * call, but the callee (and the wrapper, which loads r5) changes them. Restoring
  * them here keeps them as on entry. r1/r2/r3/c/v stay as the callee left them. */
-static void redraw_tilemap_at_camera_preserving(void) {
+void redraw_tilemap_at_camera_preserving(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;

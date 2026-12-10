@@ -342,27 +342,30 @@ Next callback_noop_8033A7C(void) {
 /* ── battle_initBattleStartOverlay_8033A80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result;
-/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
+void apply_offset_and_tick(u32 index, u32 state_ptr);
+/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 runs its typed function apply_offset_and_tick directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_queueOamByFrameIndex_8033B80_result call_sprite_queueOamByFrameIndex_8033B80(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
+    apply_offset_and_tick(R0, R5);
     return (call_sprite_queueOamByFrameIndex_8033B80_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+void draw_battle_start_overlay(u32 table_index);
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 runs its typed function draw_battle_start_overlay directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_drawBattleStartOverlay_8033F80_result call_battle_drawBattleStartOverlay_8033F80(u32 r0) {
     R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    draw_battle_start_overlay(R0);
     return (call_battle_drawBattleStartOverlay_8033F80_result){ R2, R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r2, r3, r5; bool c, v; } call_gfxTransfer_8033DA0_result;
-/* register form: generated wrapper: gfxTransfer_8033DA0 has no typed C interface yet */
+void queue_navi_gfx(u32 base_offset);
+/* register form: generated wrapper: gfxTransfer_8033DA0 runs its typed function queue_navi_gfx directly (the adapter's statements, no GUEST_CALL) */
 static inline call_gfxTransfer_8033DA0_result call_gfxTransfer_8033DA0(u32 r0) {
     R0 = r0;
-    GUEST_CALL(gfxTransfer_8033DA0);
+    queue_navi_gfx(R0);
     return (call_gfxTransfer_8033DA0_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -570,7 +573,7 @@ static void call_sub_802FE28_sub_8033B80(u32 a1, u16 a2, int a3, int a4) {
  * The byte at (byte_8033BB8 + state_byte + r0*0x18) is shifted left 16 and added
  * to a fixed base, forming the routine address handed to sprite_queueOamEntryThunk_802FE28.
  * The state's frame counter (byte at state+5) is then incremented and wrapped at 0x18. */
-static void apply_offset_and_tick(u32 index, u32 state_ptr) {
+void apply_offset_and_tick(u32 index, u32 state_ptr) {
     u32 state_byte = LD8(state_ptr + 5);
     u32 table_index = state_byte + index * 0x18u;
     u32 offset = LD8(A_byte_8033BB8 + table_index);
@@ -736,7 +739,7 @@ static u32 pick_source_slot(void) {
 
 /* Queue the transfer. The callee's results (r2, r3, r5, c, v) stay in the
  * guest state from its wrapper call, so nothing is returned or re-set here. */
-static void queue_navi_gfx(u32 base_offset) {
+void queue_navi_gfx(u32 base_offset) {
     u32 slot = pick_source_slot();
     u32 src = LD32(A_off_8033DD4 + (slot << 2)) + base_offset;
     call_QueueEightWordAlignedGFXTransfer(src, A_byte_30016D0, GFX_TRANSFER_SIZE);
@@ -1045,7 +1048,7 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
  * copies r0 into r4 before the calls and reads the table with r4 afterwards,
  * so the index is the argument, not the r4 the wrapper returns (that r4 is
  * the caller's). */
-static void draw_battle_start_overlay(u32 table_index) {
+void draw_battle_start_overlay(u32 table_index) {
     if (call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80().z)      /* beq: skip when Z is set */
         return;
 

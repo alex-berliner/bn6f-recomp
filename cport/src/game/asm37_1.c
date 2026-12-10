@@ -1644,7 +1644,7 @@ static u32 find_soul_weapons_map_index(u32 map_id) {
 }
 
 /* Reads the current map id from the toolkit's game state, then looks it up. */
-static u32 get_soul_weapons_map_index(u32 toolkit) {
+u32 get_soul_weapons_map_index(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u16 map_id = LD16(game_state + oGameState_MapId);
     return find_soul_weapons_map_index(map_id);
@@ -1819,9 +1819,10 @@ Next battle_getSoulWeaponBase_81427CE(void) {
 /* ── getSoulWeaponId ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result_getSoulWeaponId;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+u32 get_soul_weapons_map_index(u32 toolkit);
+/* register form: generated wrapper: GetSoulWeaponsMapIndex runs its typed function get_soul_weapons_map_index directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GetSoulWeaponsMapIndex_result_getSoulWeaponId call_GetSoulWeaponsMapIndex_getSoulWeaponId(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
+    R0 = get_soul_weapons_map_index(R10);
     return (call_GetSoulWeaponsMapIndex_result_getSoulWeaponId){ R0 };
 }
 
@@ -2572,9 +2573,10 @@ Next ow_stampMapTileTemplate(void) {
 /* ── ow_redrawMapTilemapsCb ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r8, r9, r12; } call_ow_redrawTilemapAtCamera_result;
-/* register form: generated wrapper: ow_redrawTilemapAtCamera has no typed C interface yet */
+void redraw_tilemap_at_camera_preserving(void);
+/* register form: generated wrapper: ow_redrawTilemapAtCamera runs its typed function redraw_tilemap_at_camera_preserving directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ow_redrawTilemapAtCamera_result call_ow_redrawTilemapAtCamera(void) {
-    GUEST_CALL(ow_redrawTilemapAtCamera);
+    redraw_tilemap_at_camera_preserving();
     return (call_ow_redrawTilemapAtCamera_result){ R2, R8, R9, R12 };
 }
 
@@ -2593,9 +2595,10 @@ Next ow_redrawMapTilemapsCb(void) {
 
 /* ── ow_calcMapTileOffset_8142D58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ow_getAreaMapTilesOffset has no typed C interface yet */
+u32 ow_getAreaMapTilesOffset_impl(void);
+/* register form: generated wrapper: ow_getAreaMapTilesOffset runs its typed function ow_getAreaMapTilesOffset_impl directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_ow_getAreaMapTilesOffset(void) {
-    GUEST_CALL(ow_getAreaMapTilesOffset);
+    R0 = ow_getAreaMapTilesOffset_impl();
     return R0;
 }
 
@@ -2668,7 +2671,7 @@ Next map_resolveTileAddress_8142DA0(void) {
  * Map group 0x85 is the special Sky Area, which always uses entry 3;
  * every other group uses its own area number from the game state.
  * The game state is found through the toolkit's GameStatePtr field. */
-static u32 ow_getAreaMapTilesOffset_impl(void) {
+u32 ow_getAreaMapTilesOffset_impl(void) {
     u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 map_group  = LD8(game_state + oGameState_MapGroup);
 

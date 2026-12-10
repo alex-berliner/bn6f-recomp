@@ -5750,9 +5750,10 @@ Next CutsceneCmd_do_camera_shake(void) {
 /* ── CutsceneCmd_terminate_bg_scroll_effect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4; } call_SetDummyBGScrollCallbacks_result;
-/* register form: generated wrapper: SetDummyBGScrollCallbacks has no typed C interface yet */
+u32 install_dummy_bg_scroll_callbacks(void);
+/* register form: generated wrapper: SetDummyBGScrollCallbacks runs its typed function install_dummy_bg_scroll_callbacks directly (the adapter's statements, no GUEST_CALL) */
 static inline call_SetDummyBGScrollCallbacks_result call_SetDummyBGScrollCallbacks(void) {
-    GUEST_CALL(SetDummyBGScrollCallbacks);
+    R1 = install_dummy_bg_scroll_callbacks();
     return (call_SetDummyBGScrollCallbacks_result){ R1, R2, R3, R4 };
 }
 

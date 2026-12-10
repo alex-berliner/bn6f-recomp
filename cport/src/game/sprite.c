@@ -476,18 +476,20 @@ Next decompSprites_80029A8(void) {
 /* ── sprite_decompressTemp ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; } call_sprite_clearSlot_8002BCC_result;
-/* register form: generated wrapper: sprite_clearSlot_8002BCC has no typed C interface yet */
+void sprite_clear_slot(u32 slot_base);
+/* register form: generated wrapper: sprite_clearSlot_8002BCC runs its typed function sprite_clear_slot directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_clearSlot_8002BCC_result call_sprite_clearSlot_8002BCC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sprite_clearSlot_8002BCC);
+    sprite_clear_slot(R5);
     return (call_sprite_clearSlot_8002BCC_result){ R0, R5 };
 }
 
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit runs its typed function lz77_uncomp_read_normal_write8 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompressTemp(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    lz77_uncomp_read_normal_write8(R0, R1);
 }
 
 /* sprite_decompressTemp (08002B30, bn6f sprite.s:821).
@@ -609,7 +611,7 @@ Next sprite_decompressTemp(void) {
  * attribute for that slot is set to 0x7FFF (hidden), and its 32-bit link field
  * is set to 0xFFFFFFFF (free). The struct is not confirmed by the part, so the
  * oBattleObject_* names are the closest bn6f fields at these offsets. */
-static void sprite_clear_slot(u32 slot_base) {
+void sprite_clear_slot(u32 slot_base) {
     u32 slot_index = LD8(slot_base);
     ST16(slot_base + oBattleObject_Param1 + (slot_index << 1), 0x7FFF);
     ST32(slot_base + oBattleObject_ContactPanelOffsetX + (slot_index << 2), 0xFFFFFFFF);

@@ -1212,10 +1212,11 @@ Next STWI_init_Callback_M(void) {
 
 /* ── STWI_init_Callback_S ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: STWI_set_Callback_S has no typed C interface yet */
+void set_stwi_callback(u32 callback);
+/* register form: generated wrapper: STWI_set_Callback_S runs its typed function set_stwi_callback directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_STWI_set_Callback_S(u32 r0) {
     R0 = r0;
-    GUEST_CALL(STWI_set_Callback_S);
+    set_stwi_callback(R0);
 }
 
 /* STWI_init_Callback_S: clears the STWI callback by calling STWI_set_Callback_S(0),
@@ -1254,7 +1255,7 @@ Next STWI_set_Callback_M(void) {
 #define STWI_WORK_CALLBACK_S 0x1C
 
 /* Register the callback the wireless (STWI) driver invokes when a send completes. */
-static void set_stwi_callback(u32 callback) {
+void set_stwi_callback(u32 callback) {
     u32 work = LD32(A_pSTWIWork);   /* pSTWIWork holds a pointer to the driver's work struct */
     ST32(work + STWI_WORK_CALLBACK_S, callback);
 }
@@ -1612,7 +1613,7 @@ Next SWI_LZ77UnCompReadNormalWrite16bit(void) {
  * r0 = source (LZ77 header + compressed stream), r1 = destination. No return value.
  * register form: the BIOS call reads its arguments from fixed registers r0/r1 and
  * leaves r0..r3 as the decompressor sets them. */
-static void lz77_uncomp_read_normal_write8(u32 src, u32 dest) {
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest) {
     R0 = src;
     R1 = dest;
     swi_call(0x11);

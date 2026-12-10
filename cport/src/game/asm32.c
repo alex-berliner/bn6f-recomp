@@ -10359,9 +10359,10 @@ Next battle_animEvent(void) {
 
 /* ── battle_objectClearFlagAndRestartAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+u32 read_alliance_permission_flags(u32 toolkit);
+/* register form: generated wrapper: battle_getStateUnk5c_800139A runs its typed function read_alliance_permission_flags directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_getStateUnk5c_800139A_battle_objectClearFlagAndRestartAction(void) {
-    GUEST_CALL(battle_getStateUnk5c_800139A);
+    R0 = read_alliance_permission_flags(R10);
     return R0;
 }
 
@@ -10426,9 +10427,10 @@ Next battle_destroyActor(void) {
 
 /* ── ai_clearFlagAndSetCurAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+u32 read_alliance_permission_flags(u32 toolkit);
+/* register form: generated wrapper: battle_getStateUnk5c_800139A runs its typed function read_alliance_permission_flags directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_getStateUnk5c_800139A(void) {
-    GUEST_CALL(battle_getStateUnk5c_800139A);
+    R0 = read_alliance_permission_flags(R10);
     return R0;
 }
 

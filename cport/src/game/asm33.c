@@ -2976,12 +2976,13 @@ Next chatbox_textShowNextPage(void) {
 /* ── npc_runBeastOutDialog ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_npc_runBeastOutDialog;
-/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
+void chatbox_run_text_script(u32 script_idx, u32 r4, u32 r5);
+/* register form: generated wrapper: chatbox_runScript201C100_812474C runs its typed function chatbox_run_text_script directly (the adapter's statements, no GUEST_CALL) */
 static inline call_chatbox_runScript201C100_812474C_result_npc_runBeastOutDialog call_chatbox_runScript201C100_812474C_npc_runBeastOutDialog(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(chatbox_runScript201C100_812474C);
+    chatbox_run_text_script(R0, R4, R5);
     return (call_chatbox_runScript201C100_812474C_result_npc_runBeastOutDialog){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -3057,7 +3058,7 @@ static inline call_chatbox_runScript_803FD9C_result call_chatbox_runScript_803FD
 /* Start text script eTextScript201C100 at index script_idx on the chatbox.
  * r4 and r5 are passed through to the runner unchanged, as the original does.
  * The runner's results stay in the registers, so nothing is returned here. */
-static void chatbox_run_text_script(u32 script_idx, u32 r4, u32 r5) {
+void chatbox_run_text_script(u32 script_idx, u32 r4, u32 r5) {
     call_chatbox_runScript_803FD9C(A_eTextScript201C100, script_idx, r4, r5);
 }
 
