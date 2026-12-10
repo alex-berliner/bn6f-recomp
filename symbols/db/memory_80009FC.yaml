@@ -6,18 +6,21 @@ summary: Waits until the DMA channels selected by the bit mask in r0 have finish
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Bits 0 to 3 of r0 select DMA0 to DMA3. For each selected channel it reads the 32-bit control
-    word at the channel's count register (offsets 0x8, 0x14, 0x20, 0x2c from the DMA base) and ORs them
-    together. It then ANDs the result with 0x80000000, which is the channel enable bit, and loops while
-    the result is nonzero.
+  detail: Bits 0 to 3 of r0 select DMA0 to DMA3. For each selected channel it reads the 32-bit control word at the
+    channel's count register (offsets 0x8, 0x14, 0x20, 0x2c from the DMA base) and ORs them together. It then ANDs
+    the result with 0x80000000, which is the channel enable bit, and loops while the result is nonzero.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ProcessGFXTransferQueue calls it with r0 = 8 (DMA3) right after memory_80009CC starts a DMA
-    word copy. That fits a wait for the copy to end before the next queue entry is handled.
+  detail: ProcessGFXTransferQueue calls it with r0 = 8 (DMA3) right after memory_80009CC starts a DMA word copy.
+    That fits a wait for the copy to end before the next queue entry is handled.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'memory_80009FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 open_questions:
-- The exact behaviour of memory_80009CC is not in this context, so the wait is only confirmed against
-  that one caller.
+- The exact behaviour of memory_80009CC is not in this context, so the wait is only confirmed against that one caller.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

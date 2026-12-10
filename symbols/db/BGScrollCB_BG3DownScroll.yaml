@@ -2,27 +2,31 @@ name: BGScrollCB_BG3DownScroll
 address: '0x08001A22'
 kind: function
 status: probable
-summary: Scrolls background layer 3 downward. It uses the same counter as the BG1 version, adds 4 per
-  call, and sets BG3's vertical scroll to the counter divided by 16.
+summary: Scrolls background layer 3 downward. It uses the same counter as the BG1 version, adds 4 per call, and
+  sets BG3's vertical scroll to the counter divided by 16.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code is the same as the BG1 version except that it writes the BG3 scroll Y field. It reads
-    and writes the same eBGScrollCBCounters Counter0 value, so the two callbacks share one counter.
+  detail: The code is the same as the BG1 version except that it writes the BG3 scroll Y field. It reads and writes
+    the same eBGScrollCBCounters Counter0 value, so the two callbacks share one counter.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: PavilionComp_LoadBGAnim refers to this function while it loads the BG animation, which suggests
-    a pavilion or background scene that scrolls layer 3.
+  detail: PavilionComp_LoadBGAnim refers to this function while it loads the BG animation, which suggests a pavilion
+    or background scene that scrolls layer 3.
   refs:
   - cport/src/game/asm00_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG3DownScroll' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG3DownScroll' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/maps/PavilionComp/loader.s'
 readable_c: cport/src/game/asm00_0.c
 open_questions:
-- Whether BG1 and BG3 ever run together, since they share one counter, and what the pavilion scene looks
-  like on screen.
+- Whether BG1 and BG3 ever run together, since they share one counter, and what the pavilion scene looks like on
+  screen.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

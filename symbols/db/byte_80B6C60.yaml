@@ -2,29 +2,33 @@ name: byte_80B6C60
 address: '0x080B6C60'
 kind: data
 status: probable
-summary: 'Proposed name: battleTerminateDefaultBlock_80B6C60. Shared default data block that the second
-  battle terminate state table uses for most of its slots.'
+summary: 'Proposed name: battleTerminateDefaultBlock_80B6C60. Shared default data block that the second battle terminate
+  state table uses for most of its slots.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B6C20 places byte_80B6C60 in its last three slots, behind byte_80B6D54 and byte_80B6E38,
-    so it serves as the default for the remaining indices.
+  detail: off_80B6C20 places byte_80B6C60 in its last three slots, behind byte_80B6D54 and byte_80B6E38, so it serves
+    as the default for the remaining indices.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6C60|battleTerminateDefaultBlock_80B6C60'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6C60|battleTerminateDefaultBlock_80B6C60' bn6f
+    | grep -v '// symdb:'
   result: '15 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B6C20; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The blob repeats the same 11-byte record layout with word pointers to sub-blocks, matching the
-    other terminate tables.
+  detail: The blob repeats the same 11-byte record layout with word pointers to sub-blocks, matching the other terminate
+    tables.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B6C60|battleTerminateDefaultBlock_80B6C60)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B6C60:: / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B6F19 / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B6C60:: / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B6F19 / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 open_questions:
 - What the record fields mean and what distinguishes this table's non-default blocks from the default.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

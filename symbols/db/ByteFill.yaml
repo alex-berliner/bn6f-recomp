@@ -2,21 +2,20 @@ name: ByteFill
 address: '0x08000964'
 kind: function
 status: probable
-summary: Fills a run of bytes with one value, counting down from just below a base address. Works like
-  a small memset for bytes.
+summary: Fills a run of bytes with one value, counting down from just below a base address. Works like a small memset
+  for bytes.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop subtracts 1 from the count, stores the byte value at base plus count, and repeats while
-    the count is not zero. It writes exactly the bytes from base up to base plus count minus 1, with no
-    other logic.
+  detail: The loop subtracts 1 from the count, stores the byte value at base plus count, and repeats while the count
+    is not zero. It writes exactly the bytes from base up to base plus count minus 1, with no other logic.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: initIdListStruct_800A964 marks a 12-entry ID array as empty with 0xFF, and getEventFlagList
-    builds a 0xFF-filled list. Both fit a byte fill of a fixed-size buffer. resetPaletteScratch_802F2C8
-    clears a 0x80-byte scratch buffer with 0x80, which is the same kind of use.
+  detail: initIdListStruct_800A964 marks a 12-entry ID array as empty with 0xFF, and getEventFlagList builds a 0xFF-filled
+    list. Both fit a byte fill of a fixed-size buffer. resetPaletteScratch_802F2C8 clears a 0x80-byte scratch buffer
+    with 0x80, which is the same kind of use.
   refs:
   - cport/src/game/asm00_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ByteFill' bn6f | grep -v '// symdb:'
@@ -24,7 +23,12 @@ evidence:
     and 4 more'
 readable_c: cport/src/game/asm00_0.c
 open_questions:
-- A count of 0 wraps and writes almost the whole address space, so callers must never pass 0. It is not
-  clear whether any caller depends on that behaviour.
+- A count of 0 wraps and writes almost the whole address space, so callers must never pass 0. It is not clear whether
+  any caller depends on that behaviour.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

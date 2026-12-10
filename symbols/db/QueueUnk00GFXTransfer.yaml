@@ -7,21 +7,26 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It sets r3 to 0 and branches to the shared routine loc_8000ACA. The sibling entry points QueueByteAlignedGFXTransfer,
-    QueueHwordAlignedGFXTransfer, QueueWordAlignedGFXTransfer and QueueEightWordAlignedGFXTransfer set
-    r3 to 1 to 4 the same way.
+    QueueHwordAlignedGFXTransfer, QueueWordAlignedGFXTransfer and QueueEightWordAlignedGFXTransfer set r3 to 1 to
+    4 the same way.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: loc_8000ACA appends an entry to the queue if it has fewer than 0x60 entries. It stores the source,
-    destination, size and mode (0 here). The DMA control word comes from dword_8000AFC indexed by copy
-    type. Entry 0 is 0x84000000, which is the enable bit plus the 32-bit transfer flag.
+  detail: loc_8000ACA appends an entry to the queue if it has fewer than 0x60 entries. It stores the source, destination,
+    size and mode (0 here). The DMA control word comes from dword_8000AFC indexed by copy type. Entry 0 is 0x84000000,
+    which is the enable bit plus the 32-bit transfer flag.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ProcessGFXTransferQueue treats mode below 1 as the DMA path, which matches copy type 0 used
-    here. QueueEightWordAlignedGFXTransfer is listed as a related referrer, and unused_8000B18 calls it.
+  detail: ProcessGFXTransferQueue treats mode below 1 as the DMA path, which matches copy type 0 used here. QueueEightWordAlignedGFXTransfer
+    is listed as a related referrer, and unused_8000B18 calls it.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'QueueUnk00GFXTransfer' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 open_questions:
-- Why the function is named Unk00 and whether the 0x84000000 control value is used for anything beyond
-  this queue is not in this context.
+- Why the function is named Unk00 and whether the 0x84000000 control value is used for anything beyond this queue
+  is not in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

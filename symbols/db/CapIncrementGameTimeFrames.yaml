@@ -2,23 +2,26 @@ name: CapIncrementGameTimeFrames
 address: '0x08000E10'
 kind: function
 status: probable
-summary: Adds one to the saved game play-time frame counter each frame and stops it at a fixed maximum
-  value.
+summary: Adds one to the saved game play-time frame counter each frame and stops it at a fixed maximum value.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: main_ is the main loop and runs once per frame. It is described as advancing the frame counter
-    each frame, which matches this function's increment.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CapIncrementGameTimeFrames' bn6f | grep -v
-    '// symdb:'
+  detail: main_ is the main loop and runs once per frame. It is described as advancing the frame counter each frame,
+    which matches this function's increment.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CapIncrementGameTimeFrames' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/main.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the frame count from the toolkit structure at oS2001c04_GameTimeFrames, adds
-    1, and compares the result with the constant 0x14988F0. If the value is above the constant, it is
-    set to the constant. The result is stored back in the same field.
+  detail: The function loads the frame count from the toolkit structure at oS2001c04_GameTimeFrames, adds 1, and
+    compares the result with the constant 0x14988F0. If the value is above the constant, it is set to the constant.
+    The result is stored back in the same field.
 open_questions:
-- Whether the frame counter feeds the in-game clock or a time display. The field is named in the toolkit
-  struct, but the code here does not show its use.
+- Whether the frame counter feeds the in-game clock or a time display. The field is named in the toolkit struct,
+  but the code here does not show its use.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

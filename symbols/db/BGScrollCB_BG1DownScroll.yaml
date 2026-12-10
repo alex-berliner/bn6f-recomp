@@ -2,14 +2,14 @@ name: BGScrollCB_BG1DownScroll
 address: '0x08001A10'
 kind: function
 status: probable
-summary: Scrolls background layer 1 downward. Each call adds 4 to a shared counter and sets BG1's vertical
-  scroll to the counter divided by 16, so it moves one pixel every 4 calls.
+summary: Scrolls background layer 1 downward. Each call adds 4 to a shared counter and sets BG1's vertical scroll
+  to the counter divided by 16, so it moves one pixel every 4 calls.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads eBGScrollCBCounters Counter0, adds 4, stores it back, shifts it right by 4, and
-    writes the result as the BG scroll Y value in the toolkit's render info. That matches a slow downward
-    drift of one pixel every 4 steps.
+  detail: The code loads eBGScrollCBCounters Counter0, adds 4, stores it back, shifts it right by 4, and writes
+    the result as the BG scroll Y value in the toolkit's render info. That matches a slow downward drift of one
+    pixel every 4 steps.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
@@ -18,11 +18,15 @@ evidence:
     which fits a background that drifts during battle.
   refs:
   - cport/src/game/asm00_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG1DownScroll' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG1DownScroll' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm21.s'
 readable_c: cport/src/game/asm00_0.c
 open_questions:
 - Which battle backgrounds use this callback, and whether the counter is reset anywhere else.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

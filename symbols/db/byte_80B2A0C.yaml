@@ -2,17 +2,17 @@ name: byte_80B2A0C
 address: '0x080B2A0C'
 kind: data
 status: probable
-summary: 'Proposed name: battleTerminateDefaultBlock_80B2A0C. Shared default data block that the battle
-  terminate state table uses for most of its slots.'
+summary: 'Proposed name: battleTerminateDefaultBlock_80B2A0C. Shared default data block that the battle terminate
+  state table uses for most of its slots.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B29CC lists byte_80B2A0C in its last three slots, after byte_80B2AE0 and byte_80B2BA4
-    take the first two, so it is the fallback block for most indices.
+  detail: off_80B29CC lists byte_80B2A0C in its last three slots, after byte_80B2AE0 and byte_80B2BA4 take the first
+    two, so it is the fallback block for most indices.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2A0C|battleTerminateDefaultBlock_80B2A0C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2A0C|battleTerminateDefaultBlock_80B2A0C' bn6f
+    | grep -v '// symdb:'
   result: '15 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B29CC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -21,11 +21,14 @@ evidence:
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B2A0C|battleTerminateDefaultBlock_80B2A0C)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B2A0C:: / .byte 0x0, 0x72, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B2C85 / .byte 0x0, 0x72, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B2A0C:: / .byte 0x0, 0x72, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B2C85 / .byte 0x0, 0x72, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 open_questions:
-- What the individual fields in each record control, and which battle end states select the non-default
-  blocks.
+- What the individual fields in each record control, and which battle end states select the non-default blocks.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

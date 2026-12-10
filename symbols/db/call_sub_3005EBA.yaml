@@ -2,21 +2,20 @@ name: call_sub_3005EBA
 address: '0x080018D0'
 kind: function
 status: probable
-summary: Pass-through hop that saves r6, r7 and the return address, calls sub_3005EBA with the caller's
-  registers unchanged, then restores them and returns. Many BG tile drawing routines use it to reach that
-  target.
+summary: Pass-through hop that saves r6, r7 and the return address, calls sub_3005EBA with the caller's registers
+  unchanged, then restores them and returns. Many BG tile drawing routines use it to reach that target.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body is push {r6,r7,lr}, load of sub_3005EBA+1 into r7, mov lr,pc, bx r7, then pop {r6,r7,pc}.
-    It does no work of its own beyond the call and the register save and restore.
+  detail: The body is push {r6,r7,lr}, load of sub_3005EBA+1 into r7, mov lr,pc, bx r7, then pop {r6,r7,pc}. It
+    does no work of its own beyond the call and the register save and restore.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The 62 callers are almost all battle and overworld BG drawing routines: timer tiles, the gauge
-    strip, turn-order arrows, chip name and damage text, tile patches and the BG counter. The wrapper
-    therefore sits on the BG drawing path.'
+  detail: 'The 62 callers are almost all battle and overworld BG drawing routines: timer tiles, the gauge strip,
+    turn-order arrows, chip name and damage text, tile patches and the BG counter. The wrapper therefore sits on
+    the BG drawing path.'
   refs:
   - cport/src/game/asm00_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'call_sub_3005EBA' bn6f | grep -v '// symdb:'
@@ -24,13 +23,18 @@ evidence:
     and 6 more'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed callee is sub_3005EBA, which has no description. Its own purpose is not shown
-    here, so the target's role is inferred only from the callers.
+  detail: The only listed callee is sub_3005EBA, which has no description. Its own purpose is not shown here, so
+    the target's role is inferred only from the callers.
   refs:
   - cport/src/game/asm00_0.c
 readable_c: cport/src/game/asm00_0.c
 open_questions:
-- What sub_3005EBA actually does. The callers suggest a shared BG or tile drawing helper, but its body
-  is not in this context.
+- What sub_3005EBA actually does. The callers suggest a shared BG or tile drawing helper, but its body is not in
+  this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

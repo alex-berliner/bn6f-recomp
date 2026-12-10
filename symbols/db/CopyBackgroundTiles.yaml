@@ -2,23 +2,22 @@ name: CopyBackgroundTiles
 address: '0x080018C2'
 kind: function
 status: probable
-summary: Copies a rectangle of tile ids into one 32 by 32 background tile block by calling the game routine
-  iCopyBackgroundTiles, and keeps r6 and r7 safe across that call.
+summary: Copies a rectangle of tile ids into one 32 by 32 background tile block by calling the game routine iCopyBackgroundTiles,
+  and keeps r6 and r7 safe across that call.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is a thin wrapper. It saves lr, loads the address of iCopyBackgroundTiles plus
-    1, calls it through bx, and then restores r6, r7 and lr before returning. The comment in the code
-    says the arguments are passed on in r0 to r5 and r10.
+  detail: The function is a thin wrapper. It saves lr, loads the address of iCopyBackgroundTiles plus 1, calls it
+    through bx, and then restores r6, r7 and lr before returning. The comment in the code says the arguments are
+    passed on in r0 to r5 and r10.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees list describes iCopyBackgroundTiles as copying a rectangle of tile ids into one
-    32 by 32 background tile map block for battlefield panel graphics. Callers include the HP box draw
-    (chatbox_drawHPNumber_801C906), the chip name and damage draw, and the preset tile block draw. These
-    all write text or panel tiles into the battle background, so the wrapper is used for battle HUD and
-    panel drawing.
+  detail: The callees list describes iCopyBackgroundTiles as copying a rectangle of tile ids into one 32 by 32 background
+    tile map block for battlefield panel graphics. Callers include the HP box draw (chatbox_drawHPNumber_801C906),
+    the chip name and damage draw, and the preset tile block draw. These all write text or panel tiles into the
+    battle background, so the wrapper is used for battle HUD and panel drawing.
   refs:
   - cport/src/game/asm00_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CopyBackgroundTiles' bn6f | grep -v '// symdb:'
@@ -26,13 +25,18 @@ evidence:
     and 11 more'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: bg_scrollToProjectedPos and eBgCounterDrawStep also call it, which shows that it is also used
-    when the background scrolls or when a counter is drawn, not only for battle panels.
+  detail: bg_scrollToProjectedPos and eBgCounterDrawStep also call it, which shows that it is also used when the
+    background scrolls or when a counter is drawn, not only for battle panels.
   refs:
   - cport/src/game/asm00_0.c
 readable_c: cport/src/game/asm00_0.c
 open_questions:
-- The exact meaning of each argument (j, i, block index and tile id table) comes from the tool notes.
-  The game-level purpose of each caller is only partly known from its summary.
+- The exact meaning of each argument (j, i, block index and tile id table) comes from the tool notes. The game-level
+  purpose of each caller is only partly known from its summary.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
