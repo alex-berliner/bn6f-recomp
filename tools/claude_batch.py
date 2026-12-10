@@ -474,6 +474,96 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
     return sha
 
 
+# ── names: the queued renames, applied between batches ─────────────────────────────────────────────────────
+
+NAMES_DIR = OUT / "_names"
+RENAME_CHUNK = 300
+
+
+def _record(pairs: list[tuple[str, str]]) -> tuple[bool, str]:
+    """One `./wf record` run over PAIRS (bn6f rename, ROM identical, port rebuilt, commit); (ok, why not)."""
+    mf = NAMES_DIR / "msg.txt"
+    mf.write_text(f"Name {len(pairs)} symbols from build-claude-convert/_names/queue.tsv (tools/name_data.py: Claude "
+                  f"Haiku proposals, symbols/db entries with evidence and a repro): "
+                  + ", ".join(f"{o} -> {n}" for o, n in pairs[:6]) + (", ..." if len(pairs) > 6 else "")
+                  + f"\n\n{ATTRIBUTION}")
+    args = ["./wf", "record", "--message-file", str(mf)]
+    for o, n in pairs:
+        args += ["--rename", o, n]
+    r = sh(args, 7200)
+    out = r.stdout
+    try:
+        report = json.loads(out[out.index("{"):])
+    except ValueError:
+        return False, f"no report (exit {r.returncode}): {(r.stderr or out)[-300:]}"
+    if report.get("verdict") == "recorded and committed" and report.get("commit"):
+        return True, report["commit"]
+    why = "; ".join(str(m.get("text", m)) if isinstance(m, dict) else str(m) for m in report.get("problems", []))
+    return False, (report.get("verdict", "?") + (": " + why if why else ""))[:300]
+
+
+def _apply(pairs: list[tuple[str, str]], applied: list[tuple[str, str]], failed: list[tuple[str, str, str]]) -> None:
+    """Record PAIRS; when the run fails, halve and retry, so one bad name does not hold back the rest."""
+    ok, what = _record(pairs)
+    say("record", len(pairs), "renames:", "ok" if ok else "FAILED", what)
+    if ok:
+        applied += pairs
+    elif len(pairs) == 1:
+        failed.append((*pairs[0], what))
+    else:
+        _apply(pairs[: len(pairs) // 2], applied, failed)
+        _apply(pairs[len(pairs) // 2:], applied, failed)
+
+
+def apply_renames() -> None:
+    """Between batches, with the tree clean: apply up to RENAME_CHUNK queued renames (NAMES_DIR/queue.tsv,
+    "OLD<TAB>NEW", written by tools/name_data.py with an entry symbols/db/OLD.yaml each) through the record
+    workflow, move a renamed function's results to its new name, and re-record the lifter's golden manifest and
+    symbols/imported_symbols.tsv, which pin bn6f's build."""
+    queue = NAMES_DIR / "queue.tsv"
+    if not queue.exists():
+        return
+    seen = {l.split("\t")[0] for f in ("applied.tsv", "failed.tsv") if (NAMES_DIR / f).exists()
+            for l in (NAMES_DIR / f).read_text().splitlines() if l}
+    pairs = [(o, n) for o, n in (l.split("\t")[:2] for l in queue.read_text().splitlines() if l.count("\t") >= 1)
+             if o not in seen and (ROOT / "symbols/db" / f"{o}.yaml").exists()][:RENAME_CHUNK]
+    if not pairs:
+        return
+    applied: list[tuple[str, str]] = []
+    failed: list[tuple[str, str, str]] = []
+    _apply(pairs, applied, failed)
+    with (NAMES_DIR / "applied.tsv").open("a") as f:
+        f.writelines(f"{o}\t{n}\n" for o, n in applied)
+    with (NAMES_DIR / "failed.tsv").open("a") as f:
+        f.writelines(f"{o}\t{n}\t{why}\n" for o, n, why in failed)
+    for o, n in applied:   # a function's results follow its name (install looks results up by name)
+        if (OUT / o).is_dir() and not (OUT / n).exists():
+            (OUT / o).rename(OUT / n)
+            rj = OUT / n / "result.json"
+            if rj.exists():
+                rj.write_text(re.sub(rf"\b{re.escape(o)}\b", n, rj.read_text()))
+    if not applied:
+        return
+    for cmd in ("python3 tools/lifter/golden.py update", "python3 tools/sym/export_imported_symbols.py"):
+        r = sh(cmd, 3600)
+        if r.returncode:
+            raise Stop(f"{cmd} failed after the renames:\n" + (r.stdout + r.stderr)[-800:])
+    paths = [f for f in ("tools/lifter/golden/manifest.tsv", "tools/lifter/golden/overrides.txt",
+                         "symbols/imported_symbols.tsv") if sh(["git", "diff", "--quiet", "--", f]).returncode]
+    if paths:
+        mf = NAMES_DIR / "msg.txt"
+        mf.write_text(f"tools/lifter/golden and symbols/imported_symbols.tsv: re-recorded for bn6f after {len(applied)} "
+                      f"renames ({st_last_record()})\n\n{ATTRIBUTION}")
+        r = sh(["git", "commit", "-q", "-F", str(mf), "--"] + paths, 3600)
+        if r.returncode:
+            raise Stop("the golden/export commit failed:\n" + (r.stdout + r.stderr)[-1500:])
+    say("names:", len(applied), "renamed,", len(failed), "failed")
+
+
+def st_last_record() -> str:
+    return sh("git -C bn6f log -1 --format=%h").stdout.strip()
+
+
 # ── one batch ─────────────────────────────────────────────────────────────────────────────────────────────
 
 def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
@@ -539,6 +629,7 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
         dirty = sh(f"git status --porcelain -- {GAME}").stdout.strip()
         if dirty:
             raise Stop("cport/src/game has uncommitted changes; commit or restore them first:\n" + dirty[:500])
+        apply_renames()
         reconcile()
         p = plan(a, st)
         if not p["names"]:
