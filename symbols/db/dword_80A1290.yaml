@@ -2,8 +2,8 @@ name: dword_80A1290
 address: '0x080A1290'
 kind: data
 status: probable
-summary: 'Proposed name: internetMysteryMapRecord_80A1290. One map record of the Internet mystery map
-  table, with a header word (0x160C0001) and pointers to two sub-entries, ended by a zero word.'
+summary: 'Proposed name: internetMysteryMapRecord_80A1290. One map record of the Internet mystery map table, with
+  a header word (0x160C0001) and pointers to two sub-entries, ended by a zero word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,8 +25,8 @@ evidence:
     / .word 0x0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: internetMysteryMapGroupMaps_80A10A8 lists dword_80A1290 as one of its pointer entries to map
-    records, which matches the proposed meaning. No loop bound or index scaling for this record is shown.
+  detail: internetMysteryMapGroupMaps_80A10A8 lists dword_80A1290 as one of its pointer entries to map records,
+    which matches the proposed meaning. No loop bound or index scaling for this record is shown.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A1290' bn6f | grep -v '// symdb:'
@@ -41,7 +41,11 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

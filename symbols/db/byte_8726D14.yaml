@@ -2,19 +2,19 @@ name: byte_8726D14
 address: '0x08726D14'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Small 20-byte block used as the chip icon pointer for one chip entry in the
-  chip data table. It holds 0x95-separated nibble rows, probably a tiny icon graphic or pattern.'
+summary: 'Unidentified data: Small 20-byte block used as the chip icon pointer for one chip entry in the chip data
+  table. It holds 0x95-separated nibble rows, probably a tiny icon graphic or pattern.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8726D14 sits at 0x08726D14 in bn6f/data/dat38_86.s, 128 bytes up to byte_8726D94; 3 x
-    .byte. Neighbours: byte_8726C94 before, byte_8726D94 after.'
+  detail: 'byte_8726D14 sits at 0x08726D14 in bn6f/data/dat38_86.s, 128 bytes up to byte_8726D94; 3 x .byte. Neighbours:
+    byte_8726C94 before, byte_8726D94 after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_8726D14::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8726D14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x66, 0x59,
-    0x88, 0x68, 0x45, 0x59, 0x22, 0x22 / .byte 0x44, 0x59, 0x88, 0x68, 0x45, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8726D14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x66, 0x59, 0x88, 0x68, 0x45, 0x59,
+    0x22, 0x22 / .byte 0x44, 0x59, 0x88, 0x68, 0x45, 0x99, 0x99, 0x99, 0x99'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from ChipDataArr_8021DA8.
@@ -22,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced once in ChipDataArr_8021DA8 as chip_icon_ptr, next to the chip image and palette
-    pointers of the same entry, so it is per-chip icon data.
+  detail: Referenced once in ChipDataArr_8021DA8 as chip_icon_ptr, next to the chip image and palette pointers of
+    the same entry, so it is per-chip icon data.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 20 bytes are split into groups by 0x95 separators and repeat the same structure as its two
-    sibling blocks, which suggests a small tile or pattern layout rather than text or code.
+  detail: The 20 bytes are split into groups by 0x95 separators and repeat the same structure as its two sibling
+    blocks, which suggests a small tile or pattern layout rather than text or code.
   refs:
   - bn6f/data/dat38_86.s
 open_questions:
-- Exact icon format and what the nibble values draw. Not yet confirmed whether the 0x95 bytes are real
-  separators or part of a pattern.
-- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops
-  would settle it.
+- Exact icon format and what the nibble values draw. Not yet confirmed whether the 0x95 bytes are real separators
+  or part of a pattern.
+- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

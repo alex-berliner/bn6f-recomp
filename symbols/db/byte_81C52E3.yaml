@@ -2,20 +2,19 @@ name: byte_81C52E3
 address: '0x081C52E2'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A short record of script-style bytes (command bytes with small arguments)
-  followed by three word pointers, one to byte_81605D8 and two to records in this same block. It looks
-  like one entry in a chain of command records.'
+summary: 'Unidentified data: A short record of script-style bytes (command bytes with small arguments) followed
+  by three word pointers, one to byte_81605D8 and two to records in this same block. It looks like one entry in
+  a chain of command records.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C52E3 sits at 0x081C52E2 in bn6f/data/dat37.s, 30 bytes up to byte_81C5300; 3 x .word,
-    2 x .byte; names byte_81605D8, byte_81C52D4, byte_81C52E3. Neighbours: byte_81C52D4 before, byte_81C5300
-    after.'
+  detail: 'byte_81C52E3 sits at 0x081C52E2 in bn6f/data/dat37.s, 30 bytes up to byte_81C5300; 3 x .word, 2 x .byte;
+    names byte_81605D8, byte_81C52D4, byte_81C52E3. Neighbours: byte_81C52D4 before, byte_81C5300 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C52E3::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C52E3:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
-    0x38, 0xFA, 0x / .byte 0x7F, 0xAB, 0xB1, 0x2, 0x0, 0x80, 0x0 / .word byte_81605D8 / .word byte_81C52D4'
+  result: 'definition and first lines: byte_81C52E3:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0xBF, 0x40, 0xBE, 0x38, 0xFA,
+    0x / .byte 0x7F, 0xAB, 0xB1, 0x2, 0x0, 0x80, 0x0 / .word byte_81605D8 / .word byte_81C52D4'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C52E3.
@@ -23,22 +22,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 29 bytes mix repeated command-like bytes (0xBC, 0xBD, 0xBF, 0xBE, 0xBB) with arguments,
-    ending in a 0x7F/0xAB/0xB1 group. The tail holds three .word pointers, which is the usual layout for
-    a record that links to other records.
+  detail: The 29 bytes mix repeated command-like bytes (0xBC, 0xBD, 0xBF, 0xBE, 0xBB) with arguments, ending in
+    a 0x7F/0xAB/0xB1 group. The tail holds three .word pointers, which is the usual layout for a record that links
+    to other records.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its last word points back to itself and the previous word points to byte_81C52D4, so the block
-    forms a linked chain with its neighbours byte_81C5300 and byte_81C530F.
+  detail: Its last word points back to itself and the previous word points to byte_81C52D4, so the block forms a
+    linked chain with its neighbours byte_81C5300 and byte_81C530F.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- No calling function appears in the context, so it is unknown what reads these records or what game feature
-  they drive (animation, battle effect, or cutscene script). The purpose of the byte_81605D8 pointer is
-  also unknown.
-- What byte_81C52E3 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- No calling function appears in the context, so it is unknown what reads these records or what game feature they
+  drive (animation, battle effect, or cutscene script). The purpose of the byte_81605D8 pointer is also unknown.
+- What byte_81C52E3 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,19 +2,18 @@ name: unk_855EDD4
 address: '0x0855EDD4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 32-byte block of packed words used as a graphics animation frame data pointer
-  in the GreenTown warp animation list. It is one of four entries in that sequence, all with a delay of
-  12 frames.'
+summary: 'Unidentified data: A 32-byte block of packed words used as a graphics animation frame data pointer in
+  the GreenTown warp animation list. It is one of four entries in that sequence, all with a delay of 12 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_855EDD4 sits at 0x0855EDD4 in bn6f/data/dat38_59.s, 32 bytes up to unk_855EDF4; 1 x .word.
-    Neighbours: unk_855EDB4 before, unk_855EDF4 after.'
+  detail: 'unk_855EDD4 sits at 0x0855EDD4 in bn6f/data/dat38_59.s, 32 bytes up to unk_855EDF4; 1 x .word. Neighbours:
+    unk_855EDB4 before, unk_855EDF4 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_855EDD4::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_855EDD4:: / .word 0x2EEC3B6F, 0x1E062669, 0x1E061D86, 0x1E061753,
-    0x17F8 /  / unk_855EDF4:: / .word 0x2EEC3B6F, 0x1E062669, 0x023B1D86, 0x1E061E06, 0x3B6F'
+  result: 'definition and first lines: unk_855EDD4:: / .word 0x2EEC3B6F, 0x1E062669, 0x1E061D86, 0x1E061753, 0x17F8
+    /  / unk_855EDF4:: / .word 0x2EEC3B6F, 0x1E062669, 0x023B1D86, 0x1E061E06, 0x3B6F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GreenTown/warps_gfx_anims.s.
@@ -22,21 +21,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/GreenTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced as a gfx_anim_data_ptr at top level in bn6f/maps/GreenTown/warps_gfx_anims.s,
-    alongside unk_855ED94, unk_855EDB4 and unk_855EDF4, each with delay 0x0C, followed by gfx_anim_loop.
-    No enclosing function is shown.
+  detail: It is referenced as a gfx_anim_data_ptr at top level in bn6f/maps/GreenTown/warps_gfx_anims.s, alongside
+    unk_855ED94, unk_855EDB4 and unk_855EDF4, each with delay 0x0C, followed by gfx_anim_loop. No enclosing function
+    is shown.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block holds eight 32-bit words with repeated values such as 0x1E061D86 and 0x24912495, which
-    fits small animation frame or control data. The layout is not confirmed.
+  detail: The block holds eight 32-bit words with repeated values such as 0x1E061D86 and 0x24912495, which fits
+    small animation frame or control data. The layout is not confirmed.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- Whether the words are frame selectors, tile offsets or timing data, and which sprite or graphics it
-  animates.
-- What bn6f/maps/GreenTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Whether the words are frame selectors, tile offsets or timing data, and which sprite or graphics it animates.
+- What bn6f/maps/GreenTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

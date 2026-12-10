@@ -2,8 +2,8 @@ name: byte_807FAF8
 address: '0x0807FAF8'
 kind: data
 status: probable
-summary: 'Proposed name: battleBgAnimFrameMapA_807FAF8. First frame tile map of the battle background
-  animation, shown with the longest delay (0x8C) in its script.'
+summary: 'Proposed name: battleBgAnimFrameMapA_807FAF8. First frame tile map of the battle background animation,
+  shown with the longest delay (0x8C) in its script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,9 +26,9 @@ evidence:
     0x0, 0x11, 0x0, 0x3, 0x0, 0x12, 0x0, 0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimScript_807FAC0 copies tiles with gfx_anim_4bit_tile_copy, then uses byte_807FAF8
-    as the first gfx_anim_data_ptr with delay 0x8C, ahead of byte_807FB18 and byte_807FB38. The label
-    is the first frame in the cycle.
+  detail: battleBgGfxAnimScript_807FAC0 copies tiles with gfx_anim_4bit_tile_copy, then uses byte_807FAF8 as the
+    first gfx_anim_data_ptr with delay 0x8C, ahead of byte_807FB18 and byte_807FB38. The label is the first frame
+    in the cycle.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FAF8' bn6f | grep -v '// symdb:'
@@ -43,7 +43,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

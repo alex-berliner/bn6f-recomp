@@ -2,19 +2,19 @@ name: byte_85494D4
 address: '0x085494D4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 32-byte palette animation frame of 16 colour words (BGR555), one step in
-  the Seaside Town warp palette cycle, copied to palette buffer unk_3001A20 with a 15 frame delay.'
+summary: 'Unidentified data: 32-byte palette animation frame of 16 colour words (BGR555), one step in the Seaside
+  Town warp palette cycle, copied to palette buffer unk_3001A20 with a 15 frame delay.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85494D4 sits at 0x085494D4 in bn6f/data/dat38_59.s, 32 bytes up to byte_85494F4; 4 x .byte.
-    Neighbours: byte_85494B4 before, byte_85494F4 after.'
+  detail: 'byte_85494D4 sits at 0x085494D4 in bn6f/data/dat38_59.s, 32 bytes up to byte_85494F4; 4 x .byte. Neighbours:
+    byte_85494B4 before, byte_85494F4 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_85494D4::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_85494D4:: / .byte 0x1F, 0x7C, 0x39, 0x67, 0x30, 0x4A, 0x8B,
-    0x31, 0x9 / .byte 0x21, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E / .byte 0x8B, 0x31, 0x9, 0x21,
-    0x9, 0x21, 0x9, 0x21, 0x42 / .byte 0x7E, 0x0, 0x7E, 0x80, 0x6D'
+  result: 'definition and first lines: byte_85494D4:: / .byte 0x1F, 0x7C, 0x39, 0x67, 0x30, 0x4A, 0x8B, 0x31, 0x9
+    / .byte 0x21, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E / .byte 0x8B, 0x31, 0x9, 0x21, 0x9, 0x21, 0x9,
+    0x21, 0x42 / .byte 0x7E, 0x0, 0x7E, 0x80, 0x6D'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -23,20 +23,24 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Referenced from the top level of bn6f/maps/SeasideTown/warps_gfx_anims.s as one of four gfx_anim_data_ptr
-    entries that follow a gfx_anim_pal_copy into unk_3001A20 with delay 0xF. No named function is shown
-    as the user.
+    entries that follow a gfx_anim_pal_copy into unk_3001A20 with delay 0xF. No named function is shown as the user.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Contents are 16 little-endian colour words in the 0x7Exx and 0x4Axx range, identical in content
-    to byte_8549514, so it is one of the repeating frames of the same cycle.
+  detail: Contents are 16 little-endian colour words in the 0x7Exx and 0x4Axx range, identical in content to byte_8549514,
+    so it is one of the repeating frames of the same cycle.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- Exact game-level name of the warp effect and whether the cycle is the Seaside Town warp or a shared
-  warp effect; the caller is top level, so no function name is available.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Exact game-level name of the warp effect and whether the cycle is the Seaside Town warp or a shared warp effect;
+  the caller is top level, so no function name is available.
+- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,30 +2,35 @@ name: byte_8580D64
 address: '0x08580D64'
 kind: data
 status: probable
-summary: 'Proposed name: expoSiteMapPalette_8580D64. Colour palette (BGR555 words) for one Expo Site map
-  background, referenced as the palette pointer of the map BG descriptor.'
+summary: 'Proposed name: expoSiteMapPalette_8580D64. Colour palette (BGR555 words) for one Expo Site map background,
+  referenced as the palette pointer of the map BG descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_8032BA0 lists this label as palette_ptr in the same map_bg_descriptor_struct as the tileset
-    and tilemap for each Expo Site map.
+  detail: off_8032BA0 lists this label as palette_ptr in the same map_bg_descriptor_struct as the tileset and tilemap
+    for each Expo Site map.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8580D64|expoSiteMapPalette_8580D64' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8580D64|expoSiteMapPalette_8580D64' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032BA0;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is 32-bit words holding 15-bit colour values such as 0x7FFF, 0x7C1F and 0x6318, with
-    0x0000 at the start of each run, which is the standard GBA palette layout.
+  detail: The data is 32-bit words holding 15-bit colour values such as 0x7FFF, 0x7C1F and 0x6318, with 0x0000 at
+    the start of each run, which is the standard GBA palette layout.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_8580D64|expoSiteMapPalette_8580D64)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8580D64:: / .word 0x00000200, 0x7FFF7E71, 0x6318739C, 0x4A5256B5,
-    0x2D6B / .word 0x14A52108, 0x2FF87A33, 0x16662392, 0x03FF1315, 0x1F2E / .word 0x16661ACA, 0x001315C5,
-    0x009B0058, 0x7C1F00FF, 0x6E0D / .word 0x40CA5D8A, 0x7C1F7C1F, 0x4ED7577C, 0x3A114274, 0x256B'
+  result: 'definition and first lines: byte_8580D64:: / .word 0x00000200, 0x7FFF7E71, 0x6318739C, 0x4A5256B5, 0x2D6B
+    / .word 0x14A52108, 0x2FF87A33, 0x16662392, 0x03FF1315, 0x1F2E / .word 0x16661ACA, 0x001315C5, 0x009B0058, 0x7C1F00FF,
+    0x6E0D / .word 0x40CA5D8A, 0x7C1F7C1F, 0x4ED7577C, 0x3A114274, 0x256B'
 open_questions:
 - Number of palette banks and whether any colours are animated are not known.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

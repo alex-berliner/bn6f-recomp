@@ -2,8 +2,8 @@ name: byte_81B8464
 address: '0x081B8464'
 kind: data
 status: probable
-summary: 'Proposed name: soundSongTrackSeq_81B8464. Music track command stream for song entry 0x71, pointed
-  to by the track data word of its song header.'
+summary: 'Proposed name: soundSongTrackSeq_81B8464. Music track command stream for song entry 0x71, pointed to by
+  the track data word of its song header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,9 +24,9 @@ evidence:
     0x / .byte 0xD0, 0x30, 0x7F, 0x82, 0xE8, 0x33, 0x99, 0xB1, 0x0, 0 / dword_81B8478:: / .word 0x800001'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The song header soundSongHeader_81B8478 stores byte_81B8464 as its third word, after the flag
-    word 0x800001 and the voice table pointer byte_8156DC0. That is the track data pointer slot, so the
-    block is used as a track command stream.
+  detail: The song header soundSongHeader_81B8478 stores byte_81B8464 as its third word, after the flag word 0x800001
+    and the voice table pointer byte_8156DC0. That is the track data pointer slot, so the block is used as a track
+    command stream.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8464' bn6f | grep -v '// symdb:'
@@ -41,7 +41,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

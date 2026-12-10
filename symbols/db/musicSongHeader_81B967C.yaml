@@ -1,0 +1,41 @@
+name: musicSongHeader_81B967C
+address: '0x081B967C'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81B967C. Song header record in the background music table: a
+  flag word, a pointer to sound data, a pointer to a track stream, and two parameter words.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable has a 0x00070007 parameter pair right after this label's entry, which marks
+    it as one record of the music table, and its layout matches the other song headers in the table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B967C|musicSongHeader_81B967C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The record is 12 bytes of one flag word (0x800001) followed by two pointers, one to byte_81573A8
+    and one to byte_81B9658, which fits a sound driver song header that points to voice data and track
+    data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B967C|musicSongHeader_81B967C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B967C:: / .word 0x800001 / .word byte_81573A8 / .word byte_81B9658
+    / byte_81B9688::'
+open_questions:
+- The table comments do not clearly say which music index (0xDE or 0xDF) this header belongs to.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81B967C -> musicSongHeader_81B967C
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81B967C

@@ -2,22 +2,20 @@ name: byte_81C5184
 address: '0x081C5184'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Likely a background music track sequence for the sound driver. The bytes
-  look like GBA M4A/Sappy commands: 0xBB sets tempo (0x4B), 0xBE volume, 0xBF pan, 0xBC and 0xBD key shift
-  and voice, and 0xB1 ends the track. It ends with two words, one pointing to byte_8160578 and one pointing
-  back to this label.'
+summary: 'Unidentified data: Likely a background music track sequence for the sound driver. The bytes look like
+  GBA M4A/Sappy commands: 0xBB sets tempo (0x4B), 0xBE volume, 0xBF pan, 0xBC and 0xBD key shift and voice, and
+  0xB1 ends the track. It ends with two words, one pointing to byte_8160578 and one pointing back to this label.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C5184 sits at 0x081C5184 in bn6f/data/dat37.s, 68 bytes up to byte_81C51C8; 6 x .byte,
-    2 x .word; names byte_8160578, byte_81C5184. Neighbours: byte_81C5140 before, byte_81C51C8 after.'
+  detail: 'byte_81C5184 sits at 0x081C5184 in bn6f/data/dat37.s, 68 bytes up to byte_81C51C8; 6 x .byte, 2 x .word;
+    names byte_8160578, byte_81C5184. Neighbours: byte_81C5140 before, byte_81C51C8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C5184::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C5184:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD0, 0x4F, 0x7F, 0x81, 0x4B, 0x81, 0x47, 0x81, 0x45,  / .byte 0x43, 0x81,
-    0x41, 0x81, 0x3F, 0x81, 0x3D, 0x81, 0x3A,  / .byte 0x39, 0x60, 0x81, 0x37, 0x40, 0x81, 0xBE, 0x30,
-    0xD0, '
+  result: 'definition and first lines: byte_81C5184:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD0, 0x4F, 0x7F, 0x81, 0x4B, 0x81, 0x47, 0x81, 0x45,  / .byte 0x43, 0x81, 0x41, 0x81, 0x3F, 0x81,
+    0x3D, 0x81, 0x3A,  / .byte 0x39, 0x60, 0x81, 0x37, 0x40, 0x81, 0xBE, 0x30, 0xD0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C5184.
@@ -25,21 +23,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The byte pattern 0xBB tempo, 0xBC/0xBD key and voice, 0xBE volume, 0xBF pan, and a closing 0xB1
-    matches the M4A/Sappy track command set. The trailing word pairs are pointers, and the first points
-    to a nearby table entry at byte_8160578.
+  detail: The byte pattern 0xBB tempo, 0xBC/0xBD key and voice, 0xBE volume, 0xBF pan, and a closing 0xB1 matches
+    the M4A/Sappy track command set. The trailing word pairs are pointers, and the first points to a nearby table
+    entry at byte_8160578.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is the label's own neighbour chain inside the data. No using function is
-    in the context, so the song or its caller is unknown.
+  detail: The only reference is the label's own neighbour chain inside the data. No using function is in the context,
+    so the song or its caller is unknown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which song or sound effect this track belongs to, and what the pointer at byte_8160578 refers to (voice
-  group or instrument table?).
-- What byte_81C5184 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which song or sound effect this track belongs to, and what the pointer at byte_8160578 refers to (voice group
+  or instrument table?).
+- What byte_81C5184 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

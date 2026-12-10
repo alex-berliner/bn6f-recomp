@@ -1,23 +1,21 @@
 name: byte_86A4CC0
 address: '0x086A4CC0'
 kind: data
-status: probable
-summary: 'Proposed name: objTileGraphicsBatch_86A4CC0. 128 bytes of 4bpp object tile graphics, copied
-  raw into object VRAM at 0x60101C0 by the batch stage/battle loader.'
+status: hypothesis
+summary: 'Unidentified data: Small 128-byte block of 4bpp object tile graphics (about four tiles) that the batch
+  stage/battle loader copies into object VRAM at 0x60101C0, 0x80 bytes long.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86A4CC0 sits at 0x086A4CC0 in bn6f/data/dat38_60.s, 128 bytes up to byte_86A4D40; 9 x
-    .byte. Neighbours: chatboxTileGraphics_86A4A40 (Proposed name: chatboxTileGraphics_86A4A40. 4bpp tile
-    graphics for the) before, byte_86A4D40 (Proposed name: sceneInitObjTileGraphics_86A4D40. Shared sprite
-    tile gr) after.'
+  detail: 'byte_86A4CC0 sits at 0x086A4CC0 in bn6f/data/dat38_60.s, 128 bytes up to byte_86A4D40; 9 x .byte. Neighbours:
+    chatboxTileGraphics_86A4A40 (Proposed name: chatboxTileGraphics_86A4A40. 4bpp tile graphics for the) before,
+    byte_86A4D40 (Proposed name: sceneInitObjTileGraphics_86A4D40. Shared sprite tile gr) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86A4CC0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86A4CC0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0xB0, 0x0 / .byte 0x0, 0xB0, 0xBB, 0xBB, 0x0, 0xBB, 0xBB, 0xBB, 0xB, 0xB / .byte 0x99, 0x99,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x / .byte 0xEB, 0xB, 0x0, 0xB0, 0xDE, 0xBD, 0x0, 0xEB, 0xDD,
-    0xD'
+  result: 'definition and first lines: byte_86A4CC0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xB0,
+    0x0 / .byte 0x0, 0xB0, 0xBB, 0xBB, 0x0, 0xBB, 0xBB, 0xBB, 0xB, 0xB / .byte 0x99, 0x99, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x / .byte 0xEB, 0xB, 0x0, 0xB0, 0xDE, 0xBD, 0x0, 0xEB, 0xDD, 0xD'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from copyData_804747C.
@@ -25,42 +23,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: copyData_804747C passes this label with the VRAM destination 0x60101C0 and length 0x80 inside
-    its ROM table walk for stage/battle graphics, so the data is copied to object VRAM.
+  detail: copyData_804747C passes this label with the VRAM destination 0x60101C0 and length 0x80 inside its ROM
+    table walk for stage/battle graphics, so the data is copied to object VRAM.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are sparse nibble values (0x0, 0xB, 0x9, 0xE, 0xD), which suggests 4bpp sprite tile
-    pixels.
+  detail: The bytes are sparse nibble values (0x0, 0xB, 0x9, 0xE, 0xD), which suggests 4bpp sprite tile pixels.
   refs:
   - bn6f/data/dat38_60.s
-- method: caller-analysis
-  date: '2026-12-10'
-  detail: copyData_804747C has a table entry that passes byte_86A4CC0 as the source pointer, with destination
-    0x60101C0 (object VRAM) and length 0x80. The length equals the label's 128-byte size, which suggests
-    a raw copy rather than a decompression.
-  refs:
-  - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A4CC0' bn6f | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s'
-- method: caller-analysis
-  date: '2026-12-10'
-  detail: The entry's first word, 0x180, is not explained by the context, so its role (flag, size, or
-    type code) is unknown. The byte values are 4bpp-style nibble pairs, which fits tile data, but the
-    32-byte tile size is an assumption, not something the copy loop shows.
-  refs:
-  - bn6f/data/dat38_60.s
-changes:
-- date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
-  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
-  tool: tools/name_data.py promote
 open_questions:
-- Which object or sprite this tile set belongs to, and what the loader's table entry means, is not known
-  from this context.
-- What copyData_804747C do with it (element size and count, what each field means); reading their loops
-  would settle it.
+- Which object or sprite this tile set belongs to, and what the loader's table entry means, is not known from this
+  context.
+- What copyData_804747C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

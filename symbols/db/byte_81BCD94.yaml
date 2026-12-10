@@ -2,29 +2,34 @@ name: byte_81BCD94
 address: '0x081BCD94'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackSequence_81BCD94. Sound driver command stream for a second music track,
-  made of sequencer opcodes that end in 0xB1. It is the track pointed to by dword_81BCDD4.'
+summary: 'Proposed name: musicTrackSequence_81BCD94. Sound driver command stream for a second music track, made
+  of sequencer opcodes that end in 0xB1. It is the track pointed to by dword_81BCDD4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BCDD4 has byte_81BCD94 as its third word, next to a header word 0x800002 and a pointer
-    to byte_81580E0, so this is track data for a music entry.
+  detail: dword_81BCDD4 has byte_81BCD94 as its third word, next to a header word 0x800002 and a pointer to byte_81580E0,
+    so this is track data for a music entry.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BCD94|musicTrackSequence_81BCD94' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BCD94|musicTrackSequence_81BCD94' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BCDD4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 38 bytes use the same 0xB0 to 0xDF style command bytes as the other track stream, ending
-    in 0xB1, so it is sequencer data.
+  detail: The 38 bytes use the same 0xB0 to 0xDF style command bytes as the other track stream, ending in 0xB1,
+    so it is sequencer data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BCD94|musicTrackSequence_81BCD94)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BCD94:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xC2, 0x / .byte 0xBE, 0x60, 0xC4, 0x20, 0xD2, 0x24, 0x60, 0x83, 0x25,  / .byte 0x83, 0x26,
-    0x7F, 0x83, 0xDE, 0x27, 0x8F, 0xD3, 0x27,  / .byte 0x84, 0x27, 0x40, 0x84, 0x27, 0x20, 0x84, 0xB1'
+  result: 'definition and first lines: byte_81BCD94:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xC2,
+    0x / .byte 0xBE, 0x60, 0xC4, 0x20, 0xD2, 0x24, 0x60, 0x83, 0x25,  / .byte 0x83, 0x26, 0x7F, 0x83, 0xDE, 0x27,
+    0x8F, 0xD3, 0x27,  / .byte 0x84, 0x27, 0x40, 0x84, 0x27, 0x20, 0x84, 0xB1'
 open_questions:
 - The opcode meanings and what byte_81580E0 holds are not confirmed from the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

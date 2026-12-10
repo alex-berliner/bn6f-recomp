@@ -1,46 +1,36 @@
 name: byte_8535488
 address: '0x08535488'
 kind: data
-status: probable
-summary: 'Proposed name: seasideTownMapBgTiles_8535488. Background tile graphics (tileset) for Seaside
-  Town map backgrounds, stored as the tileset_ptr of a map background descriptor.'
+status: hypothesis
+summary: 'Proposed name: seasideTownMapBgTiles_8535488. Background tile graphics (tileset) used by the Seaside Town
+  map backgrounds, referenced as tileset_ptr in each map background descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: seasideTownMapBgDescriptors stores this label as tileset_ptr in the map_bg_descriptor_struct,
-    so it is the tileset for those maps.
+  detail: seasideTownMapBgDescriptors stores this label as tileset_ptr in the map_bg_descriptor_struct, so it is
+    the tileset for those maps.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8535488|seasideTownMapBgTiles_8535488'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8535488|seasideTownMapBgTiles_8535488' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from seasideTownMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 13172 bytes of packed binary pattern data with no obvious color table layout, which fits
-    tile pixel graphics.
+  detail: About 13172 bytes of packed binary pattern data with no obvious color table layout, which fits tile pixel
+    graphics.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_8535488|seasideTownMapBgTiles_8535488)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8535488:: / .byte 0x0, 0x20, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x88, 0x21, 0x0, 0x0, 0x0, 0x80, 0x0, 0x0, 0 / .byte 0x3F, 0x0, 0x0,
-    0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0x1, 0x24, 0x8, 0x8, 0x30, 0x5, 0x2, 0x2, 0x30, 0x5,
-    0'
-- method: caller-analysis
-  date: '2026-12-10'
-  detail: The seasideTownMapBgDescriptors table places this label in the tileset_ptr slot, which matches
-    the tileset role. No function in the context reads the bytes, so the format is not shown.
-  refs:
-  - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8535488' bn6f | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s'
-changes:
-- date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
-  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
-  tool: tools/name_data.py promote
+  result: 'definition and first lines: byte_8535488:: / .byte 0x0, 0x20, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x88, 0x21, 0x0, 0x0, 0x0, 0x80, 0x0, 0x0, 0 / .byte 0x3F, 0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1,
+    0xF0, 0x1, 0xF0, / .byte 0x1, 0x24, 0x8, 0x8, 0x30, 0x5, 0x2, 0x2, 0x30, 0x5, 0'
 open_questions:
 - Exact tile format (bpp, tile count) and whether it is shared by all Seaside Town maps.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

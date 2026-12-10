@@ -2,20 +2,19 @@ name: byte_81C44C8
 address: '0x081C44C8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 28-byte fixed record in dat37 data: a 10-byte command block (BC/BB/BD/BF/BE
-  bytes, ending 7F), a 10-byte second block (FA/36/7F/AB/B1 pattern), then two words: a pointer to byte_8160284
-  and a pointer back to this label itself.'
+summary: 'Unidentified data: 28-byte fixed record in dat37 data: a 10-byte command block (BC/BB/BD/BF/BE bytes,
+  ending 7F), a 10-byte second block (FA/36/7F/AB/B1 pattern), then two words: a pointer to byte_8160284 and a pointer
+  back to this label itself.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C44C8 sits at 0x081C44C8 in bn6f/data/dat37.s, 28 bytes up to byte_81C44E4; 2 x .byte,
-    2 x .word; names byte_8160284, byte_81C44C8. Neighbours: byte_81C44A0 before, byte_81C44E4 after.'
+  detail: 'byte_81C44C8 sits at 0x081C44C8 in bn6f/data/dat37.s, 28 bytes up to byte_81C44E4; 2 x .byte, 2 x .word;
+    names byte_8160284, byte_81C44C8. Neighbours: byte_81C44A0 before, byte_81C44E4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C44C8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C44C8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xFA, 0x36, 0x7F, 0xAB, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_8160284
-    / .word byte_81C44C8'
+  result: 'definition and first lines: byte_81C44C8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xFA, 0x36, 0x7F, 0xAB, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_8160284 / .word byte_81C44C8'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C44C8.
@@ -23,21 +22,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record has the same byte layout as its neighbours, with a short command-like byte run followed
-    by a second run and two word pointers. The first pointer targets another data address (byte_8160284)
-    and the second points to the record's own start.
+  detail: The record has the same byte layout as its neighbours, with a short command-like byte run followed by
+    a second run and two word pointers. The first pointer targets another data address (byte_8160284) and the second
+    points to the record's own start.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is the self-pointer inside the record itself, so no using function in the
-    context shows what reads this data.
+  detail: The only reference is the self-pointer inside the record itself, so no using function in the context shows
+    what reads this data.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which code reads these records and what the command bytes do. The target at byte_8160284 and the self-pointer
   role are not shown in the context.
-- What byte_81C44C8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C44C8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

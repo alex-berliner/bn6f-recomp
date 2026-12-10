@@ -2,8 +2,8 @@ name: dword_8157330
 address: '0x08157330'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceBlockD6_8157330. A 12-byte voice or instrument block that song header
-  0xD6 uses as its voice block, holding 0x3C08, a pointer to byte_81746AC and the mask 0xFF00FF.'
+summary: 'Proposed name: musicVoiceBlockD6_8157330. A 12-byte voice or instrument block that song header 0xD6 uses
+  as its voice block, holding 0x3C08, a pointer to byte_81746AC and the mask 0xFF00FF.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -32,16 +32,16 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81B94A0 stores dword_8157330 directly after the 0x800001 marker. The song header description
-    calls that slot a voice or instrument block, so the record is read as the track's voice block.
+  detail: dword_81B94A0 stores dword_8157330 directly after the 0x800001 marker. The song header description calls
+    that slot a voice or instrument block, so the record is read as the track's voice block.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157330' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8155E8D lists dword_8157330 as one .word entry in its run of record addresses. No loop
-    or index scaling shows the record's own element size.
+  detail: byte_8155E8D lists dword_8157330 as one .word entry in its run of record addresses. No loop or index scaling
+    shows the record's own element size.
   refs:
   - bn6f/data/dat37.s
 open_questions:
@@ -57,7 +57,11 @@ changes:
   where: bn6f 5baa6728
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

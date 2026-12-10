@@ -2,20 +2,19 @@ name: byte_81C2730
 address: '0x081C2730'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short sound driver command stream, likely the final segment of a music track.
-  It holds a few setup and note commands and ends with a 0xB1 end marker and a pointer back to its own
-  start.'
+summary: 'Unidentified data: Short sound driver command stream, likely the final segment of a music track. It holds
+  a few setup and note commands and ends with a 0xB1 end marker and a pointer back to its own start.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2730 sits at 0x081C2730 in bn6f/data/dat37.s, 44 bytes up to byte_81C275C; 4 x .byte,
-    2 x .word; names byte_815FB04, byte_81C2730. Neighbours: byte_81C26B0 before, byte_81C275C after.'
+  detail: 'byte_81C2730 sits at 0x081C2730 in bn6f/data/dat37.s, 44 bytes up to byte_81C275C; 4 x .byte, 2 x .word;
+    names byte_815FB04, byte_81C2730. Neighbours: byte_81C26B0 before, byte_81C275C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2730::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2730:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xC4, 0x18, 0xC2, 0x20, 0xD9, 0x4C, 0x7F, 0x8A, 0xD1,  / .byte 0x40, 0x82,
-    0x4C, 0x20, 0x82, 0x4C, 0x10, 0x82, 0xB1,  / .byte 0x0, 0x0, 0x1, 0x0, 0x80, 0x0'
+  result: 'definition and first lines: byte_81C2730:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xC4, 0x18, 0xC2, 0x20, 0xD9, 0x4C, 0x7F, 0x8A, 0xD1,  / .byte 0x40, 0x82, 0x4C, 0x20, 0x82, 0x4C,
+    0x10, 0x82, 0xB1,  / .byte 0x0, 0x0, 0x1, 0x0, 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2730.
@@ -23,20 +22,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block opens with the same 0xBB, 0xBC, 0xBD, 0xBF and 0xBE setup bytes as its neighbours.
-    It then has a few 0xC2, 0xC4, 0xD1 and 0xD9 commands and a short run of note values. It finishes with
-    0xB1 and two .word values, one pointing at itself.
+  detail: The block opens with the same 0xBB, 0xBC, 0xBD, 0xBF and 0xBE setup bytes as its neighbours. It then has
+    a few 0xC2, 0xC4, 0xD1 and 0xD9 commands and a short run of note values. It finishes with 0xB1 and two .word
+    values, one pointing at itself.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is the self-pointer in the same block, and no using function is given in
-    the context.
+  detail: The only reference is the self-pointer in the same block, and no using function is given in the context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which song it belongs to and whether it is the tail that ends the track before a loop back.
-- What byte_81C2730 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C2730 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

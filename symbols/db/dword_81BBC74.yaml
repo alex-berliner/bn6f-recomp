@@ -2,17 +2,17 @@ name: dword_81BBC74
 address: '0x081BBC74'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicSongHeaderEntry_81BBC74. Song header record for a background music track,
-  with a flag word and pointers to its track data. Selected by the music ID table.'
+summary: 'Proposed name: musicSongHeaderEntry_81BBC74. Song header record for a background music track, with a flag
+  word and pointers to its track data. Selected by the music ID table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists this address as the target for music ID 0x183 (entry at 0xC18), with
-    a count-like value 0x000A000A next to it, so it is one of several selectable tracks.
+  detail: sound_MusicTable lists this address as the target for music ID 0x183 (entry at 0xC18), with a count-like
+    value 0x000A000A next to it, so it is one of several selectable tracks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBC74|musicSongHeaderEntry_81BBC74'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBC74|musicSongHeaderEntry_81BBC74' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
@@ -21,10 +21,15 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BBC74|musicSongHeaderEntry_81BBC74)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BBC74:: / .word 0x800001 / .word dword_8157C84 / .word
-    byte_81BBC5C / byte_81BBC80::'
+  result: 'definition and first lines: dword_81BBC74:: / .word 0x800001 / .word dword_8157C84 / .word byte_81BBC5C
+    / byte_81BBC80::'
 open_questions:
-- Which sound engine format this follows is not confirmed. The track it plays and the meaning of the flag
-  word are unknown.
+- Which sound engine format this follows is not confirmed. The track it plays and the meaning of the flag word are
+  unknown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

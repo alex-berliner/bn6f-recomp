@@ -2,20 +2,20 @@ name: byte_81C48C8
 address: '0x081C48C8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A short command stream of opcode bytes (0xBB to 0xC4 range, with 0x83, 0x40,
-  0x60 style operands), ending in an 0xB1 marker followed by two word pointers: one to byte_8160380 and
-  one back to this label. Looks like one record in a looping script or animation sequence.'
+summary: 'Unidentified data: A short command stream of opcode bytes (0xBB to 0xC4 range, with 0x83, 0x40, 0x60 style
+  operands), ending in an 0xB1 marker followed by two word pointers: one to byte_8160380 and one back to this label.
+  Looks like one record in a looping script or animation sequence.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C48C8 sits at 0x081C48C8 in bn6f/data/dat37.s, 44 bytes up to byte_81C48F4; 4 x .byte,
-    2 x .word; names byte_8160380, byte_81C48C8. Neighbours: byte_81C48A4 before, byte_81C48F4 after.'
+  detail: 'byte_81C48C8 sits at 0x081C48C8 in bn6f/data/dat37.s, 44 bytes up to byte_81C48F4; 4 x .byte, 2 x .word;
+    names byte_8160380, byte_81C48C8. Neighbours: byte_81C48A4 before, byte_81C48F4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C48C8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C48C8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xC2, 0x40, 0xC4, 0x40, 0xD2, 0x3B, 0x60, 0x83, 0x40,  / .byte 0x83, 0x40,
-    0x40, 0x83, 0x3B, 0x20, 0x83, 0x40, 0x10,  / .byte 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0'
+  result: 'definition and first lines: byte_81C48C8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xC2, 0x40, 0xC4, 0x40, 0xD2, 0x3B, 0x60, 0x83, 0x40,  / .byte 0x83, 0x40, 0x40, 0x83, 0x3B, 0x20,
+    0x83, 0x40, 0x10,  / .byte 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C48C8.
@@ -23,14 +23,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record ends with 0xB1 and two .word values, the second pointing to its own label, which
-    suggests a looping record. The leading bytes are a run of 0xBx opcodes with small operands, similar
-    to the records that follow it.
+  detail: The record ends with 0xB1 and two .word values, the second pointing to its own label, which suggests a
+    looping record. The leading bytes are a run of 0xBx opcodes with small operands, similar to the records that
+    follow it.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - No reading function is in the context, so the opcode meanings and what byte_8160380 holds are unknown.
-- What byte_81C48C8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C48C8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

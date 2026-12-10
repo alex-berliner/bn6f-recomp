@@ -2,9 +2,8 @@ name: dword_87E4FE0
 address: '0x087E4FE0'
 kind: data
 status: probable
-summary: 'Proposed name: sharedLoadTable_87E4FE0. A data block whose address is passed to the
-  shared asset loader, paired with a RAM buffer (unk_30019A0) and a 0x40 size. Its internal layout is
-  not shown by the uses.'
+summary: 'Proposed name: sharedLoadTable_87E4FE0. A data block whose address is passed to the shared asset loader,
+  paired with a RAM buffer (unk_30019A0) and a 0x40 size. Its internal layout is not shown by the uses.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -42,16 +41,16 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: decomp_initGfx_8038F30 passes dword_87E4FE0 as one entry of a reference table, next to eDecompBuffer2013A00,
-    with unk_30019A0 and 0x40 following. The label is handed over as an argument, not read or indexed
-    in the shown code.
+    with unk_30019A0 and 0x40 following. The label is handed over as an argument, not read or indexed in the shown
+    code.
   refs:
   - bn6f/data/dat38_88.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E4FE0' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_88.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: copyData_803B216 passes it in the same pattern (unk_2029200, dword_87E4FE0, unk_30019A0, 0x40).
-    Neither function shows a loop, index scaling or copy length that would give an element size or count.
+  detail: copyData_803B216 passes it in the same pattern (unk_2029200, dword_87E4FE0, unk_30019A0, 0x40). Neither
+    function shows a loop, index scaling or copy length that would give an element size or count.
   refs:
   - bn6f/data/dat38_88.s
 open_questions:
@@ -66,7 +65,11 @@ changes:
   where: bn6f 5baa6728
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

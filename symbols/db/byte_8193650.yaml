@@ -2,8 +2,8 @@ name: byte_8193650
 address: '0x08193650'
 kind: data
 status: probable
-summary: 'Proposed name: bgmSongTrackPartA_8193650. The first music track data of a background song, a
-  long note sequence for one channel, listed in the song header after a header word and one other pointer.'
+summary: 'Proposed name: bgmSongTrackPartA_8193650. The first music track data of a background song, a long note
+  sequence for one channel, listed in the song header after a header word and one other pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,8 +26,8 @@ evidence:
     0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0x81, 0xBD, 0x2, 0xD5, 0x53, 0x'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In soundMusicSongHeader_8193E8C it is the third word, directly before byte_81938F1 and byte_8193A21,
-    which fits the first of a run of track pointers. Its size of about 673 bytes fits a long note sequence.
+  detail: In soundMusicSongHeader_8193E8C it is the third word, directly before byte_81938F1 and byte_8193A21, which
+    fits the first of a run of track pointers. Its size of about 673 bytes fits a long note sequence.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8193650' bn6f | grep -v '// symdb:'
@@ -42,7 +42,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

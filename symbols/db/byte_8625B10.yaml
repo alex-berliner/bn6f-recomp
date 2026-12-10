@@ -2,33 +2,36 @@ name: byte_8625B10
 address: '0x08625B10'
 kind: data
 status: hypothesis
-summary: 'Proposed name: seasideTownMapData_8625B10. Compressed map data for one Seaside Town map, the
-  fourth entry in the Seaside Town map table. Not yet known whether it holds tile layout, collision or
-  object placement.'
+summary: 'Proposed name: seasideTownMapData_8625B10. Compressed map data for one Seaside Town map, the fourth entry
+  in the Seaside Town map table. Not yet known whether it holds tile layout, collision or object placement.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: seasideTownMapDataTable_80335F4 lists this label as the pointer after byte_86246F0 and before
-    byte_8627DF8, so it is the data for one Seaside Town map. The same table's comment also links a matching
-    greenTownMapDataTable_8033608 entry.
+  detail: seasideTownMapDataTable_80335F4 lists this label as the pointer after byte_86246F0 and before byte_8627DF8,
+    so it is the data for one Seaside Town map. The same table's comment also links a matching greenTownMapDataTable_8033608
+    entry.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8625B10|seasideTownMapData_8625B10' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8625B10|seasideTownMapData_8625B10' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from seasideTownMapDataTable_80335F4;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes start with a zero header and then short repeating records, the same pattern as the
-    other Seaside Town entries, which supports a shared compressed map format.
+  detail: The bytes start with a zero header and then short repeating records, the same pattern as the other Seaside
+    Town entries, which supports a shared compressed map format.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_8625B10|seasideTownMapData_8625B10)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8625B10:: / .byte 0x0, 0x0, 0x0, 0x0, 0x28, 0x8, 0x0, 0x0,
-    0x70, 0x17, 0 / .byte 0x0, 0x0, 0x10, 0xF0, 0x27, 0x0, 0x0, 0xE1, 0x1, 0x0,  / .byte 0x7, 0x5, 0xA1,
-    0x71, 0x8C, 0x7, 0xA2, 0x0, 0x3, 0xA3, / .byte 0x71, 0x90, 0x7, 0x9E, 0x72, 0x94, 0x7, 0x0, 0xA2,
-    0x7'
+  result: 'definition and first lines: byte_8625B10:: / .byte 0x0, 0x0, 0x0, 0x0, 0x28, 0x8, 0x0, 0x0, 0x70, 0x17,
+    0 / .byte 0x0, 0x0, 0x10, 0xF0, 0x27, 0x0, 0x0, 0xE1, 0x1, 0x0,  / .byte 0x7, 0x5, 0xA1, 0x71, 0x8C, 0x7, 0xA2,
+    0x0, 0x3, 0xA3, / .byte 0x71, 0x90, 0x7, 0x9E, 0x72, 0x94, 0x7, 0x0, 0xA2, 0x7'
 open_questions:
 - Which map this entry belongs to, what the record fields mean, and which compression format is used.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

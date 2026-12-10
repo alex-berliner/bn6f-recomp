@@ -2,20 +2,20 @@ name: byte_85ABA44
 address: '0x085ABA44'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte blob read as a gfx animation script for the JudgeTreeComp map. It is
-  one of three frame data pointers in the chain, played with a delay of 0x0C and ending in a loop command.
-  Its raw bytes look like a sequence of tile and palette frame words.'
+summary: 'Unidentified data: Byte blob read as a gfx animation script for the JudgeTreeComp map. It is one of three
+  frame data pointers in the chain, played with a delay of 0x0C and ending in a loop command. Its raw bytes look
+  like a sequence of tile and palette frame words.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABA44 sits at 0x085ABA44 in bn6f/data/dat38_60.s, 36 bytes up to byte_85ABA68; 4 x .byte.
-    Neighbours: byte_85ABA24 before, byte_85ABA68 after.'
+  detail: 'byte_85ABA44 sits at 0x085ABA44 in bn6f/data/dat38_60.s, 36 bytes up to byte_85ABA68; 4 x .byte. Neighbours:
+    byte_85ABA24 before, byte_85ABA68 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABA44::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABA44:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x59, 0x5, / .byte 0x12, 0xBE, 0x22, 0x5F, 0x2F, 0x63, 0x2, 0xE8, 0x2, 0x / .byte 0xD0, 0xD, 0x2E,
-    0x9, 0x6F, 0x9, 0xFF, 0x7F, 0x4, 0x0, / .byte 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_85ABA44:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
+    0x5, / .byte 0x12, 0xBE, 0x22, 0x5F, 0x2F, 0x63, 0x2, 0xE8, 0x2, 0x / .byte 0xD0, 0xD, 0x2E, 0x9, 0x6F, 0x9,
+    0xFF, 0x7F, 0x4, 0x0, / .byte 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -23,21 +23,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced only at top level in bn6f/maps/JudgeTreeComp/warps_gfx_anims.s:64 as a gfx_anim_data_ptr
-    with delay 0x0C, followed by gfx_anim_loop. This makes it a frame sequence for an animated graphic
-    in the judge tree warp.
+  detail: Referenced only at top level in bn6f/maps/JudgeTreeComp/warps_gfx_anims.s:64 as a gfx_anim_data_ptr with
+    delay 0x0C, followed by gfx_anim_loop. This makes it a frame sequence for an animated graphic in the judge tree
+    warp.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Shares a repeated 11-byte header with its neighbours (byte_85ABA04, byte_85ABA24, byte_85ABA68,
-    byte_85ABA88). The varying bytes after that header are consistent with per-frame graphics data.
+  detail: Shares a repeated 11-byte header with its neighbours (byte_85ABA04, byte_85ABA24, byte_85ABA68, byte_85ABA88).
+    The varying bytes after that header are consistent with per-frame graphics data.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The exact game-level purpose (which warp or object animates) is not visible from the context. The using
-  block is top level, so no caller function name is available.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The exact game-level purpose (which warp or object animates) is not visible from the context. The using block
+  is top level, so no caller function name is available.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

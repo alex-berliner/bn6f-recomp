@@ -2,30 +2,35 @@ name: byte_8628968
 address: '0x08628968'
 kind: data
 status: probable
-summary: 'Proposed name: greenTownMapData_8628968. Compressed per-map data block for one map of Green
-  Town. It is the first entry that greenTownMapDataTable_8033608 points to.'
+summary: 'Proposed name: greenTownMapData_8628968. Compressed per-map data block for one map of Green Town. It is
+  the first entry that greenTownMapDataTable_8033608 points to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: greenTownMapDataTable_8033608 lists byte_8628968, byte_862AB08, dword_862B6E0 and dword_862C160
-    in order, so this blob is the first map's entry in the Green Town table.
+  detail: greenTownMapDataTable_8033608 lists byte_8628968, byte_862AB08, dword_862B6E0 and dword_862C160 in order,
+    so this blob is the first map's entry in the Green Town table.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8628968|greenTownMapData_8628968' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8628968|greenTownMapData_8628968' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from greenTownMapDataTable_8033608;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The blob opens with a 16-byte header of four 32-bit words, matching the [u32; 4] header type
-    in the table comment. The body is compressed and its layout is not confirmed.
+  detail: The blob opens with a 16-byte header of four 32-bit words, matching the [u32; 4] header type in the table
+    comment. The body is compressed and its layout is not confirmed.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_8628968|greenTownMapData_8628968)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8628968:: / .byte 0x0, 0x0, 0x0, 0x0, 0xFC, 0xB, 0x0, 0x0,
-    0x60, 0x19, 0 / .byte 0x20, 0x0, 0x0, 0x10, 0x6C, 0x25, 0x0, 0x0, 0xD2, 0x2, / .byte 0x59, 0x4C, 0xB,
-    0x5, 0xB3, 0x59, 0x50, 0xB, 0xB4, 0x0 / .byte 0x3, 0x0, 0xB6, 0x59, 0x54, 0xB, 0xC4, 0x59, 0x58, 0xB'
+  result: 'definition and first lines: byte_8628968:: / .byte 0x0, 0x0, 0x0, 0x0, 0xFC, 0xB, 0x0, 0x0, 0x60, 0x19,
+    0 / .byte 0x20, 0x0, 0x0, 0x10, 0x6C, 0x25, 0x0, 0x0, 0xD2, 0x2, / .byte 0x59, 0x4C, 0xB, 0x5, 0xB3, 0x59, 0x50,
+    0xB, 0xB4, 0x0 / .byte 0x3, 0x0, 0xB6, 0x59, 0x54, 0xB, 0xC4, 0x59, 0x58, 0xB'
 open_questions:
 - Which Green Town map this entry is, and what the compressed body holds.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

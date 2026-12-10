@@ -2,8 +2,8 @@ name: byte_807FA5C
 address: '0x0807FA5C'
 kind: data
 status: probable
-summary: 'Proposed name: battleBgAnimFrameTileMapB3_807FA5C. Fourth and last frame tile map in battle
-  background animation set B, used just before the loop restarts.'
+summary: 'Proposed name: battleBgAnimFrameTileMapB3_807FA5C. Fourth and last frame tile map in battle background
+  animation set B, used just before the loop restarts.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,8 +26,8 @@ evidence:
     0x0, 0x2B, 0x0, / .byte 0x0, 0x60, 0x0, 0x61, 0x0, 0x62, 0x0, 0x63, 0x0, 0x64,'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimScriptSetB_807F900 passes byte_807FA5C as the ptr of the fourth gfx_anim_data_ptr
-    entry, with delay 0x14, directly before gfx_anim_loop. The label is the final frame in the cycle.
+  detail: battleBgGfxAnimScriptSetB_807F900 passes byte_807FA5C as the ptr of the fourth gfx_anim_data_ptr entry,
+    with delay 0x14, directly before gfx_anim_loop. The label is the final frame in the cycle.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FA5C' bn6f | grep -v '// symdb:'
@@ -42,7 +42,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

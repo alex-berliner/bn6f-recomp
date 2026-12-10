@@ -2,40 +2,40 @@ name: byte_87F0340
 address: '0x087F0340'
 kind: data
 status: probable
-summary: 'Proposed name: stageGfxPaletteSlotA_87F0340. One 32-byte palette of 16 colors, copied into the
-  palette work buffer by the stage and battle graphics loader.'
+summary: 'Proposed name: stageGfxPaletteSlotA_87F0340. One 32-byte palette of 16 colors, copied into the palette
+  work buffer by the stage and battle graphics loader.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: copyData_804747C loads this label with destination palette_3001960 and size 0x20, as part of
-    a batch that decompresses tile sheets, palettes and BG maps for a stage or battle.
+  detail: copyData_804747C loads this label with destination palette_3001960 and size 0x20, as part of a batch that
+    decompresses tile sheets, palettes and BG maps for a stage or battle.
   refs:
   - bn6f/data/dat38_93.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F0340|stageGfxPaletteSlotA_87F0340'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_93.s; referenced from copyData_804747C;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F0340|stageGfxPaletteSlotA_87F0340' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_93.s; referenced from copyData_804747C; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
   detail: The 32 bytes are BGR555 color words, which is exactly one 16-color palette.
   refs:
   - bn6f/data/dat38_93.s
   reproduce: grep -n -A8 -E '^(byte_87F0340|stageGfxPaletteSlotA_87F0340)::' bn6f/data/dat38_93.s
-  result: 'definition and first lines: byte_87F0340:: / .byte 0x0, 0x0, 0xD0, 0x62, 0xE0, 0x3, 0xE0, 0x3,
-    0xE0, 0x3, / .byte 0x56, 0x91, 0x4E, 0x71, 0x4A, 0x50, 0x4A, 0x2E, 0x46,  / .byte 0xCE, 0x4A, 0x6D,
-    0x46, 0x4B, 0x46, 0x8C, 0x52, 0xAE,  / /*For debugging purposes, connect comment at any range!*/'
+  result: 'definition and first lines: byte_87F0340:: / .byte 0x0, 0x0, 0xD0, 0x62, 0xE0, 0x3, 0xE0, 0x3, 0xE0,
+    0x3, / .byte 0x56, 0x91, 0x4E, 0x71, 0x4A, 0x50, 0x4A, 0x2E, 0x46,  / .byte 0xCE, 0x4A, 0x6D, 0x46, 0x4B, 0x46,
+    0x8C, 0x52, 0xAE,  / /*For debugging purposes, connect comment at any range!*/'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: copyData_804747C lists byte_87F0340 as a source with destination palette_3001960 and a length
-    of 0x20 bytes. The length matches 16 colors of 2 bytes each.
+  detail: copyData_804747C lists byte_87F0340 as a source with destination palette_3001960 and a length of 0x20
+    bytes. The length matches 16 colors of 2 bytes each.
   refs:
   - bn6f/data/dat38_93.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F0340' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_93.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The label sits in a ROM pointer table that the loader walks to decompress and copy palettes.
-    Its use as a palette source matches the proposed meaning.
+  detail: The label sits in a ROM pointer table that the loader walks to decompress and copy palettes. Its use as
+    a palette source matches the proposed meaning.
   refs:
   - bn6f/data/dat38_93.s
 - method: data-inspection
@@ -47,10 +47,14 @@ evidence:
   result: 16 x 2 = 32 of 32 bytes
 changes:
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114225)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
 open_questions:
 - Which stage or battle this palette belongs to.
 sources:

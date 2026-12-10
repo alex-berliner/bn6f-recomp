@@ -2,17 +2,17 @@ name: dword_86E1D38
 address: '0x086E1D38'
 kind: data
 status: probable
-summary: 'Proposed name: battleSceneGfxTiles_86E1D38. About 4.3 KB of 4bpp battle scene tile graphics,
-  copied into VRAM by the battle graphics transfer list.'
+summary: 'Proposed name: battleSceneGfxTiles_86E1D38. About 4.3 KB of 4bpp battle scene tile graphics, copied into
+  VRAM by the battle graphics transfer list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleSceneGfxTransferList uses this label as the source of a transfer with size 0x10E0 (4320
-    bytes) to VRAM address 0x6008020, and the list is queued every frame during battle.
+  detail: battleSceneGfxTransferList uses this label as the source of a transfer with size 0x10E0 (4320 bytes) to
+    VRAM address 0x6008020, and the list is queued every frame during battle.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E1D38|battleSceneGfxTiles_86E1D38'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E1D38|battleSceneGfxTiles_86E1D38' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from battleSceneGfxTransferList;
     line 1 is the definition'
 - method: data-inspection
@@ -21,10 +21,15 @@ evidence:
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E1D38|battleSceneGfxTiles_86E1D38)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E1D38:: / .word 0x66667667, 0x66667667, 0x66667667, 0x66667667,
-    0x6666 / .word 0x66667667, 0x66667667, 0x66667667, 0x66666666, 0x6677 / .word 0x67766776, 0x67777776,
-    0x67766776, 0x66777776, 0x6666 / .word 0x66666666, 0x66666666, 0x76677776, 0x66776677, 0x6677'
+  result: 'definition and first lines: dword_86E1D38:: / .word 0x66667667, 0x66667667, 0x66667667, 0x66667667, 0x6666
+    / .word 0x66667667, 0x66667667, 0x66667667, 0x66666666, 0x6677 / .word 0x67766776, 0x67777776, 0x67766776, 0x66777776,
+    0x6666 / .word 0x66666666, 0x66666666, 0x76677776, 0x66776677, 0x6677'
 open_questions:
 - Which specific battle scene (background or object set) these tiles belong to is not shown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

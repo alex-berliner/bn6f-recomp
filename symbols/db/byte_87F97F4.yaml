@@ -2,33 +2,36 @@ name: byte_87F97F4
 address: '0x087F97F4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfxAnimFrameTiles_87F97F4. A block of about 6912 bytes of packed 4bpp pixel-like
-  data, used as one graphics animation frame that holds for 0x24 ticks in a looping sequence.'
+summary: 'Proposed name: gfxAnimFrameTiles_87F97F4. A block of about 6912 bytes of packed 4bpp pixel-like data,
+  used as one graphics animation frame that holds for 0x24 ticks in a looping sequence.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: resetPaletteScratch_802F2C8 lists it as a gfx_anim_data_ptr with delay 0x24, between frames
-    byte_87F97D4 and byte_87F97B4 that use delay 7. It is treated as an animation frame in the same loop
-    as the palette frames.
+  detail: resetPaletteScratch_802F2C8 lists it as a gfx_anim_data_ptr with delay 0x24, between frames byte_87F97D4
+    and byte_87F97B4 that use delay 7. It is treated as an animation frame in the same loop as the palette frames.
   refs:
   - bn6f/data/dat38_99.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F97F4|gfxAnimFrameTiles_87F97F4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F97F4|gfxAnimFrameTiles_87F97F4' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s; referenced from resetPaletteScratch_802F2C8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are nibble-pair patterns such as 0x77, 0x22, 0x40 and 0x8, typical of 4bpp tile graphics.
-    The 6912-byte size is 27 blocks of 256 bytes, which fits a tile set, not a 32-byte palette.
+  detail: The bytes are nibble-pair patterns such as 0x77, 0x22, 0x40 and 0x8, typical of 4bpp tile graphics. The
+    6912-byte size is 27 blocks of 256 bytes, which fits a tile set, not a 32-byte palette.
   refs:
   - bn6f/data/dat38_99.s
   reproduce: grep -n -A8 -E '^(byte_87F97F4|gfxAnimFrameTiles_87F97F4)::' bn6f/data/dat38_99.s
-  result: 'definition and first lines: byte_87F97F4:: / .byte 0x0, 0x0, 0x2, 0x0, 0x40, 0x0, 0x0, 0x8,
-    0x42, 0x0, 0x / .byte 0x42, 0x8, 0x0, 0x0, 0x2, 0x0, 0x40, 0x0, 0x0, 0x8, 0x / .byte 0x40, 0x8, 0x42,
-    0x8, 0x66, 0xCA, 0x6, 0x0, 0xAA, 0x6C / .byte 0x52, 0x55, 0x26, 0x52, 0x55, 0x55, 0x56, 0x55, 0x0,
-    0'
+  result: 'definition and first lines: byte_87F97F4:: / .byte 0x0, 0x0, 0x2, 0x0, 0x40, 0x0, 0x0, 0x8, 0x42, 0x0,
+    0x / .byte 0x42, 0x8, 0x0, 0x0, 0x2, 0x0, 0x40, 0x0, 0x0, 0x8, 0x / .byte 0x40, 0x8, 0x42, 0x8, 0x66, 0xCA,
+    0x6, 0x0, 0xAA, 0x6C / .byte 0x52, 0x55, 0x26, 0x52, 0x55, 0x55, 0x56, 0x55, 0x0, 0'
 open_questions:
-- Which tile set this is and what screen or sprite it animates. The data is large, so the exact frame
-  count and layout are not confirmed.
+- Which tile set this is and what screen or sprite it animates. The data is large, so the exact frame count and
+  layout are not confirmed.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

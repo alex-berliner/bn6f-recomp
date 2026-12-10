@@ -2,8 +2,8 @@ name: byte_86C1EA0
 address: '0x086C1EA0'
 kind: data
 status: probable
-summary: 'Proposed name: realWorldNaviIconTiles_86C1EA0. One 128-byte graphics chunk from the real-world
-  navi icon set, selected per PET navi and queued into VRAM.'
+summary: 'Proposed name: realWorldNaviIconTiles_86C1EA0. One 128-byte graphics chunk from the real-world navi icon
+  set, selected per PET navi and queued into VRAM.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,17 +31,17 @@ evidence:
     0x0, 0x5E, 0x0,  / .byte 0x0, 0x0, 0x5E, 0x5, 0x0, 0x0, 0xDE, 0x5E, 0x0, 0x0, 0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleObject_queueRealWorldNaviIconOAM_8033BE8 queues a 0x80-byte graphics chunk for the navi
-    set on the PET into VRAM at 0x06017380. The label is exactly 0x80 bytes, so it matches one chunk.
+  detail: battleObject_queueRealWorldNaviIconOAM_8033BE8 queues a 0x80-byte graphics chunk for the navi set on the
+    PET into VRAM at 0x06017380. The label is exactly 0x80 bytes, so it matches one chunk.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C1EA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm32.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The function selects among the real-world navi graphics by the current navi, and byte_86C1EA0
-    is one of the entries it chooses from. The uses show navi icon use, not HP digit use, so the HP digit
-    proposal from the symbol database is not supported here.
+  detail: The function selects among the real-world navi graphics by the current navi, and byte_86C1EA0 is one of
+    the entries it chooses from. The uses show navi icon use, not HP digit use, so the HP digit proposal from the
+    symbol database is not supported here.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
@@ -55,7 +55,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

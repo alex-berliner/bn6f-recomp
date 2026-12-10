@@ -2,22 +2,20 @@ name: byte_860D2A8
 address: '0x0860D2A8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Animation frame data for a warp graphics animation on the Undernet map. Many
-  entries are 0x03E0 (a green BGR555 colour) and 0x0000, so it is probably palette or colour data, read
-  with a frame delay of 0x28. Its size of 388 bytes is not a clean multiple of 32, so the frame layout
-  is unclear.'
+summary: 'Unidentified data: Animation frame data for a warp graphics animation on the Undernet map. Many entries
+  are 0x03E0 (a green BGR555 colour) and 0x0000, so it is probably palette or colour data, read with a frame delay
+  of 0x28. Its size of 388 bytes is not a clean multiple of 32, so the frame layout is unclear.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_860D2A8 sits at 0x0860D2A8 in bn6f/data/dat38_60.s, 388 bytes up to byte_860D42C; 36 x
-    .byte. Neighbours: byte_860D288 (Unidentified data: A third 32-byte palette frame for the Undernet
-    warp) before, byte_860D42C after.'
+  detail: 'byte_860D2A8 sits at 0x0860D2A8 in bn6f/data/dat38_60.s, 388 bytes up to byte_860D42C; 36 x .byte. Neighbours:
+    byte_860D288 (Unidentified data: A third 32-byte palette frame for the Undernet warp) before, byte_860D42C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_860D2A8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_860D2A8:: / .byte 0x0, 0x0, 0xDF, 0x3, 0x1F, 0x3, 0x3D, 0x2E,
-    0xBB, 0x35 / .byte 0x49, 0xF2, 0x34, 0xFF, 0x7F, 0xBB, 0x6F, 0x58, 0x67,  / .byte 0xB7, 0x46, 0xB3,
-    0x29, 0xDF, 0x7, 0x5D, 0x3, 0xF3, 0x / .byte 0x0, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0,'
+  result: 'definition and first lines: byte_860D2A8:: / .byte 0x0, 0x0, 0xDF, 0x3, 0x1F, 0x3, 0x3D, 0x2E, 0xBB,
+    0x35 / .byte 0x49, 0xF2, 0x34, 0xFF, 0x7F, 0xBB, 0x6F, 0x58, 0x67,  / .byte 0xB7, 0x46, 0xB3, 0x29, 0xDF, 0x7,
+    0x5D, 0x3, 0xF3, 0x / .byte 0x0, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0,'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -25,20 +23,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used as a gfx_anim_data_ptr with delay 0x28 in the warps_gfx_anims.s block, alongside the 0x12
-    delay frames byte_860D268 and byte_860D288, so it is one frame of a warp animation sequence.
+  detail: Used as a gfx_anim_data_ptr with delay 0x28 in the warps_gfx_anims.s block, alongside the 0x12 delay frames
+    byte_860D268 and byte_860D288, so it is one frame of a warp animation sequence.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are little-endian 16-bit values. Repeated 0x03E0 and 0x0000 words suggest BGR555 colour
-    entries, but the frame structure is not clear from the dump.
+  detail: The bytes are little-endian 16-bit values. Repeated 0x03E0 and 0x0000 words suggest BGR555 colour entries,
+    but the frame structure is not clear from the dump.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether the data is a full palette, a partial palette, or tile data, and how the 388 bytes divide into
-  frames.
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Whether the data is a full palette, a partial palette, or tile data, and how the 388 bytes divide into frames.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

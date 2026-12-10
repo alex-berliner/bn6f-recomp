@@ -2,21 +2,20 @@ name: byte_81C4978
 address: '0x081C4978'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Command-style byte stream of about 48 bytes that ends with a word pointing
-  to byte_81603A4 and a word pointing back to its own start. Likely a small script or animation record,
-  but the reader is not in the context.'
+summary: 'Unidentified data: Command-style byte stream of about 48 bytes that ends with a word pointing to byte_81603A4
+  and a word pointing back to its own start. Likely a small script or animation record, but the reader is not in
+  the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4978 sits at 0x081C4978 in bn6f/data/dat37.s, 48 bytes up to byte_81C49A8; 4 x .byte,
-    2 x .word; names byte_81603A4, byte_81C4978. Neighbours: byte_81C4918 before, byte_81C49A8 after.'
+  detail: 'byte_81C4978 sits at 0x081C4978 in bn6f/data/dat37.s, 48 bytes up to byte_81C49A8; 4 x .byte, 2 x .word;
+    names byte_81603A4, byte_81C4978. Neighbours: byte_81C4918 before, byte_81C49A8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4978::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4978:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xC2, 0x40, 0xC4, 0x7F, 0xD2, 0x25, 0x7F, 0x83, 0x26,  / .byte 0x27, 0x83,
-    0x2A, 0x83, 0xD1, 0x2C, 0x60, 0x82, 0x2C,  / .byte 0x82, 0x2C, 0x18, 0x82, 0xB1, 0x0, 0x1, 0x0, 0x80,
-    0x0'
+  result: 'definition and first lines: byte_81C4978:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xC2, 0x40, 0xC4, 0x7F, 0xD2, 0x25, 0x7F, 0x83, 0x26,  / .byte 0x27, 0x83, 0x2A, 0x83, 0xD1, 0x2C,
+    0x60, 0x82, 0x2C,  / .byte 0x82, 0x2C, 0x18, 0x82, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4978.
@@ -24,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are a repeating run of opcode-like values (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xC2, 0xC4,
-    0xD2, 0xD1, 0xB1) with small parameters, followed by two word pointers, one to an external label and
-    one to itself. The reference line shows the next block, byte_81C49A8, starts right after it.
+  detail: The bytes are a repeating run of opcode-like values (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xC2, 0xC4, 0xD2, 0xD1,
+    0xB1) with small parameters, followed by two word pointers, one to an external label and one to itself. The
+    reference line shows the next block, byte_81C49A8, starts right after it.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The structure matches the other blocks in this run (byte_81C49A8, byte_81C49C8), which suggests
-    a shared record format in dat37.s.
+  detail: The structure matches the other blocks in this run (byte_81C49A8, byte_81C49C8), which suggests a shared
+    record format in dat37.s.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - No function reads this block in the context, so the record type and what byte_81603A4 holds are unknown.
-- What byte_81C4978 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4978 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

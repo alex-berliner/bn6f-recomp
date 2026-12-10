@@ -2,31 +2,35 @@ name: dword_87E7574
 address: '0x087E7574'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bbsBoardTileGraphics_87E7574. Tile graphics for one BBS board, mostly 4bpp pixel
-  rows with some palette words mixed in, loaded to VRAM during BBS screen setup.'
+summary: 'Proposed name: bbsBoardTileGraphics_87E7574. Tile graphics for one BBS board, mostly 4bpp pixel rows with
+  some palette words mixed in, loaded to VRAM during BBS screen setup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: reqBBS_vram_813E6D0 uses this label as the board data source at the off_813E80C table entry,
-    alongside the common BBS tiles and palette, so it is loaded as board graphics.
+  detail: reqBBS_vram_813E6D0 uses this label as the board data source at the off_813E80C table entry, alongside
+    the common BBS tiles and palette, so it is loaded as board graphics.
   refs:
   - bn6f/data/dat38_92.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E7574|bbsBoardTileGraphics_87E7574'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_vram_813E6D0;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E7574|bbsBoardTileGraphics_87E7574' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_vram_813E6D0; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 324 bytes contain runs of nibble-packed rows such as 0x11111110 and 0xEEEEEEE1, typical
-    of 4bpp tile pixels, plus a few 15-bit color words at the start and in between.
+  detail: The 324 bytes contain runs of nibble-packed rows such as 0x11111110 and 0xEEEEEEE1, typical of 4bpp tile
+    pixels, plus a few 15-bit color words at the start and in between.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^(dword_87E7574|bbsBoardTileGraphics_87E7574)::' bn6f/data/dat38_92.s
-  result: 'definition and first lines: dword_87E7574:: / .word 0x397D0000, 0x40EB3536, 0x3957, 0x30A73956,
-    0x28CE3114 / .word 0x5A880000, 0x0 / .word 0x2065, 0x73BD0000, 0x62CA6B56, 0x6F77, 0x41A65ED5 / .word
-    0x51EA66EF, 0x5A880000, 0x0'
+  result: 'definition and first lines: dword_87E7574:: / .word 0x397D0000, 0x40EB3536, 0x3957, 0x30A73956, 0x28CE3114
+    / .word 0x5A880000, 0x0 / .word 0x2065, 0x73BD0000, 0x62CA6B56, 0x6F77, 0x41A65ED5 / .word 0x51EA66EF, 0x5A880000,
+    0x0'
 open_questions:
-- Whether the palette words are a separate embedded palette or part of the tile block, and the exact tile
-  count.
+- Whether the palette words are a separate embedded palette or part of the tile block, and the exact tile count.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

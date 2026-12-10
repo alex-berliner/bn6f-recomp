@@ -2,8 +2,8 @@ name: byte_818F06D
 address: '0x0818F06C'
 kind: data
 status: probable
-summary: 'Proposed name: soundSongTrackC_818F06D. Music track stream for another part of the same song,
-  listed as a pointer in that song''s track table.'
+summary: 'Proposed name: soundSongTrackC_818F06D. Music track stream for another part of the same song, listed as
+  a pointer in that song''s track table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,16 +24,16 @@ evidence:
     0xC, 0x8C / .byte 0xA0, 0xDB, 0x28, 0x28, 0x8C, 0xEA, 0x25, 0x5C, 0x9C'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: soundSongTrackTable_818F0E8 stores this label as a .word pointer, after byte_818EFD6, in the
-    same run of track pointers that makes up one song's table.
+  detail: soundSongTrackTable_818F0E8 stores this label as a .word pointer, after byte_818EFD6, in the same run
+    of track pointers that makes up one song's table.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818F06D' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The label's bytes are sound-driver style commands with a tail of repeated 0xB0 and 0xA0 values,
-    which fits a track stream.
+  detail: The label's bytes are sound-driver style commands with a tail of repeated 0xB0 and 0xA0 values, which
+    fits a track stream.
   refs:
   - bn6f/data/dat37.s
 open_questions:
@@ -46,7 +46,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

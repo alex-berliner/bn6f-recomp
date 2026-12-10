@@ -2,31 +2,36 @@ name: byte_8725314
 address: '0x08725314'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipPaletteSlotA_8725314. Colour palette for one chip''s icon and image, read
-  through the chip_palette_ptr field of the chip data table.'
+summary: 'Proposed name: chipPaletteSlotA_8725314. Colour palette for one chip''s icon and image, read through the
+  chip_palette_ptr field of the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this address in the chip_palette_ptr field of a chip data entry,
-    next to the chip icon and chip image pointers, so it is the palette used when drawing that chip.
+  detail: ChipDataArr_8021DA8 stores this address in the chip_palette_ptr field of a chip data entry, next to the
+    chip icon and chip image pointers, so it is the palette used when drawing that chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725314|chipPaletteSlotA_8725314' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725314|chipPaletteSlotA_8725314' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 22 bytes form 11 little-endian halfwords, and each has bit 15 clear, which fits GBA BGR555
-    colour values.
+  detail: The 22 bytes form 11 little-endian halfwords, and each has bit 15 clear, which fits GBA BGR555 colour
+    values.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8725314|chipPaletteSlotA_8725314)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8725314:: / .byte 0x0, 0x0, 0x6F, 0x14, 0x96, 0x18, 0xB9,
-    0x24, 0x5B, 0x / .byte 0xC5, 0x1C, 0x7, 0x29, 0xAD, 0x31, 0x94, 0x42, 0x39, 0 / .byte 0xDF, 0x6, 0xA8,
-    0x2C, 0xAD, 0x60, 0x7F, 0x75, 0x3D, 0 / .byte 0x1F, 0x7B'
+  result: 'definition and first lines: byte_8725314:: / .byte 0x0, 0x0, 0x6F, 0x14, 0x96, 0x18, 0xB9, 0x24, 0x5B,
+    0x / .byte 0xC5, 0x1C, 0x7, 0x29, 0xAD, 0x31, 0x94, 0x42, 0x39, 0 / .byte 0xDF, 0x6, 0xA8, 0x2C, 0xAD, 0x60,
+    0x7F, 0x75, 0x3D, 0 / .byte 0x1F, 0x7B'
 open_questions:
-- Whether 11 colours is the full palette for this chip or only part of one, and whether the first entry
-  is a transparent colour.
+- Whether 11 colours is the full palette for this chip or only part of one, and whether the first entry is a transparent
+  colour.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,20 +2,19 @@ name: dword_86E1138
 address: '0x086E1138'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 64-byte block of 4-bit pixel-style rows (nibbles 9 and E) forming a rounded
-  blob shape, slightly different from its neighbours, with zero padding at both ends. It sits in the same
-  pointer run used by the battle animation mode check.'
+summary: 'Unidentified data: A 64-byte block of 4-bit pixel-style rows (nibbles 9 and E) forming a rounded blob
+  shape, slightly different from its neighbours, with zero padding at both ends. It sits in the same pointer run
+  used by the battle animation mode check.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E1138 sits at 0x086E1138 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E1178; 3 x
-    .word. Neighbours: dword_86E10F8 before, dword_86E1178 after.'
+  detail: 'dword_86E1138 sits at 0x086E1138 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E1178; 3 x .word. Neighbours:
+    dword_86E10F8 before, dword_86E1178 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E1138::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E1138:: / .word 0x0, 0x0, 0x0 / .word 0x99999990, 0x9EEEEE99,
-    0x9EEEEEE9, 0x99999EE9, 0x99EE / .word 0x9EEEEEE9, 0x9EE99EE9, 0x9EEEEEE9, 0x99EEEE99, 0x9999 / .word
-    0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E1138:: / .word 0x0, 0x0, 0x0 / .word 0x99999990, 0x9EEEEE99, 0x9EEEEEE9,
+    0x99999EE9, 0x99EE / .word 0x9EEEEEE9, 0x9EE99EE9, 0x9EEEEEE9, 0x99EEEE99, 0x9999 / .word 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -23,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its rows use the same 9 and E nibble vocabulary as its neighbours, and the first and last rows
-    are almost mirror images of the adjacent block, which suggests a series of shape frames or tiles.
+  detail: Its rows use the same 9 and E nibble vocabulary as its neighbours, and the first and last rows are almost
+    mirror images of the adjacent block, which suggests a series of shape frames or tiles.
   refs:
   - bn6f/data/dat38_85.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 references it in a five-entry pointer window that is
-    shifted by one block each time, so it is treated as one entry of a table, not a standalone structure.
+  detail: battle_shouldUseSimpleAnimMode_801D814 references it in a five-entry pointer window that is shifted by
+    one block each time, so it is treated as one entry of a table, not a standalone structure.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
-- Whether the series is an animation frame sequence or a set of shape masks, and what the caller does
-  with the chosen entry.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Whether the series is an animation frame sequence or a set of shape masks, and what the caller does with the chosen
+  entry.
+- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

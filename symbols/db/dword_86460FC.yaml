@@ -2,32 +2,36 @@ name: dword_86460FC
 address: '0x086460FC'
 kind: data
 status: probable
-summary: 'Proposed name: judgeTreeCompMapData_86460FC. Compressed map data block for one JudgeTree area
-  map. It is the first of the three entries in the JudgeTree map table.'
+summary: 'Proposed name: judgeTreeCompMapData_86460FC. Compressed map data block for one JudgeTree area map. It
+  is the first of the three entries in the JudgeTree map table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: judgeTreeMapCompTable_8033658 lists this label as its first .word entry, next to dword_86475CC
-    and dword_8648BA8, and the table is one of the per-area map pointers referenced from the map pointer
-    table.
+  detail: judgeTreeMapCompTable_8033658 lists this label as its first .word entry, next to dword_86475CC and dword_8648BA8,
+    and the table is one of the per-area map pointers referenced from the map pointer table.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86460FC|judgeTreeCompMapData_86460FC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86460FC|judgeTreeCompMapData_86460FC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from judgeTreeMapCompTable_8033658;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 5328 bytes, starting with a zero word followed by runs of packed 32-bit values with varied
-    high bits. This fits a compressed map or tile layout stream rather than plain code or text.
+  detail: About 5328 bytes, starting with a zero word followed by runs of packed 32-bit values with varied high
+    bits. This fits a compressed map or tile layout stream rather than plain code or text.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_86460FC|judgeTreeCompMapData_86460FC)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_86460FC:: / .word 0x0 / .word 0x14EC, 0x14F0, 0x15B0, 0x174410,
-    0x52500, 0x9864D800 / .word 0x64D90514, 0xDA149C, 0x300DB03, 0xA064DC05, 0x1300E01 / .word 0xE30300E2,
-    0xE40300, 0x300E503, 0x300E655, 0xE80300E7'
+  result: 'definition and first lines: dword_86460FC:: / .word 0x0 / .word 0x14EC, 0x14F0, 0x15B0, 0x174410, 0x52500,
+    0x9864D800 / .word 0x64D90514, 0xDA149C, 0x300DB03, 0xA064DC05, 0x1300E01 / .word 0xE30300E2, 0xE40300, 0x300E503,
+    0x300E655, 0xE80300E7'
 open_questions:
-- Which map this entry belongs to, and the exact compression format (the symdb note says LZ77 but nothing
-  in the context confirms it).
+- Which map this entry belongs to, and the exact compression format (the symdb note says LZ77 but nothing in the
+  context confirms it).
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

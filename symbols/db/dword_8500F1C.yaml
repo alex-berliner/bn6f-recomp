@@ -2,31 +2,35 @@ name: dword_8500F1C
 address: '0x08500F1C'
 kind: data
 status: probable
-summary: 'Proposed name: acdcTownMap0Tileset_8500F1C. Tileset data for the ACDC Town map background. It
-  is the tileset_ptr entry of the map background descriptor, placed next to the Map0 palette and tilemap.'
+summary: 'Proposed name: acdcTownMap0Tileset_8500F1C. Tileset data for the ACDC Town map background. It is the tileset_ptr
+  entry of the map background descriptor, placed next to the Map0 palette and tilemap.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: acdcTownMapBgDescriptors uses this label as tileset_ptr in its map_bg_descriptor_struct, next
-    to palette_ptr and tilemap_ptr. That fixes it as the tileset for an ACDC Town map background.
+  detail: acdcTownMapBgDescriptors uses this label as tileset_ptr in its map_bg_descriptor_struct, next to palette_ptr
+    and tilemap_ptr. That fixes it as the tileset for an ACDC Town map background.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8500F1C|acdcTownMap0Tileset_8500F1C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8500F1C|acdcTownMap0Tileset_8500F1C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from acdcTownMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is a list of 32-bit words with a small header (0x15F0, 0x18, 0x0, then 0x2B0) and then
-    tile-index style values. It fits a tileset or tile attribute set.
+  detail: The data is a list of 32-bit words with a small header (0x15F0, 0x18, 0x0, then 0x2B0) and then tile-index
+    style values. It fits a tileset or tile attribute set.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(dword_8500F1C|acdcTownMap0Tileset_8500F1C)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: dword_8500F1C:: / .word 0x15F0, 0x18, 0x0 / .word 0x2B0 / .word
-    0x1D48, 0x57C0, 0x57C010, 0xF000003F, 0xF001F001, 0xF0 / .word 0x24017001, 0x5301515, 0x5301111, 0x30FF1111,
-    0xF00F10'
+  result: 'definition and first lines: dword_8500F1C:: / .word 0x15F0, 0x18, 0x0 / .word 0x2B0 / .word 0x1D48, 0x57C0,
+    0x57C010, 0xF000003F, 0xF001F001, 0xF0 / .word 0x24017001, 0x5301515, 0x5301111, 0x30FF1111, 0xF00F10'
 open_questions:
-- Which ACDC Town map this tileset belongs to beyond the Map0 neighbours, and whether the header words
-  mean tile count or size.
+- Which ACDC Town map this tileset belongs to beyond the Map0 neighbours, and whether the header words mean tile
+  count or size.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,19 +2,19 @@ name: byte_8535468
 address: '0x08535468'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 32-byte frame of the Seaside Town palette color-cycle animation for the
-  warp effect. It is 16 BGR555 colors and is the last frame before the loop restarts.'
+summary: 'Unidentified data: One 32-byte frame of the Seaside Town palette color-cycle animation for the warp effect.
+  It is 16 BGR555 colors and is the last frame before the loop restarts.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8535468 sits at 0x08535468 in bn6f/data/dat38_59.s, 32 bytes up to byte_8535488; 4 x .byte.
-    Neighbours: byte_8535448 before, byte_8535488 after.'
+  detail: 'byte_8535468 sits at 0x08535468 in bn6f/data/dat38_59.s, 32 bytes up to byte_8535488; 4 x .byte. Neighbours:
+    byte_8535448 before, byte_8535488 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8535468::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8535468:: / .byte 0x30, 0x7F, 0x45, 0x7E, 0x45, 0x7E, 0xAA,
-    0x7E, 0x1F / .byte 0x7C, 0xE4, 0x71, 0x45, 0x7E, 0x45, 0x7E, 0xAA, 0x7E / .byte 0x1F, 0x7C, 0x1F,
-    0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C'
+  result: 'definition and first lines: byte_8535468:: / .byte 0x30, 0x7F, 0x45, 0x7E, 0x45, 0x7E, 0xAA, 0x7E, 0x1F
+    / .byte 0x7C, 0xE4, 0x71, 0x45, 0x7E, 0x45, 0x7E, 0xAA, 0x7E / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
+    0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -22,19 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: It holds 32 bytes of 15-bit color values, and its colors are a rotated version of the earlier
-    frames, which matches a looping palette animation.
+  detail: It holds 32 bytes of 15-bit color values, and its colors are a rotated version of the earlier frames,
+    which matches a looping palette animation.
   refs:
   - bn6f/data/dat38_59.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In warps_gfx_anims.s it is the fourth gfx_anim_data_ptr frame with delay 0x0A, immediately before
-    a gfx_anim_loop command that jumps back to the start of the sequence.
+  detail: In warps_gfx_anims.s it is the fourth gfx_anim_data_ptr frame with delay 0x0A, immediately before a gfx_anim_loop
+    command that jumps back to the start of the sequence.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
 - The owning function, the palette destination, and the exact effect are not shown in the context.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,30 +2,34 @@ name: byte_8724B14
 address: '0x08724B14'
 kind: data
 status: probable
-summary: 'Proposed name: chipPaletteEntry_8724B14. Palette block of 11 16-bit colours for one chip, referenced
-  as the chip_palette_ptr field of a chip data struct in the chip table.'
+summary: 'Proposed name: chipPaletteEntry_8724B14. Palette block of 11 16-bit colours for one chip, referenced as
+  the chip_palette_ptr field of a chip data struct in the chip table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as the chip_palette_ptr of one chip_data_struct, with its
-    icon and image pointers in the same entry.
+  detail: ChipDataArr_8021DA8 uses this label as the chip_palette_ptr of one chip_data_struct, with its icon and
+    image pointers in the same entry.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724B14|chipPaletteEntry_8724B14' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724B14|chipPaletteEntry_8724B14' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 22 bytes form 11 halfword colour values, the same shape as the other palette blocks in this
-    run.
+  detail: The 22 bytes form 11 halfword colour values, the same shape as the other palette blocks in this run.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8724B14|chipPaletteEntry_8724B14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8724B14:: / .byte 0x0, 0x0, 0xE0, 0x19, 0xAB, 0x2A, 0x8E,
-    0x3F, 0x63, 0x / .byte 0xA, 0x56, 0xA9, 0x5A, 0x4A, 0x6F, 0xEA, 0x41, 0x6C, 0 / .byte 0xB1, 0x7F,
-    0x4A, 0x7B, 0xB3, 0x73, 0xD9, 0x6F, 0x19,  / .byte 0xDD, 0x3A'
+  result: 'definition and first lines: byte_8724B14:: / .byte 0x0, 0x0, 0xE0, 0x19, 0xAB, 0x2A, 0x8E, 0x3F, 0x63,
+    0x / .byte 0xA, 0x56, 0xA9, 0x5A, 0x4A, 0x6F, 0xEA, 0x41, 0x6C, 0 / .byte 0xB1, 0x7F, 0x4A, 0x7B, 0xB3, 0x73,
+    0xD9, 0x6F, 0x19,  / .byte 0xDD, 0x3A'
 open_questions:
 - Which chip this palette belongs to is not shown beyond its table row.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

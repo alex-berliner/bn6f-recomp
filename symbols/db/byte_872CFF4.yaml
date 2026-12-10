@@ -3,31 +3,35 @@ address: '0x0872CFF4'
 kind: data
 status: hypothesis
 summary: 'Proposed name: battleSceneColorSetC_872CFF4. Palette-like color set, nearly identical to battleSceneColorSetA
-  except for its last value. The battle scene transfer list copies it to VRAM at 0x6009120 in a 0x80 byte
-  transfer.'
+  except for its last value. The battle scene transfer list copies it to VRAM at 0x6009120 in a 0x80 byte transfer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleSceneGfxTransferList uses this label as the source of a 0x80 byte transfer to VRAM address
-    0x6009120, which differs from the IWRAM copies of the other two sets.
+  detail: battleSceneGfxTransferList uses this label as the source of a 0x80 byte transfer to VRAM address 0x6009120,
+    which differs from the IWRAM copies of the other two sets.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872CFF4|battleSceneColorSetC_872CFF4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872CFF4|battleSceneColorSetC_872CFF4' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_86.s; referenced from battleSceneGfxTransferList;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first nine bytes match byte_872CFB4, and the last color value is 0x0008 where byte_872CFB4
-    has 0x3542. The data has the same five-color shape with zero padding.
+  detail: The first nine bytes match byte_872CFB4, and the last color value is 0x0008 where byte_872CFB4 has 0x3542.
+    The data has the same five-color shape with zero padding.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_872CFF4|battleSceneColorSetC_872CFF4)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872CFF4:: / .byte 0x0, 0x0, 0xFF, 0x7F, 0x5B, 0x6B, 0xB6,
-    0x56, 0x30, 0x / .byte 0xAB, 0x35, 0x2A, 0x29, 0xA5, 0x14, 0x7D, 0x43, 0xB3,  / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0'
+  result: 'definition and first lines: byte_872CFF4:: / .byte 0x0, 0x0, 0xFF, 0x7F, 0x5B, 0x6B, 0xB6, 0x56, 0x30,
+    0x / .byte 0xAB, 0x35, 0x2A, 0x29, 0xA5, 0x14, 0x7D, 0x43, 0xB3,  / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0 / .byte 0x0, 0x0'
 open_questions:
-- A 0x80 byte VRAM transfer from a 22 byte label is inconsistent. The data may be tile graphics rather
-  than a palette, and the definition may be incomplete.
+- A 0x80 byte VRAM transfer from a 22 byte label is inconsistent. The data may be tile graphics rather than a palette,
+  and the definition may be incomplete.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

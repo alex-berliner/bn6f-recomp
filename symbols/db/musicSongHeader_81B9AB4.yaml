@@ -1,0 +1,40 @@
+name: musicSongHeader_81B9AB4
+address: '0x081B9AB4'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81B9AB4. Song header for one background music entry. It holds
+  a track/flags word, a pointer to the voice group, and a pointer to the song''s track data (byte_81B9AA0).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is listed as an entry in sound_MusicTable, next to the other song entries that use the same
+    0x000E/0x000D style pair, so it is a per song header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B9AB4|musicSongHeader_81B9AB4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'It is 12 bytes: a 0x800001 word, then two pointers, one to byte_81574B0 (likely the voice group)
+    and one to the track data byte_81B9AA0.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B9AB4|musicSongHeader_81B9AB4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B9AB4:: / .word 0x800001 / .word byte_81574B0 / .word byte_81B9AA0
+    / byte_81B9AC0::'
+open_questions:
+- The meaning of the 0x800001 word and the identity of byte_81574B0 are not confirmed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81B9AB4 -> musicSongHeader_81B9AB4
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81B9AB4

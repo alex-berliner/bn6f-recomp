@@ -2,30 +2,35 @@ name: byte_872A014
 address: '0x0872A014'
 kind: data
 status: probable
-summary: 'Proposed name: chipIconGfx_872A014. Small tile graphics block used as the icon image for one
-  chip entry in the chip data array.'
+summary: 'Proposed name: chipIconGfx_872A014. Small tile graphics block used as the icon image for one chip entry
+  in the chip data array.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a chip entry, paired with its own image
-    and palette pointers.
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a chip entry, paired with its own image and palette
+    pointers.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872A014|chipIconGfx_872A014' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872A014|chipIconGfx_872A014' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 20 bytes, mostly 0x88 with the same 0x95, 0x55 and 0x99 tail as the neighbouring icon
-    blocks, consistent with a graphics fragment.
+  detail: About 20 bytes, mostly 0x88 with the same 0x95, 0x55 and 0x99 tail as the neighbouring icon blocks, consistent
+    with a graphics fragment.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_872A014|chipIconGfx_872A014)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872A014:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x68, 0x66, 0x59, 0x88 / .byte 0x45, 0x33, 0x59,
-    0x68, 0x55, 0x55, 0x59, 0x68, 0x44 / .byte 0x44, 0x59, 0x68, 0x55, 0x55, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_872A014:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x68, 0x66, 0x59, 0x88 / .byte 0x45, 0x33, 0x59, 0x68, 0x55, 0x55, 0x59,
+    0x68, 0x44 / .byte 0x44, 0x59, 0x68, 0x55, 0x55, 0x99, 0x99, 0x99, 0x99'
 open_questions:
 - Whether this block is a complete icon or part of a larger one, and which chip uses it.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

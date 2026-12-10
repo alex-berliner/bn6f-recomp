@@ -6,22 +6,27 @@ summary: Unidentified 32-byte data block (1 x .word) read by bn6f/maps/AquariumC
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_859E6B0 sits at 0x0859E6B0 in bn6f/data/dat38_60.s, 32 bytes up to dword_859E6D0; 1 x .word.
-    Neighbours: unk_859E690 (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/Aquarium) before,
-    dword_859E6D0 (Unidentified 768-byte data block (31 x .word, 24 x .byte) read by bn6f) after.'
+  detail: 'unk_859E6B0 sits at 0x0859E6B0 in bn6f/data/dat38_60.s, 32 bytes up to dword_859E6D0; 1 x .word. Neighbours:
+    unk_859E690 (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/Aquarium) before, dword_859E6D0 (Unidentified
+    768-byte data block (31 x .word, 24 x .byte) read by bn6f) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_859E6B0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_859E6B0:: / .word 0x5CCD5400, 0x60FA5CF3, 0x7ADF699E, 0x7D2770C5,
-    0x7E8C / // symdb: Unidentified 768-byte data block (31 x .word, 24 x / // symdb: hypothesis; evidence
-    and how to reproduce it: reco / dword_859E6D0::'
+  result: 'definition and first lines: unk_859E6B0:: / .word 0x5CCD5400, 0x60FA5CF3, 0x7ADF699E, 0x7D2770C5, 0x7E8C
+    / // symdb: Unidentified 768-byte data block (31 x .word, 24 x / // symdb: hypothesis; evidence and how to reproduce
+    it: reco / dword_859E6D0::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_859E6B0' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
 open_questions:
-- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

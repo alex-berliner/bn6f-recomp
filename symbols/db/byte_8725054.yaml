@@ -2,31 +2,36 @@ name: byte_8725054
 address: '0x08725054'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipPaletteVariantC_8725054. Palette colors for a third chip image variant, read
-  through the chip_palette_ptr field of the chip data table.'
+summary: 'Proposed name: chipPaletteVariantC_8725054. Palette colors for a third chip image variant, read through
+  the chip_palette_ptr field of the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this address as chip_palette_ptr for one chip entry. This entry uses
-    battleChipImageGfx_871C1F4, a different image pointer from the other two variants.
+  detail: ChipDataArr_8021DA8 uses this address as chip_palette_ptr for one chip entry. This entry uses battleChipImageGfx_871C1F4,
+    a different image pointer from the other two variants.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725054|chipPaletteVariantC_8725054' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725054|chipPaletteVariantC_8725054' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first 10 bytes match the other two variants. The tail (0x09 0x0D 0x6C 0x0D 0x96 0x1E 0xBF
-    0x2F) differs, so this is a separate palette of the same size.
+  detail: The first 10 bytes match the other two variants. The tail (0x09 0x0D 0x6C 0x0D 0x96 0x1E 0xBF 0x2F) differs,
+    so this is a separate palette of the same size.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8725054|chipPaletteVariantC_8725054)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8725054:: / .byte 0xF, 0x1, 0x87, 0x2C, 0xC9, 0x34, 0x4D,
-    0x4D, 0x4D, 0x / .byte 0x16, 0x8, 0x39, 0x49, 0xE7, 0x20, 0xAE, 0x39, 0xB6, 0 / .byte 0x99, 0x73,
-    0x28, 0xF, 0x40, 0x25, 0xC1, 0x35, 0x22, 0 / .byte 0xEB, 0x62'
+  result: 'definition and first lines: byte_8725054:: / .byte 0xF, 0x1, 0x87, 0x2C, 0xC9, 0x34, 0x4D, 0x4D, 0x4D,
+    0x / .byte 0x16, 0x8, 0x39, 0x49, 0xE7, 0x20, 0xAE, 0x39, 0xB6, 0 / .byte 0x99, 0x73, 0x28, 0xF, 0x40, 0x25,
+    0xC1, 0x35, 0x22, 0 / .byte 0xEB, 0x62'
 open_questions:
-- The exact color count and the meaning of the shared prefix are not confirmed. The naming order of A,
-  B and C follows table position only.
+- The exact color count and the meaning of the shared prefix are not confirmed. The naming order of A, B and C follows
+  table position only.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

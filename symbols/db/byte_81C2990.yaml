@@ -2,21 +2,20 @@ name: byte_81C2990
 address: '0x081C2990'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short script-like byte block of 0xBC to 0xBF control pairs with a few parameter
-  bytes, ending in a 0x80 0x0 trailer and two word pointers: one to the table at byte_815FBAC and one
-  back to this block. Likely a bytecode entry read by a routine that steps through pairs, but no reader
-  is visible in the context.'
+summary: 'Unidentified data: Short script-like byte block of 0xBC to 0xBF control pairs with a few parameter bytes,
+  ending in a 0x80 0x0 trailer and two word pointers: one to the table at byte_815FBAC and one back to this block.
+  Likely a bytecode entry read by a routine that steps through pairs, but no reader is visible in the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2990 sits at 0x081C2990 in bn6f/data/dat37.s, 40 bytes up to byte_81C29B8; 4 x .byte,
-    2 x .word; names byte_815FBAC, byte_81C2990. Neighbours: byte_81C2974 before, byte_81C29B8 after.'
+  detail: 'byte_81C2990 sits at 0x081C2990 in bn6f/data/dat37.s, 40 bytes up to byte_81C29B8; 4 x .byte, 2 x .word;
+    names byte_815FBAC, byte_81C2990. Neighbours: byte_81C2974 before, byte_81C29B8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2990::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2990:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x60, 0xBF, 0x / .byte 0xD1, 0x30, 0x7F, 0x82, 0x37, 0x82, 0xD2, 0x3C, 0x83,  / .byte 0x83, 0xE9,
-    0x44, 0x58, 0x9A, 0xB1, 0x0, 0x0, 0x1, 0x0 / .byte 0x80, 0x0'
+  result: 'definition and first lines: byte_81C2990:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x60, 0xBF,
+    0x / .byte 0xD1, 0x30, 0x7F, 0x82, 0x37, 0x82, 0xD2, 0x3C, 0x83,  / .byte 0x83, 0xE9, 0x44, 0x58, 0x9A, 0xB1,
+    0x0, 0x0, 0x1, 0x0 / .byte 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2990.
@@ -24,23 +23,27 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block opens with the same 0xBC/0xBB/0xBD/0xBE/0xBF control header used by byte_81C29B8 and
-    byte_81C29FC, then a short run of parameter bytes (0x7F, 0x82, 0x37, 0x82, 0xD2, 0x3C, 0x83, 0x43,
-    0x83, 0xE9, 0x44, 0x58, 0x9A, 0xB1). It ends with 0x1, 0x0, 0x80, 0x0 and the pointer pair .word byte_815FBAC
-    and .word byte_81C2990.
+  detail: The block opens with the same 0xBC/0xBB/0xBD/0xBE/0xBF control header used by byte_81C29B8 and byte_81C29FC,
+    then a short run of parameter bytes (0x7F, 0x82, 0x37, 0x82, 0xD2, 0x3C, 0x83, 0x43, 0x83, 0xE9, 0x44, 0x58,
+    0x9A, 0xB1). It ends with 0x1, 0x0, 0x80, 0x0 and the pointer pair .word byte_815FBAC and .word byte_81C2990.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The self-referencing pointer and the shared header with its neighbours suggest a list of similar
-    records, each with its own table pointer. The only reference in the context is the byte_81C29B8 label
-    line inside this block, so no using function is shown.
+  detail: The self-referencing pointer and the shared header with its neighbours suggest a list of similar records,
+    each with its own table pointer. The only reference in the context is the byte_81C29B8 label line inside this
+    block, so no using function is shown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which routine reads this block and what the 0xBC to 0xBF control bytes and the 0x7F to 0x83 values set.
-  The pointed-to table at byte_815FBAC is not in the context.
-- What byte_81C2990 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which routine reads this block and what the 0xBC to 0xBF control bytes and the 0x7F to 0x83 values set. The pointed-to
+  table at byte_815FBAC is not in the context.
+- What byte_81C2990 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

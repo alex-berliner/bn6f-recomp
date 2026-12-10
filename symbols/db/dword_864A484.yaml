@@ -2,31 +2,36 @@ name: dword_864A484
 address: '0x0864A484'
 kind: data
 status: probable
-summary: 'Proposed name: mrWeatherMapCompEntry_864A484. First of three compressed map entries for the
-  MR Weather area, one per map, read through the MR Weather map table.'
+summary: 'Proposed name: mrWeatherMapCompEntry_864A484. First of three compressed map entries for the MR Weather
+  area, one per map, read through the MR Weather map table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is the first word of mrWeatherMapCompTable_8033664, which the context describes as a table
-    of three compressed map entries for the MR Weather area. The symbol database type for the table is
-    a pointer to a compressed LZ77 payload per map.
+  detail: It is the first word of mrWeatherMapCompTable_8033664, which the context describes as a table of three
+    compressed map entries for the MR Weather area. The symbol database type for the table is a pointer to a compressed
+    LZ77 payload per map.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_864A484|mrWeatherMapCompEntry_864A484'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_864A484|mrWeatherMapCompEntry_864A484' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from mrWeatherMapCompTable_8033664;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block starts with a zero word followed by packed, non-repeating 32-bit words, which fits
-    compressed map data rather than plain text or script.
+  detail: The block starts with a zero word followed by packed, non-repeating 32-bit words, which fits compressed
+    map data rather than plain text or script.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_864A484|mrWeatherMapCompEntry_864A484)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_864A484:: / .word 0x0 / .word 0x1808, 0x2C6C, 0x2D0C, 0x3C3410,
-    0x5E400, 0x945AC000 / .word 0x5AC10517, 0xC21798, 0x300C303, 0x9C5AC400, 0xA05BBE1 / .word 0x5CBC17A4,
-    0xC00017A0, 0xBA17A45C, 0x17A05D, 0x17A45D'
+  result: 'definition and first lines: dword_864A484:: / .word 0x0 / .word 0x1808, 0x2C6C, 0x2D0C, 0x3C3410, 0x5E400,
+    0x945AC000 / .word 0x5AC10517, 0xC21798, 0x300C303, 0x9C5AC400, 0xA05BBE1 / .word 0x5CBC17A4, 0xC00017A0, 0xBA17A45C,
+    0x17A05D, 0x17A45D'
 open_questions:
 - The exact compression format and which MR Weather map this entry decodes to are not shown in the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

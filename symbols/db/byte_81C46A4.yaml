@@ -2,21 +2,20 @@ name: byte_81C46A4
 address: '0x081C46A4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Longer command stream of about 104 bytes that ends with 0xB1. It is a larger
-  script than its neighbours, with many 0x84 and 0x85 parameter bytes, and it is pointed to from the header
-  block that follows byte_81C470C.'
+summary: 'Unidentified data: Longer command stream of about 104 bytes that ends with 0xB1. It is a larger script
+  than its neighbours, with many 0x84 and 0x85 parameter bytes, and it is pointed to from the header block that
+  follows byte_81C470C.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C46A4 sits at 0x081C46A4 in bn6f/data/dat37.s, 104 bytes up to byte_81C470C; 11 x .byte.
-    Neighbours: byte_81C4679 before, byte_81C470C after.'
+  detail: 'byte_81C46A4 sits at 0x081C46A4 in bn6f/data/dat37.s, 104 bytes up to byte_81C470C; 11 x .byte. Neighbours:
+    byte_81C4679 before, byte_81C470C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C46A4::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C46A4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD4, 0x35, 0x20, 0x85, 0x39, 0x40, 0x85, 0x3C, 0x60,  / .byte 0x40, 0x64,
-    0x85, 0x43, 0x7F, 0x85, 0xD4, 0x85, 0x40,  / .byte 0x85, 0x3F, 0x60, 0x85, 0x3E, 0x40, 0x85, 0x3C,
-    0x20, '
+  result: 'definition and first lines: byte_81C46A4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD4, 0x35, 0x20, 0x85, 0x39, 0x40, 0x85, 0x3C, 0x60,  / .byte 0x40, 0x64, 0x85, 0x43, 0x7F, 0x85,
+    0xD4, 0x85, 0x40,  / .byte 0x85, 0x3F, 0x60, 0x85, 0x3E, 0x40, 0x85, 0x3C, 0x20, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C470C.
@@ -30,14 +29,19 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The next block (byte_81C470C) holds a word pointer to byte_81C46A4 in its header, so this stream
-    is reached through a pointer table.
+  detail: The next block (byte_81C470C) holds a word pointer to byte_81C46A4 in its header, so this stream is reached
+    through a pointer table.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the repeated 0x84 and 0x85 parameter values encode, and which routine walks this stream and what
-  game object it controls.
-- What byte_81C470C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the repeated 0x84 and 0x85 parameter values encode, and which routine walks this stream and what game object
+  it controls.
+- What byte_81C470C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

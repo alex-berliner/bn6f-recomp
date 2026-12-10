@@ -2,19 +2,19 @@ name: byte_85B83F0
 address: '0x085B83F0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 32-byte block of 16 BGR555 palette colors, one frame of a warp palette
-  animation. It is part of a cycle that ends with a gfx_anim_loop command.'
+summary: 'Unidentified data: A 32-byte block of 16 BGR555 palette colors, one frame of a warp palette animation.
+  It is part of a cycle that ends with a gfx_anim_loop command.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85B83F0 sits at 0x085B83F0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85B8410; 4 x .byte.
-    Neighbours: byte_85B83D0 before, byte_85B8410 after.'
+  detail: 'byte_85B83F0 sits at 0x085B83F0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85B8410; 4 x .byte. Neighbours:
+    byte_85B83D0 before, byte_85B8410 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85B83F0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85B83F0:: / .byte 0xDF, 0x17, 0xA7, 0x5C, 0x1F, 0x7C, 0x61,
-    0x3B, 0x61 / .byte 0x3B, 0x61, 0x3B, 0xF5, 0x7F, 0xFA, 0x7F, 0xAC, 0x69 / .byte 0x91, 0x76, 0x56,
-    0x7B, 0xBA, 0x7F, 0xBF, 0x7E, 0x7F / .byte 0x7F, 0xFC, 0x7F, 0x0, 0x2C'
+  result: 'definition and first lines: byte_85B83F0:: / .byte 0xDF, 0x17, 0xA7, 0x5C, 0x1F, 0x7C, 0x61, 0x3B, 0x61
+    / .byte 0x3B, 0x61, 0x3B, 0xF5, 0x7F, 0xFA, 0x7F, 0xAC, 0x69 / .byte 0x91, 0x76, 0x56, 0x7B, 0xBA, 0x7F, 0xBF,
+    0x7E, 0x7F / .byte 0x7F, 0xFC, 0x7F, 0x0, 0x2C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -22,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The reference at warps_gfx_anims.s line 204 is at top level. The gfx_anim_data_ptr list is followed
-    directly by gfx_anim_loop, so this entry is part of a looping sequence of frames with a delay of 0x0A.
+  detail: The reference at warps_gfx_anims.s line 204 is at top level. The gfx_anim_data_ptr list is followed directly
+    by gfx_anim_loop, so this entry is part of a looping sequence of frames with a delay of 0x0A.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes contain 16 little-endian 16-bit color values in the BGR555 range. Neighbouring
-    frames share most of their bytes, which suggests a small color shift between frames.
+  detail: The 32 bytes contain 16 little-endian 16-bit color values in the BGR555 range. Neighbouring frames share
+    most of their bytes, which suggests a small color shift between frames.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Which palette slots change between frames, and whether the loop start is set by the gfx_anim_loop operand,
-  is not known from the context.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Which palette slots change between frames, and whether the loop start is set by the gfx_anim_loop operand, is
+  not known from the context.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

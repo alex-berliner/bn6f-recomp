@@ -2,9 +2,9 @@ name: byte_8088708
 address: '0x08088708'
 kind: data
 status: probable
-summary: 'Proposed name: homePagesFirstVisitCutsceneScript_8088708. Bytecode cutscene script for the Home
-  Pages first visit. It runs once, gated by event flag EVENT_622, and contains screen fades, a text archive
-  load, a camera script, NPC spawns and a skip script.'
+summary: 'Proposed name: homePagesFirstVisitCutsceneScript_8088708. Bytecode cutscene script for the Home Pages
+  first visit. It runs once, gated by event flag EVENT_622, and contains screen fades, a text archive load, a camera
+  script, NPC spawns and a skip script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,23 +33,22 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: ow_npc_updateSpriteForCutscene_80AA322 loads this label's address and passes it to cutscene_checkOriginalCutsceneScriptPos_8036F70,
-    which checks the cutscene script position against it. The result drives a branch, so the label is
-    treated as a script identity, not as data that is read byte by byte.
+    which checks the cutscene script position against it. The result drives a branch, so the label is treated as
+    a script identity, not as data that is read byte by byte.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8088708' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm29.s, bn6f/data/dat22.s, bn6f/maps/HomePages/data.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: refresh_npc_sprite passes A_byte_8088708 to the same position check call. This is a second caller
-    that treats the label as a cutscene script pointer.
+  detail: refresh_npc_sprite passes A_byte_8088708 to the same position check call. This is a second caller that
+    treats the label as a cutscene script pointer.
   refs:
   - bn6f/data/dat22.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The Home Pages map script jumps past the cutscene if EVENT_622 is already set. Otherwise it
-    sets EVENT_622 and starts this label with ms_start_cutscene. This supports the once-only, flag-gated
-    reading.
+  detail: The Home Pages map script jumps past the cutscene if EVENT_622 is already set. Otherwise it sets EVENT_622
+    and starts this label with ms_start_cutscene. This supports the once-only, flag-gated reading.
   refs:
   - bn6f/data/dat22.s
 open_questions:
@@ -62,7 +61,11 @@ changes:
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-110827)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,20 +2,19 @@ name: byte_81C29FC
 address: '0x081C29FC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short script-like block with the same 0xBC to 0xBF control header, a few
-  parameter bytes (0xD2, 0x39, 0x7F, 0x83, 0x47, 0x83, 0xE7, 0x4B, 0x98, 0xB1), and the 0x80 0x0 trailer
-  with pointers to byte_815FBC4 and to itself. Likely another entry of the same record list.'
+summary: 'Unidentified data: Short script-like block with the same 0xBC to 0xBF control header, a few parameter
+  bytes (0xD2, 0x39, 0x7F, 0x83, 0x47, 0x83, 0xE7, 0x4B, 0x98, 0xB1), and the 0x80 0x0 trailer with pointers to
+  byte_815FBC4 and to itself. Likely another entry of the same record list.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C29FC sits at 0x081C29FC in bn6f/data/dat37.s, 32 bytes up to byte_81C2A1C; 3 x .byte,
-    2 x .word; names byte_815FBC4, byte_81C29FC. Neighbours: byte_81C29B8 before, byte_81C2A1C after.'
+  detail: 'byte_81C29FC sits at 0x081C29FC in bn6f/data/dat37.s, 32 bytes up to byte_81C2A1C; 3 x .byte, 2 x .word;
+    names byte_815FBC4, byte_81C29FC. Neighbours: byte_81C29B8 before, byte_81C2A1C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C29FC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C29FC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x60, 0xBF, 0x / .byte 0xD2, 0x39, 0x7F, 0x83, 0x47, 0x83, 0xE7, 0x4B, 0x98,  / .byte 0x1, 0x0, 0x80,
-    0x0 / .word byte_815FBC4'
+  result: 'definition and first lines: byte_81C29FC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x60, 0xBF,
+    0x / .byte 0xD2, 0x39, 0x7F, 0x83, 0x47, 0x83, 0xE7, 0x4B, 0x98,  / .byte 0x1, 0x0, 0x80, 0x0 / .word byte_815FBC4'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C29FC.
@@ -23,22 +22,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: It uses the same 0xBC, 0xBB, 0xBD, 0xBE, 0xBF header as byte_81C2990 and byte_81C29B8, and ends
-    with 0x1, 0x0, 0x80, 0x0 followed by .word byte_815FBC4 and .word byte_81C29FC, matching the record
-    layout of its neighbours.
+  detail: It uses the same 0xBC, 0xBB, 0xBD, 0xBE, 0xBF header as byte_81C2990 and byte_81C29B8, and ends with 0x1,
+    0x0, 0x80, 0x0 followed by .word byte_815FBC4 and .word byte_81C29FC, matching the record layout of its neighbours.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its neighbours byte_81C2990 and byte_81C29B8 are laid out the same way, so the three form a
-    run of similar records in dat37.s. The single reference is the self-line inside this block, so no
-    using function is shown.
+  detail: Its neighbours byte_81C2990 and byte_81C29B8 are laid out the same way, so the three form a run of similar
+    records in dat37.s. The single reference is the self-line inside this block, so no using function is shown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the 0xBE 0x60 and 0xBF 0x40 parameters and the 0x83 values mean, and which routine reads this record.
-  byte_815FBC4 is not in the context.
-- What byte_81C29FC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the 0xBE 0x60 and 0xBF 0x40 parameters and the 0x83 values mean, and which routine reads this record. byte_815FBC4
+  is not in the context.
+- What byte_81C29FC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

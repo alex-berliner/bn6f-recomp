@@ -2,20 +2,19 @@ name: dword_86E10F8
 address: '0x086E10F8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 64-byte block of 4-bit pixel-style rows (nibbles 9 and E) forming a rounded
-  blob shape, with zero padding at both ends. It is one entry in a run of similar blocks used as a pointer
-  table by the battle animation mode check.'
+summary: 'Unidentified data: A 64-byte block of 4-bit pixel-style rows (nibbles 9 and E) forming a rounded blob
+  shape, with zero padding at both ends. It is one entry in a run of similar blocks used as a pointer table by the
+  battle animation mode check.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E10F8 sits at 0x086E10F8 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E1138; 3 x
-    .word. Neighbours: dword_86E10B8 before, dword_86E1138 after.'
+  detail: 'dword_86E10F8 sits at 0x086E10F8 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E1138; 3 x .word. Neighbours:
+    dword_86E10B8 before, dword_86E1138 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E10F8::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E10F8:: / .word 0x0, 0x0, 0x0 / .word 0x99999999, 0x9EEEEEE9,
-    0x9EEEEEE9, 0x99999EE9, 0x99EE / .word 0x9EEEEEE9, 0x9EE99999, 0x9EEEEEE9, 0x99EEEEE9, 0x9999 / .word
-    0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E10F8:: / .word 0x0, 0x0, 0x0 / .word 0x99999999, 0x9EEEEEE9, 0x9EEEEEE9,
+    0x99999EE9, 0x99EE / .word 0x9EEEEEE9, 0x9EE99999, 0x9EEEEEE9, 0x99EEEEE9, 0x9999 / .word 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -23,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 16 words hold 9 rows of nibble patterns made of 9 and E values with zero words at the start
-    and end, which looks like small sprite or tile graphics rather than code or flags.
+  detail: The 16 words hold 9 rows of nibble patterns made of 9 and E values with zero words at the start and end,
+    which looks like small sprite or tile graphics rather than code or flags.
   refs:
   - bn6f/data/dat38_85.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 reads it only as one of five consecutive pointers in
-    a window, and the function's comment describes a mode and flag check, not what the data draws.
+  detail: battle_shouldUseSimpleAnimMode_801D814 reads it only as one of five consecutive pointers in a window,
+    and the function's comment describes a mode and flag check, not what the data draws.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
-- What the blob is drawn for (battle object shape, effect, or mask) and whether the caller indexes these
-  blocks as graphics at all.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What the blob is drawn for (battle object shape, effect, or mask) and whether the caller indexes these blocks
+  as graphics at all.
+- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

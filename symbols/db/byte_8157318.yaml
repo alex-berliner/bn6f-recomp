@@ -2,8 +2,8 @@ name: byte_8157318
 address: '0x08157318'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceBlockD5_8157318. A 24-byte voice or instrument block that song header
-  0xD5 uses as its voice data, and that is also one entry of the indexed table at byte_8155E8D.'
+summary: 'Proposed name: musicVoiceBlockD5_8157318. A 24-byte voice or instrument block that song header 0xD5 uses
+  as its voice data, and that is also one entry of the indexed table at byte_8155E8D.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -35,17 +35,16 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81B9484 stores byte_8157318 as the word after the 0x800001 marker, which the song header
-    description gives as the pointer to the voice data. So the block is read as voice data for track 0xD5.
+  detail: dword_81B9484 stores byte_8157318 as the word after the 0x800001 marker, which the song header description
+    gives as the pointer to the voice data. So the block is read as voice data for track 0xD5.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157318' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8155E8D lists byte_8157318 as one .word entry in its run, so the table holds addresses
-    of these records. Its loop bounds and index scaling are not in the context, so no element size or
-    count is claimed.
+  detail: byte_8155E8D lists byte_8157318 as one .word entry in its run, so the table holds addresses of these records.
+    Its loop bounds and index scaling are not in the context, so no element size or count is claimed.
   refs:
   - bn6f/data/dat37.s
 open_questions:
@@ -61,7 +60,11 @@ changes:
   where: bn6f 5baa6728
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

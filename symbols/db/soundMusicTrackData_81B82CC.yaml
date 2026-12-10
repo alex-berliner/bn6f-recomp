@@ -1,0 +1,42 @@
+name: soundMusicTrackData_81B82CC
+address: '0x081B82CC'
+kind: data
+status: probable
+summary: 'Proposed name: soundMusicTrackData_81B82CC. Note and command stream of a background music track,
+  pointed to by the second word of the track header at dword_81B82E0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used as the second word of a three-word music track header, the usual layout for a pointer to
+    track data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B82CC|soundMusicTrackData_81B82CC' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B82E0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Bytes are short runs of command-like codes (0xBB to 0xBF, 0xD1, 0xD2, 0xB1) and end with 0xB1
+    0x00 0x00 0x00, which looks like an end-of-track marker.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B82CC|soundMusicTrackData_81B82CC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B82CC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x78, 0xBF, 0x / .byte 0xD1, 0x33, 0x7F, 0x83, 0xD2, 0x83, 0xB1, 0x0, 0x0, 0x / // symdb: Proposed
+    name: soundMusicTrackHeader_81B82E0. Thre / // symdb: hypothesis; evidence and how to reproduce it:
+    reco'
+open_questions:
+- Exact meaning of each command code and the track it belongs to.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81B82CC -> soundMusicTrackData_81B82CC
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81B82CC

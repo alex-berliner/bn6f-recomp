@@ -2,9 +2,9 @@ name: dword_87324B4
 address: '0x087324B4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleResultFrameTilemapB_87324B4. Table of eleven 32-bit words holding 16-bit
-  tilemap entries (palette 9, tiles 0x076 to 0x078 with 0x077 at the ends). Likely the middle block of
-  the battle result screen frame.'
+summary: 'Proposed name: battleResultFrameTilemapB_87324B4. Table of eleven 32-bit words holding 16-bit tilemap
+  entries (palette 9, tiles 0x076 to 0x078 with 0x077 at the ends). Likely the middle block of the battle result
+  screen frame.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -12,22 +12,26 @@ evidence:
     and dword_8732154, so it is one of the result screen layout blocks.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87324B4|battleResultFrameTilemapB_87324B4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87324B4|battleResultFrameTilemapB_87324B4' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s; referenced from setupNaviDisplay_802C34E;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The entries are palette 9 tilemap codes with a repeated middle tile (0x076) and matching end
-    tiles (0x077 and 0x078), which fits a bordered panel band.
+  detail: The entries are palette 9 tilemap codes with a repeated middle tile (0x076) and matching end tiles (0x077
+    and 0x078), which fits a bordered panel band.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_87324B4|battleResultFrameTilemapB_87324B4)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_87324B4:: / .word 0x90029001, 0x90049003, 0x90069005, 0x90069006,
-    0x9006 / .word 0x90069006, 0x90069006, 0x90069006, 0x90069006, 0x9006 / .word 0x90069006, 0x90079006,
-    0x90099008, 0x900A900A, 0x900A / .word 0x900A900A, 0x900C900B, 0x900E900D, 0x9010900F, 0x9012'
+  result: 'definition and first lines: dword_87324B4:: / .word 0x90029001, 0x90049003, 0x90069005, 0x90069006, 0x9006
+    / .word 0x90069006, 0x90069006, 0x90069006, 0x90069006, 0x9006 / .word 0x90069006, 0x90079006, 0x90099008, 0x900A900A,
+    0x900A / .word 0x900A900A, 0x900C900B, 0x900E900D, 0x9010900F, 0x9012'
 open_questions:
-- The exact tile sheet and on-screen position, and whether this block is drawn in the same pass as the
-  frame rows.
+- The exact tile sheet and on-screen position, and whether this block is drawn in the same pass as the frame rows.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

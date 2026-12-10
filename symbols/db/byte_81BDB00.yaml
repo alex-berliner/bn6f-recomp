@@ -2,29 +2,34 @@ name: byte_81BDB00
 address: '0x081BDB00'
 kind: data
 status: hypothesis
-summary: 'Proposed name: libInfoSpawnEntries_81BDB00. Block of spawn entry data that the spawn list table
-  points into, with values mostly in the 0x7F to 0x80 range.'
+summary: 'Proposed name: libInfoSpawnEntries_81BDB00. Block of spawn entry data that the spawn list table points
+  into, with values mostly in the 0x7F to 0x80 range.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The table at byte_8156711 is made of fixed-size records, each ending in a pointer to this block,
-    which is why the table is read as a spawn list.
+  detail: The table at byte_8156711 is made of fixed-size records, each ending in a pointer to this block, which
+    is why the table is read as a spawn list.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BDB00|libInfoSpawnEntries_81BDB00' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BDB00|libInfoSpawnEntries_81BDB00' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 2348 bytes and holds repeated small values with no fixed record size visible
-    in the dump.
+  detail: The block is about 2348 bytes and holds repeated small values with no fixed record size visible in the
+    dump.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BDB00|libInfoSpawnEntries_81BDB00)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BDB00:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xFF, 0xE6, 0x80, 0x80, 0x80, 0x81, 0x7F, 0x / .byte 0x7F, 0x7F, 0xD3,
-    0x80, 0x80, 0x80, 0xB9, 0xBC, 0x80,  / .byte 0x80, 0x9A, 0x78, 0xC9, 0x80, 0x82, 0x8D, 0xB4, 0xB9, '
+  result: 'definition and first lines: byte_81BDB00:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0xFF, 0xE6, 0x80, 0x80, 0x80, 0x81, 0x7F, 0x / .byte 0x7F, 0x7F, 0xD3, 0x80, 0x80, 0x80,
+    0xB9, 0xBC, 0x80,  / .byte 0x80, 0x9A, 0x78, 0xC9, 0x80, 0x82, 0x8D, 0xB4, 0xB9, '
 open_questions:
 - The record size and field meanings inside the block, and whether it really holds spawn data.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

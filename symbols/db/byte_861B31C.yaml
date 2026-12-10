@@ -6,21 +6,26 @@ summary: Unidentified 28-byte data block (2 x .byte) read by off_80335A8
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_861B31C sits at 0x0861B31C in bn6f/data/dat38_60.s, 28 bytes up to byte_861B338; 2 x .byte.
-    Neighbours: comp_861AD94 before, byte_861B338 after.'
+  detail: 'byte_861B31C sits at 0x0861B31C in bn6f/data/dat38_60.s, 28 bytes up to byte_861B338; 2 x .byte. Neighbours:
+    comp_861AD94 before, byte_861B338 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_861B31C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_861B31C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0x0,
-    0x8, 0x0, 0x0, / .byte 0x10, 0x0, 0x0, 0x20, 0x0, 0x0, 0xB0, 0x1, 0x0, 0x0, 0 / byte_861B338:: / .byte
-    0x0, 0x0, 0x0, 0x0, 0xD8, 0x6, 0x0, 0x0, 0xDC, 0x6, 0x'
+  result: 'definition and first lines: byte_861B31C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0x0, 0x8, 0x0,
+    0x0, / .byte 0x10, 0x0, 0x0, 0x20, 0x0, 0x0, 0xB0, 0x1, 0x0, 0x0, 0 / byte_861B338:: / .byte 0x0, 0x0, 0x0,
+    0x0, 0xD8, 0x6, 0x0, 0x0, 0xDC, 0x6, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_80335A8.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_861B31C' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
 open_questions:
-- What off_80335A8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_80335A8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

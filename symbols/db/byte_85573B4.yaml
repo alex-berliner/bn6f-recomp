@@ -2,30 +2,35 @@ name: byte_85573B4
 address: '0x085573B4'
 kind: data
 status: probable
-summary: 'Proposed name: greenTownBgTilemap_85573B4. Background tilemap for the Green Town maps, pointed
-  to by the tilemap field of the per-map background descriptors.'
+summary: 'Proposed name: greenTownBgTilemap_85573B4. Background tilemap for the Green Town maps, pointed to by the
+  tilemap field of the per-map background descriptors.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: greenTownMapBgDescriptors stores this label in the tilemap_ptr field, next to tileset_ptr and
-    palette_ptr, so it is the tilemap of each Green Town map background.
+  detail: greenTownMapBgDescriptors stores this label in the tilemap_ptr field, next to tileset_ptr and palette_ptr,
+    so it is the tilemap of each Green Town map background.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85573B4|greenTownBgTilemap_85573B4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85573B4|greenTownBgTilemap_85573B4' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from greenTownMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is a long run of 16-bit entries with repeating values such as 0xF001 and 0x01F0, which
-    fits a screen tilemap of tile indices with flip or palette bits, about 4 KB in size.
+  detail: The data is a long run of 16-bit entries with repeating values such as 0xF001 and 0x01F0, which fits a
+    screen tilemap of tile indices with flip or palette bits, about 4 KB in size.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_85573B4|greenTownBgTilemap_85573B4)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_85573B4:: / .word 0x00014054, 0x0000000C, 0x00002A0C, 0x00540010,
-    0xF000 / .word 0x00020001, 0x00040003, 0x06000501, 0x08000700, 0xF0FF / .word 0xFFA7F001, 0x01F0A7F0,
-    0x01F001F0, 0x01F001F0, 0x01F0 / .word 0xF001F001, 0x01F0FF01, 0xA7F001F0, 0x01F020F0, 0x01F0'
+  result: 'definition and first lines: byte_85573B4:: / .word 0x00014054, 0x0000000C, 0x00002A0C, 0x00540010, 0xF000
+    / .word 0x00020001, 0x00040003, 0x06000501, 0x08000700, 0xF0FF / .word 0xFFA7F001, 0x01F0A7F0, 0x01F001F0, 0x01F001F0,
+    0x01F0 / .word 0xF001F001, 0x01F0FF01, 0xA7F001F0, 0x01F020F0, 0x01F0'
 open_questions:
 - Which Green Town maps use this tilemap, and whether it is one shared map or several concatenated ones.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

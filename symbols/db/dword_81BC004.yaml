@@ -2,29 +2,34 @@ name: dword_81BC004
 address: '0x081BC004'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81BC004. Song header for one background music track: a word with
-  track count and flags, a pointer to the instrument voice table, and a pointer to the track data.'
+summary: 'Proposed name: musicSongHeader_81BC004. Song header for one background music track: a word with track
+  count and flags, a pointer to the instrument voice table, and a pointer to the track data.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes are a 0x800001 word followed by two pointers, the first to dword_8157DB0 and the
-    second to byte_81BBFF4. This matches the layout of a sound driver song header with one track, a voice
-    group, and a track pointer.
+  detail: The 12 bytes are a 0x800001 word followed by two pointers, the first to dword_8157DB0 and the second to
+    byte_81BBFF4. This matches the layout of a sound driver song header with one track, a voice group, and a track
+    pointer.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BC004|musicSongHeader_81BC004)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BC004:: / .word 0x800001 / .word dword_8157DB0 / .word
-    byte_81BBFF4 / byte_81BC010::'
+  result: 'definition and first lines: dword_81BC004:: / .word 0x800001 / .word dword_8157DB0 / .word byte_81BBFF4
+    / byte_81BC010::'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists this label as one entry, with a pair of 0x00180018 or 0x001C001C values
-    beside it, so it is one song in the music table.
+  detail: sound_MusicTable lists this label as one entry, with a pair of 0x00180018 or 0x001C001C values beside
+    it, so it is one song in the music table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC004|musicSongHeader_81BC004' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC004|musicSongHeader_81BC004' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 open_questions:
 - Which song this is, and what the 0x800001 flag word means exactly, is not shown in the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

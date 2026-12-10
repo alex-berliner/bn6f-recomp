@@ -2,8 +2,8 @@ name: byte_81391F8
 address: '0x081391F8'
 kind: data
 status: probable
-summary: 'Proposed name: owNpcSpawnScript_81391F8. One NPC spawn script, the first entry of the NPC group
-  list owNpcGroupEntryList_81391EC, holding an opcode blob.'
+summary: 'Proposed name: owNpcSpawnScript_81391F8. One NPC spawn script, the first entry of the NPC group list owNpcGroupEntryList_81391EC,
+  holding an opcode blob.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,8 +24,8 @@ evidence:
     0x14, 0x9, 0x3 / .byte 0x9, 0x8'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is the first .word pointer in owNpcGroupEntryList_81391EC, which is a pointer list ended
-    by 0xFF. This matches a spawn script that belongs to one group entry.
+  detail: It is the first .word pointer in owNpcGroupEntryList_81391EC, which is a pointer list ended by 0xFF. This
+    matches a spawn script that belongs to one group entry.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81391F8' bn6f | grep -v '// symdb:'
@@ -44,7 +44,11 @@ changes:
   where: bn6f bfc4d430
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

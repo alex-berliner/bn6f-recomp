@@ -7,12 +7,12 @@ summary: 'Proposed name: chipPaletteData_8724C14. Color palette for one chip ent
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this label in the chip_palette_ptr field of the next chip_data_struct
-    entry, paired with its own icon and image pointers.
+  detail: ChipDataArr_8021DA8 stores this label in the chip_palette_ptr field of the next chip_data_struct entry,
+    paired with its own icon and image pointers.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724C14|chipPaletteData_8724C14' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724C14|chipPaletteData_8724C14' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
@@ -21,11 +21,16 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8724C14|chipPaletteData_8724C14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8724C14:: / .byte 0x0, 0x0, 0xFF, 0x7B, 0x7B, 0x73, 0xB5,
-    0x5A, 0x33, 0x / .byte 0xFF, 0x7F, 0xBF, 0x6E, 0xFE, 0x5D, 0x5C, 0x4D, 0xF6,  / .byte 0xAF, 0x28,
-    0xFF, 0x7F, 0x57, 0x7B, 0xF3, 0x6E, 0x6F,  / .byte 0xEA, 0x49'
+  result: 'definition and first lines: byte_8724C14:: / .byte 0x0, 0x0, 0xFF, 0x7B, 0x7B, 0x73, 0xB5, 0x5A, 0x33,
+    0x / .byte 0xFF, 0x7F, 0xBF, 0x6E, 0xFE, 0x5D, 0x5C, 0x4D, 0xF6,  / .byte 0xAF, 0x28, 0xFF, 0x7F, 0x57, 0x7B,
+    0xF3, 0x6E, 0x6F,  / .byte 0xEA, 0x49'
 open_questions:
-- The chunk is about 23 bytes, an odd count, so the length and whether it is compressed are not settled.
-  The palette slot it targets is unknown.
+- The chunk is about 23 bytes, an odd count, so the length and whether it is compressed are not settled. The palette
+  slot it targets is unknown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

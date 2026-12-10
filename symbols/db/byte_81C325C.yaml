@@ -2,21 +2,20 @@ name: byte_81C325C
 address: '0x081C325C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte stream of command and value pairs (0xBC to 0xBF, 0x83, 0xC2 to 0xD2)
-  with an offset run that steps by 0x10, ending in a 0xB1 record with two pointers. Probably a sprite
-  or effect animation script, but the purpose is not confirmed.'
+summary: 'Unidentified data: Byte stream of command and value pairs (0xBC to 0xBF, 0x83, 0xC2 to 0xD2) with an offset
+  run that steps by 0x10, ending in a 0xB1 record with two pointers. Probably a sprite or effect animation script,
+  but the purpose is not confirmed.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C325C sits at 0x081C325C in bn6f/data/dat37.s, 64 bytes up to byte_81C329C; 6 x .byte,
-    2 x .word; names byte_815FDC8, byte_81C325C. Neighbours: byte_81C3214 before, byte_81C329C after.'
+  detail: 'byte_81C325C sits at 0x081C325C in bn6f/data/dat37.s, 64 bytes up to byte_81C329C; 6 x .byte, 2 x .word;
+    names byte_815FDC8, byte_81C325C. Neighbours: byte_81C3214 before, byte_81C329C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C325C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C325C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x70, 0xBF, 0x / .byte 0xC4, 0x10, 0xC2, 0x10, 0xD2, 0x41, 0x10, 0x83, 0x42,  / .byte 0x83, 0x43,
-    0x30, 0x83, 0x44, 0x40, 0x83, 0x45, 0x50,  / .byte 0x46, 0x60, 0x83, 0x47, 0x70, 0x83, 0x48, 0x7F,
-    0x83, '
+  result: 'definition and first lines: byte_81C325C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x70, 0xBF,
+    0x / .byte 0xC4, 0x10, 0xC2, 0x10, 0xD2, 0x41, 0x10, 0x83, 0x42,  / .byte 0x83, 0x43, 0x30, 0x83, 0x44, 0x40,
+    0x83, 0x45, 0x50,  / .byte 0x46, 0x60, 0x83, 0x47, 0x70, 0x83, 0x48, 0x7F, 0x83, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C325C.
@@ -24,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The bytes form a command-style stream: the same opcodes repeat, and values rise in steps of
-    0x10 in the 0x41 to 0x4C range, which looks like a sequence of positions or frames. The tail holds
-    a 0xB1 record with a pointer to byte_815FDC8 and a self pointer.'
+  detail: 'The bytes form a command-style stream: the same opcodes repeat, and values rise in steps of 0x10 in the
+    0x41 to 0x4C range, which looks like a sequence of positions or frames. The tail holds a 0xB1 record with a
+    pointer to byte_815FDC8 and a self pointer.'
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a self-pointer inside the label itself, and no using function is listed
-    in the context, so the consumer is unknown.
+  detail: The only reference is a self-pointer inside the label itself, and no using function is listed in the context,
+    so the consumer is unknown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which function reads this stream and what the opcodes and the pointer to byte_815FDC8 mean in game terms.
-- What byte_81C325C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C325C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

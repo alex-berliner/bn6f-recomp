@@ -2,20 +2,20 @@ name: byte_85AB8DC
 address: '0x085AB8DC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 36-byte frame in the JudgeTreeComp warp graphics animation sequence, mixing
-  16-bit colour words (repeated 0x7C1F) with a few trailing control-like values. It is one of three frames
-  with a 10-frame delay that cycle in that sequence.'
+summary: 'Unidentified data: 36-byte frame in the JudgeTreeComp warp graphics animation sequence, mixing 16-bit
+  colour words (repeated 0x7C1F) with a few trailing control-like values. It is one of three frames with a 10-frame
+  delay that cycle in that sequence.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85AB8DC sits at 0x085AB8DC in bn6f/data/dat38_60.s, 36 bytes up to byte_85AB900; 4 x .byte.
-    Neighbours: byte_85AB8BC before, byte_85AB900 after.'
+  detail: 'byte_85AB8DC sits at 0x085AB8DC in bn6f/data/dat38_60.s, 36 bytes up to byte_85AB900; 4 x .byte. Neighbours:
+    byte_85AB8BC before, byte_85AB900 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85AB8DC::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85AB8DC:: / .byte 0x1F, 0x7C, 0x8, 0x2C, 0x49, 0x3C, 0xA,
-    0x59, 0x52, 0x / .byte 0x57, 0x7F, 0x0, 0x52, 0x5, 0x73, 0xC0, 0x3D, 0x1F, 0x / .byte 0xFF, 0x57,
-    0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,  / .byte 0x0, 0x28, 0x20, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_85AB8DC:: / .byte 0x1F, 0x7C, 0x8, 0x2C, 0x49, 0x3C, 0xA, 0x59, 0x52,
+    0x / .byte 0x57, 0x7F, 0x0, 0x52, 0x5, 0x73, 0xC0, 0x3D, 0x1F, 0x / .byte 0xFF, 0x57, 0x1F, 0x7C, 0x1F, 0x7C,
+    0x1F, 0x7C, 0x1F,  / .byte 0x0, 0x28, 0x20, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -29,14 +29,19 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Starts with 0x1F,0x7C pairs, which read as BGR555 colour 0x7C1F, then ends with 0x00,0x28,0x20
-    and zeros, so the exact role of each byte is unclear.
+  detail: Starts with 0x1F,0x7C pairs, which read as BGR555 colour 0x7C1F, then ends with 0x00,0x28,0x20 and zeros,
+    so the exact role of each byte is unclear.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether the whole block is palette data or mixes palette words with other animation parameters, and
-  what the warp effect looks like on screen.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Whether the whole block is palette data or mixes palette words with other animation parameters, and what the warp
+  effect looks like on screen.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

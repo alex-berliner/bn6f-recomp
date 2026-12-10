@@ -2,8 +2,8 @@ name: byte_807F930
 address: '0x0807F930'
 kind: data
 status: probable
-summary: 'Proposed name: battleBgAnimFrameTileMapB0_807F930. First animation frame tile map for battle
-  background set B, used as frame 1 by battleBgGfxAnimScriptSetB_807F900.'
+summary: 'Proposed name: battleBgAnimFrameTileMapB0_807F930. First animation frame tile map for battle background
+  set B, used as frame 1 by battleBgGfxAnimScriptSetB_807F900.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,17 +26,17 @@ evidence:
     0x0, 0xE, 0x0, 0xF, / .byte 0x0, 0xD, 0x0, 0xE, 0x0, 0xD, 0x0, 0xE, 0x0, 0x13, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimScriptSetB_807F900 passes byte_807F930 as the first gfx_anim_data_ptr with delay
-    0x14, after a 0x32-tile copy into VRAM. The next frames are byte_807F994 and byte_807F9F8, so it is
-    one of three frame maps.
+  detail: battleBgGfxAnimScriptSetB_807F900 passes byte_807F930 as the first gfx_anim_data_ptr with delay 0x14,
+    after a 0x32-tile copy into VRAM. The next frames are byte_807F994 and byte_807F9F8, so it is one of three frame
+    maps.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807F930' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat20.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The using function does not show the element width or how the tile indices are used. The 16-bit
-    layout comes from the data itself, not from the function's reads.
+  detail: The using function does not show the element width or how the tile indices are used. The 16-bit layout
+    comes from the data itself, not from the function's reads.
   refs:
   - bn6f/data/dat20.s
 open_questions:
@@ -49,7 +49,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

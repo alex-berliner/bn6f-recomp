@@ -2,22 +2,21 @@ name: byte_81C29B8
 address: '0x081C29B8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Longer script-like block with the same 0xBC to 0xBF control header, followed
-  by a run of descending 0x81 xx value pairs that look like a stepped ramp or timing curve, then the same
-  0x80 0x0 trailer and pointers to byte_815FBB8 and to itself. Probably a parameter or animation sequence,
-  but the caller is not in the context.'
+summary: 'Unidentified data: Longer script-like block with the same 0xBC to 0xBF control header, followed by a run
+  of descending 0x81 xx value pairs that look like a stepped ramp or timing curve, then the same 0x80 0x0 trailer
+  and pointers to byte_815FBB8 and to itself. Probably a parameter or animation sequence, but the caller is not
+  in the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C29B8 sits at 0x081C29B8 in bn6f/data/dat37.s, 68 bytes up to byte_81C29FC; 6 x .byte,
-    2 x .word; names byte_815FBB8, byte_81C29B8. Neighbours: byte_81C2990 before, byte_81C29FC after.'
+  detail: 'byte_81C29B8 sits at 0x081C29B8 in bn6f/data/dat37.s, 68 bytes up to byte_81C29FC; 6 x .byte, 2 x .word;
+    names byte_815FBB8, byte_81C29B8. Neighbours: byte_81C2990 before, byte_81C29FC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C29B8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C29B8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x7F, 0xBF, 0x / .byte 0xC1, 0x18, 0xC0, 0x7E, 0xE1, 0x3C, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x76,
-    0x81, 0x6E, 0x81, 0x67, 0x81, 0x5F, 0x81,  / .byte 0x81, 0x50, 0x81, 0x48, 0x81, 0x41, 0x81, 0x39,
-    0x81, '
+  result: 'definition and first lines: byte_81C29B8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x7F, 0xBF,
+    0x / .byte 0xC1, 0x18, 0xC0, 0x7E, 0xE1, 0x3C, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x76, 0x81, 0x6E, 0x81, 0x67,
+    0x81, 0x5F, 0x81,  / .byte 0x81, 0x50, 0x81, 0x48, 0x81, 0x41, 0x81, 0x39, 0x81, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C29B8.
@@ -25,22 +24,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: After the 0xBC to 0xBF header and 0xC1, 0xC0, 0xE1 bytes, the block has about 20 pairs of the
-    form 0x81 followed by a value that falls steadily (0x76, 0x6E, 0x67, 0x5F, 0x57, 0x50, 0x48, 0x41,
-    0x39, 0x31, 0x2A, 0x22, 0x1B, 0x13, 0xB, 0x4). This regular step pattern points to a table of ramped
-    values rather than free-form commands.
+  detail: After the 0xBC to 0xBF header and 0xC1, 0xC0, 0xE1 bytes, the block has about 20 pairs of the form 0x81
+    followed by a value that falls steadily (0x76, 0x6E, 0x67, 0x5F, 0x57, 0x50, 0x48, 0x41, 0x39, 0x31, 0x2A, 0x22,
+    0x1B, 0x13, 0xB, 0x4). This regular step pattern points to a table of ramped values rather than free-form commands.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block ends with 0x81 0x4, 0x81 0xB1, 0x0, 0x0, 0x1, 0x0, 0x80, 0x0, then .word byte_815FBB8
-    and .word byte_81C29B8, the same trailer shape as byte_81C2990 and byte_81C29FC.
+  detail: The block ends with 0x81 0x4, 0x81 0xB1, 0x0, 0x0, 0x1, 0x0, 0x80, 0x0, then .word byte_815FBB8 and .word
+    byte_81C29B8, the same trailer shape as byte_81C2990 and byte_81C29FC.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Whether the 0x81 value pairs are a decreasing volume, position, or fade curve, and what reads them.
-  byte_815FBB8 and the reader are not in the context.
-- What byte_81C29B8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Whether the 0x81 value pairs are a decreasing volume, position, or fade curve, and what reads them. byte_815FBB8
+  and the reader are not in the context.
+- What byte_81C29B8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

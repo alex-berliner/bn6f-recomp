@@ -2,8 +2,8 @@ name: byte_87243B4
 address: '0x087243B4'
 kind: data
 status: probable
-summary: 'Proposed name: chipPaletteData_87243B4. Palette colour block for one chip, read through the
-  chip_palette_ptr field of the chip data table. Holds about 11 GBA 15-bit colours.'
+summary: 'Proposed name: chipPaletteData_87243B4. Palette colour block for one chip, read through the chip_palette_ptr
+  field of the chip data table. Holds about 11 GBA 15-bit colours.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -11,22 +11,27 @@ evidence:
     and chip_image_ptr entries that point at chip graphics.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87243B4|chipPaletteData_87243B4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87243B4|chipPaletteData_87243B4' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 22 bytes are read as little-endian 16-bit values, which fits GBA BGR555 colours. The block
-    is 11 colours long, not the usual 16, so it may be a partial palette.
+  detail: The 22 bytes are read as little-endian 16-bit values, which fits GBA BGR555 colours. The block is 11 colours
+    long, not the usual 16, so it may be a partial palette.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_87243B4|chipPaletteData_87243B4)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_87243B4:: / .byte 0x0, 0x0, 0xF3, 0x31, 0x78, 0x42, 0xDB,
-    0x4A, 0x3C, 0x / .byte 0xBE, 0x6B, 0xFF, 0x7F, 0xD8, 0x43, 0x48, 0x2A, 0xB, 0 / .byte 0x6F, 0x2F,
-    0x94, 0x2F, 0xFA, 0x2F, 0x68, 0x5D, 0x2D,  / .byte 0x13, 0x7F'
+  result: 'definition and first lines: byte_87243B4:: / .byte 0x0, 0x0, 0xF3, 0x31, 0x78, 0x42, 0xDB, 0x4A, 0x3C,
+    0x / .byte 0xBE, 0x6B, 0xFF, 0x7F, 0xD8, 0x43, 0x48, 0x2A, 0xB, 0 / .byte 0x6F, 0x2F, 0x94, 0x2F, 0xFA, 0x2F,
+    0x68, 0x5D, 0x2D,  / .byte 0x13, 0x7F'
 open_questions:
-- Whether the 11 colours are a full palette slot or only part of one, and which palette slot the game
-  loads them into.
+- Whether the 11 colours are a full palette slot or only part of one, and which palette slot the game loads them
+  into.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

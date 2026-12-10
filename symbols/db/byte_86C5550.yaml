@@ -2,32 +2,35 @@ name: byte_86C5550
 address: '0x086C5550'
 kind: data
 status: probable
-summary: 'Proposed name: bugFragTraderTileGfx_86C5550. 4bpp tile graphics for the BugFrag trader screen,
-  copied into VRAM by sub_809A334.'
+summary: 'Proposed name: bugFragTraderTileGfx_86C5550. 4bpp tile graphics for the BugFrag trader screen, copied
+  into VRAM by sub_809A334.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_809A334 passes this address with a VRAM destination of 0x600D000 and a length of 0x220,
-    the way a tile graphics upload works.
+  detail: sub_809A334 passes this address with a VRAM destination of 0x600D000 and a length of 0x220, the way a
+    tile graphics upload works.
   refs:
   - bn6f/data/dat38_65.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C5550|bugFragTraderTileGfx_86C5550'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/data/dat38_65.s; referenced from sub_809A334;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C5550|bugFragTraderTileGfx_86C5550' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/data/dat38_65.s; referenced from sub_809A334; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are packed nibble pairs such as 0x33, 0x11 and 0x30, which fits 4bpp tile pixel data
-    with 32 bytes per tile.
+  detail: The bytes are packed nibble pairs such as 0x33, 0x11 and 0x30, which fits 4bpp tile pixel data with 32
+    bytes per tile.
   refs:
   - bn6f/data/dat38_65.s
   reproduce: grep -n -A8 -E '^(byte_86C5550|bugFragTraderTileGfx_86C5550)::' bn6f/data/dat38_65.s
-  result: 'definition and first lines: byte_86C5550:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x30, 0x33, 0x / .byte 0x33, 0x33, 0x33, 0x30, 0x33, 0x11, 0x11, 0x30, 0x33,  / .byte 0x11, 0x11,
-    0x30, 0x33, 0x11, 0x11, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33,
-    0x33, 0'
+  result: 'definition and first lines: byte_86C5550:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x30, 0x33,
+    0x / .byte 0x33, 0x33, 0x33, 0x30, 0x33, 0x11, 0x11, 0x30, 0x33,  / .byte 0x11, 0x11, 0x30, 0x33, 0x11, 0x11,
+    0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0'
 open_questions:
-- The copy length (0x220) is smaller than the 576-byte block, so the exact tile range used on screen is
-  not known.
+- The copy length (0x220) is smaller than the 576-byte block, so the exact tile range used on screen is not known.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

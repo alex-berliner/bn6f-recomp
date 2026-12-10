@@ -2,34 +2,37 @@ name: byte_86F2B80
 address: '0x086F2B80'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chatboxNaviCustGfxPartC_86F2B80. Third 128-byte block of the 4bpp tile graphic
-  set that the chatbox NaviCust handler copies into object VRAM at 0x6010400, completing the set after
-  parts A and B.'
+summary: 'Proposed name: chatboxNaviCustGfxPartC_86F2B80. Third 128-byte block of the 4bpp tile graphic set that
+  the chatbox NaviCust handler copies into object VRAM at 0x6010400, completing the set after parts A and B.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: chatbox_8043A5C references this label in the transfer record at byte_8045E70 with destination
-    0x6010400 and size 0x80. This is the last of three consecutive VRAM destinations, 0x6010300, 0x6010380
-    and 0x6010400.
+  detail: chatbox_8043A5C references this label in the transfer record at byte_8045E70 with destination 0x6010400
+    and size 0x80. This is the last of three consecutive VRAM destinations, 0x6010300, 0x6010380 and 0x6010400.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2B80|chatboxNaviCustGfxPartC_86F2B80'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s; referenced from chatbox_8043A5C;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2B80|chatboxNaviCustGfxPartC_86F2B80' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s; referenced from chatbox_8043A5C; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are nibble pairs in the range 0 to 6, 128 bytes long, consistent with four 4bpp 8x8
-    tiles. The value range differs from the other blocks, which suggests a different palette row or a
-    different part of the image.
+  detail: The bytes are nibble pairs in the range 0 to 6, 128 bytes long, consistent with four 4bpp 8x8 tiles. The
+    value range differs from the other blocks, which suggests a different palette row or a different part of the
+    image.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86F2B80|chatboxNaviCustGfxPartC_86F2B80)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86F2B80:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x60, 0x66,
-    0x0, 0x60, 0 / .byte 0x0, 0x66, 0x54, 0x44, 0x0, 0x56, 0x54, 0x44, 0x0, 0x5 / .byte 0x60, 0x56, 0x54,
-    0x44, 0x60, 0x56, 0x54, 0x44, 0x0, 0 / .byte 0x66, 0x0, 0x0, 0x0, 0x54, 0x66, 0x0, 0x0, 0x54, 0x64,'
+  result: 'definition and first lines: byte_86F2B80:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x60, 0x66, 0x0, 0x60,
+    0 / .byte 0x0, 0x66, 0x54, 0x44, 0x0, 0x56, 0x54, 0x44, 0x0, 0x5 / .byte 0x60, 0x56, 0x54, 0x44, 0x60, 0x56,
+    0x54, 0x44, 0x0, 0 / .byte 0x66, 0x0, 0x0, 0x0, 0x54, 0x66, 0x0, 0x0, 0x54, 0x64,'
 open_questions:
-- It is not clear whether this block is the end of one image or the start of another. The palette it uses
-  is not shown in the context.
+- It is not clear whether this block is the end of one image or the start of another. The palette it uses is not
+  shown in the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

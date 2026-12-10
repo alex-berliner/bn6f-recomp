@@ -2,31 +2,36 @@ name: dword_86E960C
 address: '0x086E960C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleCounterDigitTilesSetB_86E960C. Second 4bpp digit tile set for the battle
-  counter UI, selected as an alternate source for a single digit tile copy into VRAM.'
+summary: 'Proposed name: battleCounterDigitTilesSetB_86E960C. Second 4bpp digit tile set for the battle counter
+  UI, selected as an alternate source for a single digit tile copy into VRAM.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_queueDigitTileGfx loads this address from off_801D630 and branches to the shared copy
-    path, so it is one of the source tile sets for battle counter digits.
+  detail: battle_queueDigitTileGfx loads this address from off_801D630 and branches to the shared copy path, so
+    it is one of the source tile sets for battle counter digits.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E960C|battleCounterDigitTilesSetB_86E960C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E960C|battleCounterDigitTilesSetB_86E960C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from battle_queueDigitTileGfx;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is 4bpp pixel rows in 8-word tiles, 96 bytes in total (about three 8x8 tiles), in the
-    same format as dword_86E958C.
+  detail: The data is 4bpp pixel rows in 8-word tiles, 96 bytes in total (about three 8x8 tiles), in the same format
+    as dword_86E958C.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E960C|battleCounterDigitTilesSetB_86E960C)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E960C:: / .word 0x80000000, 0x88800000, 0x77800000, 0x88800000,
-    0x8000 / .word 0x88800000, 0x77800000, 0x88800000, 0x88880888, 0x8778 / .word 0x87788777, 0x77788877,
-    0x87780877, 0x87780877, 0x7788 / .word 0x88800088, 0x8888, 0x8787, 0x8888, 0x877'
+  result: 'definition and first lines: dword_86E960C:: / .word 0x80000000, 0x88800000, 0x77800000, 0x88800000, 0x8000
+    / .word 0x88800000, 0x77800000, 0x88800000, 0x88880888, 0x8778 / .word 0x87788777, 0x77788877, 0x87780877, 0x87780877,
+    0x7788 / .word 0x88800088, 0x8888, 0x8787, 0x8888, 0x877'
 open_questions:
-- Why there are separate sets (A and B here, plus battleCounterDigitTiles_86E968C) and what condition
-  selects this one.
+- Why there are separate sets (A and B here, plus battleCounterDigitTiles_86E968C) and what condition selects this
+  one.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

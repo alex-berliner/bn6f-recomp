@@ -2,21 +2,19 @@ name: dword_86E1BF8
 address: '0x086E1BF8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 128 bytes of small 4bpp tile data with zero padding, likely another digit
-  glyph graphics block. The shown reference line does not list this label, so the link to the digit table
-  is unconfirmed.'
+summary: 'Unidentified data: 128 bytes of small 4bpp tile data with zero padding, likely another digit glyph graphics
+  block. The shown reference line does not list this label, so the link to the digit table is unconfirmed.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E1BF8 sits at 0x086E1BF8 in bn6f/data/dat38_85.s, 128 bytes up to dword_86E1C78; 3
-    x .word. Neighbours: dword_86E1B78 before, dword_86E1C78 (Proposed name: battleUiTileBlocks_86E1C78.
-    32-byte tile graphic blocks) after.'
+  detail: 'dword_86E1BF8 sits at 0x086E1BF8 in bn6f/data/dat38_85.s, 128 bytes up to dword_86E1C78; 3 x .word. Neighbours:
+    dword_86E1B78 before, dword_86E1C78 (Proposed name: battleUiTileBlocks_86E1C78. 32-byte tile graphic blocks)
+    after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E1BF8::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E1BF8:: / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0x2AA000,
-    0x299000, 0x29999990, 0x29999990, 0x22299220 / .word 0x2AA000, 0x222000, 0x0, 0x0, 0x0 / .word 0x0,
-    0x0, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E1BF8:: / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0x2AA000, 0x299000,
+    0x29999990, 0x29999990, 0x22299220 / .word 0x2AA000, 0x222000, 0x0, 0x0, 0x0 / .word 0x0, 0x0, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from fourDigitGlyphGfxTable_801FD90.
@@ -24,19 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The reference note says fourDigitGlyphGfxTable_801FD90 uses this label, but the quoted table
-    line only shows neighbouring labels, so the use is not verified in the excerpt.
+  detail: The reference note says fourDigitGlyphGfxTable_801FD90 uses this label, but the quoted table line only
+    shows neighbouring labels, so the use is not verified in the excerpt.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are short nibble-pixel rows like the neighbouring glyph blocks, which suggests a glyph
-    tile set.
+  detail: The words are short nibble-pixel rows like the neighbouring glyph blocks, which suggests a glyph tile
+    set.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
 - Whether this label is in the digit table at all, and which glyph it encodes.
-- What fourDigitGlyphGfxTable_801FD90 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What fourDigitGlyphGfxTable_801FD90 do with it (element size and count, what each field means); reading their
+  loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

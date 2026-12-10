@@ -2,8 +2,8 @@ name: byte_819D49E
 address: '0x0819D49E'
 kind: data
 status: probable
-summary: 'Proposed name: musicTrackStream_819D49E. One instrument track stream of a music song, a stream
-  of note and command bytes read by the sound engine.'
+summary: 'Proposed name: musicTrackStream_819D49E. One instrument track stream of a music song, a stream of note
+  and command bytes read by the sound engine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,8 +25,8 @@ evidence:
     0x64, 0x92 / .byte 0xBF, 0x2F, 0x98, 0x4A, 0x92, 0xC0, 0x40, 0x81, 0x42'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: musicSongHeader_819D59C stores this label's address as one of the six track pointers that follow
-    the track count of 6. The header treats it as one track stream, which matches the proposed meaning.
+  detail: musicSongHeader_819D59C stores this label's address as one of the six track pointers that follow the track
+    count of 6. The header treats it as one track stream, which matches the proposed meaning.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819D49E' bn6f | grep -v '// symdb:'
@@ -41,7 +41,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

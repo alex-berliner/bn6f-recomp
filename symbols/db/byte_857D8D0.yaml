@@ -2,30 +2,35 @@ name: byte_857D8D0
 address: '0x0857D8D0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: expoSiteMapTileset_857D8D0. Tile graphics (tileset) for one Expo Site map background,
-  referenced as the tileset pointer of the map BG descriptor.'
+summary: 'Proposed name: expoSiteMapTileset_857D8D0. Tile graphics (tileset) for one Expo Site map background, referenced
+  as the tileset pointer of the map BG descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_8032BA0 lists this label as tileset_ptr in a map_bg_descriptor_struct, with the palette
-    and tilemap labels in the same entry, so it is the background tile data for an Expo Site map.
+  detail: off_8032BA0 lists this label as tileset_ptr in a map_bg_descriptor_struct, with the palette and tilemap
+    labels in the same entry, so it is the background tile data for an Expo Site map.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_857D8D0|expoSiteMapTileset_857D8D0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_857D8D0|expoSiteMapTileset_857D8D0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032BA0;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are a dense run of small packed values with no obvious structure beyond tile-sized
-    blocks, which fits 4bpp or 8bpp tile graphics, but the exact bit depth is not confirmed.
+  detail: The bytes are a dense run of small packed values with no obvious structure beyond tile-sized blocks, which
+    fits 4bpp or 8bpp tile graphics, but the exact bit depth is not confirmed.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_857D8D0|expoSiteMapTileset_857D8D0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_857D8D0:: / .byte 0x30, 0x1C, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0 / .byte 0x12, 0x0, 0x0, 0x30, 0x1C, 0x0, 0x0, 0xC0, 0x70, 0x0, / .byte 0x70, 0x0, 0x3F,
-    0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0x70, 0x1, 0x24, 0xB5, 0xB5, 0x30, 0x5, 0x3'
+  result: 'definition and first lines: byte_857D8D0:: / .byte 0x30, 0x1C, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0 / .byte 0x12, 0x0, 0x0, 0x30, 0x1C, 0x0, 0x0, 0xC0, 0x70, 0x0, / .byte 0x70, 0x0, 0x3F, 0x0, 0x0, 0xF0, 0x1,
+    0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0x70, 0x1, 0x24, 0xB5, 0xB5, 0x30, 0x5, 0x3'
 open_questions:
 - Confirm the bit depth and whether the data is compressed before the tile graphics are read.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

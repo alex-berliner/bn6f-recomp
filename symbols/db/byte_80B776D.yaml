@@ -2,8 +2,8 @@ name: byte_80B776D
 address: '0x080B776C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateEntry_80B776D. One battle end record, pointed to by the battle end
-  state list at byte_80B72F8. Holds a short block of settings bytes ending in 0xF0.'
+summary: 'Proposed name: battleTerminateEntry_80B776D. One battle end record, pointed to by the battle end state
+  list at byte_80B72F8. Holds a short block of settings bytes ending in 0xF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,4 +31,8 @@ changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
   tool: tools/symdoc.py

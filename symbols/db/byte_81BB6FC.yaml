@@ -2,31 +2,35 @@ name: byte_81BB6FC
 address: '0x081BB6FC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackDataSeq_81BB6FC. Sound command byte stream for a music track, read
-  as the track data of the song whose header is dword_81BB70C.'
+summary: 'Proposed name: musicTrackDataSeq_81BB6FC. Sound command byte stream for a music track, read as the track
+  data of the song whose header is dword_81BB70C.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 16 bytes are a run of command bytes in the 0xB0 to 0xBF range (0xBC, 0xBB, 0xBD, 0xBF, 0xBE,
-    0xB1 with parameter bytes), which looks like a sound driver track stream rather than graphics or text.
+  detail: The 16 bytes are a run of command bytes in the 0xB0 to 0xBF range (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xB1
+    with parameter bytes), which looks like a sound driver track stream rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BB6FC|musicTrackDataSeq_81BB6FC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BB6FC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xE7, 0x2D, 0x7F, 0x98, 0xB1, 0x0 / dword_81BB70C:: / .word 0xC00001'
+  result: 'definition and first lines: byte_81BB6FC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xE7, 0x2D, 0x7F, 0x98, 0xB1, 0x0 / dword_81BB70C:: / .word 0xC00001'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BB70C points to this label as its third word, so it is the data block the song header
-    refers to. The second reference, to byte_81BB718, shows the stream continues past this block, and
-    the stored bytes differ slightly from the copy in dword_81BB70C, so this may be a shared or patched
-    copy.
+  detail: dword_81BB70C points to this label as its third word, so it is the data block the song header refers to.
+    The second reference, to byte_81BB718, shows the stream continues past this block, and the stored bytes differ
+    slightly from the copy in dword_81BB70C, so this may be a shared or patched copy.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB6FC|musicTrackDataSeq_81BB6FC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB6FC|musicTrackDataSeq_81BB6FC' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB70C; line 1 is the definition'
 open_questions:
-- The command set of the sound driver is not in the context, so the exact meaning of each byte is unknown.
-  The stream may run into byte_81BB718.
+- The command set of the sound driver is not in the context, so the exact meaning of each byte is unknown. The stream
+  may run into byte_81BB718.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,19 +2,19 @@ name: byte_850CFD4
 address: '0x0850CFD4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 32-byte palette animation frame of 16 BGR555 colors for a second warp palette
-  effect. It is copied to a transfer buffer by gfx_anim_pal_copy and then cycled with a 10-frame delay.'
+summary: 'Unidentified data: A 32-byte palette animation frame of 16 BGR555 colors for a second warp palette effect.
+  It is copied to a transfer buffer by gfx_anim_pal_copy and then cycled with a 10-frame delay.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_850CFD4 sits at 0x0850CFD4 in bn6f/data/dat38_59.s, 32 bytes up to byte_850CFF4; 4 x .byte.
-    Neighbours: byte_850CFB4 before, byte_850CFF4 after.'
+  detail: 'byte_850CFD4 sits at 0x0850CFD4 in bn6f/data/dat38_59.s, 32 bytes up to byte_850CFF4; 4 x .byte. Neighbours:
+    byte_850CFB4 before, byte_850CFF4 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_850CFD4::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_850CFD4:: / .byte 0x9F, 0x2F, 0x9D, 0x2A, 0x93, 0x19, 0xB1,
-    0x7E, 0x8B / .byte 0x35, 0x9D, 0x2A, 0x93, 0x19, 0x93, 0x19, 0x9D, 0x2A / .byte 0x93, 0x19, 0x79,
-    0x67, 0x9D, 0x2A, 0x93, 0x19, 0xB1 / .byte 0x7E, 0xDB, 0x5F, 0xDB, 0x5F'
+  result: 'definition and first lines: byte_850CFD4:: / .byte 0x9F, 0x2F, 0x9D, 0x2A, 0x93, 0x19, 0xB1, 0x7E, 0x8B
+    / .byte 0x35, 0x9D, 0x2A, 0x93, 0x19, 0x93, 0x19, 0x9D, 0x2A / .byte 0x93, 0x19, 0x79, 0x67, 0x9D, 0x2A, 0x93,
+    0x19, 0xB1 / .byte 0x7E, 0xDB, 0x5F, 0xDB, 0x5F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralTown/warps_gfx_anims.s.
@@ -23,20 +23,24 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Referenced in bn6f/maps/CentralTown/warps_gfx_anims.s under off_804E478, following a gfx_anim_pal_copy
-    into iGfxTransferBuffer with index 0x01. Its neighbours byte_850CFF4 and byte_850D014 are used in
-    the same sequence with delay 0x0A.
+    into iGfxTransferBuffer with index 0x01. Its neighbours byte_850CFF4 and byte_850D014 are used in the same sequence
+    with delay 0x0A.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The entries mix colors such as 0x2FDF, 0x2A9D, 0x1993 and 0x7EB1, so it is a palette cycle set
-    that differs from the first warp effect.
+  detail: The entries mix colors such as 0x2FDF, 0x2A9D, 0x1993 and 0x7EB1, so it is a palette cycle set that differs
+    from the first warp effect.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- Whether off_804E478 is the animation object or only a list label is unclear, and the effect it drives
-  is unknown.
-- What bn6f/maps/CentralTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Whether off_804E478 is the animation object or only a list label is unclear, and the effect it drives is unknown.
+- What bn6f/maps/CentralTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

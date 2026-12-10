@@ -2,8 +2,8 @@ name: byte_81B8324
 address: '0x081B8324'
 kind: data
 status: probable
-summary: 'Proposed name: musicSequenceTrackA_81B8324. First track command stream of the two-track music
-  entry 0x6C, placed before the second track stream in its header.'
+summary: 'Proposed name: musicSequenceTrackA_81B8324. First track command stream of the two-track music entry 0x6C,
+  placed before the second track stream in its header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,9 +25,9 @@ evidence:
     0x6C, 0x10, 0x8D,  / byte_81B8342::'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: musicMultiTrackHeader_81B83FC lists a shared table pointer and then this block and byte_81B8342
-    as the two track stream pointers, so the header passes this block as the first of its two tracks.
-    The block starts with a run of control bytes and note-like values, consistent with a command stream.
+  detail: musicMultiTrackHeader_81B83FC lists a shared table pointer and then this block and byte_81B8342 as the
+    two track stream pointers, so the header passes this block as the first of its two tracks. The block starts
+    with a run of control bytes and note-like values, consistent with a command stream.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8324' bn6f | grep -v '// symdb:'
@@ -42,7 +42,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,20 +2,19 @@ name: byte_85ABC10
 address: '0x085ABC10'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 32-byte graphics animation frame record for the JudgeTree warp effect.
-  It is one step in a run of five consecutive records, each shown for 10 frames, and the run ends with
-  a 0x0004 0x0000 tail.'
+summary: 'Unidentified data: One 32-byte graphics animation frame record for the JudgeTree warp effect. It is one
+  step in a run of five consecutive records, each shown for 10 frames, and the run ends with a 0x0004 0x0000 tail.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABC10 sits at 0x085ABC10 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABC30; 3 x .byte.
-    Neighbours: byte_85ABBF0 before, byte_85ABC30 after.'
+  detail: 'byte_85ABC10 sits at 0x085ABC10 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABC30; 3 x .byte. Neighbours:
+    byte_85ABBF0 before, byte_85ABC30 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABC10::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABC10:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0xD2, 0xC, / .byte 0x20, 0x45, 0x3C, 0x21, 0x50, 0xC6, 0x20, 0x88, 0x29,  / .byte 0xBF, 0x3, 0x23,
-    0x1F, 0xCF, 0x1F, 0xFF, 0x7F, 0x4, 0x / byte_85ABC30::'
+  result: 'definition and first lines: byte_85ABC10:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0xD2,
+    0xC, / .byte 0x20, 0x45, 0x3C, 0x21, 0x50, 0xC6, 0x20, 0x88, 0x29,  / .byte 0xBF, 0x3, 0x23, 0x1F, 0xCF, 0x1F,
+    0xFF, 0x7F, 0x4, 0x / byte_85ABC30::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -24,21 +23,24 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: warps_gfx_anims.s lists this label as a gfx_anim_data_ptr entry with delay 0x0A, between byte_85ABBF0
-    and byte_85ABC30. The five entries are played as one ordered sequence in the JudgeTreeComp map warp
-    data.
+    and byte_85ABC30. The five entries are played as one ordered sequence in the JudgeTreeComp map warp data.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 32 bytes and starts with the same 0x37BD, 0x0008, 0x004E, 0x00D4 header that the
-    neighbouring records use. Its tail bytes differ from the others, so each frame has its own pixel or
-    tile data.
+  detail: The block is 32 bytes and starts with the same 0x37BD, 0x0008, 0x004E, 0x00D4 header that the neighbouring
+    records use. Its tail bytes differ from the others, so each frame has its own pixel or tile data.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The exact tile or sprite layout of each word is not known. The sequence may be the JudgeTree warp effect,
-  but no function in the context confirms which effect it drives.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The exact tile or sprite layout of each word is not known. The sequence may be the JudgeTree warp effect, but
+  no function in the context confirms which effect it drives.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

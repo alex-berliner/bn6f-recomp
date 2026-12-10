@@ -2,8 +2,8 @@ name: byte_8157834
 address: '0x08157834'
 kind: data
 status: probable
-summary: 'Proposed name: musicInstrumentTable_8157834. A voice or instrument table that a music
-  song header points to, as its second pointer after the 0x800001 word. It is not a sprite record.'
+summary: 'Proposed name: musicInstrumentTable_8157834. A voice or instrument table that a music song header points
+  to, as its second pointer after the 0x800001 word. It is not a sprite record.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -39,16 +39,16 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BAA10 (probable) stores this label right after the 0x800001 word, in the slot described
-    as the instrument or voice table pointer. This fits a table, but the 12-byte size is not shown.
+  detail: dword_81BAA10 (probable) stores this label right after the 0x800001 word, in the slot described as the
+    instrument or voice table pointer. This fits a table, but the 12-byte size is not shown.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157834' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8155E8D lists this label only as one .word pointer in a table. No index scaling or loop
-    bound is shown, so the element size of this record is not confirmed.
+  detail: byte_8155E8D lists this label only as one .word pointer in a table. No index scaling or loop bound is
+    shown, so the element size of this record is not confirmed.
   refs:
   - bn6f/data/dat37.s
 open_questions:
@@ -64,7 +64,11 @@ changes:
   where: bn6f 5baa6728
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

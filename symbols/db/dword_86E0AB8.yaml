@@ -2,21 +2,19 @@ name: dword_86E0AB8
 address: '0x086E0AB8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 64-byte block of 8x8 4bpp tile pixels forming a rounded box outline. It
-  is one of four shape variants listed in a table at off_801D854, used by the battle object animation
-  code.'
+summary: 'Unidentified data: A 64-byte block of 8x8 4bpp tile pixels forming a rounded box outline. It is one of
+  four shape variants listed in a table at off_801D854, used by the battle object animation code.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E0AB8 sits at 0x086E0AB8 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E0AF8; 4 x
-    .word. Neighbours: dword_86E09F8 (Proposed name: sceneCommonTileGfx_86E09F8. Shared tile data copied
-    to ) before, dword_86E0AF8 after.'
+  detail: 'dword_86E0AB8 sits at 0x086E0AB8 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E0AF8; 4 x .word. Neighbours:
+    dword_86E09F8 (Proposed name: sceneCommonTileGfx_86E09F8. Shared tile data copied to ) before, dword_86E0AF8
+    after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E0AB8::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E0AB8:: / .word 0x0, 0x0, 0x0 / .word 0x9999990, 0x99555599,
-    0x95555559, 0x95599559, 0x95559 / .word 0x95595559, 0x95599559, 0x95555559, 0x99555599, 0x9999 / .word
-    0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E0AB8:: / .word 0x0, 0x0, 0x0 / .word 0x9999990, 0x99555599, 0x95555559,
+    0x95599559, 0x95559 / .word 0x95595559, 0x95599559, 0x95555559, 0x99555599, 0x9999 / .word 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -24,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 is the only listed user, and the label appears as an
-    entry of the pointer table off_801D854, which is reached from off_801C34C. The function itself only
-    returns a flag, so the table use is indirect.
+  detail: battle_shouldUseSimpleAnimMode_801D814 is the only listed user, and the label appears as an entry of the
+    pointer table off_801D854, which is reached from off_801C34C. The function itself only returns a flag, so the
+    table use is indirect.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 16 words hold 0 padding rows around a ring pattern of 9s and 5s, which looks like tile pixel
-    data for a small outline graphic.
+  detail: The 16 words hold 0 padding rows around a ring pattern of 9s and 5s, which looks like tile pixel data
+    for a small outline graphic.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
 - Whether these four tiles are animation frames of one shape and what game effect draws them.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

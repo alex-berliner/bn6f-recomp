@@ -2,30 +2,35 @@ name: byte_8728514
 address: '0x08728514'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipIconGfx_8728514. Small 20-byte icon graphic for a chip entry that uses a
-  different chip image, read as the chip_icon_ptr field.'
+summary: 'Proposed name: chipIconGfx_8728514. Small 20-byte icon graphic for a chip entry that uses a different
+  chip image, read as the chip_icon_ptr field.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr, while the same entry points chip_image_ptr
-    at chipImageTiles_8704D34 and chip_palette_ptr at byte_8724054, so this is the icon for that chip.
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr, while the same entry points chip_image_ptr at chipImageTiles_8704D34
+    and chip_palette_ptr at byte_8724054, so this is the icon for that chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8728514|chipIconGfx_8728514' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8728514|chipIconGfx_8728514' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 20 bytes share the nibble layout with the other chip icon blobs, with a few changed nibbles
-    (0x31 and 0x13 in place of 0x33 and 0x44), which suggests a small icon variant.
+  detail: The 20 bytes share the nibble layout with the other chip icon blobs, with a few changed nibbles (0x31
+    and 0x13 in place of 0x33 and 0x44), which suggests a small icon variant.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8728514|chipIconGfx_8728514)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8728514:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x33, 0x33, 0x88, 0x59, 0x88 / .byte 0x88, 0x88, 0x59,
-    0x33, 0x83, 0x11, 0x59, 0x88, 0x18 / .byte 0x88, 0x59, 0x44, 0x14, 0x44, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8728514:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x88, 0x88, 0x88, 0x59, 0x33, 0x33, 0x88, 0x59, 0x88 / .byte 0x88, 0x88, 0x59, 0x33, 0x83, 0x11, 0x59,
+    0x88, 0x18 / .byte 0x88, 0x59, 0x44, 0x14, 0x44, 0x99, 0x99, 0x99, 0x99'
 open_questions:
 - The exact icon dimensions and the role of the separator bytes are not confirmed.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

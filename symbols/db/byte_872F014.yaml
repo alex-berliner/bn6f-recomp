@@ -2,21 +2,20 @@ name: byte_872F014
 address: '0x0872F014'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Fixed 56-byte block of nibble-style pixel data, a pointer target in the same
-  PwrAtk press tick as the other nearby blocks. Likely a small graphic, with its exact content unknown.'
+summary: 'Unidentified data: Fixed 56-byte block of nibble-style pixel data, a pointer target in the same PwrAtk
+  press tick as the other nearby blocks. Likely a small graphic, with its exact content unknown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_872F014 sits at 0x0872F014 in bn6f/data/dat38_86.s, 256 bytes up to dword_872F114; 3 x
-    .word. Neighbours: dword_872EF14 (Proposed name: battlePwrAtkIconTiles_872EF14. Eight 4bpp tiles of
-    effe) before, dword_872F114 (Proposed name: battleObjectAnimPalettes_872F114. Table of 23 sixteen-c)
-    after.'
+  detail: 'byte_872F014 sits at 0x0872F014 in bn6f/data/dat38_86.s, 256 bytes up to dword_872F114; 3 x .word. Neighbours:
+    dword_872EF14 (Proposed name: battlePwrAtkIconTiles_872EF14. Eight 4bpp tiles of effe) before, dword_872F114
+    (Proposed name: battleObjectAnimPalettes_872F114. Table of 23 sixteen-c) after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_872F014::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872F014:: / .byte 0x0, 0x11, 0x11, 0x11, 0x0, 0x91, 0x18,
-    0x88, 0x0, 0x9 / .byte 0x89, 0x11, 0x0, 0x91, 0x99, 0x18, 0x0, 0xC1, 0x9C, 0x / .byte 0x0, 0xE1, 0xCE,
-    0x55, 0x0, 0x91, 0x59, 0x81, 0x0, 0xC / .byte 0x15, 0x91, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x14, '
+  result: 'definition and first lines: byte_872F014:: / .byte 0x0, 0x11, 0x11, 0x11, 0x0, 0x91, 0x18, 0x88, 0x0,
+    0x9 / .byte 0x89, 0x11, 0x0, 0x91, 0x99, 0x18, 0x0, 0xC1, 0x9C, 0x / .byte 0x0, 0xE1, 0xCE, 0x55, 0x0, 0x91,
+    0x59, 0x81, 0x0, 0xC / .byte 0x15, 0x91, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x14, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_ai_tickPwrAtkPresses_801CC94.
@@ -24,19 +23,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_ai_tickPwrAtkPresses_801CC94 references this label in a pointer list that also includes
-    dword_872EF14 and off_801CD64, which places it in the same data set as the other PwrAtk tick sources.
+  detail: battle_ai_tickPwrAtkPresses_801CC94 references this label in a pointer list that also includes dword_872EF14
+    and off_801CD64, which places it in the same data set as the other PwrAtk tick sources.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words use repeated nibble values such as 0x22222222, 0x11111111 and 0xBBBB1188, which suggests
-    4bpp palette-index pixel rows. The block is 56 bytes, which does not fit one 8x8 tile.
+  detail: The words use repeated nibble values such as 0x22222222, 0x11111111 and 0xBBBB1188, which suggests 4bpp
+    palette-index pixel rows. The block is 56 bytes, which does not fit one 8x8 tile.
   refs:
   - bn6f/data/dat38_86.s
 open_questions:
 - What the graphic shows and whether it is chosen by the random PwrAtk logic.
-- What battle_ai_tickPwrAtkPresses_801CC94 do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What battle_ai_tickPwrAtkPresses_801CC94 do with it (element size and count, what each field means); reading their
+  loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

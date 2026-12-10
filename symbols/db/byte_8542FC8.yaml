@@ -2,19 +2,19 @@ name: byte_8542FC8
 address: '0x08542FC8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Color palette for the Seaside Town map backgrounds. Referenced as the palette
-  pointer of each map background descriptor.'
+summary: 'Unidentified data: Color palette for the Seaside Town map backgrounds. Referenced as the palette pointer
+  of each map background descriptor.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8542FC8 sits at 0x08542FC8 in bn6f/data/dat38_59.s, 420 bytes up to byte_854316C; 39 x
-    .byte. Neighbours: byte_853FFD4 before, byte_854316C after.'
+  detail: 'byte_8542FC8 sits at 0x08542FC8 in bn6f/data/dat38_59.s, 420 bytes up to byte_854316C; 39 x .byte. Neighbours:
+    byte_853FFD4 before, byte_854316C after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8542FC8::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8542FC8:: / .byte 0x0, 0x2, 0x0, 0x0, 0xAA, 0x7F, 0xFF, 0x7F,
-    0x9C, 0x7B / .byte 0x6F, 0xF6, 0x5E, 0xB4, 0x52, 0xF, 0x42, 0x8B, 0x31, 0 / .byte 0x86, 0x14, 0x55,
-    0x7B, 0xB3, 0x7E, 0xC, 0x5E, 0x46, 0 / .byte 0x7F, 0x68, 0x7F, 0xFF, 0x6F, 0xF9, 0x53, 0x55, 0x4B, '
+  result: 'definition and first lines: byte_8542FC8:: / .byte 0x0, 0x2, 0x0, 0x0, 0xAA, 0x7F, 0xFF, 0x7F, 0x9C,
+    0x7B / .byte 0x6F, 0xF6, 0x5E, 0xB4, 0x52, 0xF, 0x42, 0x8B, 0x31, 0 / .byte 0x86, 0x14, 0x55, 0x7B, 0xB3, 0x7E,
+    0xC, 0x5E, 0x46, 0 / .byte 0x7F, 0x68, 0x7F, 0xFF, 0x6F, 0xF9, 0x53, 0x55, 0x4B, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from seasideTownMapBgDescriptors.
@@ -22,19 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: seasideTownMapBgDescriptors stores this label in the palette_ptr field of map_bg_descriptor_struct,
-    next to the tileset and tilemap pointers.
+  detail: seasideTownMapBgDescriptors stores this label in the palette_ptr field of map_bg_descriptor_struct, next
+    to the tileset and tilemap pointers.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes form 16-bit little-endian values such as 0x7FFF, 0x7FAA and 0x7B9C, which look like
-    GBA BGR555 colors.
+  detail: The bytes form 16-bit little-endian values such as 0x7FFF, 0x7FAA and 0x7B9C, which look like GBA BGR555
+    colors.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
 - The number of palette rows and which map uses which row are not shown in the context.
-- What seasideTownMapBgDescriptors do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What seasideTownMapBgDescriptors do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -1,0 +1,82 @@
+name: sharedUiPalette_872CF94
+address: '0x0872CF94'
+kind: data
+status: probable
+summary: 'Proposed name: sharedUiPalette_872CF94. A shared 16-colour palette of 0x20 bytes (BGR555), padded
+  with zeros. It is copied to a work buffer by several screen and chip graphics setup routines.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_queueActiveChipGfx queues 0x20 bytes from byte_872CF94 into a RAM buffer, and chipFolder_initGfx_812386C,
+    sub_81252C0, screens3_loadBackgroundTiles and sub_8133EC0 use it with the same 0x2 and unk_3001AE0
+    arguments, which points to a palette copy.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872CF94|sharedUiPalette_872CF94' bn6f
+    | grep -v '// symdb:'
+  result: '10 lines in 6 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s,
+    and 2 more; referenced from battle_queueActiveChipGfx, chipFolder_initGfx_812386C, getKeyedTableEntry_811FB84,
+    screens3_loadBackgroundTiles, sub_804A61C, sub_81252C0, ...; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 32 bytes are BGR555 colours starting with 0x0000 and 0x7FFF, followed by 16 zero bytes,
+    which fits a 16-colour palette row.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872CF94|sharedUiPalette_872CF94)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872CF94:: / .byte 0x0, 0x0, 0xFF, 0x7F, 0x5B, 0x6B, 0xB6,
+    0x56, 0x30, 0x / .byte 0xAB, 0x35, 0x2A, 0x29, 0xA5, 0x14, 0x7D, 0x43, 0x42,  / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'battle_queueActiveChipGfx queues a copy of 0x20 bytes from byte_872CF94 into gfxDecompressWorkBuffer
+    (mov r2, #0x20), which matches 16 halfword colour entries.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872CF94' bn6f | grep -v '// symdb:'
+  result: '10 lines in 6 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s,
+    and 2 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chipFolder_initGfx_812386C, scene_loadBackgrounds_81252C0, screens3_loadBackgroundTiles and
+    screen_initData_8133EC0 pass byte_872CF94 with a 0x2 value next to unk_3001AE0 or iGfxTransferBuffer.
+    This suggests the same copy, but the copy length is not shown in these entries.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: getKeyedTableEntry_811FB84 stores the label as a table entry pointer. It is not read as data
+    there.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Element size 2 and count 16 read from the using code; the block is 32 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A3 -E '^byte_872CF94::' bn6f/data/dat38_86.s
+  result: 16 x 2 = 32 of 32 bytes
+open_questions:
+- Which screens use it as their main palette and whether the battle chip path uses the same colours.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-110638)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_872CF94 -> sharedUiPalette_872CF94
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_872CF94

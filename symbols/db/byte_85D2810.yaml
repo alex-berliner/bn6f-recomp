@@ -2,20 +2,20 @@ name: byte_85D2810
 address: '0x085D2810'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Longer animation frame data (about 64 bytes) for a warp GFX animation, with
-  two groups of colour-like words followed by a run of small values. It is read through gfx_anim_data_ptr
-  with a delay of 8 and ends with gfx_anim_loop.'
+summary: 'Unidentified data: Longer animation frame data (about 64 bytes) for a warp GFX animation, with two groups
+  of colour-like words followed by a run of small values. It is read through gfx_anim_data_ptr with a delay of 8
+  and ends with gfx_anim_loop.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85D2810 sits at 0x085D2810 in bn6f/data/dat38_60.s, 64 bytes up to off_85D2850; 8 x .byte.
-    Neighbours: byte_85D27F0 before, off_85D2850 after.'
+  detail: 'byte_85D2810 sits at 0x085D2810 in bn6f/data/dat38_60.s, 64 bytes up to off_85D2850; 8 x .byte. Neighbours:
+    byte_85D27F0 before, off_85D2850 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85D2810::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85D2810:: / .byte 0xFF, 0x4B, 0x0, 0x3C, 0x61, 0x60, 0x2B,
-    0x76, 0x31 / .byte 0x7B, 0xF6, 0x7F, 0xFF, 0x7F, 0x84, 0x2C, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F,
-    0x7C, 0x1D, 0x4C, 0x1E, 0x54, 0x1D / .byte 0x4C, 0x1A, 0x44, 0x0, 0x0, 0xFF, 0x4B, 0x0, 0x3C'
+  result: 'definition and first lines: byte_85D2810:: / .byte 0xFF, 0x4B, 0x0, 0x3C, 0x61, 0x60, 0x2B, 0x76, 0x31
+    / .byte 0x7B, 0xF6, 0x7F, 0xFF, 0x7F, 0x84, 0x2C, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1D, 0x4C, 0x1E,
+    0x54, 0x1D / .byte 0x4C, 0x1A, 0x44, 0x0, 0x0, 0xFF, 0x4B, 0x0, 0x3C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/HomePages/warps_gfx_anims.s.
@@ -23,19 +23,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/HomePages/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced at top level in bn6f/maps/HomePages/warps_gfx_anims.s:57 as a gfx_anim_data_ptr with
-    delay 8, then gfx_anim_loop. It is the last of the four frame lists in this block.
+  detail: Referenced at top level in bn6f/maps/HomePages/warps_gfx_anims.s:57 as a gfx_anim_data_ptr with delay
+    8, then gfx_anim_loop. It is the last of the four frame lists in this block.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 64 bytes. It begins with the same colour-word pattern as byte_85D27D0, then a second block
-    repeats it, and it ends with 0x06,0x24 pairs and a terminator. This suggests a longer colour sequence.
+  detail: About 64 bytes. It begins with the same colour-word pattern as byte_85D27D0, then a second block repeats
+    it, and it ends with 0x06,0x24 pairs and a terminator. This suggests a longer colour sequence.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - The meaning of the 0x0624 pairs near the end and the exact loop boundary are not known from the context.
-- What bn6f/maps/HomePages/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/HomePages/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

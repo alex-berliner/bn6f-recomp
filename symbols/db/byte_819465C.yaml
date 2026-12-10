@@ -2,8 +2,8 @@ name: byte_819465C
 address: '0x0819465C'
 kind: data
 status: probable
-summary: 'Proposed name: soundMusicTrackData_819465C. Sequencer track data for one music piece, referenced
-  as one of the track pointers in the song header musicSong0BHeader_8195650.'
+summary: 'Proposed name: soundMusicTrackData_819465C. Sequencer track data for one music piece, referenced as one
+  of the track pointers in the song header musicSong0BHeader_8195650.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,9 +26,9 @@ evidence:
     0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0xBF, 0x7F, 0x81, 0xBD, 0x1, 0x'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: musicSong0BHeader_8195650 stores this label's address as a .word track pointer, next to the
-    voice group pointer. The header comment says it holds five track pointers, but the context shows only
-    three of them, so the track count is not confirmed here.
+  detail: musicSong0BHeader_8195650 stores this label's address as a .word track pointer, next to the voice group
+    pointer. The header comment says it holds five track pointers, but the context shows only three of them, so
+    the track count is not confirmed here.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819465C' bn6f | grep -v '// symdb:'
@@ -43,7 +43,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

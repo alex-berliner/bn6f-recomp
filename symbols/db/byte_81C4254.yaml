@@ -3,19 +3,19 @@ address: '0x081C4254'
 kind: data
 status: hypothesis
 summary: 'Unidentified data: Byte record of about 40 bytes in dat37.s with the same opening 0xBC/0xBB/0xBD/0xBE/0xBF
-  pattern, an 0xD1 opcode, then a 0x9C-style command and a 0x80 0x00 terminator before two words: a pointer
-  to byte_81601DC and a self pointer. Probably the next entry in the same command-style sequence as byte_81C4224.'
+  pattern, an 0xD1 opcode, then a 0x9C-style command and a 0x80 0x00 terminator before two words: a pointer to byte_81601DC
+  and a self pointer. Probably the next entry in the same command-style sequence as byte_81C4224.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4254 sits at 0x081C4254 in bn6f/data/dat37.s, 40 bytes up to byte_81C427C; 4 x .byte,
-    2 x .word; names byte_81601DC, byte_81C4254. Neighbours: byte_81C4224 before, byte_81C427C after.'
+  detail: 'byte_81C4254 sits at 0x081C4254 in bn6f/data/dat37.s, 40 bytes up to byte_81C427C; 4 x .byte, 2 x .word;
+    names byte_81601DC, byte_81C4254. Neighbours: byte_81C4224 before, byte_81C427C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4254::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4254:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x60, 0xBF, 0x / .byte 0xD1, 0x30, 0x7F, 0x82, 0x36, 0x82, 0x3B, 0x82, 0x3E,  / .byte 0xEB, 0x42,
-    0x70, 0x9C, 0x82, 0xB1, 0x0, 0x0, 0x1, 0x0 / .byte 0x80, 0x0'
+  result: 'definition and first lines: byte_81C4254:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x60, 0xBF,
+    0x / .byte 0xD1, 0x30, 0x7F, 0x82, 0x36, 0x82, 0x3B, 0x82, 0x3E,  / .byte 0xEB, 0x42, 0x70, 0x9C, 0x82, 0xB1,
+    0x0, 0x0, 0x1, 0x0 / .byte 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4254.
@@ -23,19 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first ten bytes match the start of byte_81C4224 except for the 0xBE value, and the record
-    ends with the same 0x80 0x00 and self-referencing .word layout. This suggests a shared record format.
+  detail: The first ten bytes match the start of byte_81C4224 except for the 0xBE value, and the record ends with
+    the same 0x80 0x00 and self-referencing .word layout. This suggests a shared record format.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference in the context is the previous record's neighbour line and the next label
-    byte_81C427C, with no reading function shown.
+  detail: The only reference in the context is the previous record's neighbour line and the next label byte_81C427C,
+    with no reading function shown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - The reader function and the meaning of the 0x9C and 0xEB opcodes, plus what byte_81601DC holds.
-- What byte_81C4254 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4254 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

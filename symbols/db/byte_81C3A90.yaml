@@ -2,21 +2,20 @@ name: byte_81C3A90
 address: '0x081C3A90'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte stream of paired command bytes (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0x83 and
-  similar) ending in two word pointers, one to byte_815FF78 and one back to this label. Likely a script
-  or animation command list, but its consumer is not in the context.'
+summary: 'Unidentified data: Byte stream of paired command bytes (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0x83 and similar)
+  ending in two word pointers, one to byte_815FF78 and one back to this label. Likely a script or animation command
+  list, but its consumer is not in the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C3A90 sits at 0x081C3A90 in bn6f/data/dat37.s, 56 bytes up to byte_81C3AC8; 5 x .byte,
-    2 x .word; names byte_815FF78, byte_81C3A90. Neighbours: byte_81C3A48 before, byte_81C3AC8 after.'
+  detail: 'byte_81C3A90 sits at 0x081C3A90 in bn6f/data/dat37.s, 56 bytes up to byte_81C3AC8; 5 x .byte, 2 x .word;
+    names byte_815FF78, byte_81C3A90. Neighbours: byte_81C3A48 before, byte_81C3AC8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C3A90::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C3A90:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD2, 0x41, 0x40, 0x83, 0x42, 0x60, 0x83, 0x44, 0x68,  / .byte 0x46, 0x70,
-    0x83, 0x47, 0x7F, 0x83, 0x49, 0x64, 0x83,  / .byte 0x50, 0x83, 0x46, 0x3C, 0x83, 0x49, 0x28, 0x83,
-    0x4A, '
+  result: 'definition and first lines: byte_81C3A90:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD2, 0x41, 0x40, 0x83, 0x42, 0x60, 0x83, 0x44, 0x68,  / .byte 0x46, 0x70, 0x83, 0x47, 0x7F, 0x83,
+    0x49, 0x64, 0x83,  / .byte 0x50, 0x83, 0x46, 0x3C, 0x83, 0x49, 0x28, 0x83, 0x4A, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3A90.
@@ -24,14 +23,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 56 bytes of short command pairs followed by a terminator (0x83, 0xB1 group) and two .word
-    entries, the second pointing to the label itself. The only reference is inside the neighbouring data,
-    so no reading function is shown.
+  detail: About 56 bytes of short command pairs followed by a terminator (0x83, 0xB1 group) and two .word entries,
+    the second pointing to the label itself. The only reference is inside the neighbouring data, so no reading function
+    is shown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which code reads this block, what the command bytes mean, and what byte_815FF78 points to.
-- What byte_81C3A90 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C3A90 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

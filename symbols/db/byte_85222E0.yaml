@@ -2,31 +2,35 @@ name: byte_85222E0
 address: '0x085222E0'
 kind: data
 status: probable
-summary: 'Proposed name: cyberAcademyMapTilemaps_85222E0. Background tilemap data for Cyber Academy maps,
-  referenced as the tilemap pointer in the per-map background descriptors.'
+summary: 'Proposed name: cyberAcademyMapTilemaps_85222E0. Background tilemap data for Cyber Academy maps, referenced
+  as the tilemap pointer in the per-map background descriptors.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: cyberAcademyMapBgDescriptors uses this label as tilemap_ptr in the map_bg_descriptor_struct,
-    next to the palette and tileset pointers of the same map.
+  detail: cyberAcademyMapBgDescriptors uses this label as tilemap_ptr in the map_bg_descriptor_struct, next to the
+    palette and tileset pointers of the same map.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85222E0|cyberAcademyMapTilemaps_85222E0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85222E0|cyberAcademyMapTilemaps_85222E0' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from cyberAcademyMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 2374 bytes and is dominated by repeated 16-bit words such as 0x01F0, which
-    fits screen tilemap entries (tile index plus flip and palette bits). A short header appears at the
-    start.
+  detail: The block is about 2374 bytes and is dominated by repeated 16-bit words such as 0x01F0, which fits screen
+    tilemap entries (tile index plus flip and palette bits). A short header appears at the start.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_85222E0|cyberAcademyMapTilemaps_85222E0)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_85222E0:: / .byte 0x54, 0x48, 0x1, 0x0, 0xC, 0x0, 0x0, 0x0,
-    0x4C, 0x2F,  / .byte 0x80, 0x5E, 0x0, 0x3F, 0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1, / .byte 0x1, 0xF0, 0x1,
-    0xF0, 0x1, 0xFF, 0xF0, 0x1, 0xF0, 0x1, / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xFF,'
+  result: 'definition and first lines: byte_85222E0:: / .byte 0x54, 0x48, 0x1, 0x0, 0xC, 0x0, 0x0, 0x0, 0x4C, 0x2F,  /
+    .byte 0x80, 0x5E, 0x0, 0x3F, 0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1, / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xFF, 0xF0,
+    0x1, 0xF0, 0x1, / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xFF,'
 open_questions:
 - Exact header layout and the number of maps covered by this block.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

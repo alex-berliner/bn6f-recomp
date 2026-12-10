@@ -2,20 +2,18 @@ name: byte_81C52B8
 address: '0x081C52B8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Bytecode script record in the same chained series: command bytes, an 0xE7
-  and 0x7F command pair, a terminator 0xB1 with 0x00 0x80 0x00 parameters, then .word pointers to byte_81605CC
-  and to itself.'
+summary: 'Unidentified data: Bytecode script record in the same chained series: command bytes, an 0xE7 and 0x7F
+  command pair, a terminator 0xB1 with 0x00 0x80 0x00 parameters, then .word pointers to byte_81605CC and to itself.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C52B8 sits at 0x081C52B8 in bn6f/data/dat37.s, 28 bytes up to byte_81C52D4; 2 x .byte,
-    2 x .word; names byte_81605CC, byte_81C52B8. Neighbours: byte_81C528E before, byte_81C52D4 after.'
+  detail: 'byte_81C52B8 sits at 0x081C52B8 in bn6f/data/dat37.s, 28 bytes up to byte_81C52D4; 2 x .byte, 2 x .word;
+    names byte_81605CC, byte_81C52B8. Neighbours: byte_81C528E before, byte_81C52D4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C52B8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C52B8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xE7, 0x31, 0x7F, 0x98, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_81605CC
-    / .word byte_81C52B8'
+  result: 'definition and first lines: byte_81C52B8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xE7, 0x31, 0x7F, 0x98, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_81605CC / .word byte_81C52B8'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C52B8.
@@ -28,9 +26,14 @@ evidence:
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The using function is not in the context, so the purpose of the 0xE7 0x31 and 0x7F 0x98 commands and
-  of the table at byte_81605CC is unknown.
-- What byte_81C52B8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The using function is not in the context, so the purpose of the 0xE7 0x31 and 0x7F 0x98 commands and of the table
+  at byte_81605CC is unknown.
+- What byte_81C52B8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

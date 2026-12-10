@@ -2,31 +2,35 @@ name: byte_8619B90
 address: '0x08619B90'
 kind: data
 status: probable
-summary: 'Proposed name: owMapTileStampTemplate_8619B90. Table of byte pairs (tile index and attribute)
-  that ow_stampMapTileTemplate stamps onto the overworld map-tile buffer as a second fixed tile pattern.'
+summary: 'Proposed name: owMapTileStampTemplate_8619B90. Table of byte pairs (tile index and attribute) that ow_stampMapTileTemplate
+  stamps onto the overworld map-tile buffer as a second fixed tile pattern.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ow_stampMapTileTemplate stamps a fixed template chosen by tile type in r1. This table is the
-    second entry in the pointer table off_8142D44, directly after dword_8619B50, so it is the alternative
-    template.
+  detail: ow_stampMapTileTemplate stamps a fixed template chosen by tile type in r1. This table is the second entry
+    in the pointer table off_8142D44, directly after dword_8619B50, so it is the alternative template.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8619B90|owMapTileStampTemplate_8619B90'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8619B90|owMapTileStampTemplate_8619B90' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat38_60.s; referenced from ow_stampMapTileTemplate;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 64 bytes form tile index and 0x03 or 0x13 attribute pairs in a regular layout, consistent
-    with a map tile stamp pattern rather than graphics.
+  detail: The 64 bytes form tile index and 0x03 or 0x13 attribute pairs in a regular layout, consistent with a map
+    tile stamp pattern rather than graphics.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_8619B90|owMapTileStampTemplate_8619B90)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8619B90:: / .byte 0x60, 0x3, 0x60, 0x13, 0x60, 0x13, 0x71,
-    0x13, 0x72 / .byte 0x13, 0x60, 0x13, 0x60, 0x13, 0x60, 0x3, 0x60, 0x3 / .byte 0x73, 0x13, 0x74, 0x13,
-    0x75, 0x13, 0x76, 0x13, 0x77 / .byte 0x13, 0x78, 0x13, 0x60, 0x3, 0x60, 0x3, 0x79, 0x13'
+  result: 'definition and first lines: byte_8619B90:: / .byte 0x60, 0x3, 0x60, 0x13, 0x60, 0x13, 0x71, 0x13, 0x72
+    / .byte 0x13, 0x60, 0x13, 0x60, 0x13, 0x60, 0x3, 0x60, 0x3 / .byte 0x73, 0x13, 0x74, 0x13, 0x75, 0x13, 0x76,
+    0x13, 0x77 / .byte 0x13, 0x78, 0x13, 0x60, 0x3, 0x60, 0x3, 0x79, 0x13'
 open_questions:
 - Which tile type selects this template, and whether the 0x03 and 0x13 values are flags or palette bits.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

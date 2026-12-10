@@ -2,19 +2,19 @@ name: byte_85ABDB4
 address: '0x085ABDB4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: About 32 bytes of graphics animation script data for the JudgeTreeComp map
-  warp effects. It is one of a run of similar blobs in the same warp table.'
+summary: 'Unidentified data: About 32 bytes of graphics animation script data for the JudgeTreeComp map warp effects.
+  It is one of a run of similar blobs in the same warp table.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABDB4 sits at 0x085ABDB4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABDD4; 3 x .byte.
-    Neighbours: byte_85ABD94 before, byte_85ABDD4 after.'
+  detail: 'byte_85ABDB4 sits at 0x085ABDB4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABDD4; 3 x .byte. Neighbours:
+    byte_85ABD94 before, byte_85ABDD4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABDB4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABDB4:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x59, 0x5, / .byte 0x12, 0xFF, 0x26, 0x7F, 0x2F, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0xCF, 0x1F, 0xBF,
-    0x3, 0x23, 0x1F, 0xFF, 0x7F, 0x4, 0x / byte_85ABDD4::'
+  result: 'definition and first lines: byte_85ABDB4:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
+    0x5, / .byte 0x12, 0xFF, 0x26, 0x7F, 0x2F, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0xCF, 0x1F, 0xBF, 0x3, 0x23, 0x1F,
+    0xFF, 0x7F, 0x4, 0x / byte_85ABDD4::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -28,13 +28,18 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its bytes are nearly identical to byte_85ABD94 and byte_85ABDD4, differing only in a few command
-    bytes, which suggests a sequence of related animation frames.
+  detail: Its bytes are nearly identical to byte_85ABD94 and byte_85ABDD4, differing only in a few command bytes,
+    which suggests a sequence of related animation frames.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Which graphics object or effect this script drives, and what the varying command bytes control.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

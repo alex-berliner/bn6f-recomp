@@ -1,0 +1,40 @@
+name: musicSongHeader_81B9858
+address: '0x081B9858'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81B9858. Song header for one background music entry: a track
+  count and flags word, a pointer to the instrument voice group, and a pointer to the track data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81B9858 as one of its entries, each followed by a pair of 16-bit
+    values, so it is the per-song header in that table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B9858|musicSongHeader_81B9858' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The three words are 0x800001 (track count and header flags), dword_8157420 (a voice group pointer),
+    and byte_81B9828 (the track data pointer), which is the layout of a music song header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B9858|musicSongHeader_81B9858)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B9858:: / .word 0x800001 / .word dword_8157420 / .word
+    byte_81B9828 / byte_81B9864::'
+open_questions:
+- The exact header field meanings and the song this header plays are not confirmed by the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81B9858 -> musicSongHeader_81B9858
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81B9858

@@ -2,8 +2,8 @@ name: off_86116C8
 address: '0x086116C8'
 kind: data
 status: probable
-summary: 'Proposed name: battleBgTileGfxB_86116C8. Tile graphics (character data) for a second battle
-  background set, used as the gfx source of the BG anim loaders and copied into VRAM.'
+summary: 'Proposed name: battleBgTileGfxB_86116C8. Tile graphics (character data) for a second battle background
+  set, used as the gfx source of the BG anim loaders and copied into VRAM.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,18 +32,16 @@ evidence:
     0x66010, 0xF0FFFF32, 0x19001, 0x200 / .word 0x4000270, 0x33003F0, 0x22220000, 0x100F70FF, 0x300D50'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_setupBackgroundAssets passes this label as the gfx_src field with VRAM destination 0x6000020,
-    paired with the tilemap battleBgTilemapB_861184C. That places it as the graphics source copied into
-    character memory.
+  detail: battle_setupBackgroundAssets passes this label as the gfx_src field with VRAM destination 0x6000020, paired
+    with the tilemap battleBgTilemapB_861184C. That places it as the graphics source copied into character memory.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_86116C8' bn6f | grep -v '// symdb:'
-  result: '4 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/loader.s,
-    bn6f/maps/PavilionComp/loader.s'
+  result: '4 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/loader.s, bn6f/maps/PavilionComp/loader.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: AquariumComp_LoadBGAnim and PavilionComp_LoadBGAnim use the same gfx_src slot with destination
-    0x6008020, consistent with tile graphics for the loader.
+  detail: AquariumComp_LoadBGAnim and PavilionComp_LoadBGAnim use the same gfx_src slot with destination 0x6008020,
+    consistent with tile graphics for the loader.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
@@ -56,7 +54,11 @@ changes:
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

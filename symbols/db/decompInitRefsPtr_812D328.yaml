@@ -2,8 +2,8 @@ name: decompInitRefsPtr_812D328
 address: '0x0812D328'
 kind: data
 status: probable
-summary: 'Proposed name: decompInitRefsPtr_812D328. Pointer to the decompression init reference list at
-  byte_812D32C, handed to the copy routine.'
+summary: 'Proposed name: decompInitRefsPtr_812D328. Pointer to the decompression init reference list at byte_812D32C,
+  handed to the copy routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,8 +11,8 @@ evidence:
     runs.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812D328|decompInitRefsPtr_812D328' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812D328|decompInitRefsPtr_812D328' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat33.s; referenced from sub_812D310; line 1 is the definition'
 open_questions:
 - Which subsystem's graphics and text this init list loads.
@@ -27,5 +27,9 @@ changes:
   what: rename off_812D328 -> decompInitRefsPtr_812D328
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
 previous_names:
 - off_812D328

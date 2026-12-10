@@ -2,21 +2,20 @@ name: byte_81C26B0
 address: '0x081C26B0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Longer sound driver command stream, likely the middle part of a music track.
-  It mixes setup commands with repeated note and pitch patterns and ends with a 0xB1 end marker and a
-  pointer back to its own start.'
+summary: 'Unidentified data: Longer sound driver command stream, likely the middle part of a music track. It mixes
+  setup commands with repeated note and pitch patterns and ends with a 0xB1 end marker and a pointer back to its
+  own start.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C26B0 sits at 0x081C26B0 in bn6f/data/dat37.s, 128 bytes up to byte_81C2730; 12 x .byte,
-    2 x .word; names byte_815FAF8, byte_81C26B0. Neighbours: byte_81C268C before, byte_81C2730 after.'
+  detail: 'byte_81C26B0 sits at 0x081C26B0 in bn6f/data/dat37.s, 128 bytes up to byte_81C2730; 12 x .byte, 2 x .word;
+    names byte_815FAF8, byte_81C26B0. Neighbours: byte_81C268C before, byte_81C2730 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C26B0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C26B0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xC1, 0x / .byte 0xBE, 0x7F, 0xC0, 0x40, 0xD0, 0x2A, 0x10, 0x81, 0xC0,  / .byte 0xD0, 0x2A,
-    0x20, 0x81, 0xC0, 0x41, 0xD0, 0x2A, 0x40,  / .byte 0xC0, 0x40, 0xD0, 0x2A, 0x60, 0x81, 0xC0, 0x41,
-    0xD0, '
+  result: 'definition and first lines: byte_81C26B0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xC1,
+    0x / .byte 0xBE, 0x7F, 0xC0, 0x40, 0xD0, 0x2A, 0x10, 0x81, 0xC0,  / .byte 0xD0, 0x2A, 0x20, 0x81, 0xC0, 0x41,
+    0xD0, 0x2A, 0x40,  / .byte 0xC0, 0x40, 0xD0, 0x2A, 0x60, 0x81, 0xC0, 0x41, 0xD0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C26B0.
@@ -24,9 +23,9 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block starts right after byte_81C268C and continues the same 0xBB to 0xBF setup pattern.
-    Its body is mostly repeated 0xC0, 0xD0, 0xD4 and 0x81 groups, which looks like sequenced notes. It
-    closes with 0xB1 and self-referencing .word values, the same as byte_81C268C.
+  detail: The block starts right after byte_81C268C and continues the same 0xBB to 0xBF setup pattern. Its body
+    is mostly repeated 0xC0, 0xD0, 0xD4 and 0x81 groups, which looks like sequenced notes. It closes with 0xB1 and
+    self-referencing .word values, the same as byte_81C268C.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
@@ -36,7 +35,12 @@ evidence:
   - bn6f/data/dat37.s
 open_questions:
 - Which track it belongs to and whether it is played as a loop or as a segment of a longer song.
-- What byte_81C26B0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C26B0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

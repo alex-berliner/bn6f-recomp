@@ -2,8 +2,8 @@ name: byte_819EB25
 address: '0x0819EB24'
 kind: data
 status: probable
-summary: 'Proposed name: bgmTrackChannelStream_819EB25. Command stream for one music channel of a track,
-  referenced by a track header word.'
+summary: 'Proposed name: bgmTrackChannelStream_819EB25. Command stream for one music channel of a track, referenced
+  by a track header word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -26,9 +26,8 @@ evidence:
     0xB0, 0xB0 / .byte 0x8C'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: soundMusicTrackHeader_819EC5C stores the address of byte_819EB25 as a .word between the pointers
-    to byte_819E4CE and byte_819E924. The header uses it as a pointer to one track's channel data, which
-    matches a channel stream.
+  detail: soundMusicTrackHeader_819EC5C stores the address of byte_819EB25 as a .word between the pointers to byte_819E4CE
+    and byte_819E924. The header uses it as a pointer to one track's channel data, which matches a channel stream.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819EB25' bn6f | grep -v '// symdb:'
@@ -43,7 +42,11 @@ changes:
   where: bn6f fd31da39
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

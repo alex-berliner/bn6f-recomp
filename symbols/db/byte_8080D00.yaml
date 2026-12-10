@@ -2,8 +2,8 @@ name: byte_8080D00
 address: '0x08080D00'
 kind: data
 status: probable
-summary: 'Proposed name: gfxAnimTileIndexListA_8080D00. A halfword list of tile indices that a battle
-  background GFX animation script steps through as frame data, read with a delay of 8.'
+summary: 'Proposed name: gfxAnimTileIndexListA_8080D00. A halfword list of tile indices that a battle background
+  GFX animation script steps through as frame data, read with a delay of 8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,16 +26,16 @@ evidence:
     0x83, 0x0, 0x74, 0x0, / .byte 0x16, 0x0, 0x84, 0x0, 0x85, 0x0, 0x24, 0x0, 0x25, 0x0,'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimSet1_8080AA0 passes byte_8080D00 as gfx_anim_data_ptr with delay 0x8 in both
-    of its reference lines, so the script reads it as a frame list.
+  detail: battleBgGfxAnimSet1_8080AA0 passes byte_8080D00 as gfx_anim_data_ptr with delay 0x8 in both of its reference
+    lines, so the script reads it as a frame list.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080D00' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat20.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The entries sit in the same five-pointer table as the other frame lists, which fits a pointer
-    table of frame data rather than a separate structure.
+  detail: The entries sit in the same five-pointer table as the other frame lists, which fits a pointer table of
+    frame data rather than a separate structure.
   refs:
   - bn6f/data/dat20.s
 open_questions:
@@ -48,7 +48,11 @@ changes:
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

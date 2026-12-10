@@ -2,19 +2,19 @@ name: byte_8549554
 address: '0x08549554'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Second 32-byte palette frame in the Seaside Town warp palette-cycling animation,
-  with the same 16-color layout and a 15-frame delay.'
+summary: 'Unidentified data: Second 32-byte palette frame in the Seaside Town warp palette-cycling animation, with
+  the same 16-color layout and a 15-frame delay.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8549554 sits at 0x08549554 in bn6f/data/dat38_59.s, 32 bytes up to byte_8549574; 4 x .byte.
-    Neighbours: byte_8549534 before, byte_8549574 after.'
+  detail: 'byte_8549554 sits at 0x08549554 in bn6f/data/dat38_59.s, 32 bytes up to byte_8549574; 4 x .byte. Neighbours:
+    byte_8549534 before, byte_8549574 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8549554::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8549554:: / .byte 0x11, 0x36, 0xA4, 0x7E, 0x8B, 0x31, 0xC7,
-    0x18, 0xA4 / .byte 0x7E, 0x42, 0x7E, 0x86, 0x14, 0xA4, 0x7E, 0x11, 0x36 / .byte 0xA4, 0x7E, 0xA4,
-    0x7E, 0xA4, 0x7E, 0xDF, 0x25, 0x7F / .byte 0x23, 0xDF, 0x51, 0x80, 0x1D'
+  result: 'definition and first lines: byte_8549554:: / .byte 0x11, 0x36, 0xA4, 0x7E, 0x8B, 0x31, 0xC7, 0x18, 0xA4
+    / .byte 0x7E, 0x42, 0x7E, 0x86, 0x14, 0xA4, 0x7E, 0x11, 0x36 / .byte 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E, 0xDF,
+    0x25, 0x7F / .byte 0x23, 0xDF, 0x51, 0x80, 0x1D'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -22,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced at warps_gfx_anims.s:116 as the second gfx_anim_data_ptr (delay 0x0F) after byte_8549534
-    and before byte_8549574 and byte_8549594, inside the gfx_anim_pal_copy block that targets unk_3001A40
-    with size 0x20.
+  detail: Referenced at warps_gfx_anims.s:116 as the second gfx_anim_data_ptr (delay 0x0F) after byte_8549534 and
+    before byte_8549574 and byte_8549594, inside the gfx_anim_pal_copy block that targets unk_3001A40 with size
+    0x20.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Decodes as 16 BGR555-style little-endian colors, the same size and format as the neighbouring
-    frames. Its values differ from the others, which fits a cycling palette.
+  detail: Decodes as 16 BGR555-style little-endian colors, the same size and format as the neighbouring frames.
+    Its values differ from the others, which fits a cycling palette.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
 - Whether the cycle order is the listed order, and what the warp that uses it is called in game.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

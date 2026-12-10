@@ -2,8 +2,8 @@ name: byte_81941E3
 address: '0x081941E2'
 kind: data
 status: probable
-summary: 'Proposed name: songTrackSequence_81941E3. Music track command stream, one of the parallel track
-  data blocks listed in the song table soundMusicSongHeader_819463C.'
+summary: 'Proposed name: songTrackSequence_81941E3. Music track command stream, one of the parallel track data blocks
+  listed in the song table soundMusicSongHeader_819463C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,8 +26,8 @@ evidence:
     0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81, 0xCF, 0x32, 0x78'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: soundMusicSongHeader_819463C stores the address of byte_81941E3 as a .word track pointer alongside
-    the other track blocks. The table only holds addresses, so the bytes are not read here.
+  detail: soundMusicSongHeader_819463C stores the address of byte_81941E3 as a .word track pointer alongside the
+    other track blocks. The table only holds addresses, so the bytes are not read here.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81941E3' bn6f | grep -v '// symdb:'
@@ -46,7 +46,11 @@ changes:
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,28 +2,33 @@ name: dword_81BC9E8
 address: '0x081BC9E8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundMusicEntry_81BC9E8. One sound_MusicTable record for a music ID: a header
-  word, a pointer to dword_8157FF0, and a pointer to the track script byte_81BC9D0.'
+summary: 'Proposed name: soundMusicEntry_81BC9E8. One sound_MusicTable record for a music ID: a header word, a pointer
+  to dword_8157FF0, and a pointer to the track script byte_81BC9D0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Sits inside sound_MusicTable between dword_81BC9C4 and dword_81BCA3C, each entry paired with
-    a 0x001A or 0x001B value and a music ID comment (0x1BA here).
+  detail: Sits inside sound_MusicTable between dword_81BC9C4 and dword_81BCA3C, each entry paired with a 0x001A
+    or 0x001B value and a music ID comment (0x1BA here).
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC9E8|soundMusicEntry_81BC9E8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC9E8|soundMusicEntry_81BC9E8' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'Three words: 0x800001, a pointer to dword_8157FF0, and a pointer to byte_81BC9D0. The track
-    pointer is the only field tied to a known data label.'
+  detail: 'Three words: 0x800001, a pointer to dword_8157FF0, and a pointer to byte_81BC9D0. The track pointer is
+    the only field tied to a known data label.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BC9E8|soundMusicEntry_81BC9E8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BC9E8:: / .word 0x800001 / .word dword_8157FF0 / .word
-    byte_81BC9D0 / byte_81BC9F4::'
+  result: 'definition and first lines: dword_81BC9E8:: / .word 0x800001 / .word dword_8157FF0 / .word byte_81BC9D0
+    / byte_81BC9F4::'
 open_questions:
 - The meaning of the 0x800001 header word and of the target of dword_8157FF0 is unknown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

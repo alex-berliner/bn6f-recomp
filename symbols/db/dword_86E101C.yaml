@@ -2,20 +2,19 @@ name: dword_86E101C
 address: '0x086E101C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 7 words of tile-like pixel data: four short rows of 9 and E nibbles followed
-  by three blank words. It is reached from an overworld NPC group script through an embedded pointer,
-  so it is probably small graphic data for an overworld NPC or object.'
+summary: 'Unidentified data: 7 words of tile-like pixel data: four short rows of 9 and E nibbles followed by three
+  blank words. It is reached from an overworld NPC group script through an embedded pointer, so it is probably small
+  graphic data for an overworld NPC or object.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E101C sits at 0x086E101C in bn6f/data/dat38_85.s, 28 bytes up to dword_86E1038; 3 x
-    .word. Neighbours: dword_86E0FF8 before, dword_86E1038 after.'
+  detail: 'dword_86E101C sits at 0x086E101C in bn6f/data/dat38_85.s, 28 bytes up to dword_86E1038; 3 x .word. Neighbours:
+    dword_86E0FF8 before, dword_86E1038 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E101C::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E101C:: / .word 0x9EE9000, 0x9EE9000, 0x9EE9000, 0x9999000,
-    0x0, 0x0,  / dword_86E1038:: / .word 0x0, 0x0, 0x0 / .word 0x9999999, 0x99EEEEE9, 0x9EEEEEE9, 0x9EE99999,
-    0x9EEEE'
+  result: 'definition and first lines: dword_86E101C:: / .word 0x9EE9000, 0x9EE9000, 0x9EE9000, 0x9999000, 0x0,
+    0x0,  / dword_86E1038:: / .word 0x0, 0x0, 0x0 / .word 0x9999999, 0x99EEEEE9, 0x9EEEEEE9, 0x9EE99999, 0x9EEEE'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from overworldNpcGroupScript_8138CA1.
@@ -23,20 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat36.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: overworldNpcGroupScript_8138CA1 holds this label as a .word pointer right after the 0x16 opcode,
-    inside an overworld NPC group script that is selected from off_8138C04.
+  detail: overworldNpcGroupScript_8138CA1 holds this label as a .word pointer right after the 0x16 opcode, inside
+    an overworld NPC group script that is selected from off_8138C04.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is four nibble-packed rows of 9 and E values followed by blank words, the same format
-    as the battle blob data, which suggests a small tile graphic.
+  detail: The data is four nibble-packed rows of 9 and E values followed by blank words, the same format as the
+    battle blob data, which suggests a small tile graphic.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
-- Whether the 0x16 opcode loads this as a graphic, a palette, or a short data block, and what object it
-  is for.
-- What overworldNpcGroupScript_8138CA1 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- Whether the 0x16 opcode loads this as a graphic, a palette, or a short data block, and what object it is for.
+- What overworldNpcGroupScript_8138CA1 do with it (element size and count, what each field means); reading their
+  loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

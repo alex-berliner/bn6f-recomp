@@ -2,19 +2,19 @@ name: byte_85B838C
 address: '0x085B838C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 36 byte block: a 32 byte set of 16 bit colour values (BGR555 palette data)
-  followed by four bytes, one frame of a warp palette animation read at a delay of 6 frames.'
+summary: 'Unidentified data: A 36 byte block: a 32 byte set of 16 bit colour values (BGR555 palette data) followed
+  by four bytes, one frame of a warp palette animation read at a delay of 6 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85B838C sits at 0x085B838C in bn6f/data/dat38_60.s, 36 bytes up to byte_85B83B0; 4 x .byte.
-    Neighbours: byte_85B836C before, byte_85B83B0 after.'
+  detail: 'byte_85B838C sits at 0x085B838C in bn6f/data/dat38_60.s, 36 bytes up to byte_85B83B0; 4 x .byte. Neighbours:
+    byte_85B836C before, byte_85B83B0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85B838C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85B838C:: / .byte 0x1F, 0x7C, 0xA7, 0x5C, 0x8C, 0x75, 0x30,
-    0x7E, 0xF3 / .byte 0x7E, 0x73, 0x7F, 0xD5, 0x7F, 0xFA, 0x7F, 0x1F, 0x2B / .byte 0xFF, 0x67, 0x90,
-    0x7D, 0xF8, 0x7E, 0x7F, 0x76, 0x3F / .byte 0x7F, 0xFC, 0x7F, 0x0, 0x2C, 0x20, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_85B838C:: / .byte 0x1F, 0x7C, 0xA7, 0x5C, 0x8C, 0x75, 0x30, 0x7E, 0xF3
+    / .byte 0x7E, 0x73, 0x7F, 0xD5, 0x7F, 0xFA, 0x7F, 0x1F, 0x2B / .byte 0xFF, 0x67, 0x90, 0x7D, 0xF8, 0x7E, 0x7F,
+    0x76, 0x3F / .byte 0x7F, 0xFC, 0x7F, 0x0, 0x2C, 0x20, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -22,22 +22,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first 32 bytes are 16 bit colour values in the same style as the neighbouring frames. The
-    four trailing bytes (0x2C, 0x20, 0x00, 0x00, 0x00 region) do not fit a colour, so they may be a terminator
-    or a following field.
+  detail: The first 32 bytes are 16 bit colour values in the same style as the neighbouring frames. The four trailing
+    bytes (0x2C, 0x20, 0x00, 0x00, 0x00 region) do not fit a colour, so they may be a terminator or a following
+    field.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used once as a gfx_anim_data_ptr entry in the top level of warps_gfx_anims.s, after byte_85B836C
-    and before the gfx_anim_loop command, at delay 6. This suggests it is the last frame of the cycle
-    before the loop.
+  detail: Used once as a gfx_anim_data_ptr entry in the top level of warps_gfx_anims.s, after byte_85B836C and before
+    the gfx_anim_loop command, at delay 6. This suggests it is the last frame of the cycle before the loop.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether the four trailing bytes are part of the frame or the start of the next record, and which animation
-  owns it.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Whether the four trailing bytes are part of the frame or the start of the next record, and which animation owns
+  it.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

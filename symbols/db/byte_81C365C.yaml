@@ -2,22 +2,20 @@ name: byte_81C365C
 address: '0x081C365C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte script record of about 68 bytes, in the same format as its neighbours.
-  It has a longer run of 0xC0, 0xD0, 0xD1 and 0x81 entries before its 0xB1 block, and ends with a ROM
-  word pointer and a self-referencing word. Probably a longer animation or sprite-frame sequence in the
-  same table.'
+summary: 'Unidentified data: Byte script record of about 68 bytes, in the same format as its neighbours. It has
+  a longer run of 0xC0, 0xD0, 0xD1 and 0x81 entries before its 0xB1 block, and ends with a ROM word pointer and
+  a self-referencing word. Probably a longer animation or sprite-frame sequence in the same table.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C365C sits at 0x081C365C in bn6f/data/dat37.s, 68 bytes up to byte_81C36A0; 6 x .byte,
-    2 x .word; names byte_815FED0, byte_81C365C. Neighbours: byte_81C362C before, byte_81C36A0 after.'
+  detail: 'byte_81C365C sits at 0x081C365C in bn6f/data/dat37.s, 68 bytes up to byte_81C36A0; 6 x .byte, 2 x .word;
+    names byte_815FED0, byte_81C365C. Neighbours: byte_81C362C before, byte_81C36A0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C365C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C365C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xC1, 0xC, 0xC0, 0x40, 0xD0, 0x3C, 0x7F, 0x82, 0xD1, 0 / .byte 0x86, 0xBD,
-    0x1, 0xC0, 0x38, 0xD4, 0x40, 0x70, 0x81, 0 / .byte 0x30, 0x81, 0x28, 0x81, 0x20, 0x81, 0x11, 0x81,
-    0x38, '
+  result: 'definition and first lines: byte_81C365C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xC1, 0xC, 0xC0, 0x40, 0xD0, 0x3C, 0x7F, 0x82, 0xD1, 0 / .byte 0x86, 0xBD, 0x1, 0xC0, 0x38, 0xD4,
+    0x40, 0x70, 0x81, 0 / .byte 0x30, 0x81, 0x28, 0x81, 0x20, 0x81, 0x11, 0x81, 0x38, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C365C.
@@ -25,19 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record repeats the 0xBC, 0xBB, 0xBD, 0xBF, 0xBE header and the 0xB1 tail with a ROM pointer
-    and self word, the same layout as byte_81C362C and byte_81C36A0.
+  detail: The record repeats the 0xBC, 0xBB, 0xBD, 0xBF, 0xBE header and the 0xB1 tail with a ROM pointer and self
+    word, the same layout as byte_81C362C and byte_81C36A0.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record is larger than its neighbours and contains more 0xC0 and 0x81 entries, which suggests
-    it holds a longer sequence of steps.
+  detail: The record is larger than its neighbours and contains more 0xC0 and 0x81 entries, which suggests it holds
+    a longer sequence of steps.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - No reading function is in the context, so the opcodes and the pointer target are not known.
-- What byte_81C365C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C365C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

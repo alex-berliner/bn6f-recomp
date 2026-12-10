@@ -2,20 +2,19 @@ name: byte_81C378C
 address: '0x081C378C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short command stream ending in a 0x80 0x00 terminator and a pointer pair
-  to byte_815FF18 and to this block. It looks like a short script record in the same chain as its neighbours.'
+summary: 'Unidentified data: Short command stream ending in a 0x80 0x00 terminator and a pointer pair to byte_815FF18
+  and to this block. It looks like a short script record in the same chain as its neighbours.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C378C sits at 0x081C378C in bn6f/data/dat37.s, 48 bytes up to byte_81C37BC; 4 x .byte,
-    2 x .word; names byte_815FF18, byte_81C378C. Neighbours: byte_81C36D8 before, byte_81C37BC after.'
+  detail: 'byte_81C378C sits at 0x081C378C in bn6f/data/dat37.s, 48 bytes up to byte_81C37BC; 4 x .byte, 2 x .word;
+    names byte_815FF18, byte_81C378C. Neighbours: byte_81C36D8 before, byte_81C37BC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C378C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C378C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD1, 0x4F, 0x7F, 0x82, 0xD0, 0x4B, 0x81, 0x49, 0x81,  / .byte 0x81, 0x45,
-    0x81, 0x43, 0x81, 0x41, 0x81, 0xD1, 0x3F,  / .byte 0x3D, 0x82, 0x3A, 0x82, 0xB1, 0x0, 0x1, 0x0, 0x80,
-    0x0'
+  result: 'definition and first lines: byte_81C378C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD1, 0x4F, 0x7F, 0x82, 0xD0, 0x4B, 0x81, 0x49, 0x81,  / .byte 0x81, 0x45, 0x81, 0x43, 0x81, 0x41,
+    0x81, 0xD1, 0x3F,  / .byte 0x3D, 0x82, 0x3A, 0x82, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C378C.
@@ -23,14 +22,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block has the same opcode style as its neighbours (0xBB, 0xBD, 0xBF, 0xBE, 0xD0, 0xD1),
-    then a 0x80 0x00 terminator followed by two .word entries. The reference at dat37.s:49835 is the next
-    block's header, which points back to this label. No using function is shown.
+  detail: The block has the same opcode style as its neighbours (0xBB, 0xBD, 0xBF, 0xBE, 0xD0, 0xD1), then a 0x80
+    0x00 terminator followed by two .word entries. The reference at dat37.s:49835 is the next block's header, which
+    points back to this label. No using function is shown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Meaning of the opcodes and of the pointer target byte_815FF18 is not in the context.
-- What byte_81C378C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C378C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

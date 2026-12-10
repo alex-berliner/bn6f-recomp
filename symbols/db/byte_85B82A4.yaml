@@ -2,20 +2,20 @@ name: byte_85B82A4
 address: '0x085B82A4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Palette-like frame data (16-bit color words such as 0x7FF8, 0x7FFD) used
-  as one animation frame in the Mr Weather warp animation sequence. Its neighbours are similar frames,
-  so it is probably a step in a palette cycle.'
+summary: 'Unidentified data: Palette-like frame data (16-bit color words such as 0x7FF8, 0x7FFD) used as one animation
+  frame in the Mr Weather warp animation sequence. Its neighbours are similar frames, so it is probably a step in
+  a palette cycle.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85B82A4 sits at 0x085B82A4 in bn6f/data/dat38_60.s, 36 bytes up to byte_85B82C8; 4 x .byte.
-    Neighbours: byte_85B8284 before, byte_85B82C8 after.'
+  detail: 'byte_85B82A4 sits at 0x085B82A4 in bn6f/data/dat38_60.s, 36 bytes up to byte_85B82C8; 4 x .byte. Neighbours:
+    byte_85B8284 before, byte_85B82C8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85B82A4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85B82A4:: / .byte 0xDF, 0x17, 0x0, 0x4C, 0x40, 0x7D, 0xA5,
-    0x7E, 0x6E / .byte 0x7F, 0xF8, 0x7F, 0xFB, 0x7F, 0xFD, 0x7F, 0x65, 0x49 / .byte 0xE7, 0x41, 0xAA,
-    0x42, 0xC, 0x43, 0x8F, 0x3F, 0x0 / .byte 0x64, 0xFD, 0x7F, 0x0, 0x2C, 0x20, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_85B82A4:: / .byte 0xDF, 0x17, 0x0, 0x4C, 0x40, 0x7D, 0xA5, 0x7E, 0x6E
+    / .byte 0x7F, 0xF8, 0x7F, 0xFB, 0x7F, 0xFD, 0x7F, 0x65, 0x49 / .byte 0xE7, 0x41, 0xAA, 0x42, 0xC, 0x43, 0x8F,
+    0x3F, 0x0 / .byte 0x64, 0xFD, 0x7F, 0x0, 0x2C, 0x20, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -24,20 +24,25 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Only referenced from the top level of bn6f/maps/MrWeatherComp/warps_gfx_anims.s as a gfx_anim_data_ptr
-    with delay 0x08, between two other frames with delays 0x04 and 0x0A, followed by gfx_anim_loop. The
-    sequence is a looping animation with varying frame timing.
+    with delay 0x08, between two other frames with delays 0x04 and 0x0A, followed by gfx_anim_loop. The sequence
+    is a looping animation with varying frame timing.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 36 bytes contain many little-endian words of the form x7F, which look like BGR555 colour
-    values, so the block is most likely a palette frame rather than tile graphics.
+  detail: The 36 bytes contain many little-endian words of the form x7F, which look like BGR555 colour values, so
+    the block is most likely a palette frame rather than tile graphics.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Exact target palette slot is not shown in this use. The animation list header that starts this sequence
-  is not in the context.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Exact target palette slot is not shown in this use. The animation list header that starts this sequence is not
+  in the context.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

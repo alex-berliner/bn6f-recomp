@@ -2,29 +2,33 @@ name: dword_81BC974
 address: '0x081BC974'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81BC974. Song header for music ID 0x1B8 in the music table. Holds
-  a flag word and pointers to the track data and a second sound data block.'
+summary: 'Proposed name: musicSongHeader_81BC974. Song header for music ID 0x1B8 in the music table. Holds a flag
+  word and pointers to the track data and a second sound data block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists this label as the song entry at index 0xDC0 (0x1B8). The 16 bytes are
-    a flag word followed by three pointers, the same kind of layout as the other song headers in this
-    project.
+  detail: sound_MusicTable lists this label as the song entry at index 0xDC0 (0x1B8). The 16 bytes are a flag word
+    followed by three pointers, the same kind of layout as the other song headers in this project.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC974|musicSongHeader_81BC974' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC974|musicSongHeader_81BC974' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The data is four words: 0x800002, then pointers dword_8157FCC, byte_81BC918 and byte_81BC945.
-    The layout matches a song header rather than a sound effect.'
+  detail: 'The data is four words: 0x800002, then pointers dword_8157FCC, byte_81BC918 and byte_81BC945. The layout
+    matches a song header rather than a sound effect.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BC974|musicSongHeader_81BC974)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BC974:: / .word 0x800002 / .word dword_8157FCC / .word
-    byte_81BC918 / .word byte_81BC945'
+  result: 'definition and first lines: dword_81BC974:: / .word 0x800002 / .word dword_8157FCC / .word byte_81BC918
+    / .word byte_81BC945'
 open_questions:
 - The exact meaning of the 0x800002 flag word and what dword_8157FCC holds are not known from this context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,28 +2,33 @@ name: dword_81BBBD8
 address: '0x081BBBD8'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81BBBD8. Sound header for a two-track background music song.
-  Its word 0x800002 gives the track count, and it points to a shared voice group and to two track sequences.'
+summary: 'Proposed name: musicSongHeader_81BBBD8. Sound header for a two-track background music song. Its word 0x800002
+  gives the track count, and it points to a shared voice group and to two track sequences.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists dword_81BBBD8 as a song entry at index 0x17F, paired with a tempo-like
-    halfword value of 0x000E. The same table pattern is used for other songs.
+  detail: sound_MusicTable lists dword_81BBBD8 as a song entry at index 0x17F, paired with a tempo-like halfword
+    value of 0x000E. The same table pattern is used for other songs.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBBD8|musicSongHeader_81BBBD8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBBD8|musicSongHeader_81BBBD8' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The label is four words: 0x800002, a pointer to dword_8157C48, and pointers to two track streams
-    (byte_81BBB9C and byte_81BBBBA). This is the layout of a music song header with a track count.'
+  detail: 'The label is four words: 0x800002, a pointer to dword_8157C48, and pointers to two track streams (byte_81BBB9C
+    and byte_81BBBBA). This is the layout of a music song header with a track count.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BBBD8|musicSongHeader_81BBBD8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BBBD8:: / .word 0x800002 / .word dword_8157C48 / .word
-    byte_81BBB9C / .word byte_81BBBBA'
+  result: 'definition and first lines: dword_81BBBD8:: / .word 0x800002 / .word dword_8157C48 / .word byte_81BBB9C
+    / .word byte_81BBBBA'
 open_questions:
 - Which song this is in game terms, and what the voice group at dword_8157C48 holds.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

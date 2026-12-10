@@ -6,23 +6,27 @@ summary: Unidentified 32-byte data block (2 x .word) read by bn6f/maps/Graveyard
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_860D820 sits at 0x0860D820 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D840; 2 x
-    .word. Neighbours: mapBgPaletteDataB_860D678 (Proposed name: mapBgPaletteDataB_860D678. Second background
-    palette fo) before, byte_860D840 (Unidentified data: 32-byte graphics animation frame block for the
-    Grav) after.'
+  detail: 'dword_860D820 sits at 0x0860D820 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D840; 2 x .word. Neighbours:
+    mapBgPaletteDataB_860D678 (Proposed name: mapBgPaletteDataB_860D678. Second background palette fo) before, byte_860D840
+    (Unidentified data: 32-byte graphics animation frame block for the Grav) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_860D820::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_860D820:: / .word 0x6B180000, 0x46104E74, 0x2D09418D, 0x5F1714A4,
-    0x4E70 / .word 0x2D87462D, 0x4A602524, 0x781856C0 / // symdb: Unidentified data: 32-byte graphics
-    animation fram / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: dword_860D820:: / .word 0x6B180000, 0x46104E74, 0x2D09418D, 0x5F1714A4, 0x4E70
+    / .word 0x2D87462D, 0x4A602524, 0x781856C0 / // symdb: Unidentified data: 32-byte graphics animation fram /
+    // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_860D820' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s'
 open_questions:
-- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each
-  field means); reading their loops would settle it.
+- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

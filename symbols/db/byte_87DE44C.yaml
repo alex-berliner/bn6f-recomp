@@ -2,8 +2,8 @@ name: byte_87DE44C
 address: '0x087DE44C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Table of 32-byte records, one per submenu entry, indexed by the selected
-  entry number. The selected record is passed on to the graphics decompression routine.'
+summary: 'Unidentified data: Table of 32-byte records, one per submenu entry, indexed by the selected entry number.
+  The selected record is passed on to the graphics decompression routine.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -12,10 +12,9 @@ evidence:
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^byte_87DE44C::' bn6f/data/dat38_87.s
-  result: 'definition and first lines: byte_87DE44C:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xBC, 0x7F, 0x99,
-    0x7F, 0x69, 0x / .byte 0xFE, 0x7F, 0x3D, 0xD, 0xB3, 0x28, 0x0, 0x0, 0x5A, 0x6 / .byte 0x0, 0x0, 0xDE,
-    0x7B, 0xBC, 0x7F, 0x99, 0x7F, 0x8C, 0x / .byte 0xFE, 0x7F, 0x3D, 0xD, 0xB3, 0x28, 0x0, 0x0, 0x5A,
-    0x6'
+  result: 'definition and first lines: byte_87DE44C:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xBC, 0x7F, 0x99, 0x7F, 0x69,
+    0x / .byte 0xFE, 0x7F, 0x3D, 0xD, 0xB3, 0x28, 0x0, 0x0, 0x5A, 0x6 / .byte 0x0, 0x0, 0xDE, 0x7B, 0xBC, 0x7F,
+    0x99, 0x7F, 0x8C, 0x / .byte 0xFE, 0x7F, 0x3D, 0xD, 0xB3, 0x28, 0x0, 0x0, 0x5A, 0x6'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from submenu_loadSelectedEntryGfx.
@@ -23,15 +22,18 @@ evidence:
   result: '3 lines in 2 files: bn6f/asm/asm23.s, bn6f/data/dat38_87.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: submenu_loadSelectedEntryGfx shifts the selected entry index left by 5 (multiply by 32), adds
-    the table base, and uses the result alongside gfxDecompressWorkBuffer, so each entry has a 0x20-byte
-    record.
+  detail: submenu_loadSelectedEntryGfx shifts the selected entry index left by 5 (multiply by 32), adds the table
+    base, and uses the result alongside gfxDecompressWorkBuffer, so each entry has a 0x20-byte record.
   refs:
   - bn6f/data/dat38_87.s
 open_questions:
-- What the fields inside each 32-byte record hold, and whether it is a graphics pointer list or a settings
-  record.
-- What submenu_loadSelectedEntryGfx do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What the fields inside each 32-byte record hold, and whether it is a graphics pointer list or a settings record.
+- What submenu_loadSelectedEntryGfx do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

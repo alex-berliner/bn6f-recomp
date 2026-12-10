@@ -2,22 +2,21 @@ name: byte_81C408E
 address: '0x081C408E'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte script block of about 46 bytes. Its bytes are paired opcode and argument
-  values in the 0xB0 to 0xDF range, ending with 0xB1 and a 4-byte tail. The last three words are pointers:
-  one to byte_816011C and two to the chain of neighbouring blocks (byte_81C4070 and itself). Probably
-  a sequence of commands for a game object, but the subsystem is unknown.'
+summary: 'Unidentified data: Byte script block of about 46 bytes. Its bytes are paired opcode and argument values
+  in the 0xB0 to 0xDF range, ending with 0xB1 and a 4-byte tail. The last three words are pointers: one to byte_816011C
+  and two to the chain of neighbouring blocks (byte_81C4070 and itself). Probably a sequence of commands for a game
+  object, but the subsystem is unknown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C408E sits at 0x081C408E in bn6f/data/dat37.s, 46 bytes up to byte_81C40BC; 4 x .byte,
-    3 x .word; names byte_816011C, byte_81C4070, byte_81C408E. Neighbours: byte_81C4070 before, byte_81C40BC
-    after.'
+  detail: 'byte_81C408E sits at 0x081C408E in bn6f/data/dat37.s, 46 bytes up to byte_81C40BC; 4 x .byte, 3 x .word;
+    names byte_816011C, byte_81C4070, byte_81C408E. Neighbours: byte_81C4070 before, byte_81C40BC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C408E::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C408E:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBE, 0x48, 0xBF,
-    0x40, 0xD0, 0x / .byte 0x10, 0x81, 0x2F, 0x20, 0x81, 0x2F, 0x40, 0x81, 0xE7,  / .byte 0x7F, 0x98,
-    0xD3, 0x2F, 0x40, 0x84, 0x2F, 0x20, 0x84,  / .byte 0x2, 0x0, 0x80, 0x0'
+  result: 'definition and first lines: byte_81C408E:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBE, 0x48, 0xBF, 0x40, 0xD0,
+    0x / .byte 0x10, 0x81, 0x2F, 0x20, 0x81, 0x2F, 0x40, 0x81, 0xE7,  / .byte 0x7F, 0x98, 0xD3, 0x2F, 0x40, 0x84,
+    0x2F, 0x20, 0x84,  / .byte 0x2, 0x0, 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C408E.
@@ -25,21 +24,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is a run of opcode and argument byte pairs (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xD0, 0xE7,
-    and so on) that ends in 0xB1 followed by a fixed 4-byte tail. Its trailing .word entries point to
-    byte_816011C and to the previous block, which suggests a linked list of similar blocks.
+  detail: The block is a run of opcode and argument byte pairs (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xD0, 0xE7, and so
+    on) that ends in 0xB1 followed by a fixed 4-byte tail. Its trailing .word entries point to byte_816011C and
+    to the previous block, which suggests a linked list of similar blocks.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is the block's own trailing bytes in the surrounding dat37.s listing. No
-    using function appears in the context, so the consumer of this data cannot be identified.
+  detail: The only reference is the block's own trailing bytes in the surrounding dat37.s listing. No using function
+    appears in the context, so the consumer of this data cannot be identified.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which function reads this block and what the opcodes mean. The consumer, the byte_816011C target, and
-  the meaning of the 0xB1 terminator are all unknown.
-- What byte_81C408E do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which function reads this block and what the opcodes mean. The consumer, the byte_816011C target, and the meaning
+  of the 0xB1 terminator are all unknown.
+- What byte_81C408E do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

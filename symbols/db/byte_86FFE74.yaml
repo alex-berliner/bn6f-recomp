@@ -2,21 +2,20 @@ name: byte_86FFE74
 address: '0x086FFE74'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Three bytes (0x9B, 0x9A, 0x33) used as the chip_image_ptr of a chip entry
-  in ChipDataArr. Unlike its neighbours these are not filler, so they may be real image or pointer data,
-  but the context does not say what they hold.'
+summary: 'Unidentified data: Three bytes (0x9B, 0x9A, 0x33) used as the chip_image_ptr of a chip entry in ChipDataArr.
+  Unlike its neighbours these are not filler, so they may be real image or pointer data, but the context does not
+  say what they hold.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86FFE74 sits at 0x086FFE74 in bn6f/data/dat38_86.s, 144 bytes up to byte_86FFF05; 1 x
-    .byte. Neighbours: byte_86FF934 before, byte_86FFF05 (Unidentified 1200-byte data block (134 x .byte)
-    that no code names) after.'
+  detail: 'byte_86FFE74 sits at 0x086FFE74 in bn6f/data/dat38_86.s, 144 bytes up to byte_86FFF05; 1 x .byte. Neighbours:
+    byte_86FF934 before, byte_86FFF05 (Unidentified 1200-byte data block (134 x .byte) that no code names) after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_86FFE74::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_86FFE74:: / .byte 0xAA, 0xAA, 0xAA, 0xBA, 0xAA, 0xAA, 0xAA,
-    0xCB, 0xAA / .byte 0xAA, 0xCB, 0xDC, 0xAA, 0xBA, 0xDC, 0xEE, 0xBA, 0xCC / .byte 0xED, 0xEE, 0xCB,
-    0xED, 0xEE, 0xEE, 0xDD, 0xEE, 0xEE / .byte 0xBD, 0xED, 0xEE, 0xBD, 0xAA, 0xDD, 0xEE, 0xEE, 0xEE'
+  result: 'definition and first lines: byte_86FFE74:: / .byte 0xAA, 0xAA, 0xAA, 0xBA, 0xAA, 0xAA, 0xAA, 0xCB, 0xAA
+    / .byte 0xAA, 0xCB, 0xDC, 0xAA, 0xBA, 0xDC, 0xEE, 0xBA, 0xCC / .byte 0xED, 0xEE, 0xCB, 0xED, 0xEE, 0xEE, 0xDD,
+    0xEE, 0xEE / .byte 0xBD, 0xED, 0xEE, 0xBD, 0xAA, 0xDD, 0xEE, 0xEE, 0xEE'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from ChipDataArr_8021DA8.
@@ -24,8 +23,8 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are not the 0xFF filler used by the two labels before it, so this is not an empty
-    placeholder. Only the reference from ChipDataArr_8021DA8 is known.
+  detail: The bytes are not the 0xFF filler used by the two labels before it, so this is not an empty placeholder.
+    Only the reference from ChipDataArr_8021DA8 is known.
   refs:
   - bn6f/data/dat38_86.s
 - method: caller-analysis
@@ -34,9 +33,13 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
 open_questions:
-- What the three bytes encode, since they are not a plain image, and how the game reads them through this
-  pointer.
-- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops
-  would settle it.
+- What the three bytes encode, since they are not a plain image, and how the game reads them through this pointer.
+- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

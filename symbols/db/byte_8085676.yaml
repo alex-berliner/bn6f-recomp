@@ -2,8 +2,8 @@ name: byte_8085676
 address: '0x08085676'
 kind: data
 status: probable
-summary: 'Proposed name: cutsceneSkipFinishScript_8085676. Finishing script for the Seaside Town cutscene
-  skip path. It sets EVENT_521, warps the player, and unlocks control.'
+summary: 'Proposed name: cutsceneSkipFinishScript_8085676. Finishing script for the Seaside Town cutscene skip path.
+  It sets EVENT_521, warps the player, and unlocks control.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,9 +25,9 @@ evidence:
     byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x3C'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: seasideTownCutsceneSkipScript_80856A8 uses cs_jump with destination1=byte_8085676, so the label
-    is entered only as the skip path's continuation. The definition sets EVENT_521, runs a warp to unk_80856B0,
-    and re-enables wall collision and player control, which matches the proposed meaning.
+  detail: seasideTownCutsceneSkipScript_80856A8 uses cs_jump with destination1=byte_8085676, so the label is entered
+    only as the skip path's continuation. The definition sets EVENT_521, runs a warp to unk_80856B0, and re-enables
+    wall collision and player control, which matches the proposed meaning.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8085676' bn6f | grep -v '// symdb:'
@@ -42,7 +42,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

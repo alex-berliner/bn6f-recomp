@@ -2,17 +2,17 @@ name: dword_86E1638
 address: '0x086E1638'
 kind: data
 status: probable
-summary: 'Proposed name: battleSceneObjTileGfx_86E1638. Block of 4bpp object tile graphics (about 768
-  bytes of sprite pixels) copied into object VRAM for the battle scene.'
+summary: 'Proposed name: battleSceneObjTileGfx_86E1638. Block of 4bpp object tile graphics (about 768 bytes of sprite
+  pixels) copied into object VRAM for the battle scene.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleSceneGfxTransferList uses dword_86E1638 as a source address with destination 0x600B400,
-    which is object tile VRAM, and a size of 0x640, so it is streamed into sprite graphics every frame.
+  detail: battleSceneGfxTransferList uses dword_86E1638 as a source address with destination 0x600B400, which is
+    object tile VRAM, and a size of 0x640, so it is streamed into sprite graphics every frame.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E1638|battleSceneObjTileGfx_86E1638'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E1638|battleSceneObjTileGfx_86E1638' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from battleSceneGfxTransferList;
     line 1 is the definition'
 - method: data-inspection
@@ -22,11 +22,16 @@ evidence:
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E1638|battleSceneObjTileGfx_86E1638)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E1638:: / .word 0x11111111, 0xCCCCCCCC, 0xCCCCCCCC, 0xCC6666CC,
-    0xC666 / .word 0xC66CC66C, 0xC55CC55C, 0xC444C44C, 0xC44C444C, 0xC55C / .word 0xC66CC66C, 0xC666666C,
-    0xCC6666CC, 0xCCCCCCCC, 0xCCCC / .word 0x11111111, 0x11111111, 0xCCCCCCCC, 0xCCCCCCCC, 0xCCC6'
+  result: 'definition and first lines: dword_86E1638:: / .word 0x11111111, 0xCCCCCCCC, 0xCCCCCCCC, 0xCC6666CC, 0xC666
+    / .word 0xC66CC66C, 0xC55CC55C, 0xC444C44C, 0xC44C444C, 0xC55C / .word 0xC66CC66C, 0xC666666C, 0xCC6666CC, 0xCCCCCCCC,
+    0xCCCC / .word 0x11111111, 0x11111111, 0xCCCCCCCC, 0xCCCCCCCC, 0xCCC6'
 open_questions:
-- The transfer size (0x640) is larger than the 768 bytes shown, so the exact extent of the block and which
-  object uses each tile are unknown.
+- The transfer size (0x640) is larger than the 768 bytes shown, so the exact extent of the block and which object
+  uses each tile are unknown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

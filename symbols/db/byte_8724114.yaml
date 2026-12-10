@@ -2,31 +2,36 @@ name: byte_8724114
 address: '0x08724114'
 kind: data
 status: probable
-summary: 'Proposed name: chipPaletteSet_8724114. Small palette block of colour data for one chip, read
-  through the chip_palette_ptr field of the chip data table.'
+summary: 'Proposed name: chipPaletteSet_8724114. Small palette block of colour data for one chip, read through the
+  chip_palette_ptr field of the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this address in the chip_palette_ptr field of a chip data struct,
-    next to the chip icon and chip image pointers, so it is the palette for that chip.
+  detail: ChipDataArr_8021DA8 stores this address in the chip_palette_ptr field of a chip data struct, next to the
+    chip icon and chip image pointers, so it is the palette for that chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724114|chipPaletteSet_8724114' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724114|chipPaletteSet_8724114' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 23 bytes of small values packed in pairs, which fits 15-bit colour entries. The exact
-    colour count is not clear from the block alone.
+  detail: About 23 bytes of small values packed in pairs, which fits 15-bit colour entries. The exact colour count
+    is not clear from the block alone.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8724114|chipPaletteSet_8724114)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8724114:: / .byte 0x0, 0x0, 0x9E, 0x53, 0xFB, 0x3A, 0x97,
-    0x2A, 0x13, 0x / .byte 0x8F, 0x15, 0x5E, 0x2E, 0xBD, 0x19, 0x58, 0x9, 0x9D, 0 / .byte 0x37, 0x11,
-    0x74, 0x77, 0x9D, 0x76, 0xB7, 0x51, 0x13,  / .byte 0x8F, 0x28'
+  result: 'definition and first lines: byte_8724114:: / .byte 0x0, 0x0, 0x9E, 0x53, 0xFB, 0x3A, 0x97, 0x2A, 0x13,
+    0x / .byte 0x8F, 0x15, 0x5E, 0x2E, 0xBD, 0x19, 0x58, 0x9, 0x9D, 0 / .byte 0x37, 0x11, 0x74, 0x77, 0x9D, 0x76,
+    0xB7, 0x51, 0x13,  / .byte 0x8F, 0x28'
 open_questions:
-- The exact colour count is unclear because the block is 23 bytes, which is an odd length. It is also
-  unknown whether the palette is shared with other chips.
+- The exact colour count is unclear because the block is 23 bytes, which is an odd length. It is also unknown whether
+  the palette is shared with other chips.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

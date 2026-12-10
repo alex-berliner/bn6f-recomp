@@ -2,20 +2,19 @@ name: byte_85ABA04
 address: '0x085ABA04'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Graphics animation script data for the JudgeTreeComp warp effect. Read through
-  gfx_anim_data_ptr with a delay of 12, as one frame of a sequence of five. Ends with the 0x7FFF terminator
-  and a 0x0004 tail.'
+summary: 'Unidentified data: Graphics animation script data for the JudgeTreeComp warp effect. Read through gfx_anim_data_ptr
+  with a delay of 12, as one frame of a sequence of five. Ends with the 0x7FFF terminator and a 0x0004 tail.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABA04 sits at 0x085ABA04 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABA24; 3 x .byte.
-    Neighbours: byte_85AB9E4 before, byte_85ABA24 after.'
+  detail: 'byte_85ABA04 sits at 0x085ABA04 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABA24; 3 x .byte. Neighbours:
+    byte_85AB9E4 before, byte_85ABA24 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABA04::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABA04:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x59, 0x5, / .byte 0x12, 0xBE, 0x22, 0x5F, 0x2F, 0x6D, 0x1, 0x90, 0x1, 0x / .byte 0x80, 0x26, 0x3,
-    0x27, 0x29, 0x27, 0xFF, 0x7F, 0x4, 0x / byte_85ABA24::'
+  result: 'definition and first lines: byte_85ABA04:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
+    0x5, / .byte 0x12, 0xBE, 0x22, 0x5F, 0x2F, 0x6D, 0x1, 0x90, 0x1, 0x / .byte 0x80, 0x26, 0x3, 0x27, 0x29, 0x27,
+    0xFF, 0x7F, 0x4, 0x / byte_85ABA24::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -29,13 +28,18 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 32 bytes of 16-bit words with a 0x7FFF terminator and 0x0004 tail, the same layout as
-    its neighbours, differing mainly in the middle command words.
+  detail: About 32 bytes of 16-bit words with a 0x7FFF terminator and 0x0004 tail, the same layout as its neighbours,
+    differing mainly in the middle command words.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - The meaning of the middle command words and what graphics they target are not shown in the context.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

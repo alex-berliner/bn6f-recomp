@@ -2,21 +2,20 @@ name: byte_81C550C
 address: '0x081C550C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Small data block of about 55 bytes made of repeating byte pairs with 0x85
-  markers and small counter-like values. It is pointed to by a word in the block at byte_81C5543, so it
-  is probably a sub-table of that larger data set.'
+summary: 'Unidentified data: Small data block of about 55 bytes made of repeating byte pairs with 0x85 markers and
+  small counter-like values. It is pointed to by a word in the block at byte_81C5543, so it is probably a sub-table
+  of that larger data set.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C550C sits at 0x081C550C in bn6f/data/dat37.s, 54 bytes up to byte_81C5543; 6 x .byte.
-    Neighbours: byte_81C54D0 before, byte_81C5543 after.'
+  detail: 'byte_81C550C sits at 0x081C550C in bn6f/data/dat37.s, 54 bytes up to byte_81C5543; 6 x .byte. Neighbours:
+    byte_81C54D0 before, byte_81C5543 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C550C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C550C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x7F, 0xBE, 0x / .byte 0xC1, 0x8, 0xC0, 0x38, 0xEC, 0x38, 0x7F, 0x85, 0xC0, 0 / .byte 0x85, 0x28,
-    0x85, 0x20, 0x85, 0x18, 0x85, 0x11, 0x85,  / .byte 0x85, 0x1, 0x85, 0x38, 0xF3, 0x35, 0x40, 0x85,
-    0xC0, 0'
+  result: 'definition and first lines: byte_81C550C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x7F, 0xBE,
+    0x / .byte 0xC1, 0x8, 0xC0, 0x38, 0xEC, 0x38, 0x7F, 0x85, 0xC0, 0 / .byte 0x85, 0x28, 0x85, 0x20, 0x85, 0x18,
+    0x85, 0x11, 0x85,  / .byte 0x85, 0x1, 0x85, 0x38, 0xF3, 0x35, 0x40, 0x85, 0xC0, 0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C5543.
@@ -30,15 +29,20 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes form a repeated pattern of 0x85 followed by small values (0x30, 0x28, 0x20, 0x18,
-    0x11, 0x9, 0x1, 0x38). This layout looks like paired per-frame or per-entry records, but the exact
-    purpose is not visible from the context.
+  detail: The bytes form a repeated pattern of 0x85 followed by small values (0x30, 0x28, 0x20, 0x18, 0x11, 0x9,
+    0x1, 0x38). This layout looks like paired per-frame or per-entry records, but the exact purpose is not visible
+    from the context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What reads the 0x85 records and what the small values stand for (counts, offsets, or coordinates) is
-  not shown in the context.
-- What byte_81C5543 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What reads the 0x85 records and what the small values stand for (counts, offsets, or coordinates) is not shown
+  in the context.
+- What byte_81C5543 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

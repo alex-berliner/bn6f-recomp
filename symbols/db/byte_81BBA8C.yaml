@@ -6,21 +6,25 @@ summary: Unidentified 24-byte data block (3 x .byte) read by dword_81BBB14
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BBA8C sits at 0x081BBA8C in bn6f/data/dat37.s, 24 bytes up to byte_81BBAA4; 3 x .byte.
-    Neighbours: dword_81BBA80 before, byte_81BBAA4 after.'
+  detail: 'byte_81BBA8C sits at 0x081BBA8C in bn6f/data/dat37.s, 24 bytes up to byte_81BBAA4; 3 x .byte. Neighbours:
+    dword_81BBA80 before, byte_81BBAA4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BBA8C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BBA8C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD2, 0x36, 0x7F, 0x83, 0xD5, 0x38, 0x86, 0x38, 0x40,  / .byte 0x38, 0x20,
-    0x86, 0xB1 / byte_81BBAA4::'
+  result: 'definition and first lines: byte_81BBA8C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD2, 0x36, 0x7F, 0x83, 0xD5, 0x38, 0x86, 0x38, 0x40,  / .byte 0x38, 0x20, 0x86, 0xB1 / byte_81BBAA4::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81BBB14.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBA8C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
-- What dword_81BBB14 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What dword_81BBB14 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

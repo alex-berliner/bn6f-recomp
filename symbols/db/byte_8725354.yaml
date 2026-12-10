@@ -7,26 +7,30 @@ summary: 'Proposed name: chipPaletteSlotC_8725354. Colour palette for a chip who
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this address in chip_palette_ptr, with a different chip_image_ptr
-    (chipImageGfx_871EBF4) than the first two entries, so it belongs to a separate chip record.
+  detail: ChipDataArr_8021DA8 stores this address in chip_palette_ptr, with a different chip_image_ptr (chipImageGfx_871EBF4)
+    than the first two entries, so it belongs to a separate chip record.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725354|chipPaletteSlotC_8725354' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725354|chipPaletteSlotC_8725354' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 22 bytes decode to 11 halfwords with bit 15 clear, matching the BGR555 colour layout of
-    the other chip palettes in this table.
+  detail: The 22 bytes decode to 11 halfwords with bit 15 clear, matching the BGR555 colour layout of the other
+    chip palettes in this table.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8725354|chipPaletteSlotC_8725354)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8725354:: / .byte 0x0, 0x0, 0x80, 0x2, 0xE4, 0x30, 0x45, 0x39,
-    0xA7, 0x4 / .byte 0xC5, 0x1C, 0x8A, 0x39, 0x50, 0x52, 0x16, 0x67, 0xDD,  / .byte 0xB8, 0xD, 0x5D,
-    0xA, 0x1D, 0xB, 0x1A, 0x2, 0x1E, 0x7 / .byte 0xFF, 0x1B'
+  result: 'definition and first lines: byte_8725354:: / .byte 0x0, 0x0, 0x80, 0x2, 0xE4, 0x30, 0x45, 0x39, 0xA7,
+    0x4 / .byte 0xC5, 0x1C, 0x8A, 0x39, 0x50, 0x52, 0x16, 0x67, 0xDD,  / .byte 0xB8, 0xD, 0x5D, 0xA, 0x1D, 0xB,
+    0x1A, 0x2, 0x1E, 0x7 / .byte 0xFF, 0x1B'
 open_questions:
-- Whether this palette is shared by several chips or used only by this one, and whether the first colour
-  is transparent.
+- Whether this palette is shared by several chips or used only by this one, and whether the first colour is transparent.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

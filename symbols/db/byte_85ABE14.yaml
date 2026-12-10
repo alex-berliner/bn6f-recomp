@@ -2,20 +2,20 @@ name: byte_85ABE14
 address: '0x085ABE14'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 32-byte block of 16-bit animation data for the Judge Tree comp warp graphics.
-  It is read as a gfx animation data pointer with a delay of 10 frames, next to byte_85ABDD4 and byte_85ABDF4
-  in the warp animation list.'
+summary: 'Unidentified data: A 32-byte block of 16-bit animation data for the Judge Tree comp warp graphics. It
+  is read as a gfx animation data pointer with a delay of 10 frames, next to byte_85ABDD4 and byte_85ABDF4 in the
+  warp animation list.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABE14 sits at 0x085ABE14 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABE34; 3 x .byte.
-    Neighbours: byte_85ABDF4 before, byte_85ABE34 after.'
+  detail: 'byte_85ABE14 sits at 0x085ABE14 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABE34; 3 x .byte. Neighbours:
+    byte_85ABDF4 before, byte_85ABE34 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABE14::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABE14:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x59, 0x5, / .byte 0x11, 0x9E, 0x1E, 0x1F, 0x2B, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0xCF, 0x1F, 0xBF,
-    0x3, 0x23, 0x1F, 0xFF, 0x7F, 0x4, 0x / byte_85ABE34::'
+  result: 'definition and first lines: byte_85ABE14:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
+    0x5, / .byte 0x11, 0x9E, 0x1E, 0x1F, 0x2B, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0xCF, 0x1F, 0xBF, 0x3, 0x23, 0x1F,
+    0xFF, 0x7F, 0x4, 0x / byte_85ABE34::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -23,20 +23,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed in warps_gfx_anims.s at the top level as a gfx_anim_data_ptr with delay 0x0A, followed
-    by gfx_anim_loop. The using context is top level, not a named function, so only the role is known.
+  detail: Listed in warps_gfx_anims.s at the top level as a gfx_anim_data_ptr with delay 0x0A, followed by gfx_anim_loop.
+    The using context is top level, not a named function, so only the role is known.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its bytes are nearly the same as byte_85ABDF4, with the last entries in a different order, which
-    suggests a related animation frame or a variant of the same sequence.
+  detail: Its bytes are nearly the same as byte_85ABDF4, with the last entries in a different order, which suggests
+    a related animation frame or a variant of the same sequence.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether this block is a distinct frame from byte_85ABDF4 or only a reordered copy, and what its fields
-  control.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Whether this block is a distinct frame from byte_85ABDF4 or only a reordered copy, and what its fields control.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

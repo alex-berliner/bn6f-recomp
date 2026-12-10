@@ -2,19 +2,19 @@ name: byte_8526ADC
 address: '0x08526ADC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Tilemap data for a Cyber Academy map, used as the tilemap source in the map''s
-  background descriptor. The data appears to be LZ77 compressed.'
+summary: 'Unidentified data: Tilemap data for a Cyber Academy map, used as the tilemap source in the map''s background
+  descriptor. The data appears to be LZ77 compressed.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8526ADC sits at 0x08526ADC in bn6f/data/dat38_59.s, 4072 bytes up to byte_8527AC4; 314
-    x .byte. Neighbours: byte_8526A5C before, byte_8527AC4 after.'
+  detail: 'byte_8526ADC sits at 0x08526ADC in bn6f/data/dat38_59.s, 4072 bytes up to byte_8527AC4; 314 x .byte.
+    Neighbours: byte_8526A5C before, byte_8527AC4 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8526ADC::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8526ADC:: / .byte 0x64, 0x34, 0x1, 0x0, 0xC, 0x0, 0x0, 0x0,
-    0xAC, 0x28,  / .byte 0x40, 0x51, 0x0, 0x3F, 0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1, / .byte 0x1, 0xF0, 0x1,
-    0xF0, 0x1, 0xFF, 0xF0, 0x1, 0xF0, 0x1, / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xFF,'
+  result: 'definition and first lines: byte_8526ADC:: / .byte 0x64, 0x34, 0x1, 0x0, 0xC, 0x0, 0x0, 0x0, 0xAC, 0x28,  /
+    .byte 0x40, 0x51, 0x0, 0x3F, 0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1, / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xFF, 0xF0,
+    0x1, 0xF0, 0x1, / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xFF,'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from cyberAcademyMapBgDescriptors.
@@ -22,19 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed as tilemap_ptr in the cyberAcademyMapBgDescriptors struct, next to the tileset and palette
-    pointers of the same map.
+  detail: Listed as tilemap_ptr in the cyberAcademyMapBgDescriptors struct, next to the tileset and palette pointers
+    of the same map.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is mostly repeated 16-bit tile entries like 0x01F0, which fits a tilemap. The byte
-    0x10 followed by a 3-byte size near the start looks like an LZ77 compression header.
+  detail: The data is mostly repeated 16-bit tile entries like 0x01F0, which fits a tilemap. The byte 0x10 followed
+    by a 3-byte size near the start looks like an LZ77 compression header.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
 - Whether the whole block is LZ77 compressed and how many maps use it.
-- What cyberAcademyMapBgDescriptors do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What cyberAcademyMapBgDescriptors do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,21 +2,20 @@ name: byte_81C4B78
 address: '0x081C4B78'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Command-byte record of about 56 bytes with the same 0xBC to 0xBF header pattern
-  and a 0xB1 terminator. It ends with two pointers, one to byte_8160410 and one back to itself. Likely
-  a chained record in the same table as its neighbours.'
+summary: 'Unidentified data: Command-byte record of about 56 bytes with the same 0xBC to 0xBF header pattern and
+  a 0xB1 terminator. It ends with two pointers, one to byte_8160410 and one back to itself. Likely a chained record
+  in the same table as its neighbours.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4B78 sits at 0x081C4B78 in bn6f/data/dat37.s, 56 bytes up to byte_81C4BB0; 5 x .byte,
-    2 x .word; names byte_8160410, byte_81C4B78. Neighbours: byte_81C4B2F before, byte_81C4BB0 after.'
+  detail: 'byte_81C4B78 sits at 0x081C4B78 in bn6f/data/dat37.s, 56 bytes up to byte_81C4BB0; 5 x .byte, 2 x .word;
+    names byte_8160410, byte_81C4B78. Neighbours: byte_81C4B2F before, byte_81C4BB0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4B78::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4B78:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x60, 0xBF, 0x / .byte 0xD0, 0x41, 0x7F, 0x81, 0x3C, 0x81, 0x3C, 0x4, 0x81, 0 / .byte 0x48, 0x7F,
-    0x83, 0xD0, 0x49, 0x81, 0x4A, 0x60, 0x81,  / .byte 0x4B, 0x40, 0x82, 0x4C, 0x20, 0x82, 0x4D, 0x82,
-    0x4E, '
+  result: 'definition and first lines: byte_81C4B78:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x60, 0xBF,
+    0x / .byte 0xD0, 0x41, 0x7F, 0x81, 0x3C, 0x81, 0x3C, 0x4, 0x81, 0 / .byte 0x48, 0x7F, 0x83, 0xD0, 0x49, 0x81,
+    0x4A, 0x60, 0x81,  / .byte 0x4B, 0x40, 0x82, 0x4C, 0x20, 0x82, 0x4D, 0x82, 0x4E, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4B78.
@@ -24,19 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The block has the same layout as byte_81C4B2F: header parameter bytes, a 0xB1 marker, then
-    a word pointer to byte_8160410 and a word pointer to its own label.'
+  detail: 'The block has the same layout as byte_81C4B2F: header parameter bytes, a 0xB1 marker, then a word pointer
+    to byte_8160410 and a word pointer to its own label.'
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The only reference is the surrounding data block with no using function, so the meaning rests
-    on the byte layout alone.
+  detail: The only reference is the surrounding data block with no using function, so the meaning rests on the byte
+    layout alone.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What the record drives in game and which function consumes it. No caller is given.
-- What byte_81C4B78 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4B78 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

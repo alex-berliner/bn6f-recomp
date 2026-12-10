@@ -2,21 +2,20 @@ name: byte_85ABD74
 address: '0x085ABD74'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: About 32 bytes of graphics animation script data, one of a run of near-identical
-  blobs used as gfx_anim_data_ptr entries with delay 10 in the JudgeTreeComp warp setup. Shares the opening
-  header of its neighbours, but the sixth and later command bytes differ, which suggests a different step
-  in the same effect.'
+summary: 'Unidentified data: About 32 bytes of graphics animation script data, one of a run of near-identical blobs
+  used as gfx_anim_data_ptr entries with delay 10 in the JudgeTreeComp warp setup. Shares the opening header of
+  its neighbours, but the sixth and later command bytes differ, which suggests a different step in the same effect.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABD74 sits at 0x085ABD74 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABD94; 3 x .byte.
-    Neighbours: byte_85ABD54 before, byte_85ABD94 after.'
+  detail: 'byte_85ABD74 sits at 0x085ABD74 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABD94; 3 x .byte. Neighbours:
+    byte_85ABD54 before, byte_85ABD94 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABD74::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABD74:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x59, 0x5, / .byte 0x16, 0x7F, 0x2B, 0xBF, 0x37, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0x23, 0x1F, 0xCF,
-    0x1F, 0xBF, 0x3, 0xFF, 0x7F, 0x4, 0x / byte_85ABD94::'
+  result: 'definition and first lines: byte_85ABD74:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
+    0x5, / .byte 0x16, 0x7F, 0x2B, 0xBF, 0x37, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0x23, 0x1F, 0xCF, 0x1F, 0xBF, 0x3,
+    0xFF, 0x7F, 0x4, 0x / byte_85ABD94::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -24,22 +23,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced only at top level in bn6f/maps/JudgeTreeComp/warps_gfx_anims.s:107 as gfx_anim_data_ptr
-    with delay 0x0A, in a run that also includes byte_85ABD34, byte_85ABD54, byte_85ABD94 and byte_85ABDB4.
-    No using function is named.
+  detail: Referenced only at top level in bn6f/maps/JudgeTreeComp/warps_gfx_anims.s:107 as gfx_anim_data_ptr with
+    delay 0x0A, in a run that also includes byte_85ABD34, byte_85ABD54, byte_85ABD94 and byte_85ABDB4. No using
+    function is named.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its bytes differ from the first two blobs in the run around the middle of the block (for example
-    0x5E 0x16 0x7F 0x2B 0xBF 0x37 in place of the earlier command pattern), so it is a distinct step in
-    the sequence.
+  detail: Its bytes differ from the first two blobs in the run around the middle of the block (for example 0x5E
+    0x16 0x7F 0x2B 0xBF 0x37 in place of the earlier command pattern), so it is a distinct step in the sequence.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Which function reads this entry, what the differing command bytes do, and whether this blob is the start,
-  middle or end of the warp animation.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Which function reads this entry, what the differing command bytes do, and whether this blob is the start, middle
+  or end of the warp animation.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

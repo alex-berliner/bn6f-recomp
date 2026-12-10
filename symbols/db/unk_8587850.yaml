@@ -2,20 +2,19 @@ name: unk_8587850
 address: '0x08587850'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Eight 16-bit colour words (15-bit BGR, mostly bright tones with 0x7FFF white)
-  followed by a 0x00000100 trailer word. Holds one frame of the colour cycle for the ExpoSite warp effect,
-  played with an 8-frame delay.'
+summary: 'Unidentified data: Eight 16-bit colour words (15-bit BGR, mostly bright tones with 0x7FFF white) followed
+  by a 0x00000100 trailer word. Holds one frame of the colour cycle for the ExpoSite warp effect, played with an
+  8-frame delay.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8587850 sits at 0x08587850 in bn6f/data/dat38_60.s, 36 bytes up to unk_8587874; 2 x .word.
-    Neighbours: unk_8587830 (Unidentified data: Block of 16 BGR555 palette colours, one frame of a ) before,
-    unk_8587874 after.'
+  detail: 'unk_8587850 sits at 0x08587850 in bn6f/data/dat38_60.s, 36 bytes up to unk_8587874; 2 x .word. Neighbours:
+    unk_8587830 (Unidentified data: Block of 16 BGR555 palette colours, one frame of a ) before, unk_8587874 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8587850::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8587850:: / .word 0x6BF86BFB, 0x3F744BB6, 0x2B313352, 0x2E8D2ECF,
-    0x7FFF / .word 0x00000100 /  / unk_8587874::'
+  result: 'definition and first lines: unk_8587850:: / .word 0x6BF86BFB, 0x3F744BB6, 0x2B313352, 0x2E8D2ECF, 0x7FFF
+    / .word 0x00000100 /  / unk_8587874::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -23,19 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed as a gfx_anim_data_ptr entry with delay 0x08 in the top-level warp animation sequence
-    in warps_gfx_anims.s, alternating with unk_8587810 and unk_8587830.
+  detail: Listed as a gfx_anim_data_ptr entry with delay 0x08 in the top-level warp animation sequence in warps_gfx_anims.s,
+    alternating with unk_8587810 and unk_8587830.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are 16-bit colour values, and the trailing 0x00000100 looks like a frame or sequence
-    marker rather than colour data.
+  detail: The words are 16-bit colour values, and the trailing 0x00000100 looks like a frame or sequence marker
+    rather than colour data.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Whether the trailing 0x100 word is a terminator, and which palette slot these colours are written to.
-- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

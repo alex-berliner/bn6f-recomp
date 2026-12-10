@@ -1,0 +1,42 @@
+name: musicSongHeader_81BA084
+address: '0x081BA084'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BA084. Twelve-byte music song header record (track count and
+  priority word, voice group pointer, track data pointer), listed as an entry in the background music
+  table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists this label as the first pointer of a pair with 0x000B000B, and the table
+    entries are otherwise addressed by these headers, so it is one music entry.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA084|musicSongHeader_81BA084' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The first word 0x800001 and the two following pointers (to byte_81575C4 and byte_81BA060) fit
+    a sound-driver song header layout: a small track count, a priority byte, then pointers to instrument
+    data and track data.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BA084|musicSongHeader_81BA084)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BA084:: / .word 0x800001 / .word dword_81575C4 / .word
+    byte_81BA060 / byte_81BA090::'
+open_questions:
+- Which song this header plays, and whether the 0x000B000B value after it is a volume, bank or track count.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BA084 -> musicSongHeader_81BA084
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BA084

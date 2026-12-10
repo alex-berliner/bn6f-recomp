@@ -1,0 +1,40 @@
+name: musicSongHeader_81BB14C
+address: '0x081BB14C'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BB14C. Song header entry in the music table that points to
+  a voice set and to the track data for one background song.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81BB14C as one entry with song ID 0x152 (0xA98), next to two more
+    entries, so it is a per-song record in that table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BB14C|musicSongHeader_81BB14C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: It holds a 0x800001 value followed by two pointers, byte_81579D8 and byte_81BB120, which fits
+    a header that links a voice or instrument block and a track stream.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BB14C|musicSongHeader_81BB14C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BB14C:: / .word 0x800001 / .word byte_81579D8 / .word byte_81BB120
+    / byte_81BB158::'
+open_questions:
+- Which in-game song this header plays and what the 0x800001 word controls are not shown in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BB14C -> musicSongHeader_81BB14C
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BB14C

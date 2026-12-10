@@ -2,8 +2,8 @@ name: dword_86A5520
 address: '0x086A5520'
 kind: data
 status: probable
-summary: 'Proposed name: initCommonBgTileGfx_86A5520. Common 2 KB graphics block copied from ROM into
-  VRAM at 0x600D400 during init.'
+summary: 'Proposed name: initCommonBgTileGfx_86A5520. Common 2 KB graphics block copied from ROM into VRAM at 0x600D400
+  during init.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -27,16 +27,16 @@ evidence:
     .word 0x22022, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: copyMemory_8001850 loads dword_86A5520 as the source (r0), 0x600D400 as the VRAM destination
-    (r1) and 0x800 as the length (r2). The label is used as a ROM source block, not indexed.
+  detail: copyMemory_8001850 loads dword_86A5520 as the source (r0), 0x600D400 as the VRAM destination (r1) and
+    0x800 as the length (r2). The label is used as a ROM source block, not indexed.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86A5520' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: copy_init_data_blocks calls the same copy with dword_86A5520, 0x0600D400 and 0x800, and its
-    comment says it is the large init block. This supports the init timing in the proposed meaning.
+  detail: copy_init_data_blocks calls the same copy with dword_86A5520, 0x0600D400 and 0x800, and its comment says
+    it is the large init block. This supports the init timing in the proposed meaning.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
@@ -50,7 +50,11 @@ changes:
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

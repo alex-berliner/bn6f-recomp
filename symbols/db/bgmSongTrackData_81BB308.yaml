@@ -1,0 +1,41 @@
+name: bgmSongTrackData_81BB308
+address: '0x081BB308'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongTrackData_81BB308. Music track command stream for BGM song 0x15B, read
+  through the header at dword_81BB32C. Same command-byte style as the other track, ending in 0xB1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BB32C has this label as its track pointer, and that header is the entry for song 0x15B
+    in sound_MusicTable.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB308|bgmSongTrackData_81BB308' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB32C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are sound-engine commands (0xBB to 0xBF, 0xC2, 0xC4, 0xD1, 0xD2 and others) ending
+    in 0xB1 0x0 0x0, which looks like a sequenced track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BB308|bgmSongTrackData_81BB308)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BB308:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC2, 0x40, 0xC4, 0x7F, 0xD2, 0x2C, 0x7F, 0x83, 0x2A,  / .byte 0x27, 0x83,
+    0x26, 0x83, 0xD1, 0x25, 0x82, 0x25, 0x40,  / .byte 0x25, 0x20, 0x82, 0xB1, 0x0, 0x0'
+open_questions:
+- Which in-game song this track is and the meaning of each command byte.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81BB308 -> bgmSongTrackData_81BB308
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81BB308

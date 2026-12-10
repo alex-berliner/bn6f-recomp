@@ -2,20 +2,20 @@ name: byte_85162A0
 address: '0x085162A0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 32 bytes of 16 bit palette colors forming the second frame of a Central Town
-  palette animation. The warp graphics animation copies it into palette RAM at unk_3001A40 with a delay
-  of 0x10, between the neighbouring frames byte_8516280 and byte_85162C0.'
+summary: 'Unidentified data: 32 bytes of 16 bit palette colors forming the second frame of a Central Town palette
+  animation. The warp graphics animation copies it into palette RAM at unk_3001A40 with a delay of 0x10, between
+  the neighbouring frames byte_8516280 and byte_85162C0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85162A0 sits at 0x085162A0 in bn6f/data/dat38_59.s, 32 bytes up to byte_85162C0; 4 x .byte.
-    Neighbours: byte_8516280 before, byte_85162C0 after.'
+  detail: 'byte_85162A0 sits at 0x085162A0 in bn6f/data/dat38_59.s, 32 bytes up to byte_85162C0; 4 x .byte. Neighbours:
+    byte_8516280 before, byte_85162C0 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_85162A0::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_85162A0:: / .byte 0x1D, 0x70, 0x1D, 0x70, 0x44, 0x5D, 0x44,
-    0x5D, 0xA8 / .byte 0x23, 0xC0, 0x2A, 0x44, 0x5D, 0x94, 0x10, 0xBF, 0x1E / .byte 0xB2, 0x7F, 0xDD,
-    0x7F, 0xB2, 0x7F, 0xE, 0x7F, 0xB2 / .byte 0x7F, 0xE, 0x7F, 0x1D, 0x70'
+  result: 'definition and first lines: byte_85162A0:: / .byte 0x1D, 0x70, 0x1D, 0x70, 0x44, 0x5D, 0x44, 0x5D, 0xA8
+    / .byte 0x23, 0xC0, 0x2A, 0x44, 0x5D, 0x94, 0x10, 0xBF, 0x1E / .byte 0xB2, 0x7F, 0xDD, 0x7F, 0xB2, 0x7F, 0xE,
+    0x7F, 0xB2 / .byte 0x7F, 0xE, 0x7F, 0x1D, 0x70'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralTown/warps_gfx_anims.s.
@@ -23,20 +23,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CentralTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used as a gfx_anim_data_ptr with delay 0x10 in the top level animation script of warps_gfx_anims.s,
-    after byte_8516280 and before byte_85162C0, all fed to the same gfx_anim_pal_copy destination.
+  detail: Used as a gfx_anim_data_ptr with delay 0x10 in the top level animation script of warps_gfx_anims.s, after
+    byte_8516280 and before byte_85162C0, all fed to the same gfx_anim_pal_copy destination.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Exactly 32 bytes of 16 bit colour words, with values close to byte_8516280, which suggests a
-    cycle of similar palette rows.
+  detail: Exactly 32 bytes of 16 bit colour words, with values close to byte_8516280, which suggests a cycle of
+    similar palette rows.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- The using code is top level, so no function name is available. The exact animation and the frame order
-  are not shown beyond the script.
-- What bn6f/maps/CentralTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The using code is top level, so no function name is available. The exact animation and the frame order are not
+  shown beyond the script.
+- What bn6f/maps/CentralTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

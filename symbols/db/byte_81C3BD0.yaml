@@ -2,20 +2,19 @@ name: byte_81C3BD0
 address: '0x081C3BD0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short command block in dat37 holding a run of opcode bytes (0xBC, 0xBB, 0xBD,
-  0xBF, 0xBE) and two pointers, one to byte_815FFCC and one back to the previous block. Probably one step
-  of a chained data sequence.'
+summary: 'Unidentified data: Short command block in dat37 holding a run of opcode bytes (0xBC, 0xBB, 0xBD, 0xBF,
+  0xBE) and two pointers, one to byte_815FFCC and one back to the previous block. Probably one step of a chained
+  data sequence.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C3BD0 sits at 0x081C3BD0 in bn6f/data/dat37.s, 28 bytes up to byte_81C3BEC; 2 x .byte,
-    2 x .word; names byte_815FFCC, byte_81C3BD0. Neighbours: byte_81C3BB0 before, byte_81C3BEC after.'
+  detail: 'byte_81C3BD0 sits at 0x081C3BD0 in bn6f/data/dat37.s, 28 bytes up to byte_81C3BEC; 2 x .byte, 2 x .word;
+    names byte_815FFCC, byte_81C3BD0. Neighbours: byte_81C3BB0 before, byte_81C3BEC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C3BD0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C3BD0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xE7, 0x2D, 0x7F, 0x98, 0xB1, 0x0, 0x1, 0x0, 0xC0, 0x0 / .word byte_815FFCC
-    / .word byte_81C3BD0'
+  result: 'definition and first lines: byte_81C3BD0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xE7, 0x2D, 0x7F, 0x98, 0xB1, 0x0, 0x1, 0x0, 0xC0, 0x0 / .word byte_815FFCC / .word byte_81C3BD0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3BD0.
@@ -23,14 +22,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 28 bytes and ends with a .word pointing to byte_815FFCC and a .word pointing to
-    byte_81C3BD0 itself. The only reference is the self-reference inside the next block's neighbourhood,
-    so no calling function is in the context.
+  detail: The block is 28 bytes and ends with a .word pointing to byte_815FFCC and a .word pointing to byte_81C3BD0
+    itself. The only reference is the self-reference inside the next block's neighbourhood, so no calling function
+    is in the context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which code reads this chain and what the opcode bytes mean. No using function appears in the context.
-- What byte_81C3BD0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C3BD0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,21 +2,20 @@ name: byte_86ACF02
 address: '0x086ACF02'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A large byte table of about 9992 bytes, mostly 0x00, 0x01, 0x10 and 0x11
-  values, possibly flag or map data. Its use is not clear from this context.'
+summary: 'Unidentified data: A large byte table of about 9992 bytes, mostly 0x00, 0x01, 0x10 and 0x11 values, possibly
+  flag or map data. Its use is not clear from this context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86ACF02 sits at 0x086ACF02 in bn6f/data/dat38_60.s, 9992 bytes up to byte_86AF60A; 667
-    x .byte. Neighbours: byte_86ACD60 (Proposed name: chatboxFontGlyphTiles_86ACD60. Dialog font glyph
-    tile d) before, byte_86AF60A after.'
+  detail: 'byte_86ACF02 sits at 0x086ACF02 in bn6f/data/dat38_60.s, 9992 bytes up to byte_86AF60A; 667 x .byte.
+    Neighbours: byte_86ACD60 (Proposed name: chatboxFontGlyphTiles_86ACD60. Dialog font glyph tile d) before, byte_86AF60A
+    after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86ACF02::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86ACF02:: / .byte 0x10, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x11,
-    0x1, 0x0, 0x / .byte 0x0, 0x10, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x1 / .byte 0x1, 0x0, 0x0,
-    0x1, 0x0, 0x0, 0x0, 0x0, 0x10, 0x0, 0x1 / .byte 0x0, 0x0, 0x11, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0'
+  result: 'definition and first lines: byte_86ACF02:: / .byte 0x10, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x11, 0x1, 0x0,
+    0x / .byte 0x0, 0x10, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x1 / .byte 0x1, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x10, 0x0, 0x1 / .byte 0x0, 0x0, 0x11, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battleBeastSpCutsceneScriptBody_8086A37.
@@ -30,13 +29,18 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The values are mostly nibble-style flags (0x00, 0x01, 0x10, 0x11), with no obvious text or pointer
-    structure in the first rows.
+  detail: The values are mostly nibble-style flags (0x00, 0x01, 0x10, 0x11), with no obvious text or pointer structure
+    in the first rows.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Which code reads this table, and what the flag values mean, is not shown in the context.
-- What battleBeastSpCutsceneScriptBody_8086A37 do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What battleBeastSpCutsceneScriptBody_8086A37 do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

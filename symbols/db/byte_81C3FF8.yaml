@@ -2,21 +2,20 @@ name: byte_81C3FF8
 address: '0x081C3FF8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short control-byte stream ending in 0xB1, followed by a 0x1,0x0,0x80,0x0
-  header and two pointers: one to byte_8160104 and one back to itself. Likely a self-referencing script
-  or animation record, but no caller is shown.'
+summary: 'Unidentified data: Short control-byte stream ending in 0xB1, followed by a 0x1,0x0,0x80,0x0 header and
+  two pointers: one to byte_8160104 and one back to itself. Likely a self-referencing script or animation record,
+  but no caller is shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C3FF8 sits at 0x081C3FF8 in bn6f/data/dat37.s, 52 bytes up to byte_81C402C; 5 x .byte,
-    2 x .word; names byte_8160104, byte_81C3FF8. Neighbours: byte_81C3F78 before, byte_81C402C after.'
+  detail: 'byte_81C3FF8 sits at 0x081C3FF8 in bn6f/data/dat37.s, 52 bytes up to byte_81C402C; 5 x .byte, 2 x .word;
+    names byte_8160104, byte_81C3FF8. Neighbours: byte_81C3F78 before, byte_81C402C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C3FF8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C3FF8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x70, 0xBF, 0x / .byte 0xC2, 0x30, 0xC4, 0x10, 0xD4, 0x2F, 0x7F, 0x85, 0xD0,  / .byte 0x4, 0x81, 0xD8,
-    0x31, 0x7F, 0x89, 0xD6, 0x33, 0x87, 0 / .byte 0x33, 0x60, 0x86, 0x34, 0x40, 0x86, 0xB1, 0x0, 0x0,
-    0x'
+  result: 'definition and first lines: byte_81C3FF8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x70, 0xBF,
+    0x / .byte 0xC2, 0x30, 0xC4, 0x10, 0xD4, 0x2F, 0x7F, 0x85, 0xD0,  / .byte 0x4, 0x81, 0xD8, 0x31, 0x7F, 0x89,
+    0xD6, 0x33, 0x87, 0 / .byte 0x33, 0x60, 0x86, 0x34, 0x40, 0x86, 0xB1, 0x0, 0x0, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3FF8.
@@ -24,21 +23,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is a run of paired command and value bytes (0xBC, 0xBB, 0xBD, 0xBE, 0xBF, then 0xC2
-    to 0xD4 and 0x7F to 0x89 values), ends with 0xB1, and has a trailer of two .word pointers. The second
-    pointer is the label's own address, the same pattern as its neighbours.
+  detail: The block is a run of paired command and value bytes (0xBC, 0xBB, 0xBD, 0xBE, 0xBF, then 0xC2 to 0xD4
+    and 0x7F to 0x89 values), ends with 0xB1, and has a trailer of two .word pointers. The second pointer is the
+    label's own address, the same pattern as its neighbours.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference in the context is the trailing self-pointer inside the same block, and no
-    function in the context reads this label.
+  detail: The only reference in the context is the trailing self-pointer inside the same block, and no function
+    in the context reads this label.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which routine reads this stream and what the 0xB-prefixed command bytes mean. The pointer to byte_8160104
-  and the 0x80 flag are also unexplained.
-- What byte_81C3FF8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which routine reads this stream and what the 0xB-prefixed command bytes mean. The pointer to byte_8160104 and
+  the 0x80 flag are also unexplained.
+- What byte_81C3FF8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,30 +2,34 @@ name: dword_861F710
 address: '0x0861F710'
 kind: data
 status: probable
-summary: 'Proposed name: cyberAcademyMapTileData_861F710. Compressed graphics data for one map of Cyber
-  Academy, stored as one entry in the Cyber Academy per-map pointer table.'
+summary: 'Proposed name: cyberAcademyMapTileData_861F710. Compressed graphics data for one map of Cyber Academy,
+  stored as one entry in the Cyber Academy per-map pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed as a .word entry in off_80335C8, the Cyber Academy per-map pointer table, next to other
-    dword_ entries of the same kind.
+  detail: Listed as a .word entry in off_80335C8, the Cyber Academy per-map pointer table, next to other dword_
+    entries of the same kind.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_861F710|cyberAcademyMapTileData_861F710'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_861F710|cyberAcademyMapTileData_861F710' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_80335C8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Starts with a zero word followed by increasing offsets (0x4C8, 0x54C), then a stream of small
-    byte groups, which fits a header plus compressed per-map payload.
+  detail: Starts with a zero word followed by increasing offsets (0x4C8, 0x54C), then a stream of small byte groups,
+    which fits a header plus compressed per-map payload.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_861F710|cyberAcademyMapTileData_861F710)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_861F710:: / .word 0x0 / .word 0x4C8 / .word 0x54C / .byte
-    0x60, 0xA, 0x0, 0x0, 0x10, 0x88, 0xD, 0x0, 0x0, 0x1C, '
+  result: 'definition and first lines: dword_861F710:: / .word 0x0 / .word 0x4C8 / .word 0x54C / .byte 0x60, 0xA,
+    0x0, 0x0, 0x10, 0x88, 0xD, 0x0, 0x0, 0x1C, '
 open_questions:
-- The exact content (tile graphics, layout or both) and which Cyber Academy map each entry belongs to
-  are not confirmed.
+- The exact content (tile graphics, layout or both) and which Cyber Academy map each entry belongs to are not confirmed.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

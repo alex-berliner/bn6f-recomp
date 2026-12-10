@@ -2,8 +2,8 @@ name: byte_81B856C
 address: '0x081B856C'
 kind: data
 status: probable
-summary: 'Proposed name: soundSongTrackData_81B856C. First music track command stream of the song at table
-  index 0x78, pointed to by the first track slot of its song header.'
+summary: 'Proposed name: soundSongTrackData_81B856C. First music track command stream of the song at table index
+  0x78, pointed to by the first track slot of its song header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,9 +26,9 @@ evidence:
     0xC8, 0x'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The song header soundSongHeader_81B858C holds the flag word 0x800002, the voice table pointer
-    byte_8156E20, then byte_81B856C as the first track pointer and byte_81B857B as the second. The label
-    is therefore the first of the two track streams the driver reads.
+  detail: The song header soundSongHeader_81B858C holds the flag word 0x800002, the voice table pointer byte_8156E20,
+    then byte_81B856C as the first track pointer and byte_81B857B as the second. The label is therefore the first
+    of the two track streams the driver reads.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B856C' bn6f | grep -v '// symdb:'
@@ -43,7 +43,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

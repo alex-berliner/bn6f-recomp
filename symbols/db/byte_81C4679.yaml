@@ -2,21 +2,20 @@ name: byte_81C4679
 address: '0x081C4678'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Script block of about 43 bytes that ends with 0xB1 and then a small header.
-  The header holds word pointers to byte_81602F0, byte_81C465C and byte_81C4679 itself, so it acts as
-  an index or table entry that points at other command streams.'
+summary: 'Unidentified data: Script block of about 43 bytes that ends with 0xB1 and then a small header. The header
+  holds word pointers to byte_81602F0, byte_81C465C and byte_81C4679 itself, so it acts as an index or table entry
+  that points at other command streams.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4679 sits at 0x081C4678 in bn6f/data/dat37.s, 44 bytes up to byte_81C46A4; 4 x .byte,
-    3 x .word; names byte_81602F0, byte_81C465C, byte_81C4679. Neighbours: byte_81C465C before, byte_81C46A4
-    after.'
+  detail: 'byte_81C4679 sits at 0x081C4678 in bn6f/data/dat37.s, 44 bytes up to byte_81C46A4; 4 x .byte, 3 x .word;
+    names byte_81602F0, byte_81C465C, byte_81C4679. Neighbours: byte_81C465C before, byte_81C46A4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4679::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4679:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE,
-    0x48, 0xC2, 0x / .byte 0xC4, 0x18, 0xE3, 0x44, 0x7F, 0x94, 0xD2, 0x44, 0x60,  / .byte 0x44, 0x40,
-    0x83, 0x44, 0x20, 0x83, 0xB1, 0x2, 0x0, 0x / .byte 0x0'
+  result: 'definition and first lines: byte_81C4679:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE, 0x48, 0xC2,
+    0x / .byte 0xC4, 0x18, 0xE3, 0x44, 0x7F, 0x94, 0xD2, 0x44, 0x60,  / .byte 0x44, 0x40, 0x83, 0x44, 0x20, 0x83,
+    0xB1, 0x2, 0x0, 0x / .byte 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4679.
@@ -24,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: After the 0xB1 terminator comes a 0x00 byte, then .word pointers to byte_81602F0, byte_81C465C
-    and byte_81C4679. The pointer list is what makes it look like a table header rather than a plain stream.
+  detail: After the 0xB1 terminator comes a 0x00 byte, then .word pointers to byte_81602F0, byte_81C465C and byte_81C4679.
+    The pointer list is what makes it look like a table header rather than a plain stream.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The leading part uses the same opcode-style bytes as byte_81C465C (0xBC, 0xBD, 0xBE, 0xBF, 0xC2,
-    0xC4, 0xE3), so the two are part of one script family.
+  detail: The leading part uses the same opcode-style bytes as byte_81C465C (0xBC, 0xBD, 0xBE, 0xBF, 0xC2, 0xC4,
+    0xE3), so the two are part of one script family.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Whether the pointer list is a per-state jump table or a list of linked sub-scripts, and what reads the
-  leading header bytes 0x02, 0x00, 0x80.
-- What byte_81C4679 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Whether the pointer list is a per-state jump table or a list of linked sub-scripts, and what reads the leading
+  header bytes 0x02, 0x00, 0x80.
+- What byte_81C4679 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

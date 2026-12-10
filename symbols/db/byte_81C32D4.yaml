@@ -2,21 +2,20 @@ name: byte_81C32D4
 address: '0x081C32D4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Long command stream of repeated 0x81 and 0xC0 to 0xC4 opcodes with offset
-  values, split into groups of about 13 bytes that repeat in a regular pattern. Probably a multi-part
-  animation or sprite layout table, with a 0xB1 record at the end pointing to byte_815FDE0.'
+summary: 'Unidentified data: Long command stream of repeated 0x81 and 0xC0 to 0xC4 opcodes with offset values, split
+  into groups of about 13 bytes that repeat in a regular pattern. Probably a multi-part animation or sprite layout
+  table, with a 0xB1 record at the end pointing to byte_815FDE0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C32D4 sits at 0x081C32D4 in bn6f/data/dat37.s, 116 bytes up to byte_81C3348; 12 x .byte.
-    Neighbours: byte_81C329C before, byte_81C3348 after.'
+  detail: 'byte_81C32D4 sits at 0x081C32D4 in bn6f/data/dat37.s, 116 bytes up to byte_81C3348; 12 x .byte. Neighbours:
+    byte_81C329C before, byte_81C3348 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C32D4::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C32D4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xC1, 0x / .byte 0xBE, 0x7F, 0xC2, 0x7F, 0xC4, 0x7F, 0xC0, 0x40, 0xD5,  / .byte 0x7F, 0x81,
-    0xC0, 0x47, 0x81, 0x4F, 0x81, 0x57, 0x81,  / .byte 0x81, 0x67, 0x81, 0x40, 0xD5, 0x27, 0x81, 0xC0,
-    0x47, '
+  result: 'definition and first lines: byte_81C32D4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xC1,
+    0x / .byte 0xBE, 0x7F, 0xC2, 0x7F, 0xC4, 0x7F, 0xC0, 0x40, 0xD5,  / .byte 0x7F, 0x81, 0xC0, 0x47, 0x81, 0x4F,
+    0x81, 0x57, 0x81,  / .byte 0x81, 0x67, 0x81, 0x40, 0xD5, 0x27, 0x81, 0xC0, 0x47, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3348.
@@ -24,21 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block repeats the same group of bytes (0xC0, 0x47, 0x81, 0x4F, 0x81, 0x57, 0x81, 0x5F, 0x81,
-    0x67, 0x81, 0x40) several times with a changing value, which suggests a table of entries rather than
-    free-form code. It ends with a 0xB1 record.
+  detail: The block repeats the same group of bytes (0xC0, 0x47, 0x81, 0x4F, 0x81, 0x57, 0x81, 0x5F, 0x81, 0x67,
+    0x81, 0x40) several times with a changing value, which suggests a table of entries rather than free-form code.
+    It ends with a 0xB1 record.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C3348 holds a three-pointer record (byte_815FDE0, byte_81C32D4, byte_81C3348) that references
-    this label, so this block is one of several linked by pointers in the same file.
+  detail: byte_81C3348 holds a three-pointer record (byte_815FDE0, byte_81C32D4, byte_81C3348) that references this
+    label, so this block is one of several linked by pointers in the same file.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the repeated 0x81 groups represent and whether the pointer to byte_815FDE0 names a graphics or
-  script source.
-- What byte_81C3348 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the repeated 0x81 groups represent and whether the pointer to byte_815FDE0 names a graphics or script source.
+- What byte_81C3348 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

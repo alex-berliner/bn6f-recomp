@@ -7,25 +7,30 @@ summary: 'Proposed name: chipPaletteData_8723D74. Colour palette for one chip, r
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this address in the chip_palette_ptr field of a chip data struct,
-    with its icon and image pointers in the same entry.
+  detail: ChipDataArr_8021DA8 stores this address in the chip_palette_ptr field of a chip data struct, with its
+    icon and image pointers in the same entry.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8723D74|chipPaletteData_8723D74' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8723D74|chipPaletteData_8723D74' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes form 16-bit little-endian colour values in the GBA BGR555 range, consistent with the
-    other chip palettes in this table.
+  detail: The bytes form 16-bit little-endian colour values in the GBA BGR555 range, consistent with the other chip
+    palettes in this table.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8723D74|chipPaletteData_8723D74)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8723D74:: / .byte 0x94, 0x52, 0x6D, 0x20, 0x15, 0x41, 0xB9,
-    0x59, 0x7D / .byte 0x72, 0x9D, 0x7F, 0xB2, 0x2E, 0xBA, 0x57, 0xF2, 0x10 / .byte 0xFA, 0x14, 0x52,
-    0x9, 0xB8, 0x5, 0x7A, 0x1E, 0x32 / .byte 0x7F, 0xA9, 0x7E, 0x44, 0x7A'
+  result: 'definition and first lines: byte_8723D74:: / .byte 0x94, 0x52, 0x6D, 0x20, 0x15, 0x41, 0xB9, 0x59, 0x7D
+    / .byte 0x72, 0x9D, 0x7F, 0xB2, 0x2E, 0xBA, 0x57, 0xF2, 0x10 / .byte 0xFA, 0x14, 0x52, 0x9, 0xB8, 0x5, 0x7A,
+    0x1E, 0x32 / .byte 0x7F, 0xA9, 0x7E, 0x44, 0x7A'
 open_questions:
 - Whether this palette is shared with other chip entries or used only by this chip.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

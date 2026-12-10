@@ -1,0 +1,41 @@
+name: musicSongTableEntryA_81BA560
+address: '0x081BA560'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongTableEntryA_81BA560. Music table entry for song ID 0x121. It holds a
+  flag word, a pointer to a sound data block, a pointer to the track stream, and two small values.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81BA560 next to the 0x00060006 value at index 0x910 (0x122), so
+    each entry is one song record with its own track and tuning values.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA560|musicSongTableEntryA_81BA560'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The entry is three words: 0x800001 flag, a pointer to byte_81576FC, and a pointer to the track
+    stream byte_81BA548.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BA560|musicSongTableEntryA_81BA560)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BA560:: / .word 0x800001 / .word byte_81576FC / .word byte_81BA548
+    / byte_81BA56C::'
+open_questions:
+- What byte_81576FC holds (likely voice or instrument data) and what the 0x800001 flag selects are not
+  verified from the uses shown.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BA560 -> musicSongTableEntryA_81BA560
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BA560

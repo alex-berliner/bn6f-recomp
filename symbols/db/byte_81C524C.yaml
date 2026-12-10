@@ -2,20 +2,19 @@ name: byte_81C524C
 address: '0x081C524C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: The second 28-byte entry in the same row of records. It has the same opcode-like
-  byte run as the previous entry but with small differences (0xBE 0x60, 0xEC 0x43, 0x7F 0x9D). It points
-  to ROM data at byte_81605A8 and holds a word pointing back to its own address.'
+summary: 'Unidentified data: The second 28-byte entry in the same row of records. It has the same opcode-like byte
+  run as the previous entry but with small differences (0xBE 0x60, 0xEC 0x43, 0x7F 0x9D). It points to ROM data
+  at byte_81605A8 and holds a word pointing back to its own address.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C524C sits at 0x081C524C in bn6f/data/dat37.s, 28 bytes up to byte_81C5268; 2 x .byte,
-    2 x .word; names byte_81605A8, byte_81C524C. Neighbours: byte_81C5230 before, byte_81C5268 after.'
+  detail: 'byte_81C524C sits at 0x081C524C in bn6f/data/dat37.s, 28 bytes up to byte_81C5268; 2 x .byte, 2 x .word;
+    names byte_81605A8, byte_81C524C. Neighbours: byte_81C5230 before, byte_81C5268 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C524C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C524C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xEC, 0x43, 0x7F, 0x9D, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_81605A8
-    / .word byte_81C524C'
+  result: 'definition and first lines: byte_81C524C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xEC, 0x43, 0x7F, 0x9D, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_81605A8 / .word byte_81C524C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C524C.
@@ -23,9 +22,9 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The entry matches the layout of byte_81C5230: opcode-like bytes, then a word to a ROM data
-    block (byte_81605A8, 12 bytes after byte_816059C), then a self-address word. Only the opcode bytes
-    and the pointer target change between entries.'
+  detail: 'The entry matches the layout of byte_81C5230: opcode-like bytes, then a word to a ROM data block (byte_81605A8,
+    12 bytes after byte_816059C), then a self-address word. Only the opcode bytes and the pointer target change
+    between entries.'
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
@@ -35,7 +34,12 @@ evidence:
   - bn6f/data/dat37.s
 open_questions:
 - Which function reads this table and what the varying opcode bytes select.
-- What byte_81C524C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C524C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

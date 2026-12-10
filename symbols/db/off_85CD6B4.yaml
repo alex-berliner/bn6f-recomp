@@ -2,30 +2,35 @@ name: off_85CD6B4
 address: '0x085CD6B4'
 kind: data
 status: probable
-summary: 'Proposed name: compMapBgPalettePavilion_85CD6B4. Palette data for the Pavilion comp map backgrounds,
-  a size word of 0x1A0 followed by 16-bit colour entries.'
+summary: 'Proposed name: compMapBgPalettePavilion_85CD6B4. Palette data for the Pavilion comp map backgrounds, a
+  size word of 0x1A0 followed by 16-bit colour entries.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: compMapBgDescriptorsPavilion_8032C6C lists this label as palette_ptr in each map background
-    descriptor, so it is the palette for those maps.
+  detail: compMapBgDescriptorsPavilion_8032C6C lists this label as palette_ptr in each map background descriptor,
+    so it is the palette for those maps.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85CD6B4|compMapBgPalettePavilion_85CD6B4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85CD6B4|compMapBgPalettePavilion_85CD6B4' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from compMapBgDescriptorsPavilion_8032C6C;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data begins with a 0x1A0 size word and then a run of packed colour words such as 0x7C1F,
-    which fits a GBA palette.
+  detail: The data begins with a 0x1A0 size word and then a run of packed colour words such as 0x7C1F, which fits
+    a GBA palette.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(off_85CD6B4|compMapBgPalettePavilion_85CD6B4)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: off_85CD6B4:: / .word 0x1A0 / .word 0x684C684C, 0x5C32642E, 0x4C1B5436,
-    0x541F401F, 0x7C1F / .word 0x7C1F7C1F, 0x7C1F7C1F, 0x7C1F7C1F, 0x2C02684C, 0x38CE / .word 0x4EFA45D6,
-    0x73FE63BD, 0x253E253E, 0x52FF253E, 0x5664'
+  result: 'definition and first lines: off_85CD6B4:: / .word 0x1A0 / .word 0x684C684C, 0x5C32642E, 0x4C1B5436, 0x541F401F,
+    0x7C1F / .word 0x7C1F7C1F, 0x7C1F7C1F, 0x7C1F7C1F, 0x2C02684C, 0x38CE / .word 0x4EFA45D6, 0x73FE63BD, 0x253E253E,
+    0x52FF253E, 0x5664'
 open_questions:
 - Which individual comp maps use this palette, and whether the size word is a byte count.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

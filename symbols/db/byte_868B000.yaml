@@ -2,30 +2,35 @@ name: byte_868B000
 address: '0x0868B000'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBeastSpSegmentATable_868B000. Data table used by the beast special-attack
-  cutscene segment A sub-script, made of short fixed records.'
+summary: 'Proposed name: battleBeastSpSegmentATable_868B000. Data table used by the beast special-attack cutscene
+  segment A sub-script, made of short fixed records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8086992 is the script segment of the beast special-attack cutscene that runs as a sub-script
-    from the main cutscene script, and it is the only reference listed for this block.
+  detail: byte_8086992 is the script segment of the beast special-attack cutscene that runs as a sub-script from
+    the main cutscene script, and it is the only reference listed for this block.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_868B000|battleBeastSpSegmentATable_868B000'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/data/dat38_60.s; referenced from byte_8086992;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_868B000|battleBeastSpSegmentATable_868B000' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/data/dat38_60.s; referenced from byte_8086992; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 7032 bytes and repeats 3-byte patterns such as 0x0, 0x3 followed by a varying
-    byte, with 0x55 separators, which suggests a list of small fixed-size entries.
+  detail: The block is about 7032 bytes and repeats 3-byte patterns such as 0x0, 0x3 followed by a varying byte,
+    with 0x55 separators, which suggests a list of small fixed-size entries.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_868B000|battleBeastSpSegmentATable_868B000)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_868B000:: / .byte 0xB9, 0x0, 0x3, 0x34, 0xBB, 0x6F, 0x1, 0x43,
-    0x0, 0x3, / .byte 0x0, 0x3, 0x5D, 0x70, 0x15, 0xC8, 0x31, 0x5E, 0x0, 0x3 / .byte 0x0, 0x3, 0x60, 0x0,
-    0x3, 0x55, 0x61, 0x0, 0x3, 0x62,  / .byte 0x3, 0x63, 0x0, 0x3, 0x89, 0x0, 0x3, 0x55, 0x8A, 0x0, '
+  result: 'definition and first lines: byte_868B000:: / .byte 0xB9, 0x0, 0x3, 0x34, 0xBB, 0x6F, 0x1, 0x43, 0x0,
+    0x3, / .byte 0x0, 0x3, 0x5D, 0x70, 0x15, 0xC8, 0x31, 0x5E, 0x0, 0x3 / .byte 0x0, 0x3, 0x60, 0x0, 0x3, 0x55,
+    0x61, 0x0, 0x3, 0x62,  / .byte 0x3, 0x63, 0x0, 0x3, 0x89, 0x0, 0x3, 0x55, 0x8A, 0x0, '
 open_questions:
 - The exact record layout and whether the entries are cutscene commands, sprite or effect ids, or positions.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

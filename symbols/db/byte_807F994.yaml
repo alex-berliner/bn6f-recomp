@@ -2,8 +2,8 @@ name: byte_807F994
 address: '0x0807F994'
 kind: data
 status: probable
-summary: 'Proposed name: battleBgAnimFrameTileMapB1_807F994. The second frame tile map of battle background
-  animation set B, cycled after the first frame.'
+summary: 'Proposed name: battleBgAnimFrameTileMapB1_807F994. The second frame tile map of battle background animation
+  set B, cycled after the first frame.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,9 +25,8 @@ evidence:
     0x0, 0x2C, 0x0, / .byte 0x0, 0x32, 0x0, 0x33, 0x0, 0x34, 0x0, 0x35, 0x0, 0x36,'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimScriptSetB_807F900 passes byte_807F994 as the second gfx_anim_data_ptr, after
-    byte_807F930 and before byte_807F9F8, each with delay 0x00000014. This matches its role as the frame
-    that follows the first.
+  detail: battleBgGfxAnimScriptSetB_807F900 passes byte_807F994 as the second gfx_anim_data_ptr, after byte_807F930
+    and before byte_807F9F8, each with delay 0x00000014. This matches its role as the frame that follows the first.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807F994' bn6f | grep -v '// symdb:'
@@ -42,7 +41,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

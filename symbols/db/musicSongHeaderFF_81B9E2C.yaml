@@ -1,0 +1,40 @@
+name: musicSongHeaderFF_81B9E2C
+address: '0x081B9E2C'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeaderFF_81B9E2C. Song header record for music entry 0xFF in the sound
+  music table, pointing to the track stream byte_81B9D9C.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists this label as the entry for music ID 0xFF (0x7F8), so it is the header
+    for that song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B9E2C|musicSongHeaderFF_81B9E2C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The record is 0x800001, a voice group pointer byte_8157540, and a track pointer to byte_81B9D9C,
+    the same header layout as the 0xFE record.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B9E2C|musicSongHeaderFF_81B9E2C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B9E2C:: / .word 0x800001 / .word byte_8157540 / .word byte_81B9D9C
+    / byte_81B9E38::'
+open_questions:
+- Which in-game track this song is.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81B9E2C -> musicSongHeaderFF_81B9E2C
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81B9E2C

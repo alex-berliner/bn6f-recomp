@@ -2,21 +2,20 @@ name: byte_81C4800
 address: '0x081C4800'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short fixed-format record of paired command bytes that opens with the same
-  parameter header as its neighbours, then ends with two word pointers: one to the external table entry
-  byte_8160338 and one back to this record''s own address.'
+summary: 'Unidentified data: Short fixed-format record of paired command bytes that opens with the same parameter
+  header as its neighbours, then ends with two word pointers: one to the external table entry byte_8160338 and one
+  back to this record''s own address.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4800 sits at 0x081C4800 in bn6f/data/dat37.s, 48 bytes up to byte_81C4830; 4 x .byte,
-    2 x .word; names byte_8160338, byte_81C4800. Neighbours: byte_81C47B9 before, byte_81C4830 after.'
+  detail: 'byte_81C4800 sits at 0x081C4800 in bn6f/data/dat37.s, 48 bytes up to byte_81C4830; 4 x .byte, 2 x .word;
+    names byte_8160338, byte_81C4800. Neighbours: byte_81C47B9 before, byte_81C4830 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4800::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4800:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xC1, 0x1E, 0xC0, 0x40, 0xF3, 0x30, 0x7F, 0x8F, 0xC0,  / .byte 0x86, 0x30,
-    0x86, 0x28, 0x86, 0x20, 0x86, 0x18, 0x86,  / .byte 0x86, 0x9, 0x86, 0x1, 0x86, 0xB1, 0x1, 0x0, 0x80,
-    0x0'
+  result: 'definition and first lines: byte_81C4800:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xC1, 0x1E, 0xC0, 0x40, 0xF3, 0x30, 0x7F, 0x8F, 0xC0,  / .byte 0x86, 0x30, 0x86, 0x28, 0x86, 0x20,
+    0x86, 0x18, 0x86,  / .byte 0x86, 0x9, 0x86, 0x1, 0x86, 0xB1, 0x1, 0x0, 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4800.
@@ -24,21 +23,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record is about 48 bytes of byte pairs (0xBC, 0xBB, 0xBD, 0xBE, 0xBF and 0x86/0xB1 controls)
-    followed by .word byte_8160338 and .word byte_81C4800. The self-pointer and the shared header with
-    byte_81C4830 and byte_81C4850 suggest a list of similar records.
+  detail: The record is about 48 bytes of byte pairs (0xBC, 0xBB, 0xBD, 0xBE, 0xBF and 0x86/0xB1 controls) followed
+    by .word byte_8160338 and .word byte_81C4800. The self-pointer and the shared header with byte_81C4830 and byte_81C4850
+    suggest a list of similar records.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its only reference is its own trailing label line, and no using function is listed in the context,
-    so the consumer is unknown.
+  detail: Its only reference is its own trailing label line, and no using function is listed in the context, so
+    the consumer is unknown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which function reads these records and what the 0xBx and 0x86 byte pairs mean as commands or parameters.
-  What byte_8160338 points to is also unknown.
-- What byte_81C4800 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which function reads these records and what the 0xBx and 0x86 byte pairs mean as commands or parameters. What
+  byte_8160338 points to is also unknown.
+- What byte_81C4800 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

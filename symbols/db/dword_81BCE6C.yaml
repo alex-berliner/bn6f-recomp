@@ -2,29 +2,34 @@ name: dword_81BCE6C
 address: '0x081BCE6C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicSongHeader_81BCE6C. Song header record for a background music entry, with
-  a 0x800001 flag word and pointers to a sound group and its track data.'
+summary: 'Proposed name: musicSongHeader_81BCE6C. Song header record for a background music entry, with a 0x800001
+  flag word and pointers to a sound group and its track data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable uses this label at the 0x1CF index entry next to the 0x1CE entry, which matches
-    a per-song table row.
+  detail: sound_MusicTable uses this label at the 0x1CF index entry next to the 0x1CE entry, which matches a per-song
+    table row.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCE6C|musicSongHeader_81BCE6C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCE6C|musicSongHeader_81BCE6C' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record has the same shape as the neighbouring header (a 0x8000xx flag word then pointers),
-    with a 0x800001 flag and two pointers (dword_815811C and byte_81BCE5C).
+  detail: The record has the same shape as the neighbouring header (a 0x8000xx flag word then pointers), with a
+    0x800001 flag and two pointers (dword_815811C and byte_81BCE5C).
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BCE6C|musicSongHeader_81BCE6C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BCE6C:: / .word 0x800001 / .word dword_815811C / .word
-    byte_81BCE5C / byte_81BCE78::'
+  result: 'definition and first lines: dword_81BCE6C:: / .word 0x800001 / .word dword_815811C / .word byte_81BCE5C
+    / byte_81BCE78::'
 open_questions:
-- The difference between the 0x800001 and 0x800002 flag words, and the role of dword_815811C, are not
-  known from the context.
+- The difference between the 0x800001 and 0x800002 flag words, and the role of dword_815811C, are not known from
+  the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

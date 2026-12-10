@@ -2,19 +2,19 @@ name: dword_8667820
 address: '0x08667820'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A single zero word sitting in the central area map pointer list, most likely
-  an empty map slot.'
+summary: 'Unidentified data: A single zero word sitting in the central area map pointer list, most likely an empty
+  map slot.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_8667820 sits at 0x08667820 in bn6f/data/dat38_60.s, 4 bytes up to dword_8667824; 1 x
-    .word; all zero. Neighbours: dword_8665548 before, dword_8667824 (Unidentified 11698-byte data block
-    (571 x .word, 1 x .hword) that no c) after.'
+  detail: 'dword_8667820 sits at 0x08667820 in bn6f/data/dat38_60.s, 4 bytes up to dword_8667824; 1 x .word; all
+    zero. Neighbours: dword_8665548 before, dword_8667824 (Unidentified 11698-byte data block (571 x .word, 1 x
+    .hword) that no c) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_8667820::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8667820:: / .word 0x0 / dword_8667824:: / .word 0x272C, 0x3440,
-    0x3D14, 0x40DC10, 0x84400, 0x144AE000 / .word 0x4AE10521, 0xE22118, 0x300E303, 0x1C4AE400, 0x204BDE2'
+  result: 'definition and first lines: dword_8667820:: / .word 0x0 / dword_8667824:: / .word 0x272C, 0x3440, 0x3D14,
+    0x40DC10, 0x84400, 0x144AE000 / .word 0x4AE10521, 0xE22118, 0x300E303, 0x1C4AE400, 0x204BDE2'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from centralAreaMapPointers_8033720.
@@ -22,8 +22,7 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: centralAreaMapPointers_8033720 references this label as its second entry, between two other
-    map data pointers.
+  detail: centralAreaMapPointers_8033720 references this label as its second entry, between two other map data pointers.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
@@ -33,7 +32,12 @@ evidence:
   - bn6f/data/dat38_60.s
 open_questions:
 - Whether the zero entry means an unused map slot or is read as a real offset by the loader is unknown.
-- What centralAreaMapPointers_8033720 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What centralAreaMapPointers_8033720 do with it (element size and count, what each field means); reading their
+  loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

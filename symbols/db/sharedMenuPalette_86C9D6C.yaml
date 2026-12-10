@@ -1,0 +1,76 @@
+name: sharedMenuPalette_86C9D6C
+address: '0x086C9D6C'
+kind: data
+status: probable
+summary: 'Proposed name: sharedMenuPalette_86C9D6C. A 32-byte palette of 16 BGR555 colours, copied with
+  a length of 0x20 by several screen, title and battle setup routines.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 32 bytes form 16 little-endian 15-bit color values (0x0000, 0x4BFA, 0x1FF3, 0x7BDE and so
+    on), so this is a 16-color palette.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -n -A8 -E '^(byte_86C9D6C|sharedMenuPalette_86C9D6C)::' bn6f/data/dat38_70.s
+  result: 'definition and first lines: byte_86C9D6C:: / .byte 0x0, 0x0, 0xFA, 0x4B, 0xF3, 0x1F, 0x6A,
+    0xB, 0xC1, 0x2 / .byte 0x1, 0xDE, 0x7B, 0x95, 0x7F, 0x6C, 0x5E, 0x42, 0x29, 0 / .byte 0x3F, 0xF, 0xBF,
+    0xA, 0x1E, 0x6, 0xBA, 0x1, 0x33, 0x5 / byte_86C9D8C::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is passed with the same 0x20 size and the same eDecompBuffer2013A00 and byte_30016D0 buffers
+    in six screen setup routines, including the chip folder, SubChip, title and battle scene loaders.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C9D6C|sharedMenuPalette_86C9D6C' bn6f
+    | grep -v '// symdb:'
+  result: '18 lines in 8 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s,
+    and 4 more; referenced from battle_loadNaviBackground, battle_setupSceneTiles_8127CB8, byte_812D32C,
+    chipFolder_initGfx_812386C, decomp_802B060, e_renderBgTilemapLayers, ...; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Each confirmed user passes byte_86C9D6C as a source pointer in a reference list with length
+    0x20, and the copy destination is either gfxIWRAMTransferBuffer or byte_30016D0. The 0x20 length matches
+    the 32-byte size of the label exactly.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C9D6C' bn6f | grep -v '// symdb:'
+  result: '18 lines in 8 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s,
+    and 4 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The 32 bytes decode as 16 little-endian 16-bit values in the BGR555 range (the first is 0x0000
+    and the others run up to 0x7F95 or less), which fits a 16-colour palette. The copy length gives the
+    total size, and the 16-colour count follows from the 2-byte colour size.
+  refs:
+  - bn6f/data/dat38_70.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Element size 2 and count 16 read from the using code; the block is 32 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -n -A3 -E '^byte_86C9D6C::' bn6f/data/dat38_70.s
+  result: 16 x 2 = 32 of 32 bytes
+open_questions:
+- Which screen owns this palette; it is reused across menus, so the name is only a guess at its main use.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-110638)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_86C9D6C -> sharedMenuPalette_86C9D6C
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86C9D6C

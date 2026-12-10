@@ -2,19 +2,18 @@ name: byte_81BBC5C
 address: '0x081BBC5C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte run of music track or voice command data, referenced by a song header
-  record through a pointer. Holds pairs of small command bytes.'
+summary: 'Unidentified data: Byte run of music track or voice command data, referenced by a song header record through
+  a pointer. Holds pairs of small command bytes.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BBC5C sits at 0x081BBC5C in bn6f/data/dat37.s, 24 bytes up to dword_81BBC74; 3 x .byte.
-    Neighbours: dword_81BBC50 before, dword_81BBC74 after.'
+  detail: 'byte_81BBC5C sits at 0x081BBC5C in bn6f/data/dat37.s, 24 bytes up to dword_81BBC74; 3 x .byte. Neighbours:
+    dword_81BBC50 before, dword_81BBC74 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BBC5C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BBC5C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xE7, 0x3B, 0x7F, 0x92, 0xBE, 0x38, 0x83, 0x1C, 0x83,  / .byte 0x83, 0x0, 0xB1,
-    0x0 / dword_81BBC74::'
+  result: 'definition and first lines: byte_81BBC5C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xE7, 0x3B, 0x7F, 0x92, 0xBE, 0x38, 0x83, 0x1C, 0x83,  / .byte 0x83, 0x0, 0xB1, 0x0 / dword_81BBC74::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81BBC74.
@@ -22,19 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only referenced as the second pointer word in the song header dword_81BBC74, which sound_MusicTable
-    selects by music ID 0x183.
+  detail: Only referenced as the second pointer word in the song header dword_81BBC74, which sound_MusicTable selects
+    by music ID 0x183.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes form repeated pairs starting with 0xBC, 0xBB, 0xBD, 0xBE and 0xBF, followed by larger
-    values. This looks like sound engine command or voice data rather than graphics or text.
+  detail: The bytes form repeated pairs starting with 0xBC, 0xBB, 0xBD, 0xBE and 0xBF, followed by larger values.
+    This looks like sound engine command or voice data rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - The exact command set and which track this block drives are not known from the context.
-- What dword_81BBC74 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What dword_81BBC74 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

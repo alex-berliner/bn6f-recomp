@@ -1,0 +1,41 @@
+name: musicSongHeader_81BA698
+address: '0x081BA698'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BA698. Song header entry in the music table. Holds a flag word,
+  a pointer to a voice group (byte_815775C) and a pointer to a track data stream (byte_81BA67C).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable lists dword_81BA698 as one of its entries, each followed by a pair of words,
+    which fits a per-song record index in the music table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA698|musicSongHeader_81BA698' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The three words are a 0x800001 flag, a pointer to byte_815775C and a pointer to byte_81BA67C.
+    This is the layout of a sequenced music song header that points to instrument data and a track stream.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BA698|musicSongHeader_81BA698)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BA698:: / .word 0x800001 / .word byte_815775C / .word byte_81BA67C
+    / byte_81BA6A4::'
+open_questions:
+- The exact meaning of the 0x800001 flag word and which voice group byte_815775C belongs to are not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BA698 -> musicSongHeader_81BA698
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BA698

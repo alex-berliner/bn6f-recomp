@@ -3,8 +3,8 @@ address: '0x08080790'
 kind: data
 status: probable
 summary: 'Proposed name: gfxAnimTileIndexSetF_8080790. Halfword tile index frame list that battleBgGfxAnimSet0_80805C0
-  cycles through as a GFX animation frame, with delays of 4 and 8. It sits in a five-entry frame table
-  with its neighbours.'
+  cycles through as a GFX animation frame, with delays of 4 and 8. It sits in a five-entry frame table with its
+  neighbours.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,17 +26,16 @@ evidence:
     0x54, 0x0,  / .byte 0x0, 0x38, 0x0, 0x56, 0x0, 0x57, 0x0, 0x58, 0x0, 0x59,'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimSet0_80805C0 passes byte_8080790 as the ptr of a gfx_anim_data_ptr entry at lines
-    579 and 586, with delays 0x4 and 0x8, so the function reads it as a frame list.
+  detail: battleBgGfxAnimSet0_80805C0 passes byte_8080790 as the ptr of a gfx_anim_data_ptr entry at lines 579 and
+    586, with delays 0x4 and 0x8, so the function reads it as a frame list.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080790' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat20.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The same function's five-entry gfx_anim_data_ptr table also lists gfxAnimTileSequenceA_80806B8,
-    byte_8080748, byte_80807D8 and battleGfxAnimFramesA_8080820, which matches the proposed five-frame
-    table.
+  detail: The same function's five-entry gfx_anim_data_ptr table also lists gfxAnimTileSequenceA_80806B8, byte_8080748,
+    byte_80807D8 and battleGfxAnimFramesA_8080820, which matches the proposed five-frame table.
   refs:
   - bn6f/data/dat20.s
 open_questions:
@@ -49,7 +48,11 @@ changes:
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

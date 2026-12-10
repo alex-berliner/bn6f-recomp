@@ -6,21 +6,25 @@ summary: Unidentified 24-byte data block (3 x .byte) read by dword_81BA560
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BA548 sits at 0x081BA548 in bn6f/data/dat37.s, 24 bytes up to dword_81BA560; 3 x .byte.
-    Neighbours: dword_81BA53C before, dword_81BA560 after.'
+  detail: 'byte_81BA548 sits at 0x081BA548 in bn6f/data/dat37.s, 24 bytes up to dword_81BA560; 3 x .byte. Neighbours:
+    dword_81BA53C before, dword_81BA560 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BA548::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BA548:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x7F, 0xBF, 0x / .byte 0xD5, 0x2B, 0x7F, 0x86, 0x2B, 0x40, 0x86, 0x2B, 0x20,  / .byte 0x2B, 0x10,
-    0x86, 0xB1 / dword_81BA560::'
+  result: 'definition and first lines: byte_81BA548:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x7F, 0xBF,
+    0x / .byte 0xD5, 0x2B, 0x7F, 0x86, 0x2B, 0x40, 0x86, 0x2B, 0x20,  / .byte 0x2B, 0x10, 0x86, 0xB1 / dword_81BA560::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81BA560.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BA548' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
-- What dword_81BA560 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What dword_81BA560 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

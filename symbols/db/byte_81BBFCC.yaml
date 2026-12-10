@@ -2,29 +2,34 @@ name: byte_81BBFCC
 address: '0x081BBFCC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackSequence_81BBFCC. Sequencer command bytes for one music track. The
-  bytes are paired opcode and argument values, and the track ends with a 0xB1 byte.'
+summary: 'Proposed name: musicTrackSequence_81BBFCC. Sequencer command bytes for one music track. The bytes are
+  paired opcode and argument values, and the track ends with a 0xB1 byte.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are pairs such as 0xBC 0x00, 0xBB 0x4B, 0xBD 0x00, 0xBE 0x70, 0xBF 0x40, with repeated
-    0x89 note-like values, and end in 0xB1 0x00. This looks like a music sequence stream.
+  detail: The bytes are pairs such as 0xBC 0x00, 0xBB 0x4B, 0xBD 0x00, 0xBE 0x70, 0xBF 0x40, with repeated 0x89
+    note-like values, and end in 0xB1 0x00. This looks like a music sequence stream.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BBFCC|musicTrackSequence_81BBFCC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BBFCC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x70, 0xBF, 0x / .byte 0xD8, 0x3C, 0x7F, 0x89, 0x3C, 0x60, 0x89, 0x3C, 0x40,  / .byte 0x3C, 0x20,
-    0x89, 0x3C, 0x10, 0x89, 0xB1, 0x0 / dword_81BBFE8::'
+  result: 'definition and first lines: byte_81BBFCC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x70, 0xBF,
+    0x / .byte 0xD8, 0x3C, 0x7F, 0x89, 0x3C, 0x60, 0x89, 0x3C, 0x40,  / .byte 0x3C, 0x20, 0x89, 0x3C, 0x10, 0x89,
+    0xB1, 0x0 / dword_81BBFE8::'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BBFE8 points to this label as its track data, and the table after it has a second, shorter
-    track (byte_81BBFF4) with the same opcode style.
+  detail: dword_81BBFE8 points to this label as its track data, and the table after it has a second, shorter track
+    (byte_81BBFF4) with the same opcode style.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBFCC|musicTrackSequence_81BBFCC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBFCC|musicTrackSequence_81BBFCC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BBFE8; line 1 is the definition'
 open_questions:
 - The meaning of each opcode (0xB1 to 0xBF, 0x89) is not known from this context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,9 +2,9 @@ name: byte_851AF98
 address: '0x0851AF98'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: The third 32-byte animated palette frame for Cyber Academy. It is the last
-  step of the palette cycle that gfx_anim_pal_copy and gfx_anim_data_ptr run with byte_851AF58 and byte_851AF78,
-  and it loops back to the start.'
+summary: 'Unidentified data: The third 32-byte animated palette frame for Cyber Academy. It is the last step of
+  the palette cycle that gfx_anim_pal_copy and gfx_anim_data_ptr run with byte_851AF58 and byte_851AF78, and it
+  loops back to the start.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -14,9 +14,9 @@ evidence:
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_851AF98::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_851AF98:: / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
-    0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C / .byte 0x58, 0x31, 0x39,
-    0x12, 0x1F, 0x7C, 0xFF, 0x25, 0x3E / .byte 0x3, 0x15, 0x14, 0xD4, 0xB'
+  result: 'definition and first lines: byte_851AF98:: / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F
+    / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C / .byte 0x58, 0x31, 0x39, 0x12, 0x1F, 0x7C, 0xFF,
+    0x25, 0x3E / .byte 0x3, 0x15, 0x14, 0xD4, 0xB'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
@@ -24,21 +24,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: warps_gfx_anims.s lists this label as the third gfx_anim_data_ptr after the initial palette
-    copy (dest unk_3001AA0, size 0x20), with delay 0x10, followed by gfx_anim_loop. The using code is
-    top level.
+  detail: warps_gfx_anims.s lists this label as the third gfx_anim_data_ptr after the initial palette copy (dest
+    unk_3001AA0, size 0x20), with delay 0x10, followed by gfx_anim_loop. The using code is top level.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Like byte_851AF78, it is 32 bytes of 16-bit colors, mostly the 0x1F 0x7C pattern with a few
-    other values, which suggests a palette frame.
+  detail: Like byte_851AF78, it is 32 bytes of 16-bit colors, mostly the 0x1F 0x7C pattern with a few other values,
+    which suggests a palette frame.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- The exact colors and the in-game effect are not decoded. The palette buffer target is also not named
-  in the context.
-- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The exact colors and the in-game effect are not decoded. The palette buffer target is also not named in the context.
+- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

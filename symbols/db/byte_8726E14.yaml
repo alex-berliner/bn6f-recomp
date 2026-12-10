@@ -2,19 +2,19 @@ name: byte_8726E14
 address: '0x08726E14'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Small 20-byte chip icon block, the third in a family of similar blocks, used
-  as the chip icon pointer for a chip entry that uses a different image block.'
+summary: 'Unidentified data: Small 20-byte chip icon block, the third in a family of similar blocks, used as the
+  chip icon pointer for a chip entry that uses a different image block.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8726E14 sits at 0x08726E14 in bn6f/data/dat38_86.s, 128 bytes up to byte_8726E94; 3 x
-    .byte. Neighbours: byte_8726D94 before, byte_8726E94 after.'
+  detail: 'byte_8726E14 sits at 0x08726E14 in bn6f/data/dat38_86.s, 128 bytes up to byte_8726E94; 3 x .byte. Neighbours:
+    byte_8726D94 before, byte_8726E94 after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_8726E14::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8726E14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x66, 0x66, 0x88, 0x59, 0x66 / .byte 0x66, 0x88, 0x59,
-    0x66, 0x66, 0x66, 0x59, 0x66, 0x66 / .byte 0x66, 0x59, 0x45, 0x44, 0x44, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8726E14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x88, 0x88, 0x88, 0x59, 0x66, 0x66, 0x88, 0x59, 0x66 / .byte 0x66, 0x88, 0x59, 0x66, 0x66, 0x66, 0x59,
+    0x66, 0x66 / .byte 0x66, 0x59, 0x45, 0x44, 0x44, 0x99, 0x99, 0x99, 0x99'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from ChipDataArr_8021DA8.
@@ -33,9 +33,14 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
 open_questions:
-- Whether the nibble differences map to specific chip types or only to a palette-like variant. Exact game
-  meaning is not known.
-- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops
-  would settle it.
+- Whether the nibble differences map to specific chip types or only to a palette-like variant. Exact game meaning
+  is not known.
+- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

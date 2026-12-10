@@ -6,23 +6,27 @@ summary: Unidentified 32-byte data block (3 x .byte) read by bn6f/maps/Undernet/
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_860D228 sits at 0x0860D228 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D248; 3 x .byte.
-    Neighbours: dword_8609770 before, byte_860D248 (Unidentified data: One 32-byte palette frame for an
-    Undernet warp anim) after.'
+  detail: 'byte_860D228 sits at 0x0860D228 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D248; 3 x .byte. Neighbours:
+    dword_8609770 before, byte_860D248 (Unidentified data: One 32-byte palette frame for an Undernet warp anim)
+    after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_860D228::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_860D228:: / .byte 0x0, 0x0, 0xDF, 0x3, 0x1F, 0x3, 0x3D, 0x2E,
-    0xBB, 0x35 / .byte 0x49, 0xF2, 0x34, 0xFF, 0x7F, 0xBB, 0x6F, 0x58, 0x67,  / .byte 0xB7, 0x46, 0xB3,
-    0x29, 0x3B, 0x3, 0xDF, 0x7, 0xFD, 0x / // symdb: Unidentified data: One 32-byte palette frame for
-    a'
+  result: 'definition and first lines: byte_860D228:: / .byte 0x0, 0x0, 0xDF, 0x3, 0x1F, 0x3, 0x3D, 0x2E, 0xBB,
+    0x35 / .byte 0x49, 0xF2, 0x34, 0xFF, 0x7F, 0xBB, 0x6F, 0x58, 0x67,  / .byte 0xB7, 0x46, 0xB3, 0x29, 0x3B, 0x3,
+    0xDF, 0x7, 0xFD, 0x / // symdb: Unidentified data: One 32-byte palette frame for a'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_860D228' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
 open_questions:
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

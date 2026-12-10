@@ -2,20 +2,20 @@ name: byte_81C2668
 address: '0x081C2668'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A short record with a shared header, a small payload (D0 67, 82 67, 81 67,
-  81 20), a trailer of 0xB1 and 0x00/0x01/0x80 bytes, then a pointer to byte_815FAE0 and a self-pointer.
-  Probably the last entry in this group of records.'
+summary: 'Unidentified data: A short record with a shared header, a small payload (D0 67, 82 67, 81 67, 81 20),
+  a trailer of 0xB1 and 0x00/0x01/0x80 bytes, then a pointer to byte_815FAE0 and a self-pointer. Probably the last
+  entry in this group of records.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2668 sits at 0x081C2668 in bn6f/data/dat37.s, 36 bytes up to byte_81C268C; 3 x .byte,
-    2 x .word; names byte_815FAE0, byte_81C2668. Neighbours: byte_81C2640 before, byte_81C268C after.'
+  detail: 'byte_81C2668 sits at 0x081C2668 in bn6f/data/dat37.s, 36 bytes up to byte_81C268C; 3 x .byte, 2 x .word;
+    names byte_815FAE0, byte_81C2668. Neighbours: byte_81C2640 before, byte_81C268C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2668::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2668:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x40, 0xBF, 0x / .byte 0xD0, 0x67, 0x7F, 0x82, 0x67, 0x40, 0x81, 0x67, 0x20,  / .byte 0xB1, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_815FAE0'
+  result: 'definition and first lines: byte_81C2668:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x40, 0xBF,
+    0x / .byte 0xD0, 0x67, 0x7F, 0x82, 0x67, 0x40, 0x81, 0x67, 0x20,  / .byte 0xB1, 0x0, 0x0, 0x0, 0x1, 0x0, 0x80,
+    0x0 / .word byte_815FAE0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2668.
@@ -23,20 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record has the same header, trailer shape, and paired pointers as the neighbouring records,
-    with a shorter payload and a 0xB1 marker in the trailer.
+  detail: The record has the same header, trailer shape, and paired pointers as the neighbouring records, with a
+    shorter payload and a 0xB1 marker in the trailer.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is the self-pointer in the following record, and no using function is shown
-    in the context.
+  detail: The only reference is the self-pointer in the following record, and no using function is shown in the
+    context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The meaning of the payload and marker bytes, the function that reads this record, and what byte_815FAE0
-  holds.
-- What byte_81C2668 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The meaning of the payload and marker bytes, the function that reads this record, and what byte_815FAE0 holds.
+- What byte_81C2668 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

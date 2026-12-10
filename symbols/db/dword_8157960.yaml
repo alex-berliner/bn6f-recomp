@@ -2,8 +2,8 @@ name: dword_8157960
 address: '0x08157960'
 kind: data
 status: probable
-summary: A 12-byte data block with three words (0x3C00, a pointer to byte_81787AC and 0xFF00FF), used
-  as a voice group pointer in a music song header.
+summary: A 12-byte data block with three words (0x3C00, a pointer to byte_81787AC and 0xFF00FF), used as a voice
+  group pointer in a music song header.
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -33,17 +33,16 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8155E8D stores the address of dword_8157960 as one word in its pointer table. The context
-    shows no loop or copy length that would give the record's size.
+  detail: byte_8155E8D stores the address of dword_8157960 as one word in its pointer table. The context shows no
+    loop or copy length that would give the record's size.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157960' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BAFE4 stores the address of dword_8157960 as the voice group pointer after the 0x800001
-    word. The three words in the definition suggest 4-byte fields, but no loop or index in the context
-    confirms this.
+  detail: dword_81BAFE4 stores the address of dword_8157960 as the voice group pointer after the 0x800001 word.
+    The three words in the definition suggest 4-byte fields, but no loop or index in the context confirms this.
   refs:
   - bn6f/data/dat37.s
 open_questions:
@@ -58,7 +57,11 @@ changes:
   where: bn6f 5baa6728
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

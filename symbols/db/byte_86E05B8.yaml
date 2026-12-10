@@ -2,31 +2,35 @@ name: byte_86E05B8
 address: '0x086E05B8'
 kind: data
 status: probable
-summary: 'Proposed name: panelTileAnimationFrame_86E05B8. one frame of the animated panel tile set, copied
-  into IWRAM when its delay expires'
+summary: 'Proposed name: panelTileAnimationFrame_86E05B8. one frame of the animated panel tile set, copied into
+  IWRAM when its delay expires'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: stepPanelTileAnimations_800C192 reads this label through the panelTileAnimationFrameOffsets
-    table (8 frames, delay 0x8) and copies each due frame into IWRAM.
+  detail: stepPanelTileAnimations_800C192 reads this label through the panelTileAnimationFrameOffsets table (8 frames,
+    delay 0x8) and copies each due frame into IWRAM.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E05B8|panelTileAnimationFrame_86E05B8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E05B8|panelTileAnimationFrame_86E05B8' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from stepPanelTileAnimations_800C192;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 16-bit values with many high bytes of 0x7F and 0x7C, and it shares its first 11
-    bytes with the neighbouring frames. Only the tail changes, which fits a short colour-cycling sequence.
+  detail: The block is 16-bit values with many high bytes of 0x7F and 0x7C, and it shares its first 11 bytes with
+    the neighbouring frames. Only the tail changes, which fits a short colour-cycling sequence.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86E05B8|panelTileAnimationFrame_86E05B8)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86E05B8:: / .byte 0x0, 0x0, 0x3F, 0x32, 0x5F, 0x19, 0x1B,
-    0xD, 0x98, 0x4 / .byte 0x0, 0xCC, 0x8, 0xFC, 0x7F, 0xF1, 0x73, 0x8D, 0x67, 0x / .byte 0xC0, 0x52,
-    0x38, 0x7D, 0xFB, 0x7F, 0x3C, 0x7F, 0x1A,  / byte_86E05D8::'
+  result: 'definition and first lines: byte_86E05B8:: / .byte 0x0, 0x0, 0x3F, 0x32, 0x5F, 0x19, 0x1B, 0xD, 0x98,
+    0x4 / .byte 0x0, 0xCC, 0x8, 0xFC, 0x7F, 0xF1, 0x73, 0x8D, 0x67, 0x / .byte 0xC0, 0x52, 0x38, 0x7D, 0xFB, 0x7F,
+    0x3C, 0x7F, 0x1A,  / byte_86E05D8::'
 open_questions:
-- Whether the copied frames are palette colours (BGR555) or tile pixel data is not confirmed from the
-  context.
+- Whether the copied frames are palette colours (BGR555) or tile pixel data is not confirmed from the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

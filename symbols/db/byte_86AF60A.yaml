@@ -2,13 +2,13 @@ name: byte_86AF60A
 address: '0x086AF60A'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBeastSpCutsceneFlagTable_86AF60A. Small flag-style table of mostly zero
-  bytes with sparse 0x10, 0x01 and 0x31 values, referenced by the beast special attack cutscene script.'
+summary: 'Proposed name: battleBeastSpCutsceneFlagTable_86AF60A. Small flag-style table of mostly zero bytes with
+  sparse 0x10, 0x01 and 0x31 values, referenced by the beast special attack cutscene script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBeastSpCutsceneScriptBody_8086A37 holds a .word pointer to this block in its shared script
-    commands for the beast special attack cutscene.
+  detail: battleBeastSpCutsceneScriptBody_8086A37 holds a .word pointer to this block in its shared script commands
+    for the beast special attack cutscene.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86AF60A|battleBeastSpCutsceneFlagTable_86AF60A'
@@ -17,16 +17,20 @@ evidence:
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 2059 bytes, almost all zero, with sparse values 0x10, 0x01, 0x03 and 0x31,
-    which looks like a per-cell flag or mask layout rather than text or code.
+  detail: The block is about 2059 bytes, almost all zero, with sparse values 0x10, 0x01, 0x03 and 0x31, which looks
+    like a per-cell flag or mask layout rather than text or code.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86AF60A|battleBeastSpCutsceneFlagTable_86AF60A)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86AF60A:: / .byte 0x10, 0x0, 0x10, 0x0, 0x0, 0x0, 0x0, 0x1,
-    0x10, 0x0, 0 / .byte 0x0, 0x0, 0x1, 0x10, 0x0, 0x31, 0x0, 0x0, 0x0, 0x10, 0 / .byte 0x1, 0x0, 0x0,
-    0x0, 0x10, 0x0, 0x10, 0x10, 0x3, 0x0, 0 / .byte 0x0, 0x10, 0x31, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x'
+  result: 'definition and first lines: byte_86AF60A:: / .byte 0x10, 0x0, 0x10, 0x0, 0x0, 0x0, 0x0, 0x1, 0x10, 0x0,
+    0 / .byte 0x0, 0x0, 0x1, 0x10, 0x0, 0x31, 0x0, 0x0, 0x0, 0x10, 0 / .byte 0x1, 0x0, 0x0, 0x0, 0x10, 0x0, 0x10,
+    0x10, 0x3, 0x0, 0 / .byte 0x0, 0x10, 0x31, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x'
 open_questions:
 - The exact meaning of each flag value and what the cutscene does with them is not known from the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,29 +2,34 @@ name: byte_86A5D20
 address: '0x086A5D20'
 kind: data
 status: probable
-summary: 'Proposed name: statusInitTemplate_86A5D20. A 32-byte template that is copied into RAM at unk_30019A0
-  to set up the status data block.'
+summary: 'Proposed name: statusInitTemplate_86A5D20. A 32-byte template that is copied into RAM at unk_30019A0 to
+  set up the status data block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: initCopyStatusData loads this label as the source and unk_30019A0 as the destination, then copies
-    0x20 bytes, so the data is a status template copied into a runtime block.
+  detail: initCopyStatusData loads this label as the source and unk_30019A0 as the destination, then copies 0x20
+    bytes, so the data is a status template copied into a runtime block.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A5D20|statusInitTemplate_86A5D20' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_60.s; referenced from initCopyStatusData;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A5D20|statusInitTemplate_86A5D20' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_60.s; referenced from initCopyStatusData; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
   detail: The 32 bytes are fixed initial values with no pointers or text, which fits a default-state template.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86A5D20|statusInitTemplate_86A5D20)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86A5D20:: / .byte 0x0, 0x0, 0xFE, 0x7B, 0x28, 0x29, 0xE8,
-    0x1C, 0xFE, 0x / .byte 0xE8, 0x1C, 0xFE, 0x7B, 0x9B, 0x6F, 0x1F, 0x2E, 0xE6,  / .byte 0xE0, 0x9, 0x84,
-    0x12, 0x26, 0x3, 0xE7, 0x3, 0xEE, 0x2 / .byte 0xFE, 0x7B'
+  result: 'definition and first lines: byte_86A5D20:: / .byte 0x0, 0x0, 0xFE, 0x7B, 0x28, 0x29, 0xE8, 0x1C, 0xFE,
+    0x / .byte 0xE8, 0x1C, 0xFE, 0x7B, 0x9B, 0x6F, 0x1F, 0x2E, 0xE6,  / .byte 0xE0, 0x9, 0x84, 0x12, 0x26, 0x3,
+    0xE7, 0x3, 0xEE, 0x2 / .byte 0xFE, 0x7B'
 open_questions:
 - The exact fields of the status block are not visible in this context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,20 +2,19 @@ name: byte_81C3F60
 address: '0x081C3F60'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte-coded script block of about 24 bytes that shares the opening opcode
-  sequence of byte_81C3F40 and the neighbouring blocks. It holds opcode-like bytes (0xD2, 0xD5, 0x86,
-  0xB1) and ends with 0xB1. It is referenced from the following block, not from a function.'
+summary: 'Unidentified data: Byte-coded script block of about 24 bytes that shares the opening opcode sequence of
+  byte_81C3F40 and the neighbouring blocks. It holds opcode-like bytes (0xD2, 0xD5, 0x86, 0xB1) and ends with 0xB1.
+  It is referenced from the following block, not from a function.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C3F60 sits at 0x081C3F60 in bn6f/data/dat37.s, 24 bytes up to byte_81C3F78; 3 x .byte.
-    Neighbours: byte_81C3F40 before, byte_81C3F78 after.'
+  detail: 'byte_81C3F60 sits at 0x081C3F60 in bn6f/data/dat37.s, 24 bytes up to byte_81C3F78; 3 x .byte. Neighbours:
+    byte_81C3F40 before, byte_81C3F78 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C3F60::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C3F60:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD2, 0x36, 0x7F, 0x83, 0xD5, 0x38, 0x86, 0x38, 0x40,  / .byte 0x38, 0x20,
-    0x86, 0xB1 / byte_81C3F78::'
+  result: 'definition and first lines: byte_81C3F60:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD2, 0x36, 0x7F, 0x83, 0xD5, 0x38, 0x86, 0x38, 0x40,  / .byte 0x38, 0x20, 0x86, 0xB1 / byte_81C3F78::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3F78.
@@ -23,19 +22,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first ten bytes match the header used by byte_81C3F40 and byte_81C3F78, so this block is
-    likely one of a family of records of the same kind. Its body differs in the 0xD2 and 0xD5 entries.
+  detail: The first ten bytes match the header used by byte_81C3F40 and byte_81C3F78, so this block is likely one
+    of a family of records of the same kind. Its body differs in the 0xD2 and 0xD5 entries.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word pointer in the following block, byte_81C3F78, which suggests the
-    blocks are chained together, but no using function is named.
+  detail: The only reference is a .word pointer in the following block, byte_81C3F78, which suggests the blocks
+    are chained together, but no using function is named.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What reads this record, and whether the 0x86 and 0xD5 opcodes are data fields or commands.
-- What byte_81C3F78 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C3F78 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

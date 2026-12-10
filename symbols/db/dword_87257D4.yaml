@@ -2,13 +2,13 @@ name: dword_87257D4
 address: '0x087257D4'
 kind: data
 status: probable
-summary: 'Proposed name: beastoutCustomScreenSpriteBuffer_87257D4. Source data for a 32-byte copy into
-  the IWRAM sprite buffer unk_3001AA0, used for the Beast Out custom screen.'
+summary: 'Proposed name: beastoutCustomScreenSpriteBuffer_87257D4. Source data for a 32-byte copy into the IWRAM
+  sprite buffer unk_3001AA0, used for the Beast Out custom screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: beastout_loadCustomScreenGfx loads this address into r0 as the source for a 0x20-byte copy into
-    unk_3001AA0, the IWRAM sprite buffer, right after queuing the 0x540-byte tile block to VRAM.
+  detail: beastout_loadCustomScreenGfx loads this address into r0 as the source for a 0x20-byte copy into unk_3001AA0,
+    the IWRAM sprite buffer, right after queuing the 0x540-byte tile block to VRAM.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87257D4|beastoutCustomScreenSpriteBuffer_87257D4'
@@ -17,38 +17,40 @@ evidence:
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The label holds 23 bytes that do not form a clear table, so the exact layout is unclear. The
-    0x20-byte copy length is larger than the defined size, so the copied region may run into following
-    data.
+  detail: The label holds 23 bytes that do not form a clear table, so the exact layout is unclear. The 0x20-byte
+    copy length is larger than the defined size, so the copied region may run into following data.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_87257D4|beastoutCustomScreenSpriteBuffer_87257D4)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_87257D4:: / .word 0x45290000, 0x67BE56B6, 0x67BE17DF, 0x17DF4529,
-    0x67BE / .word 0x56B64D6B, 0x452956B6, 0x45294D6B / dword_87257F4:: / .word 0x45290000, 0x67BE56B6,
-    0x452917DF, 0x452967BE, 0x4D6B'
+  result: 'definition and first lines: dword_87257D4:: / .word 0x45290000, 0x67BE56B6, 0x67BE17DF, 0x17DF4529, 0x67BE
+    / .word 0x56B64D6B, 0x452956B6, 0x45294D6B / dword_87257F4:: / .word 0x45290000, 0x67BE56B6, 0x452917DF, 0x452967BE,
+    0x4D6B'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: beastout_loadCustomScreenGfx loads this address into r0 through off_8028778 and sets r2 to 0x20
-    before the copy, so it is the source of a 32-byte transfer into unk_3001AA0. The label is read as
-    the source, not as the buffer itself.
+  detail: beastout_loadCustomScreenGfx loads this address into r0 through off_8028778 and sets r2 to 0x20 before
+    the copy, so it is the source of a 32-byte transfer into unk_3001AA0. The label is read as the source, not as
+    the buffer itself.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87257D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The definition has eight words, which is 32 bytes. That matches the 0x20-byte copy length, so
-    the copy does not read past the label.
+  detail: The definition has eight words, which is 32 bytes. That matches the 0x20-byte copy length, so the copy
+    does not read past the label.
   refs:
   - bn6f/data/dat38_86.s
 changes:
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114225)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
 open_questions:
-- Whether the 0x20-byte copy reads past this 23-byte definition into the next label, and what the byte
-  values represent.
+- Whether the 0x20-byte copy reads past this 23-byte definition into the next label, and what the byte values represent.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

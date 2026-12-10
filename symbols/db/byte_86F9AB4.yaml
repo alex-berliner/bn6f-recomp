@@ -2,22 +2,20 @@ name: byte_86F9AB4
 address: '0x086F9AB4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Three raw bytes (0xEE 0xAC 0xAA) used as the chip_image_ptr of one chip entry
-  in the chip data table. Too short to be a full chip image on its own, so it may be a shared or truncated
-  blob.'
+summary: 'Unidentified data: Three raw bytes (0xEE 0xAC 0xAA) used as the chip_image_ptr of one chip entry in the
+  chip data table. Too short to be a full chip image on its own, so it may be a shared or truncated blob.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86F9AB4 sits at 0x086F9AB4 in bn6f/data/dat38_86.s, 1344 bytes up to chipImageTiles_86F9FF4;
-    1 x .byte. Neighbours: chipImageTiles_86F9574 (Proposed name: chipImageTiles_86F9574. Picture graphics
-    for one chip, ) before, chipImageTiles_86F9FF4 (Proposed name: chipImageTiles_86F9FF4. Picture graphics
-    for one chip, ) after.'
+  detail: 'byte_86F9AB4 sits at 0x086F9AB4 in bn6f/data/dat38_86.s, 1344 bytes up to chipImageTiles_86F9FF4; 1 x
+    .byte. Neighbours: chipImageTiles_86F9574 (Proposed name: chipImageTiles_86F9574. Picture graphics for one chip,
+    ) before, chipImageTiles_86F9FF4 (Proposed name: chipImageTiles_86F9FF4. Picture graphics for one chip, ) after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_86F9AB4::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_86F9AB4:: / .byte 0xDD, 0xDD, 0xDD, 0x12, 0xDD, 0xDD, 0xDD,
-    0xDD, 0xDD / .byte 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0x11, 0x11, 0x1D, 0x11 / .byte 0xDD, 0x1D, 0xDD,
-    0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0x11 / .byte 0xDD, 0xDD, 0x11, 0xDD, 0xDD, 0xD1, 0xDD, 0xDD, 0x1D'
+  result: 'definition and first lines: byte_86F9AB4:: / .byte 0xDD, 0xDD, 0xDD, 0x12, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD
+    / .byte 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0x11, 0x11, 0x1D, 0x11 / .byte 0xDD, 0x1D, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD,
+    0xDD, 0x11 / .byte 0xDD, 0xDD, 0x11, 0xDD, 0xDD, 0xD1, 0xDD, 0xDD, 0x1D'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from ChipDataArr_8021DA8.
@@ -25,20 +23,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 lists it as chip_image_ptr for an entry whose dark_chip_id is 0xFF, so it
-    is read as image data for a chip record.
+  detail: ChipDataArr_8021DA8 lists it as chip_image_ptr for an entry whose dark_chip_id is 0xFF, so it is read
+    as image data for a chip record.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The blob is only 3 bytes long, which is far smaller than a chip image tile set, so the label
-    likely marks a fragment or an overlapping pointer.
+  detail: The blob is only 3 bytes long, which is far smaller than a chip image tile set, so the label likely marks
+    a fragment or an overlapping pointer.
   refs:
   - bn6f/data/dat38_86.s
 open_questions:
-- Whether these bytes are a real image, a palette-like value, or a pointer into a larger blob that the
-  disassembler split apart.
-- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops
-  would settle it.
+- Whether these bytes are a real image, a palette-like value, or a pointer into a larger blob that the disassembler
+  split apart.
+- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

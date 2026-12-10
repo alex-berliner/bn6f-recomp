@@ -2,20 +2,19 @@ name: byte_86C1620
 address: '0x086C1620'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 128-byte block of packed pixel data, probably four 8x8 4bpp tiles, sitting
-  between byte_86C15A0 and byte_86C16A0 in the same pointer table.'
+summary: 'Unidentified data: A 128-byte block of packed pixel data, probably four 8x8 4bpp tiles, sitting between
+  byte_86C15A0 and byte_86C16A0 in the same pointer table.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86C1620 sits at 0x086C1620 in bn6f/data/dat38_60.s, 128 bytes up to byte_86C16A0; 10 x
-    .byte. Neighbours: byte_86C15A0 before, byte_86C16A0 after.'
+  detail: 'byte_86C1620 sits at 0x086C1620 in bn6f/data/dat38_60.s, 128 bytes up to byte_86C16A0; 10 x .byte. Neighbours:
+    byte_86C15A0 before, byte_86C16A0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86C1620::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C1620:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x55, 0x5 / .byte 0x5A, 0x55, 0x0, 0x95, 0xAB, 0xCC, 0x0, 0xA5, 0x9B, 0x / .byte 0x0, 0xD5, 0xBA,
-    0xCA, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x55, 0x0, 0x55, 0xA5, 0x5B, 0x0, 0xCC, 0xBA, 0x59,
-    0x'
+  result: 'definition and first lines: byte_86C1620:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x55,
+    0x5 / .byte 0x5A, 0x55, 0x0, 0x95, 0xAB, 0xCC, 0x0, 0xA5, 0x9B, 0x / .byte 0x0, 0xD5, 0xBA, 0xCA, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0 / .byte 0x55, 0x0, 0x55, 0xA5, 0x5B, 0x0, 0xCC, 0xBA, 0x59, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from sub_811AE7C.
@@ -23,19 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_811AE7C references this label in a .word table next to byte_86C1520, byte_86C15A0, byte_86C16A0
-    and byte_86C1720, so it is one of several same-sized blocks selected from that table.
+  detail: sub_811AE7C references this label in a .word table next to byte_86C1520, byte_86C15A0, byte_86C16A0 and
+    byte_86C1720, so it is one of several same-sized blocks selected from that table.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are nibble-packed with zero rows at the top and a mix of shaded values below, consistent
-    with 4bpp tile graphics.
+  detail: The bytes are nibble-packed with zero rows at the top and a mix of shaded values below, consistent with
+    4bpp tile graphics.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Which graphic set this block belongs to and how sub_811AE7C chooses between the entries.
-- What sub_811AE7C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What sub_811AE7C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

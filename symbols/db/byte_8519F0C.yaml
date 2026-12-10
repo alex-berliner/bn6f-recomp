@@ -7,22 +7,27 @@ evidence:
 - method: data-inspection
   date: '2026-12-10'
   detail: 'byte_8519F0C sits at 0x08519F0C in bn6f/data/dat38_59.s, 416 bytes up to cyberAcademyMapTilemap_851A0AC;
-    47 x .byte. Neighbours: byte_8519D64 (Proposed name: cyberAcademyMapPalette_8519D64. Palette data
-    for the Cy) before, cyberAcademyMapTilemap_851A0AC (Proposed name: cyberAcademyMapTilemap_851A0AC.
-    Background tilemap data) after.'
+    47 x .byte. Neighbours: byte_8519D64 (Proposed name: cyberAcademyMapPalette_8519D64. Palette data for the Cy)
+    before, cyberAcademyMapTilemap_851A0AC (Proposed name: cyberAcademyMapTilemap_851A0AC. Background tilemap data)
+    after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8519F0C::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8519F0C:: / .byte 0x4F, 0x46, 0xCE, 0x39, 0x10, 0x42, 0xA9,
-    0x29, 0x47 / .byte 0x21, 0xE5, 0x14, 0x16, 0x32, 0x32, 0xA, 0xF7, 0x48 / .byte 0x32, 0xA, 0x10, 0x42,
-    0xEF, 0x3D, 0x10, 0x42, 0xEF / .byte 0x3D, 0x69, 0x25, 0xE4, 0x10, 0x52, 0x4A, 0x95, 0x4A'
+  result: 'definition and first lines: byte_8519F0C:: / .byte 0x4F, 0x46, 0xCE, 0x39, 0x10, 0x42, 0xA9, 0x29, 0x47
+    / .byte 0x21, 0xE5, 0x14, 0x16, 0x32, 0x32, 0xA, 0xF7, 0x48 / .byte 0x32, 0xA, 0x10, 0x42, 0xEF, 0x3D, 0x10,
+    0x42, 0xEF / .byte 0x3D, 0x69, 0x25, 0xE4, 0x10, 0x52, 0x4A, 0x95, 0x4A'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8519F0C' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
 open_questions:
-- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

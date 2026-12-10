@@ -2,21 +2,21 @@ name: byte_868D000
 address: '0x0868D000'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte stream about 7 KB long, with a repeating pattern of short records (for
-  example 0x3 and 0x55 separators). It looks like script or event data, not graphics. The only known reader
-  is a byte reference inside byte_80869D6, which is a beast special-attack cutscene segment, so it may
-  be beast special-attack cutscene script data.'
+summary: 'Unidentified data: Byte stream about 7 KB long, with a repeating pattern of short records (for example
+  0x3 and 0x55 separators). It looks like script or event data, not graphics. The only known reader is a byte reference
+  inside byte_80869D6, which is a beast special-attack cutscene segment, so it may be beast special-attack cutscene
+  script data.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_868D000 sits at 0x0868D000 in bn6f/data/dat38_60.s, 7072 bytes up to byte_868EBA0; 590
-    x .byte. Neighbours: byte_868CB78 before, byte_868EBA0 after.'
+  detail: 'byte_868D000 sits at 0x0868D000 in bn6f/data/dat38_60.s, 7072 bytes up to byte_868EBA0; 590 x .byte.
+    Neighbours: byte_868CB78 before, byte_868EBA0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_868D000::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_868D000:: / .byte 0x97, 0x0, 0x3, 0x98, 0x0, 0x3, 0x55, 0x99,
-    0x0, 0x3,  / .byte 0x3, 0x9B, 0x0, 0x3, 0x9C, 0x0, 0x3, 0x48, 0x9D, 0x0,  / .byte 0x63, 0x3, 0x5F,
-    0x63, 0x84, 0x20, 0x35, 0xC6, 0x63, 0 / .byte 0x3, 0xC8, 0x0, 0x3, 0xC9, 0x0, 0x3, 0x5, 0xCA, 0x63, '
+  result: 'definition and first lines: byte_868D000:: / .byte 0x97, 0x0, 0x3, 0x98, 0x0, 0x3, 0x55, 0x99, 0x0, 0x3,  /
+    .byte 0x3, 0x9B, 0x0, 0x3, 0x9C, 0x0, 0x3, 0x48, 0x9D, 0x0,  / .byte 0x63, 0x3, 0x5F, 0x63, 0x84, 0x20, 0x35,
+    0xC6, 0x63, 0 / .byte 0x3, 0xC8, 0x0, 0x3, 0xC9, 0x0, 0x3, 0x5, 0xCA, 0x63, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_80869D6.
@@ -24,21 +24,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a raw byte line inside byte_80869D6, not a pointer, and that label's proposed
-    name points to the beast special-attack cutscene. The caller is data, not a function, so no function
-    can be cited.
+  detail: The only reference is a raw byte line inside byte_80869D6, not a pointer, and that label's proposed name
+    points to the beast special-attack cutscene. The caller is data, not a function, so no function can be cited.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are small mixed values with recurring 0x3 and 0x55 entries and no obvious tile or
-    palette structure, which fits command-style script data.
+  detail: The bytes are small mixed values with recurring 0x3 and 0x55 entries and no obvious tile or palette structure,
+    which fits command-style script data.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- No function reads this block directly. It is not clear whether the cutscene script reaches it by offset
-  or whether it is unused. The exact name depends on the cutscene code that is not in this context.
-- What byte_80869D6 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- No function reads this block directly. It is not clear whether the cutscene script reaches it by offset or whether
+  it is unused. The exact name depends on the cutscene code that is not in this context.
+- What byte_80869D6 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

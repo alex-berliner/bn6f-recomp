@@ -2,21 +2,20 @@ name: byte_81C239C
 address: '0x081C239C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Command-byte script with a 0xB1 end marker and trailing pointers to byte_815FA50
-  and to itself. It is the middle record of a chain that continues to byte_81C23F0, probably a per-object
-  animation or sprite-state script.'
+summary: 'Unidentified data: Command-byte script with a 0xB1 end marker and trailing pointers to byte_815FA50 and
+  to itself. It is the middle record of a chain that continues to byte_81C23F0, probably a per-object animation
+  or sprite-state script.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C239C sits at 0x081C239C in bn6f/data/dat37.s, 84 bytes up to byte_81C23F0; 8 x .byte,
-    2 x .word; names byte_815FA50, byte_81C239C. Neighbours: byte_81C2350 before, byte_81C23F0 after.'
+  detail: 'byte_81C239C sits at 0x081C239C in bn6f/data/dat37.s, 84 bytes up to byte_81C23F0; 8 x .byte, 2 x .word;
+    names byte_815FA50, byte_81C239C. Neighbours: byte_81C2350 before, byte_81C23F0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C239C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C239C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xC1, 0x24, 0xC0, 0x40, 0xD4, 0x37, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x4F,
-    0x81, 0x57, 0x81, 0x5F, 0x81, 0x40, 0xD4,  / .byte 0x40, 0x81, 0xC0, 0x47, 0x81, 0x4F, 0x81, 0x57,
-    0x81, '
+  result: 'definition and first lines: byte_81C239C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xC1, 0x24, 0xC0, 0x40, 0xD4, 0x37, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x4F, 0x81, 0x57, 0x81, 0x5F,
+    0x81, 0x40, 0xD4,  / .byte 0x40, 0x81, 0xC0, 0x47, 0x81, 0x4F, 0x81, 0x57, 0x81, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C239C.
@@ -24,19 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block has the same opcode and 0x81/0x82 pair layout as byte_81C2350, ends with 0xB1 and
-    two .word entries, and the last word points to itself.
+  detail: The block has the same opcode and 0x81/0x82 pair layout as byte_81C2350, ends with 0xB1 and two .word
+    entries, and the last word points to itself.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference shown is the self-pointer, plus the neighbouring record byte_81C23F0 that
-    follows it. No using function is in the context.
+  detail: The only reference shown is the self-pointer, plus the neighbouring record byte_81C23F0 that follows it.
+    No using function is in the context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - The function that reads this record, the meaning of the opcodes, and what byte_815FA50 points to.
-- What byte_81C239C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C239C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

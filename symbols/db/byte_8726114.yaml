@@ -2,32 +2,35 @@ name: byte_8726114
 address: '0x08726114'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipIconGateTileA_8726114. Small 20-byte icon graphic for a gate-type chip entry
-  in the chip data table. Its rows repeat a few nibble patterns, which suggests a simple shutter or gate
-  picture.'
+summary: 'Proposed name: chipIconGateTileA_8726114. Small 20-byte icon graphic for a gate-type chip entry in the
+  chip data table. Its rows repeat a few nibble patterns, which suggests a simple shutter or gate picture.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses it as chip_icon_ptr for an entry with chip_gate_usage_limit 0x03 and
-    dark_chip_id 0xFF, so it is the icon of a gate chip.
+  detail: ChipDataArr_8021DA8 uses it as chip_icon_ptr for an entry with chip_gate_usage_limit 0x03 and dark_chip_id
+    0xFF, so it is the icon of a gate chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8726114|chipIconGateTileA_8726114' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8726114|chipIconGateTileA_8726114' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 20 bytes are built from a few repeated byte patterns (0x68 0x66 0x88 0x95, 0x55, 0x99),
-    which fits a small flat icon rather than a full tile.
+  detail: The 20 bytes are built from a few repeated byte patterns (0x68 0x66 0x88 0x95, 0x55, 0x99), which fits
+    a small flat icon rather than a full tile.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8726114|chipIconGateTileA_8726114)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8726114:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x44, 0x88, 0x88, 0x59, 0x84, 0x48, 0x81, 0x59, 0x88 / .byte 0x14, 0x11, 0x59,
-    0x88, 0x14, 0x12, 0x59, 0x88, 0x14 / .byte 0x12, 0x59, 0x88, 0x14, 0x11, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8726114:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x44, 0x88, 0x88, 0x59, 0x84, 0x48, 0x81, 0x59, 0x88 / .byte 0x14, 0x11, 0x59, 0x88, 0x14, 0x12, 0x59,
+    0x88, 0x14 / .byte 0x12, 0x59, 0x88, 0x14, 0x11, 0x99, 0x99, 0x99, 0x99'
 open_questions:
-- The exact picture is not confirmed, and the 20-byte icon format and its palette are not checked against
-  the renderer.
+- The exact picture is not confirmed, and the 20-byte icon format and its palette are not checked against the renderer.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

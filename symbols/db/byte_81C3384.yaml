@@ -2,21 +2,20 @@ name: byte_81C3384
 address: '0x081C3384'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Longer byte command stream of about 80 bytes with the same command and value
-  pair pattern as its neighbours, mostly repeated 0xD2 and 0x81 to 0x82 entries, ending with the same
-  kind of trailer and three-pointer link table to byte_815FDF8, byte_81C3384 and byte_81C33D4.'
+summary: 'Unidentified data: Longer byte command stream of about 80 bytes with the same command and value pair pattern
+  as its neighbours, mostly repeated 0xD2 and 0x81 to 0x82 entries, ending with the same kind of trailer and three-pointer
+  link table to byte_815FDF8, byte_81C3384 and byte_81C33D4.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C3384 sits at 0x081C3384 in bn6f/data/dat37.s, 80 bytes up to byte_81C33D4; 8 x .byte.
-    Neighbours: byte_81C3348 before, byte_81C33D4 after.'
+  detail: 'byte_81C3384 sits at 0x081C3384 in bn6f/data/dat37.s, 80 bytes up to byte_81C33D4; 8 x .byte. Neighbours:
+    byte_81C3348 before, byte_81C33D4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C3384::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C3384:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xC1, 0x / .byte 0xBE, 0x7F, 0xC2, 0x30, 0xC4, 0x10, 0xC0, 0x40, 0xD2,  / .byte 0x7F, 0x81,
-    0xC0, 0x4F, 0x81, 0x5F, 0x81, 0x40, 0xD2,  / .byte 0x81, 0xC0, 0x4F, 0x81, 0x5F, 0x81, 0x40, 0xD2,
-    0x28, '
+  result: 'definition and first lines: byte_81C3384:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xC1,
+    0x / .byte 0xBE, 0x7F, 0xC2, 0x30, 0xC4, 0x10, 0xC0, 0x40, 0xD2,  / .byte 0x7F, 0x81, 0xC0, 0x4F, 0x81, 0x5F,
+    0x81, 0x40, 0xD2,  / .byte 0x81, 0xC0, 0x4F, 0x81, 0x5F, 0x81, 0x40, 0xD2, 0x28, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C33D4.
@@ -25,19 +24,24 @@ evidence:
 - method: data-inspection
   date: '2026-12-10'
   detail: The bytes repeat a regular group of 0xC0, 0x4F, 0x81, 0x5F, 0x81, 0x40, 0xD2 entries with incrementing
-    values, which points to a list of repeated frame or tile entries rather than free-form data. The block
-    also ends with a trailer and pointer header like the others.
+    values, which points to a list of repeated frame or tile entries rather than free-form data. The block also
+    ends with a trailer and pointer header like the others.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced only from the trailing words of byte_81C33D4 as part of the same pointer chain.
-    No function that reads it appears in the context.
+  detail: It is referenced only from the trailing words of byte_81C33D4 as part of the same pointer chain. No function
+    that reads it appears in the context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - The meaning of the 0xC0 to 0xD2 opcodes and the consumer function are not given in the context.
-- What byte_81C33D4 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C33D4 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

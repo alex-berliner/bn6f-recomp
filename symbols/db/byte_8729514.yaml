@@ -2,8 +2,8 @@ name: byte_8729514
 address: '0x08729514'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipIconGfx_8729514. Small icon pixel data for one chip entry in the chip data
-  table, drawn with its own palette.'
+summary: 'Proposed name: chipIconGfx_8729514. Small icon pixel data for one chip entry in the chip data table, drawn
+  with its own palette.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -11,21 +11,26 @@ evidence:
     as its image.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8729514|chipIconGfx_8729514' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8729514|chipIconGfx_8729514' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 20 bytes are 4bpp-style pixel rows, and the content differs from byte_8729494 only in the
-    first row, which is consistent with a different icon of the same size.
+  detail: The 20 bytes are 4bpp-style pixel rows, and the content differs from byte_8729494 only in the first row,
+    which is consistent with a different icon of the same size.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8729514|chipIconGfx_8729514)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8729514:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x88, 0x66, 0x66, 0x59, 0x68, 0x34, 0x43, 0x59, 0x46 / .byte 0x33, 0x66, 0x59,
-    0x66, 0x64, 0x34, 0x59, 0x68, 0x46 / .byte 0x33, 0x59, 0x88, 0x36, 0x43, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8729514:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x88, 0x66, 0x66, 0x59, 0x68, 0x34, 0x43, 0x59, 0x46 / .byte 0x33, 0x66, 0x59, 0x66, 0x64, 0x34, 0x59,
+    0x68, 0x46 / .byte 0x33, 0x59, 0x88, 0x36, 0x43, 0x99, 0x99, 0x99, 0x99'
 open_questions:
 - The icon size and the exact chip it belongs to are not confirmed by the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

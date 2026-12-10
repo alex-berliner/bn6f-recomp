@@ -2,22 +2,20 @@ name: byte_81C2CB0
 address: '0x081C2CB0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 52 byte record with the same header of command bytes as its neighbours,
-  followed by a longer run of paired command bytes (0xD1, 0xD2, 0x82, 0x83) and a 0xB1 terminator. It
-  ends with a word pointing to byte_815FC9C and a self pointer word. Likely a longer entry in the same
-  list of records.'
+summary: 'Unidentified data: A 52 byte record with the same header of command bytes as its neighbours, followed
+  by a longer run of paired command bytes (0xD1, 0xD2, 0x82, 0x83) and a 0xB1 terminator. It ends with a word pointing
+  to byte_815FC9C and a self pointer word. Likely a longer entry in the same list of records.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2CB0 sits at 0x081C2CB0 in bn6f/data/dat37.s, 52 bytes up to byte_81C2CE4; 5 x .byte,
-    2 x .word; names byte_815FC9C, byte_81C2CB0. Neighbours: byte_81C2C90 before, byte_81C2CE4 after.'
+  detail: 'byte_81C2CB0 sits at 0x081C2CB0 in bn6f/data/dat37.s, 52 bytes up to byte_81C2CE4; 5 x .byte, 2 x .word;
+    names byte_815FC9C, byte_81C2CB0. Neighbours: byte_81C2C90 before, byte_81C2CE4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2CB0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2CB0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x48, 0xBF, 0x / .byte 0xD2, 0x45, 0x60, 0x83, 0xD1, 0x45, 0x4, 0x82, 0xD2, 0 / .byte 0x7F, 0x83,
-    0xD1, 0x48, 0x4, 0x82, 0xD2, 0x54, 0x40, 0 / .byte 0xD1, 0x54, 0x4, 0x82, 0xD2, 0x54, 0x20, 0x83,
-    0xB1, 0'
+  result: 'definition and first lines: byte_81C2CB0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x48, 0xBF,
+    0x / .byte 0xD2, 0x45, 0x60, 0x83, 0xD1, 0x45, 0x4, 0x82, 0xD2, 0 / .byte 0x7F, 0x83, 0xD1, 0x48, 0x4, 0x82,
+    0xD2, 0x54, 0x40, 0 / .byte 0xD1, 0x54, 0x4, 0x82, 0xD2, 0x54, 0x20, 0x83, 0xB1, 0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2CB0.
@@ -30,9 +28,14 @@ evidence:
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The meaning of the 0xD1 to 0xD2 and 0x82 to 0x83 commands is unknown, and the users of this record are
-  not in the context.
-- What byte_81C2CB0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The meaning of the 0xD1 to 0xD2 and 0x82 to 0x83 commands is unknown, and the users of this record are not in
+  the context.
+- What byte_81C2CB0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

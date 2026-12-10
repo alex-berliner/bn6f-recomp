@@ -2,19 +2,19 @@ name: unk_85822E8
 address: '0x085822E8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 32 byte palette frame of 16 BGR555 colours, the next step after unk_85822C8
-  in the warp palette cycle, with a delay of 5 frames.'
+summary: 'Unidentified data: A 32 byte palette frame of 16 BGR555 colours, the next step after unk_85822C8 in the
+  warp palette cycle, with a delay of 5 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_85822E8 sits at 0x085822E8 in bn6f/data/dat38_60.s, 32 bytes up to byte_8582308; 1 x .word.
-    Neighbours: unk_85822C8 before, byte_8582308 after.'
+  detail: 'unk_85822E8 sits at 0x085822E8 in bn6f/data/dat38_60.s, 32 bytes up to byte_8582308; 1 x .word. Neighbours:
+    unk_85822C8 before, byte_8582308 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_85822E8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_85822E8:: / .word 0x7EB1739C, 0x6A0C6A0C, 0x6A0C7E8A, 0x7EAE7E8A,
-    0x7F16 / byte_8582308:: / .word 0x00001DC0, 0x00000018, 0x00000000, 0x00001410, 0x0000 / .word 0xF001F001,
-    0xF001F001, 0x24017001, 0x05301717, 0x0530'
+  result: 'definition and first lines: unk_85822E8:: / .word 0x7EB1739C, 0x6A0C6A0C, 0x6A0C7E8A, 0x7EAE7E8A, 0x7F16
+    / byte_8582308:: / .word 0x00001DC0, 0x00000018, 0x00000000, 0x00001410, 0x0000 / .word 0xF001F001, 0xF001F001,
+    0x24017001, 0x05301717, 0x0530'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -22,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used at top level in bn6f/maps/ExpoSite/warps_gfx_anims.s with gfx_anim_data_ptr delay 0x00000005,
-    after unk_85822C8 in the same sequence that starts with the palette copy to unk_3001A40.
+  detail: Used at top level in bn6f/maps/ExpoSite/warps_gfx_anims.s with gfx_anim_data_ptr delay 0x00000005, after
+    unk_85822C8 in the same sequence that starts with the palette copy to unk_3001A40.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Nearly identical to unk_85822C8 in its first seven words. Only the last word differs (0x009F0058
-    instead of 0x00310058), which fits a small colour change within a palette cycle.
+  detail: Nearly identical to unk_85822C8 in its first seven words. Only the last word differs (0x009F0058 instead
+    of 0x00310058), which fits a small colour change within a palette cycle.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether the differing last word is a meaningful palette change or an alternate frame, and how the sequence
-  loops back after this frame.
-- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Whether the differing last word is a meaningful palette change or an alternate frame, and how the sequence loops
+  back after this frame.
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

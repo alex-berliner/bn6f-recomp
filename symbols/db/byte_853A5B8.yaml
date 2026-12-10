@@ -2,20 +2,20 @@ name: byte_853A5B8
 address: '0x0853A5B8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Animation frame data for a Seaside Town warp graphics animation, read through
-  gfx_anim_data_ptr with a 10-frame delay. Holds 32 bytes of 16-bit little-endian frame or tile words,
-  ending in a gfx_anim_loop style sequence, and shares many values with its neighbours.'
+summary: 'Unidentified data: Animation frame data for a Seaside Town warp graphics animation, read through gfx_anim_data_ptr
+  with a 10-frame delay. Holds 32 bytes of 16-bit little-endian frame or tile words, ending in a gfx_anim_loop style
+  sequence, and shares many values with its neighbours.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_853A5B8 sits at 0x0853A5B8 in bn6f/data/dat38_59.s, 32 bytes up to byte_853A5D8; 4 x .byte.
-    Neighbours: byte_853A598 before, byte_853A5D8 after.'
+  detail: 'byte_853A5B8 sits at 0x0853A5B8 in bn6f/data/dat38_59.s, 32 bytes up to byte_853A5D8; 4 x .byte. Neighbours:
+    byte_853A598 before, byte_853A5D8 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_853A5B8::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_853A5B8:: / .byte 0xB, 0x7E, 0xB, 0x7E, 0xB, 0x7E, 0xB9, 0x7F,
-    0x4E / .byte 0x7F, 0x71, 0x76, 0xB1, 0x76, 0xB9, 0x7F, 0xB0, 0x76 / .byte 0x4A, 0x7E, 0x4A, 0x7E,
-    0x89, 0x7E, 0x0, 0x7E, 0x39 / .byte 0x67, 0x9C, 0x7B, 0x89, 0x7E'
+  result: 'definition and first lines: byte_853A5B8:: / .byte 0xB, 0x7E, 0xB, 0x7E, 0xB, 0x7E, 0xB9, 0x7F, 0x4E
+    / .byte 0x7F, 0x71, 0x76, 0xB1, 0x76, 0xB9, 0x7F, 0xB0, 0x76 / .byte 0x4A, 0x7E, 0x4A, 0x7E, 0x89, 0x7E, 0x0,
+    0x7E, 0x39 / .byte 0x67, 0x9C, 0x7B, 0x89, 0x7E'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -24,19 +24,24 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Referenced at top level of bn6f/maps/SeasideTown/warps_gfx_anims.s:83 among a chain of gfx_anim_data_ptr
-    entries (byte_853A578, byte_853A598, byte_853A5B8, byte_853A5D8) that all use delay 0x0A, followed
-    by gfx_anim_loop. No named using function appears in the context.
+    entries (byte_853A578, byte_853A598, byte_853A5B8, byte_853A5D8) that all use delay 0x0A, followed by gfx_anim_loop.
+    No named using function appears in the context.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is a 16-word run of 0x7E and 0x7F high-byte values, similar in form to the neighbouring
-    byte_853A598 and byte_853A5D8, which suggests a sequence of animation frames for the same warp effect.
+  detail: The data is a 16-word run of 0x7E and 0x7F high-byte values, similar in form to the neighbouring byte_853A598
+    and byte_853A5D8, which suggests a sequence of animation frames for the same warp effect.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
 - The exact consumer of the frame words and what they select are not shown in the context.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

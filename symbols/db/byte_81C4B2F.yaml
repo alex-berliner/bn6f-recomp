@@ -2,22 +2,20 @@ name: byte_81C4B2F
 address: '0x081C4B2E'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Command-byte record of about 73 bytes. It opens with a run of 0xBC to 0xBF
-  parameter bytes, has a block terminated by 0xB1, and ends with three pointers to other data labels.
-  Likely one entry in a chained table of graphics or animation records.'
+summary: 'Unidentified data: Command-byte record of about 73 bytes. It opens with a run of 0xBC to 0xBF parameter
+  bytes, has a block terminated by 0xB1, and ends with three pointers to other data labels. Likely one entry in
+  a chained table of graphics or animation records.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4B2F sits at 0x081C4B2E in bn6f/data/dat37.s, 74 bytes up to byte_81C4B78; 7 x .byte,
-    3 x .word; names byte_8160404, byte_81C4AF8, byte_81C4B2F. Neighbours: byte_81C4AF8 before, byte_81C4B78
-    after.'
+  detail: 'byte_81C4B2F sits at 0x081C4B2E in bn6f/data/dat37.s, 74 bytes up to byte_81C4B78; 7 x .byte, 3 x .word;
+    names byte_8160404, byte_81C4AF8, byte_81C4B2F. Neighbours: byte_81C4AF8 before, byte_81C4B78 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4B2F::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4B2F:: / .byte 0xBC, 0x0, 0x84, 0xBD, 0x0, 0xBF, 0x0, 0xBE,
-    0x60, 0xC / .byte 0x8, 0xC0, 0x38, 0xEC, 0x38, 0x7F, 0x85, 0xC0, 0x30, 0 / .byte 0x28, 0x85, 0x20,
-    0x85, 0x18, 0x85, 0x11, 0x85, 0x9, 0 / .byte 0x1, 0x85, 0x38, 0xF3, 0x35, 0x40, 0x85, 0xC0, 0x30,
-    0'
+  result: 'definition and first lines: byte_81C4B2F:: / .byte 0xBC, 0x0, 0x84, 0xBD, 0x0, 0xBF, 0x0, 0xBE, 0x60,
+    0xC / .byte 0x8, 0xC0, 0x38, 0xEC, 0x38, 0x7F, 0x85, 0xC0, 0x30, 0 / .byte 0x28, 0x85, 0x20, 0x85, 0x18, 0x85,
+    0x11, 0x85, 0x9, 0 / .byte 0x1, 0x85, 0x38, 0xF3, 0x35, 0x40, 0x85, 0xC0, 0x30, 0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4B2F.
@@ -25,21 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes repeat the same 0xBC, 0xBB, 0xBD, 0xBE, 0xBF header pattern seen in the neighbouring
-    blocks, then a 0xB1 terminator. The tail is three .word pointers, one to byte_8160404 and two to neighbouring
-    labels in the same region.
+  detail: The bytes repeat the same 0xBC, 0xBB, 0xBD, 0xBE, 0xBF header pattern seen in the neighbouring blocks,
+    then a 0xB1 terminator. The tail is three .word pointers, one to byte_8160404 and two to neighbouring labels
+    in the same region.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The only reference line is the label's own data block, so no using function is shown and its
-    game-level role is not confirmed.
+  detail: The only reference line is the label's own data block, so no using function is shown and its game-level
+    role is not confirmed.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which function reads this record and what the command bytes and pointers select. The context names no
-  caller.
-- What byte_81C4B2F do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which function reads this record and what the command bytes and pointers select. The context names no caller.
+- What byte_81C4B2F do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,21 +2,20 @@ name: byte_81C25AC
 address: '0x081C25AC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte script block of about 52 bytes, same family as its neighbours. It has
-  the same 10-byte header, a short run of command and value pairs, then a 0xB1 marker and a tail of two
-  words. The first tail word points to byte_815FAB0 and the second points back to this block.'
+summary: 'Unidentified data: Byte script block of about 52 bytes, same family as its neighbours. It has the same
+  10-byte header, a short run of command and value pairs, then a 0xB1 marker and a tail of two words. The first
+  tail word points to byte_815FAB0 and the second points back to this block.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C25AC sits at 0x081C25AC in bn6f/data/dat37.s, 52 bytes up to byte_81C25E0; 5 x .byte,
-    2 x .word; names byte_815FAB0, byte_81C25AC. Neighbours: byte_81C2564 before, byte_81C25E0 after.'
+  detail: 'byte_81C25AC sits at 0x081C25AC in bn6f/data/dat37.s, 52 bytes up to byte_81C25E0; 5 x .byte, 2 x .word;
+    names byte_815FAB0, byte_81C25AC. Neighbours: byte_81C2564 before, byte_81C25E0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C25AC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C25AC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD1, 0x35, 0x20, 0x82, 0x37, 0x60, 0x82, 0x3B, 0x7F,  / .byte 0x3C, 0x82,
-    0x3B, 0x82, 0x34, 0x70, 0x82, 0x33, 0x82,  / .byte 0x60, 0x82, 0x2C, 0x40, 0x82, 0x2B, 0x20, 0x82,
-    0xB1, '
+  result: 'definition and first lines: byte_81C25AC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD1, 0x35, 0x20, 0x82, 0x37, 0x60, 0x82, 0x3B, 0x7F,  / .byte 0x3C, 0x82, 0x3B, 0x82, 0x34, 0x70,
+    0x82, 0x33, 0x82,  / .byte 0x60, 0x82, 0x2C, 0x40, 0x82, 0x2B, 0x20, 0x82, 0xB1, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C25AC.
@@ -24,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The header bytes match byte_81C2564 exactly, and the block sits in the same run of entries.
-    The body is again command-value pairs, with 0xD1 in place of 0xD9 and a different sequence of values.
+  detail: The header bytes match byte_81C2564 exactly, and the block sits in the same run of entries. The body is
+    again command-value pairs, with 0xD1 in place of 0xD9 and a different sequence of values.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The tail is the same shape as the neighbouring blocks: a 0xB1 marker, the constant 0x0, 0x1,
-    0x0, 0x80, 0x0 run, then a pointer to the next data block and a self-reference.'
+  detail: 'The tail is the same shape as the neighbouring blocks: a 0xB1 marker, the constant 0x0, 0x1, 0x0, 0x80,
+    0x0 run, then a pointer to the next data block and a self-reference.'
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - The reader of this block is not in the context. The meaning of the command bytes and the target at byte_815FAB0
   are also unknown.
-- What byte_81C25AC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C25AC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,22 +2,21 @@ name: byte_81C2564
 address: '0x081C2564'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte script block of about 72 bytes. It opens with a fixed 10-byte header,
-  then pairs of command and value bytes (0xD9, 0xC0, 0x82 and similar), and ends with 0xB1 and a short
-  tail. The tail holds two pointers, one to byte_815FAA4 and one back to this block''s own address. Likely
-  an animation or effect script, but no reader is visible in the context.'
+summary: 'Unidentified data: Byte script block of about 72 bytes. It opens with a fixed 10-byte header, then pairs
+  of command and value bytes (0xD9, 0xC0, 0x82 and similar), and ends with 0xB1 and a short tail. The tail holds
+  two pointers, one to byte_815FAA4 and one back to this block''s own address. Likely an animation or effect script,
+  but no reader is visible in the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2564 sits at 0x081C2564 in bn6f/data/dat37.s, 72 bytes up to byte_81C25AC; 7 x .byte,
-    2 x .word; names byte_815FAA4, byte_81C2564. Neighbours: byte_81C2534 before, byte_81C25AC after.'
+  detail: 'byte_81C2564 sits at 0x081C2564 in bn6f/data/dat37.s, 72 bytes up to byte_81C25AC; 7 x .byte, 2 x .word;
+    names byte_815FAA4, byte_81C2564. Neighbours: byte_81C2534 before, byte_81C25AC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2564::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2564:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xC1, 0x18, 0xC0, 0x40, 0xD9, 0x35, 0x7F, 0x82, 0xC0,  / .byte 0x82, 0x4F,
-    0x82, 0x57, 0x82, 0x5F, 0x82, 0x40, 0xD9,  / .byte 0x40, 0x82, 0xC0, 0x47, 0x82, 0x4F, 0x82, 0x57,
-    0x82, '
+  result: 'definition and first lines: byte_81C2564:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xC1, 0x18, 0xC0, 0x40, 0xD9, 0x35, 0x7F, 0x82, 0xC0,  / .byte 0x82, 0x4F, 0x82, 0x57, 0x82, 0x5F,
+    0x82, 0x40, 0xD9,  / .byte 0x40, 0x82, 0xC0, 0x47, 0x82, 0x4F, 0x82, 0x57, 0x82, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2564.
@@ -25,22 +24,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Every block in this group starts with the same 10-byte header (0xBC, 0xBB, 0xBD, 0xBF, 0xBE
-    pairs). The body is then made of command-value pairs, which looks like a script or frame sequence
-    rather than plain graphics or table data.
+  detail: Every block in this group starts with the same 10-byte header (0xBC, 0xBB, 0xBD, 0xBF, 0xBE pairs). The
+    body is then made of command-value pairs, which looks like a script or frame sequence rather than plain graphics
+    or table data.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The trailing words point to byte_815FAA4 and back to byte_81C2564 itself. That suggests a small
-    record whose second word is a self-reference or loop marker, though no function in the context reads
-    it.
+  detail: The trailing words point to byte_815FAA4 and back to byte_81C2564 itself. That suggests a small record
+    whose second word is a self-reference or loop marker, though no function in the context reads it.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- No using function appears in the context, so it is unclear which routine reads this script, what the
-  0xBx and 0xDx opcodes mean, and what byte_815FAA4 holds.
-- What byte_81C2564 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- No using function appears in the context, so it is unclear which routine reads this script, what the 0xBx and
+  0xDx opcodes mean, and what byte_815FAA4 holds.
+- What byte_81C2564 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

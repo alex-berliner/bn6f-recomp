@@ -2,19 +2,19 @@ name: byte_81BC4F4
 address: '0x081BC4F4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Music track command bytes: a 38-byte stream of sequencer opcodes and parameters
-  (0xBx and 0x8x to 0xCx style values), read as track data through dword_81BC534.'
+summary: 'Unidentified data: Music track command bytes: a 38-byte stream of sequencer opcodes and parameters (0xBx
+  and 0x8x to 0xCx style values), read as track data through dword_81BC534.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BC4F4 sits at 0x081BC4F4 in bn6f/data/dat37.s, 38 bytes up to byte_81BC51A; 4 x .byte.
-    Neighbours: dword_81BC4E8 before, byte_81BC51A after.'
+  detail: 'byte_81BC4F4 sits at 0x081BC4F4 in bn6f/data/dat37.s, 38 bytes up to byte_81BC51A; 4 x .byte. Neighbours:
+    dword_81BC4E8 before, byte_81BC51A after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BC4F4::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BC4F4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xC2, 0x / .byte 0xBE, 0x60, 0xC4, 0x20, 0xD2, 0x24, 0x60, 0x83, 0x25,  / .byte 0x83, 0x26,
-    0x7F, 0x83, 0xE9, 0x27, 0x9A, 0xD3, 0x27,  / .byte 0x84, 0x27, 0x20, 0x84, 0x27, 0x10, 0x84, 0xB1'
+  result: 'definition and first lines: byte_81BC4F4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xC2,
+    0x / .byte 0xBE, 0x60, 0xC4, 0x20, 0xD2, 0x24, 0x60, 0x83, 0x25,  / .byte 0x83, 0x26, 0x7F, 0x83, 0xE9, 0x27,
+    0x9A, 0xD3, 0x27,  / .byte 0x84, 0x27, 0x20, 0x84, 0x27, 0x10, 0x84, 0xB1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81BC534.
@@ -28,13 +28,18 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes alternate command bytes such as 0xBB, 0xBD, 0xBF and 0xC2 with small values, and end
-    with 0xB1, which looks like a sequencer track rather than graphics or text.
+  detail: The bytes alternate command bytes such as 0xBB, 0xBD, 0xBF and 0xC2 with small values, and end with 0xB1,
+    which looks like a sequencer track rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which song this track belongs to and the exact opcode meanings for the 0xBx and 0x8x to 0xCx bytes.
-- What dword_81BC534 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What dword_81BC534 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

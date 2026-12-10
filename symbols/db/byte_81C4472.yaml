@@ -2,22 +2,21 @@ name: byte_81C4472
 address: '0x081C4472'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Record of about 46 bytes: a command byte stream followed by a 0x0002 header,
-  the words 0x0080 and 0x0000, and three pointer words. Two of the pointers lead to byte_816026C and byte_81C4458,
-  and one points back at the record itself. It looks like a table entry that groups a command stream with
-  pointers to related data, but the field layout is not confirmed.'
+summary: 'Unidentified data: Record of about 46 bytes: a command byte stream followed by a 0x0002 header, the words
+  0x0080 and 0x0000, and three pointer words. Two of the pointers lead to byte_816026C and byte_81C4458, and one
+  points back at the record itself. It looks like a table entry that groups a command stream with pointers to related
+  data, but the field layout is not confirmed.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4472 sits at 0x081C4472 in bn6f/data/dat37.s, 46 bytes up to byte_81C44A0; 4 x .byte,
-    3 x .word; names byte_816026C, byte_81C4458, byte_81C4472. Neighbours: byte_81C4458 before, byte_81C44A0
-    after.'
+  detail: 'byte_81C4472 sits at 0x081C4472 in bn6f/data/dat37.s, 46 bytes up to byte_81C44A0; 4 x .byte, 3 x .word;
+    names byte_816026C, byte_81C4458, byte_81C4472. Neighbours: byte_81C4458 before, byte_81C44A0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4472::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4472:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0xBF, 0x7F, 0xBE,
-    0x40, 0xD0, 0x / .byte 0x4, 0x81, 0xFD, 0x3C, 0x7F, 0xAB, 0xBE, 0x30, 0x82, 0 / .byte 0x82, 0x10,
-    0x82, 0x8, 0x82, 0x0, 0x82, 0xB1, 0x0, 0x0 / .byte 0x2, 0x0, 0x80, 0x0'
+  result: 'definition and first lines: byte_81C4472:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0xBF, 0x7F, 0xBE, 0x40, 0xD0,
+    0x / .byte 0x4, 0x81, 0xFD, 0x3C, 0x7F, 0xAB, 0xBE, 0x30, 0x82, 0 / .byte 0x82, 0x10, 0x82, 0x8, 0x82, 0x0,
+    0x82, 0xB1, 0x0, 0x0 / .byte 0x2, 0x0, 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4472.
@@ -25,21 +24,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block has a command stream similar to its neighbours, then a fixed header (0x02, 0x00, 0x80,
-    0x00) and three .word pointers. The pointers reference byte_816026C, the previous block byte_81C4458,
-    and this block itself.
+  detail: The block has a command stream similar to its neighbours, then a fixed header (0x02, 0x00, 0x80, 0x00)
+    and three .word pointers. The pointers reference byte_816026C, the previous block byte_81C4458, and this block
+    itself.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The context only shows byte_81C44A0 referencing this block, and that reference is again a data
-    pointer inside the chain. No reading function is shown.
+  detail: The context only shows byte_81C44A0 referencing this block, and that reference is again a data pointer
+    inside the chain. No reading function is shown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the header words 0x0002 and 0x0080 mean, and whether the self-referencing pointer is a loop, a
-  null marker, or a stored address for a reader.
-- What byte_81C4472 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the header words 0x0002 and 0x0080 mean, and whether the self-referencing pointer is a loop, a null marker,
+  or a stored address for a reader.
+- What byte_81C4472 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

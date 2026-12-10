@@ -2,30 +2,35 @@ name: byte_8725E94
 address: '0x08725E94'
 kind: data
 status: probable
-summary: 'Proposed name: chipIconGfx_8725E94. Small packed icon graphics for a second chip entry, read
-  as that chip''s menu icon in the chip data table.'
+summary: 'Proposed name: chipIconGfx_8725E94. Small packed icon graphics for a second chip entry, read as that chip''s
+  menu icon in the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a chip entry, with a separate chip
-    image pointer and palette pointer in the same record.
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a chip entry, with a separate chip image pointer
+    and palette pointer in the same record.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725E94|chipIconGfx_8725E94' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725E94|chipIconGfx_8725E94' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 20 bytes with the same 4-byte row structure and 0x95 separators as its neighbour, differing
-    only in the pixel values.
+  detail: About 20 bytes with the same 4-byte row structure and 0x95 separators as its neighbour, differing only
+    in the pixel values.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8725E94|chipIconGfx_8725E94)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8725E94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x68, 0x66, 0x66, 0x59, 0x68 / .byte 0x33, 0x33, 0x59,
-    0x68, 0x66, 0x36, 0x59, 0x68, 0x66 / .byte 0x66'
+  result: 'definition and first lines: byte_8725E94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x88, 0x88, 0x88, 0x59, 0x68, 0x66, 0x66, 0x59, 0x68 / .byte 0x33, 0x33, 0x59, 0x68, 0x66, 0x36, 0x59,
+    0x68, 0x66 / .byte 0x66'
 open_questions:
 - The owning chip and the exact tile format are not shown in the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,19 +2,19 @@ name: byte_85ABD14
 address: '0x085ABD14'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 32-byte palette frame of 16 BGR555 colors, one step in a cycle of palette
-  frames played by the JudgeTree warp animation.'
+summary: 'Unidentified data: One 32-byte palette frame of 16 BGR555 colors, one step in a cycle of palette frames
+  played by the JudgeTree warp animation.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABD14 sits at 0x085ABD14 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABD34; 3 x .byte.
-    Neighbours: byte_85ABCF4 before, byte_85ABD34 after.'
+  detail: 'byte_85ABD14 sits at 0x085ABD14 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABD34; 3 x .byte. Neighbours:
+    byte_85ABCF4 before, byte_85ABD34 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABD14::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABD14:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x59, 0x5, / .byte 0x11, 0x9E, 0x1E, 0x1F, 0x2B, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0x23, 0x1F, 0xCF,
-    0x1F, 0xBF, 0x3, 0xFF, 0x7F, 0x4, 0x / byte_85ABD34::'
+  result: 'definition and first lines: byte_85ABD14:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
+    0x5, / .byte 0x11, 0x9E, 0x1E, 0x1F, 0x2B, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0x23, 0x1F, 0xCF, 0x1F, 0xBF, 0x3,
+    0xFF, 0x7F, 0x4, 0x / byte_85ABD34::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -28,14 +28,19 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes are 16 GBA palette words. Its contents shift slightly from the frames before and
-    after it, consistent with a palette cycle.
+  detail: The 32 bytes are 16 GBA palette words. Its contents shift slightly from the frames before and after it,
+    consistent with a palette cycle.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Which palette slots this frame affects and where it sits in the cycle. No function name is given in
-  the context to confirm the warp use.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Which palette slots this frame affects and where it sits in the cycle. No function name is given in the context
+  to confirm the warp use.
+- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

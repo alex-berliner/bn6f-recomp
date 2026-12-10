@@ -1,20 +1,19 @@
 name: byte_81BBC80
 address: '0x081BBC80'
 kind: data
-status: probable
-summary: 'Proposed name: musicTrackStream_81BBC80. Track command stream for a one-track song. dword_81BBC94
-  stores its address as the track pointer in the song header.'
+status: hypothesis
+summary: 'Unidentified data: Sound driver track command stream for one music track. It holds note-like command bytes
+  for tempo, voice, volume, pan, and an end marker.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BBC80 sits at 0x081BBC80 in bn6f/data/dat37.s, 20 bytes up to dword_81BBC94; 2 x .byte.
-    Neighbours: dword_81BBC74 before, dword_81BBC94 after.'
+  detail: 'byte_81BBC80 sits at 0x081BBC80 in bn6f/data/dat37.s, 20 bytes up to dword_81BBC94; 2 x .byte. Neighbours:
+    dword_81BBC74 before, dword_81BBC94 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BBC80::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BBC80:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x50, 0xBF, 0x / .byte 0xCD, 0x8, 0x7F, 0x9, 0x5, 0xD7, 0x5F, 0x7F, 0x88, 0xB / dword_81BBC94:: /
-    .word 0x800001'
+  result: 'definition and first lines: byte_81BBC80:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x50, 0xBF,
+    0x / .byte 0xCD, 0x8, 0x7F, 0x9, 0x5, 0xD7, 0x5F, 0x7F, 0x88, 0xB / dword_81BBC94:: / .word 0x800001'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81BBC94.
@@ -22,28 +21,18 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes BC, BB, BD, BE, BF and B1 repeat in a pattern typical of track commands, and the stream
-    ends with 0xB1. Only dword_81BBC94 points to it, and that is a data label, not a function.
+  detail: The bytes BC, BB, BD, BE, BF and B1 repeat in a pattern typical of track commands, and the stream ends
+    with 0xB1. Only dword_81BBC94 points to it, and that is a data label, not a function.
   refs:
   - bn6f/data/dat37.s
-- method: caller-analysis
-  date: '2026-12-10'
-  detail: dword_81BBC94 holds 0x800001, then a pointer to the voice group byte_8157C90, then a pointer
-    to byte_81BBC80 as the track data. The label is only stored as an address, with no indexing, loop
-    or copy length shown, so the record size and element size are not known from the context.
-  refs:
-  - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBC80' bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat37.s'
-changes:
-- date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
-  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
-  tool: tools/name_data.py promote
 open_questions:
 - The exact command meanings and the name of the music piece this belongs to are not shown in the context.
-- What dword_81BBC94 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What dword_81BBC94 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

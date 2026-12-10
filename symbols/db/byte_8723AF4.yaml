@@ -2,30 +2,35 @@ name: byte_8723AF4
 address: '0x08723AF4'
 kind: data
 status: probable
-summary: 'Proposed name: chipPaletteData_8723AF4. Palette of about 11 15-bit colors, referenced as the
-  chip palette pointer of one chip entry in the chip data table.'
+summary: 'Proposed name: chipPaletteData_8723AF4. Palette of about 11 15-bit colors, referenced as the chip palette
+  pointer of one chip entry in the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this label in the chip_palette_ptr field of a chip_data_struct entry,
-    next to chip_icon_ptr and chip_image_ptr.
+  detail: ChipDataArr_8021DA8 stores this label in the chip_palette_ptr field of a chip_data_struct entry, next
+    to chip_icon_ptr and chip_image_ptr.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8723AF4|chipPaletteData_8723AF4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8723AF4|chipPaletteData_8723AF4' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 22 bytes read as little-endian 16-bit words, several in the range of BGR555 colors, and
-    the word 0x7FFF appears near the end, which fits a GBA palette.
+  detail: The 22 bytes read as little-endian 16-bit words, several in the range of BGR555 colors, and the word 0x7FFF
+    appears near the end, which fits a GBA palette.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8723AF4|chipPaletteData_8723AF4)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8723AF4:: / .byte 0xE7, 0x7, 0xFF, 0x7F, 0xFD, 0x16, 0xF1,
-    0x9, 0xBF, 0x / .byte 0x7F, 0x12, 0x60, 0x51, 0xDA, 0x1, 0xF9, 0xC, 0x11, 0x / .byte 0xA8, 0x0, 0xC2,
-    0x39, 0x0, 0x21, 0xF8, 0x5F, 0x4A, 0x / .byte 0x60, 0x2A'
+  result: 'definition and first lines: byte_8723AF4:: / .byte 0xE7, 0x7, 0xFF, 0x7F, 0xFD, 0x16, 0xF1, 0x9, 0xBF,
+    0x / .byte 0x7F, 0x12, 0x60, 0x51, 0xDA, 0x1, 0xF9, 0xC, 0x11, 0x / .byte 0xA8, 0x0, 0xC2, 0x39, 0x0, 0x21,
+    0xF8, 0x5F, 0x4A, 0x / .byte 0x60, 0x2A'
 open_questions:
 - Which chips use this palette and whether the 11 entries map to specific sprite colors.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

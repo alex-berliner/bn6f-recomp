@@ -2,8 +2,8 @@ name: dword_87F25B4
 address: '0x087F25B4'
 kind: data
 status: probable
-summary: 'Proposed name: networkFolderNamePalette_87F25B4. A 160-byte palette block (80 colours) loaded
-  into the palette buffer during scene init. The folder-name link comes only from neighbouring labels.'
+summary: 'Proposed name: networkFolderNamePalette_87F25B4. A 160-byte palette block (80 colours) loaded into the
+  palette buffer during scene init. The folder-name link comes only from neighbouring labels.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,16 +26,16 @@ evidence:
     / .word 0x35421950, 0x67391F9F, 0x2A101E3C, 0x7BDE0000, 0x35A5 / .word 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0x0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Both copyData_8049A18 and copyData_804A0AC pass dword_87F25B4 with destination palette_3001980
-    and a length of 0xA0 bytes. That is 160 bytes, matching the definition size.
+  detail: Both copyData_8049A18 and copyData_804A0AC pass dword_87F25B4 with destination palette_3001980 and a length
+    of 0xA0 bytes. That is 160 bytes, matching the definition size.
   refs:
   - bn6f/data/dat38_96.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87F25B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_96.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Both functions are scene init routines that also clear VRAM and decompress init data. The label
-    is used as palette source data during that setup, not as a folder name.
+  detail: Both functions are scene init routines that also clear VRAM and decompress init data. The label is used
+    as palette source data during that setup, not as a folder name.
   refs:
   - bn6f/data/dat38_96.s
 open_questions:
@@ -49,7 +49,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

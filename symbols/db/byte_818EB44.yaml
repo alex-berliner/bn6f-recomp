@@ -27,9 +27,9 @@ evidence:
     0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0x81, 0xD5, 0x3A, 0x64, 0x8C, 0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: soundSongTrackTable_818F0E8 lists the label's address as one of several .word pointers (.word
-    byte_818EB44, then byte_818ED81 and byte_818EE20), after a header word. This matches a track sequence
-    read through the song table.
+  detail: soundSongTrackTable_818F0E8 lists the label's address as one of several .word pointers (.word byte_818EB44,
+    then byte_818ED81 and byte_818EE20), after a header word. This matches a track sequence read through the song
+    table.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818EB44' bn6f | grep -v '// symdb:'
@@ -44,7 +44,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

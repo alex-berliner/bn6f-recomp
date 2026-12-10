@@ -2,8 +2,8 @@ name: byte_81BACA0
 address: '0x081BACA0'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongTrackData_81BACA0. Command stream for one music track, referenced as
-  the track data pointer in the small song header at dword_81BACB0.'
+summary: 'Proposed name: musicSongTrackData_81BACA0. Command stream for one music track, referenced as the track
+  data pointer in the small song header at dword_81BACB0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -11,39 +11,42 @@ evidence:
     so this is track data for a music entry.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BACA0|musicSongTrackData_81BACA0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BACA0|musicSongTrackData_81BACA0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BACB0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are a run of 0xB0 to 0xBF command bytes with small operands, ending in 0xB1. This
-    pattern fits a GBA sound driver track format, though the exact opcode names are not confirmed.
+  detail: The bytes are a run of 0xB0 to 0xBF command bytes with small operands, ending in 0xB1. This pattern fits
+    a GBA sound driver track format, though the exact opcode names are not confirmed.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BACA0|musicSongTrackData_81BACA0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BACA0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD8, 0x39, 0x7F, 0x89, 0xB1, 0x0 / dword_81BACB0:: / .word 0x800001'
+  result: 'definition and first lines: byte_81BACA0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD8, 0x39, 0x7F, 0x89, 0xB1, 0x0 / dword_81BACB0:: / .word 0x800001'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BACB0 lists byte_81BACA0 as the third word after 0x800001 and a voice pointer, in the
-    slot used for the track data pointer. The header is a data table, so no loop or copy shows the element
-    size.
+  detail: dword_81BACB0 lists byte_81BACA0 as the third word after 0x800001 and a voice pointer, in the slot used
+    for the track data pointer. The header is a data table, so no loop or copy shows the element size.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BACA0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The 16 bytes hold driver-style commands (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xD8, 0x7F) and end with
-    0xB1 0x00, a terminator.
+  detail: The 16 bytes hold driver-style commands (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xD8, 0x7F) and end with 0xB1 0x00,
+    a terminator.
   refs:
   - bn6f/data/dat37.s
 changes:
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114225)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
 open_questions:
 - Exact opcode meanings and the playback behaviour of this track are not verified.
 sources:

@@ -2,31 +2,36 @@ name: dword_86E0478
 address: '0x086E0478'
 kind: data
 status: probable
-summary: 'Proposed name: battlePanelOverlayTilemapTwo_86E0478. Fixed tilemap of repeated 0x428C entries,
-  used as the second of two overlay tilemaps drawn over a panel.'
+summary: 'Proposed name: battlePanelOverlayTilemapTwo_86E0478. Fixed tilemap of repeated 0x428C entries, used as
+  the second of two overlay tilemaps drawn over a panel.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: drawPanelOverlay_800C0BA takes dword_86E0478 as the second entry of its overlay pointer pair
-    (off_800C0F4 and off_800C0FC), and draws it as a 5x3 tile overlay over a panel.
+  detail: drawPanelOverlay_800C0BA takes dword_86E0478 as the second entry of its overlay pointer pair (off_800C0F4
+    and off_800C0FC), and draws it as a 5x3 tile overlay over a panel.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E0478|battlePanelOverlayTilemapTwo_86E0478'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E0478|battlePanelOverlayTilemapTwo_86E0478' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from drawPanelOverlay_800C0BA;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is eight words of the same tilemap value 0x428C, a uniform fill pattern that fits
-    a panel overlay tilemap.
+  detail: The block is eight words of the same tilemap value 0x428C, a uniform fill pattern that fits a panel overlay
+    tilemap.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E0478|battlePanelOverlayTilemapTwo_86E0478)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E0478:: / .word 0x428C428C, 0x428C428C, 0x428C428C, 0x428C428C,
-    0x428C / .word 0x428C428C, 0x428C428C, 0x428C / // symdb: Proposed name: battlePanelStripTilemap_86E0498.
-    Ti / // symdb: probable; evidence and how to reproduce it: recomp'
+  result: 'definition and first lines: dword_86E0478:: / .word 0x428C428C, 0x428C428C, 0x428C428C, 0x428C428C, 0x428C
+    / .word 0x428C428C, 0x428C428C, 0x428C / // symdb: Proposed name: battlePanelStripTilemap_86E0498. Ti / // symdb:
+    probable; evidence and how to reproduce it: recomp'
 open_questions:
-- The symdb note suggests a per-column strip name for the next label, so the exact role of this block
-  versus battlePanelStripTilemap_86E0498 is not settled.
+- The symdb note suggests a per-column strip name for the next label, so the exact role of this block versus battlePanelStripTilemap_86E0498
+  is not settled.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

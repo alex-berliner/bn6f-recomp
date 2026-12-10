@@ -2,20 +2,19 @@ name: byte_85FB65C
 address: '0x085FB65C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: About 36 bytes of 15-bit colour data, likely one palette frame for a Sky
-  ACDC area warp animation. It is read as a frame by gfx_anim_data_ptr with a delay of 0x10.'
+summary: 'Unidentified data: About 36 bytes of 15-bit colour data, likely one palette frame for a Sky ACDC area
+  warp animation. It is read as a frame by gfx_anim_data_ptr with a delay of 0x10.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85FB65C sits at 0x085FB65C in bn6f/data/dat38_60.s, 36 bytes up to byte_85FB680; 4 x .byte.
-    Neighbours: byte_85FB63C (Unidentified data: 32-byte block of 16-bit GBA colour values (BGR555 s)
-    before, byte_85FB680 after.'
+  detail: 'byte_85FB65C sits at 0x085FB65C in bn6f/data/dat38_60.s, 36 bytes up to byte_85FB680; 4 x .byte. Neighbours:
+    byte_85FB63C (Unidentified data: 32-byte block of 16-bit GBA colour values (BGR555 s) before, byte_85FB680 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85FB65C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85FB65C:: / .byte 0x80, 0x0, 0xDB, 0x7F, 0x7A, 0x7F, 0x38,
-    0x7B, 0xD4 / .byte 0x7A, 0x52, 0x7A, 0xCE, 0x75, 0x9F, 0x3, 0xDF, 0x3 / .byte 0xFF, 0x3, 0xFF, 0x13,
-    0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x33, 0x6B, 0x20, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_85FB65C:: / .byte 0x80, 0x0, 0xDB, 0x7F, 0x7A, 0x7F, 0x38, 0x7B, 0xD4
+    / .byte 0x7A, 0x52, 0x7A, 0xCE, 0x75, 0x9F, 0x3, 0xDF, 0x3 / .byte 0xFF, 0x3, 0xFF, 0x13, 0x0, 0x0, 0x0, 0x0,
+    0x0 / .byte 0x0, 0x0, 0x0, 0x33, 0x6B, 0x20, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -23,21 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced only from the gfx_anim_data_ptr list in bn6f/maps/SkyACDCArea/warps_gfx_anims.s,
-    alongside byte_85FB61C and byte_85FB63C, with the same 0x10 delay. This shows it is one frame of a
-    looping animation sequence.
+  detail: Referenced only from the gfx_anim_data_ptr list in bn6f/maps/SkyACDCArea/warps_gfx_anims.s, alongside
+    byte_85FB61C and byte_85FB63C, with the same 0x10 delay. This shows it is one frame of a looping animation sequence.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block starts with 0x80, 0x00 and holds 16-bit values in the same range as its neighbours,
-    consistent with GBA palette colours. The trailing zeros and the 0x33, 0x6B, 0x20 bytes at the end
-    are not clearly explained.
+  detail: The block starts with 0x80, 0x00 and holds 16-bit values in the same range as its neighbours, consistent
+    with GBA palette colours. The trailing zeros and the 0x33, 0x6B, 0x20 bytes at the end are not clearly explained.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - The exact animation it belongs to and whether the 36 bytes are 16 colours plus a small header or trailer.
-- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

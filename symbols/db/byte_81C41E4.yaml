@@ -2,21 +2,19 @@ name: byte_81C41E4
 address: '0x081C41E4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 32-byte record in dat37 made of a 10-byte command header, an 10-byte run
-  of opcode and operand bytes, and three pointers: one to byte_81601A0, one back to byte_81C41D0, and
-  one to itself. It looks like a linked record in a script or animation table.'
+summary: 'Unidentified data: A 32-byte record in dat37 made of a 10-byte command header, an 10-byte run of opcode
+  and operand bytes, and three pointers: one to byte_81601A0, one back to byte_81C41D0, and one to itself. It looks
+  like a linked record in a script or animation table.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C41E4 sits at 0x081C41E4 in bn6f/data/dat37.s, 32 bytes up to byte_81C4204; 3 x .word,
-    2 x .byte; names byte_81601A0, byte_81C41D0, byte_81C41E4. Neighbours: byte_81C41D0 before, byte_81C4204
-    after.'
+  detail: 'byte_81C41E4 sits at 0x081C41E4 in bn6f/data/dat37.s, 32 bytes up to byte_81C4204; 3 x .word, 2 x .byte;
+    names byte_81601A0, byte_81C41D0, byte_81C41E4. Neighbours: byte_81C41D0 before, byte_81C4204 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C41E4::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C41E4:: / .byte 0xBC, 0x0, 0xBD, 0x2, 0xBE, 0x60, 0xBF,
-    0x40, 0xD8, 0x / .byte 0x7F, 0x89, 0xB1, 0x0, 0x0, 0x0, 0x2, 0x0, 0x80, 0x0 / .word byte_81601A0 /
-    .word byte_81C41D0'
+  result: 'definition and first lines: byte_81C41E4:: / .byte 0xBC, 0x0, 0xBD, 0x2, 0xBE, 0x60, 0xBF, 0x40, 0xD8,
+    0x / .byte 0x7F, 0x89, 0xB1, 0x0, 0x0, 0x0, 0x2, 0x0, 0x80, 0x0 / .word byte_81601A0 / .word byte_81C41D0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C41E4.
@@ -30,14 +28,19 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced only from the following record byte_81C4204 at dat37.s:50217, which is data
-    and not a function. No using function is named in the context.
+  detail: It is referenced only from the following record byte_81C4204 at dat37.s:50217, which is data and not a
+    function. No using function is named in the context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the pointer to byte_81601A0 refers to and which code walks these records. The consuming code is
-  not in the context.
-- What byte_81C41E4 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the pointer to byte_81601A0 refers to and which code walks these records. The consuming code is not in the
+  context.
+- What byte_81C41E4 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

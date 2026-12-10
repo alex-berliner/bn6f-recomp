@@ -2,20 +2,19 @@ name: byte_81C230C
 address: '0x081C230C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short animation script block that follows byte_81C2270 in the same data file.
-  It has the same command header, then an 0xD2 command with parameters, a few frame bytes, and a closing
-  0xB1 command that points to byte_815FA20 and back to this block.'
+summary: 'Unidentified data: Short animation script block that follows byte_81C2270 in the same data file. It has
+  the same command header, then an 0xD2 command with parameters, a few frame bytes, and a closing 0xB1 command that
+  points to byte_815FA20 and back to this block.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C230C sits at 0x081C230C in bn6f/data/dat37.s, 32 bytes up to byte_81C232C; 3 x .byte,
-    2 x .word; names byte_815FA20, byte_81C230C. Neighbours: byte_81C2270 before, byte_81C232C after.'
+  detail: 'byte_81C230C sits at 0x081C230C in bn6f/data/dat37.s, 32 bytes up to byte_81C232C; 3 x .byte, 2 x .word;
+    names byte_815FA20, byte_81C230C. Neighbours: byte_81C2270 before, byte_81C232C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C230C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C230C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD2, 0x3C, 0x7F, 0x83, 0xEA, 0x48, 0x9B, 0x81, 0xB1,  / .byte 0x1, 0x0, 0x80,
-    0x0 / .word byte_815FA20'
+  result: 'definition and first lines: byte_81C230C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD2, 0x3C, 0x7F, 0x83, 0xEA, 0x48, 0x9B, 0x81, 0xB1,  / .byte 0x1, 0x0, 0x80, 0x0 / .word byte_815FA20'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C230C.
@@ -23,9 +22,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block opens with the same header bytes as byte_81C2270 and ends with the same 0xB1 0x1 0x0
-    0x80 0x0 trailer followed by two .word pointers, which matches the layout of the other script blocks
-    in this run.
+  detail: The block opens with the same header bytes as byte_81C2270 and ends with the same 0xB1 0x1 0x0 0x80 0x0
+    trailer followed by two .word pointers, which matches the layout of the other script blocks in this run.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
@@ -35,7 +33,12 @@ evidence:
   - bn6f/data/dat37.s
 open_questions:
 - The meaning of the 0xD2 command and the 0x7F, 0x83, 0xEA, 0x48, 0x9B bytes, and what byte_815FA20 holds.
-- What byte_81C230C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C230C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

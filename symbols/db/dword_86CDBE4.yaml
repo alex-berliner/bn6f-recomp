@@ -2,18 +2,18 @@ name: dword_86CDBE4
 address: '0x086CDBE4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A table of 32-byte title screen records, each with a colour or attribute
-  word, a pointer-like word and zero padding. Only the first words of each record are non-zero.'
+summary: 'Unidentified data: A table of 32-byte title screen records, each with a colour or attribute word, a pointer-like
+  word and zero padding. Only the first words of each record are non-zero.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86CDBE4 sits at 0x086CDBE4 in bn6f/data/dat38_70.s, 256 bytes up to comp_86CDCE4; 10
-    x .word, 1 x macro /*For. Neighbours: dword_86CDBC4 before, comp_86CDCE4 after.'
+  detail: 'dword_86CDBE4 sits at 0x086CDBE4 in bn6f/data/dat38_70.s, 256 bytes up to comp_86CDCE4; 10 x .word, 1
+    x macro /*For. Neighbours: dword_86CDBC4 before, comp_86CDCE4 after.'
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -n -A8 -E '^dword_86CDBE4::' bn6f/data/dat38_70.s
-  result: 'definition and first lines: dword_86CDBE4:: / .word 0x7BFE0000, 0xC633120, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0 / .word 0x39810000, 0xC635EEC, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0x39810000 / .word 0xC635ACB'
+  result: 'definition and first lines: dword_86CDBE4:: / .word 0x7BFE0000, 0xC633120, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
+    / .word 0x39810000, 0xC635EEC, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0x39810000 / .word 0xC635ACB'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from initTitleScreens_81270D0.
@@ -21,20 +21,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_70.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: initTitleScreens_81270D0 uses this block as a 0x20 byte source to unk_3001A00 and another 0x20
-    byte source to unk_30019E0, as part of setting up the title screen tables.
+  detail: initTitleScreens_81270D0 uses this block as a 0x20 byte source to unk_3001A00 and another 0x20 byte source
+    to unk_30019E0, as part of setting up the title screen tables.
   refs:
   - bn6f/data/dat38_70.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 256 bytes are arranged as 8 records of 32 bytes, with a colour-like halfword and a 0xC63xxxx
-    value in each first record pair, followed by zeros.
+  detail: The 256 bytes are arranged as 8 records of 32 bytes, with a colour-like halfword and a 0xC63xxxx value
+    in each first record pair, followed by zeros.
   refs:
   - bn6f/data/dat38_70.s
 open_questions:
-- What each record field controls, and whether the 0xC63xxxx words are real addresses, is not shown in
-  the context.
-- What initTitleScreens_81270D0 do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- What each record field controls, and whether the 0xC63xxxx words are real addresses, is not shown in the context.
+- What initTitleScreens_81270D0 do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

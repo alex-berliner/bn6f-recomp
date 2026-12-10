@@ -2,31 +2,35 @@ name: byte_81BCA48
 address: '0x081BCA48'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackCommandStream_81BCA48. 28 bytes of music sequence commands (pairs of
-  command and value bytes such as 0xBB, 0xBD, 0xBE, 0xBF, 0xD4 and 0xD5). It is the data that a song record
-  points to.'
+summary: 'Proposed name: musicTrackCommandStream_81BCA48. 28 bytes of music sequence commands (pairs of command
+  and value bytes such as 0xBB, 0xBD, 0xBE, 0xBF, 0xD4 and 0xD5). It is the data that a song record points to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BCA64 points to this block as its second pointer, and that record is a song entry in
-    the music table, so the block belongs to a song.
+  detail: dword_81BCA64 points to this block as its second pointer, and that record is a song entry in the music
+    table, so the block belongs to a song.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BCA48|musicTrackCommandStream_81BCA48'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BCA48|musicTrackCommandStream_81BCA48' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BCA64; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes form a stream of command and parameter pairs in the 0xBx and 0xDx range, which looks
-    like a sound driver track script rather than graphics or text.
+  detail: The bytes form a stream of command and parameter pairs in the 0xBx and 0xDx range, which looks like a
+    sound driver track script rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BCA48|musicTrackCommandStream_81BCA48)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BCA48:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x70, 0xBF, 0x / .byte 0xD4, 0x55, 0x7F, 0x85, 0xD0, 0x55, 0x4, 0x81, 0xD5, 0 / .byte 0x7F, 0x86,
-    0x55, 0x30, 0x86, 0xB1, 0x0, 0x0 / dword_81BCA64::'
+  result: 'definition and first lines: byte_81BCA48:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x70, 0xBF,
+    0x / .byte 0xD4, 0x55, 0x7F, 0x85, 0xD0, 0x55, 0x4, 0x81, 0xD5, 0 / .byte 0x7F, 0x86, 0x55, 0x30, 0x86, 0xB1,
+    0x0, 0x0 / dword_81BCA64::'
 open_questions:
-- The exact command set and whether the 0xD4 and 0xD5 entries are note or wait commands. The reference
-  in dword_81BCA64 also orders 0xBE and 0xBF differently, which is not yet explained.
+- The exact command set and whether the 0xD4 and 0xD5 entries are note or wait commands. The reference in dword_81BCA64
+  also orders 0xBE and 0xBF differently, which is not yet explained.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -1,0 +1,40 @@
+name: musicSongHeader_81BB00C
+address: '0x081BB00C'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BB00C. Song header for another music table entry: a 0x800001
+  word, a pointer to a voice group (dword_815796C), and a pointer to the track data (byte_81BAFF0).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable uses dword_81BB00C as the song entry for index 0x14A, followed by the 0x00190019
+    pair, so it is a per-song record in the music table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BB00C|musicSongHeader_81BB00C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: It has the same header shape as dword_81BAFE4 (one packed word and two pointers), so it is a
+    song header that points to a voice group and a track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BB00C|musicSongHeader_81BB00C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BB00C:: / .word 0x800001 / .word dword_815796C / .word
+    byte_81BAFF0 / byte_81BB018::'
+open_questions:
+- The exact field meanings are inferred from the layout and are not checked against the sound driver.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BB00C -> musicSongHeader_81BB00C
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BB00C

@@ -1,0 +1,42 @@
+name: bgmSongTrack_81BAD88
+address: '0x081BAD88'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongTrack_81BAD88. Track command stream for a background music song, made
+  of pairs of control and note bytes that end with 0xB1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BADBC stores byte_81BAD88 as its track pointer, so this block is the sequenced track
+    data for that song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BAD88|bgmSongTrack_81BAD88' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BADBC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 52 bytes are a run of 0xB0 to 0xBF control bytes with parameters, then 0x83 and 0xD2 entries,
+    and a final 0xB1 that looks like an end marker.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BAD88|bgmSongTrack_81BAD88)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BAD88:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x70, 0xBF, 0x / .byte 0xC4, 0x10, 0xC2, 0x10, 0xD2, 0x41, 0x10, 0x83, 0x42,  / .byte 0x83, 0x43,
+    0x30, 0x83, 0x44, 0x40, 0x83, 0x45, 0x50,  / .byte 0x46, 0x60, 0x83, 0x47, 0x70, 0x83, 0x48, 0x7F,
+    0x83, '
+open_questions:
+- The meaning of each opcode (note, volume, pan, loop, end) has not been checked against the sound driver.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81BAD88 -> bgmSongTrack_81BAD88
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81BAD88

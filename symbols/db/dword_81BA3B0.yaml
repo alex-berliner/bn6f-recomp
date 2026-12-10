@@ -2,29 +2,34 @@ name: dword_81BA3B0
 address: '0x081BA3B0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackDescriptor_81BA3B0. Music track descriptor record: a 0x800001 flag
-  word followed by pointers to track data, selected from the music table entry with ID 0x119.'
+summary: 'Proposed name: musicTrackDescriptor_81BA3B0. Music track descriptor record: a 0x800001 flag word followed
+  by pointers to track data, selected from the music table entry with ID 0x119.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only referenced from sound_MusicTable, where it sits in a pair of entries with the 0x000F000F
-    and 0x000E000E parameter words. This suggests a per-track record in the music table.
+  detail: Only referenced from sound_MusicTable, where it sits in a pair of entries with the 0x000F000F and 0x000E000E
+    parameter words. This suggests a per-track record in the music table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA3B0|musicTrackDescriptor_81BA3B0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA3B0|musicTrackDescriptor_81BA3B0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'Three words: a 0x800001 flag and two pointers, one to byte_815769C and one to byte_81BA368.
-    A small header-plus-pointers record fits this.'
+  detail: 'Three words: a 0x800001 flag and two pointers, one to byte_815769C and one to byte_81BA368. A small header-plus-pointers
+    record fits this.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BA3B0|musicTrackDescriptor_81BA3B0)::' bn6f/data/dat37.s
   result: 'definition and first lines: dword_81BA3B0:: / .word 0x800001 / .word byte_815769C / .word byte_81BA368
     / byte_81BA3BC::'
 open_questions:
-- Which pointer is the sequence data and which is the instrument or sample data is not shown. The meaning
-  of the 0x800001 flag is unknown.
+- Which pointer is the sequence data and which is the instrument or sample data is not shown. The meaning of the
+  0x800001 flag is unknown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

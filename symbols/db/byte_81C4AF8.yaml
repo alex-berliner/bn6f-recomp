@@ -2,21 +2,20 @@ name: byte_81C4AF8
 address: '0x081C4AF8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Longer byte-coded block of about 55 bytes with repeated 0x85 and 0xC0 entries
-  that step down through values like 0x30, 0x28, 0x20, 0x18, 0x11, 0x9, 0x1, ending in 0xB1. It looks
-  like a table of per-step values inside a script.'
+summary: 'Unidentified data: Longer byte-coded block of about 55 bytes with repeated 0x85 and 0xC0 entries that
+  step down through values like 0x30, 0x28, 0x20, 0x18, 0x11, 0x9, 0x1, ending in 0xB1. It looks like a table of
+  per-step values inside a script.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4AF8 sits at 0x081C4AF8 in bn6f/data/dat37.s, 54 bytes up to byte_81C4B2F; 6 x .byte.
-    Neighbours: byte_81C4AD1 before, byte_81C4B2F after.'
+  detail: 'byte_81C4AF8 sits at 0x081C4AF8 in bn6f/data/dat37.s, 54 bytes up to byte_81C4B2F; 6 x .byte. Neighbours:
+    byte_81C4AD1 before, byte_81C4B2F after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4AF8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4AF8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x7F, 0xBE, 0x / .byte 0xC1, 0x8, 0xC0, 0x38, 0xEC, 0x38, 0x7F, 0x85, 0xC0, 0 / .byte 0x85, 0x28,
-    0x85, 0x20, 0x85, 0x18, 0x85, 0x11, 0x85,  / .byte 0x85, 0x1, 0x85, 0x38, 0xF3, 0x35, 0x40, 0x85,
-    0xC0, 0'
+  result: 'definition and first lines: byte_81C4AF8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x7F, 0xBE,
+    0x / .byte 0xC1, 0x8, 0xC0, 0x38, 0xEC, 0x38, 0x7F, 0x85, 0xC0, 0 / .byte 0x85, 0x28, 0x85, 0x20, 0x85, 0x18,
+    0x85, 0x11, 0x85,  / .byte 0x85, 0x1, 0x85, 0x38, 0xF3, 0x35, 0x40, 0x85, 0xC0, 0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4B2F.
@@ -24,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: A descending series of 0x85 entries repeats twice, separated by an 0xF3 opcode, which suggests
-    a repeated sequence with a parameter such as a step count or position.
+  detail: A descending series of 0x85 entries repeats twice, separated by an 0xF3 opcode, which suggests a repeated
+    sequence with a parameter such as a step count or position.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a pointer word in byte_81C4B2F, which places it inside a chain of similar
-    blocks, and it is followed by byte_81C4B78.
+  detail: Its only reference is a pointer word in byte_81C4B2F, which places it inside a chain of similar blocks,
+    and it is followed by byte_81C4B78.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the descending 0x85 values represent (positions, frame timings or offsets) and what consumer reads
-  the 0xF3 and 0x95 opcodes.
-- What byte_81C4B2F do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the descending 0x85 values represent (positions, frame timings or offsets) and what consumer reads the 0xF3
+  and 0x95 opcodes.
+- What byte_81C4B2F do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

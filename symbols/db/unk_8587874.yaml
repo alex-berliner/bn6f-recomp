@@ -2,18 +2,18 @@ name: unk_8587874
 address: '0x08587874'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Sixteen 16-bit palette colours (two words per pair, several repeated 0x7C1F
-  magenta values) for one frame of the ExpoSite warp colour animation. Loaded into a 16-colour sub-palette.'
+summary: 'Unidentified data: Sixteen 16-bit palette colours (two words per pair, several repeated 0x7C1F magenta
+  values) for one frame of the ExpoSite warp colour animation. Loaded into a 16-colour sub-palette.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8587874 sits at 0x08587874 in bn6f/data/dat38_60.s, 32 bytes up to unk_8587894; 1 x .word.
-    Neighbours: unk_8587850 before, unk_8587894 after.'
+  detail: 'unk_8587874 sits at 0x08587874 in bn6f/data/dat38_60.s, 32 bytes up to unk_8587894; 1 x .word. Neighbours:
+    unk_8587850 before, unk_8587894 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8587874::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8587874:: / .word 0x15D37C1F, 0x15D36F93, 0x7C1F15D3, 0x117C7C1F,
-    0x10BC /  / unk_8587894:: / .word 0x15D37C1F, 0x6F930D8F, 0x7C1F15D3, 0x7C1F7C1F, 0x117C'
+  result: 'definition and first lines: unk_8587874:: / .word 0x15D37C1F, 0x15D36F93, 0x7C1F15D3, 0x117C7C1F, 0x10BC
+    /  / unk_8587894:: / .word 0x15D37C1F, 0x6F930D8F, 0x7C1F15D3, 0x7C1F7C1F, 0x117C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -21,8 +21,8 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in warps_gfx_anims.s right after a gfx_anim_pal_copy with dest unk_3001AC0, size 0x20 and
-    index 0x01, then as a gfx_anim_data_ptr with delay 0x0C together with unk_8587894 and unk_85878B4.
+  detail: Used in warps_gfx_anims.s right after a gfx_anim_pal_copy with dest unk_3001AC0, size 0x20 and index 0x01,
+    then as a gfx_anim_data_ptr with delay 0x0C together with unk_8587894 and unk_85878B4.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
@@ -33,7 +33,12 @@ evidence:
   - bn6f/data/dat38_60.s
 open_questions:
 - Exactly which colours change between frames, and whether 0x7C1F is a transparency or highlight colour.
-- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: byte_810D198
 address: '0x0810D198'
 kind: data
 status: probable
-summary: 'Proposed name: enemyAiRecordSubtable_810D198. A per-version AI record block of 0x20 bytes per
-  game version, read by the two-level AI record lookup. The data is currently all 0xFF.'
+summary: 'Proposed name: enemyAiRecordSubtable_810D198. A per-version AI record block of 0x20 bytes per game version,
+  read by the two-level AI record lookup. The data is currently all 0xFF.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,9 +26,9 @@ evidence:
     0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: resolveEnemyAiRecord_80AED50 steps to the version's record with version * 0x20, so this block
-    is read as 0x20-byte records indexed by version. The 192-byte size would give six records, but the
-    function does not show the count.
+  detail: resolveEnemyAiRecord_80AED50 steps to the version's record with version * 0x20, so this block is read
+    as 0x20-byte records indexed by version. The 192-byte size would give six records, but the function does not
+    show the count.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D198' bn6f | grep -v '// symdb:'
@@ -43,7 +43,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

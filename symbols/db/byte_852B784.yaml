@@ -6,21 +6,26 @@ summary: Unidentified 416-byte data block (47 x .byte) read by bn6f/maps/CyberAc
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_852B784 sits at 0x0852B784 in bn6f/data/dat38_59.s, 416 bytes up to byte_852B924; 47 x
-    .byte. Neighbours: byte_852B5DC before, byte_852B924 after.'
+  detail: 'byte_852B784 sits at 0x0852B784 in bn6f/data/dat38_59.s, 416 bytes up to byte_852B924; 47 x .byte. Neighbours:
+    byte_852B5DC before, byte_852B924 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_852B784::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_852B784:: / .byte 0xE0, 0x2C, 0x78, 0x63, 0xD7, 0x52, 0xD0,
-    0x46, 0xD / .byte 0x3A, 0xAB, 0x2D, 0xCA, 0x8, 0x74, 0x16, 0xB2, 0xD / .byte 0xD, 0x9, 0x52, 0x4A,
-    0x2F, 0x3E, 0xAC, 0x31, 0x49 / .byte 0x25, 0xA4, 0x10, 0xA4, 0x10, 0xCE, 0x39, 0xAD, 0x35'
+  result: 'definition and first lines: byte_852B784:: / .byte 0xE0, 0x2C, 0x78, 0x63, 0xD7, 0x52, 0xD0, 0x46, 0xD
+    / .byte 0x3A, 0xAB, 0x2D, 0xCA, 0x8, 0x74, 0x16, 0xB2, 0xD / .byte 0xD, 0x9, 0x52, 0x4A, 0x2F, 0x3E, 0xAC, 0x31,
+    0x49 / .byte 0x25, 0xA4, 0x10, 0xA4, 0x10, 0xCE, 0x39, 0xAD, 0x35'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_852B784' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
 open_questions:
-- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

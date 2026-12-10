@@ -2,19 +2,19 @@ name: byte_85494F4
 address: '0x085494F4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 32-byte palette animation frame of 16 colour words (BGR555), a second step
-  in the Seaside Town warp palette cycle, followed by a loop marker in its last bytes.'
+summary: 'Unidentified data: 32-byte palette animation frame of 16 colour words (BGR555), a second step in the Seaside
+  Town warp palette cycle, followed by a loop marker in its last bytes.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85494F4 sits at 0x085494F4 in bn6f/data/dat38_59.s, 32 bytes up to byte_8549514; 4 x .byte.
-    Neighbours: byte_85494D4 before, byte_8549514 after.'
+  detail: 'byte_85494F4 sits at 0x085494F4 in bn6f/data/dat38_59.s, 32 bytes up to byte_8549514; 4 x .byte. Neighbours:
+    byte_85494D4 before, byte_8549514 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_85494F4::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_85494F4:: / .byte 0x1F, 0x7C, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4,
-    0x7E, 0xA4 / .byte 0x7E, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E / .byte 0xA4, 0x7E, 0x42,
-    0x7E, 0x0, 0x7E, 0x80, 0x6D, 0x42 / .byte 0x7E, 0x0, 0x7E, 0x80, 0x6D'
+  result: 'definition and first lines: byte_85494F4:: / .byte 0x1F, 0x7C, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4
+    / .byte 0x7E, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E / .byte 0xA4, 0x7E, 0x42, 0x7E, 0x0, 0x7E, 0x80,
+    0x6D, 0x42 / .byte 0x7E, 0x0, 0x7E, 0x80, 0x6D'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -22,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced at the top level of bn6f/maps/SeasideTown/warps_gfx_anims.s as a gfx_anim_data_ptr
-    entry with delay 0xF, placed after byte_85494D4 in the same sequence that ends with gfx_anim_loop.
+  detail: Referenced at the top level of bn6f/maps/SeasideTown/warps_gfx_anims.s as a gfx_anim_data_ptr entry with
+    delay 0xF, placed after byte_85494D4 in the same sequence that ends with gfx_anim_loop.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Colour words differ from the neighbouring frames, mostly 0x7EA4 and 0x7E42 values, and the tail
-    holds 0x6D80, which matches the end of the other frames.
+  detail: Colour words differ from the neighbouring frames, mostly 0x7EA4 and 0x7E42 values, and the tail holds
+    0x6D80, which matches the end of the other frames.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- Which function consumes the animation script (no name appears in the context) and the precise frame
-  order of the cycle.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- Which function consumes the animation script (no name appears in the context) and the precise frame order of the
+  cycle.
+- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

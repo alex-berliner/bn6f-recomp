@@ -2,20 +2,20 @@ name: unk_8594B54
 address: '0x08594B54'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 16-colour BGR555 palette frame (32 bytes) in the RobotControlComp palette
-  animation. It is the frame played right after the palette copy into the palette slot at unk_3001A40.'
+summary: 'Unidentified data: A 16-colour BGR555 palette frame (32 bytes) in the RobotControlComp palette animation.
+  It is the frame played right after the palette copy into the palette slot at unk_3001A40.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8594B54 sits at 0x08594B54 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594B74; 1 x .word.
-    Neighbours: end_unk_8594B50 before, unk_8594B74 (Unidentified data: Sixteen-colour palette frame (32
-    bytes of BGR555 va) after.'
+  detail: 'unk_8594B54 sits at 0x08594B54 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594B74; 1 x .word. Neighbours:
+    end_unk_8594B50 before, unk_8594B74 (Unidentified data: Sixteen-colour palette frame (32 bytes of BGR555 va)
+    after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8594B54::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8594B54:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC,
-    0x249F /  / // symdb: Unidentified data: Sixteen-colour palette frame (3 / // symdb: hypothesis; evidence
-    and how to reproduce it: reco'
+  result: 'definition and first lines: unk_8594B54:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x249F
+    /  / // symdb: Unidentified data: Sixteen-colour palette frame (3 / // symdb: hypothesis; evidence and how to
+    reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
@@ -28,15 +28,19 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In warps_gfx_anims.s the same top-level sequence starts with gfx_anim_pal_copy dest=unk_3001A40
-    size=0x20, then this frame (delay 0x12), then unk_8594B74 and unk_8594B94. No named function uses
-    it.
+  detail: In warps_gfx_anims.s the same top-level sequence starts with gfx_anim_pal_copy dest=unk_3001A40 size=0x20,
+    then this frame (delay 0x12), then unk_8594B74 and unk_8594B94. No named function uses it.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The existing symdb note calls this a hypothesis. Whether this frame is the initial palette or a later
-  step in the animation is not settled by the context.
-- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field
-  means); reading their loops would settle it.
+- The existing symdb note calls this a hypothesis. Whether this frame is the initial palette or a later step in
+  the animation is not settled by the context.
+- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

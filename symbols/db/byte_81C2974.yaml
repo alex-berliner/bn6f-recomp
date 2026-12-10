@@ -2,20 +2,18 @@ name: byte_81C2974
 address: '0x081C2974'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short script record of about 28 bytes, with the same parameter header but
-  a different value at 0xBE. It holds one timed command, a 0xB1 terminator, a pointer to byte_815FBA0
-  and a self-reference.'
+summary: 'Unidentified data: Short script record of about 28 bytes, with the same parameter header but a different
+  value at 0xBE. It holds one timed command, a 0xB1 terminator, a pointer to byte_815FBA0 and a self-reference.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2974 sits at 0x081C2974 in bn6f/data/dat37.s, 28 bytes up to byte_81C2990; 2 x .byte,
-    2 x .word; names byte_815FBA0, byte_81C2974. Neighbours: byte_81C2934 before, byte_81C2990 after.'
+  detail: 'byte_81C2974 sits at 0x081C2974 in bn6f/data/dat37.s, 28 bytes up to byte_81C2990; 2 x .byte, 2 x .word;
+    names byte_815FBA0, byte_81C2974. Neighbours: byte_81C2934 before, byte_81C2990 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2974::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2974:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x50, 0xBF, 0x / .byte 0xE3, 0x3C, 0x7F, 0x94, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_815FBA0
-    / .word byte_81C2974'
+  result: 'definition and first lines: byte_81C2974:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x50, 0xBF,
+    0x / .byte 0xE3, 0x3C, 0x7F, 0x94, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0 / .word byte_815FBA0 / .word byte_81C2974'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2974.
@@ -23,15 +21,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record has the 0xBC to 0xBF header with 0xBE set to 0x50, a short command (0xE3 0x3C 0x7F
-    0x94), then the 0xB1 terminator and the usual tail. Its words point to byte_815FBA0 and back to the
-    record itself.
+  detail: The record has the 0xBC to 0xBF header with 0xBE set to 0x50, a short command (0xE3 0x3C 0x7F 0x94), then
+    the 0xB1 terminator and the usual tail. Its words point to byte_815FBA0 and back to the record itself.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Only one command is present, so it may be a short variant or a closing step of a longer sequence. The
-  using function and the meaning of byte_815FBA0 are unknown.
-- What byte_81C2974 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Only one command is present, so it may be a short variant or a closing step of a longer sequence. The using function
+  and the meaning of byte_815FBA0 are unknown.
+- What byte_81C2974 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

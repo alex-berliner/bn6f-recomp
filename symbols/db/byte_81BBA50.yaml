@@ -2,42 +2,45 @@ name: byte_81BBA50
 address: '0x081BBA50'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongTrackData_81BBA50. Track data block for a second song. Its address is
-  stored as a word in the song header dword_81BBA60, and its bytes form a command stream ending in 0xB1.'
+summary: 'Proposed name: musicSongTrackData_81BBA50. Track data block for a second song. Its address is stored as
+  a word in the song header dword_81BBA60, and its bytes form a command stream ending in 0xB1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BBA60 uses this label as its third word, so it is the track data of the song that record
-    describes.
+  detail: dword_81BBA60 uses this label as its third word, so it is the track data of the song that record describes.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBA50|musicSongTrackData_81BBA50' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBA50|musicSongTrackData_81BBA50' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BBA60; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The opening bytes repeat the 0xBC, 0xBB 0x4B, 0xBD, 0xBF, 0xBE pattern seen in byte_81BBA30,
-    and the data closes with 0xB1 0x00. This points to the same sound format.
+  detail: The opening bytes repeat the 0xBC, 0xBB 0x4B, 0xBD, 0xBF, 0xBE pattern seen in byte_81BBA30, and the data
+    closes with 0xB1 0x00. This points to the same sound format.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BBA50|musicSongTrackData_81BBA50)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BBA50:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xDE, 0x3B, 0x7F, 0x8F, 0xB1, 0x0 / dword_81BBA60:: / .word 0x800001'
+  result: 'definition and first lines: byte_81BBA50:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xDE, 0x3B, 0x7F, 0x8F, 0xB1, 0x0 / dword_81BBA60:: / .word 0x800001'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BBA60 stores the address of byte_81BBA50 as its third word, matching the track data
-    pointer slot in the header description. No code in the context reads or indexes the bytes, so no element
-    size or count is shown.
+  detail: dword_81BBA60 stores the address of byte_81BBA50 as its third word, matching the track data pointer slot
+    in the header description. No code in the context reads or indexes the bytes, so no element size or count is
+    shown.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBA50' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 changes:
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114225)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
 open_questions:
 - Which song this track belongs to, and what the 0xDE and 0x8F commands do, are not shown in the context.
 sources:

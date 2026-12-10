@@ -2,20 +2,20 @@ name: byte_872F3F4
 address: '0x0872F3F4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Fixed 56-byte block of packed values with no clear pattern. It is reached
-  through a pointer table used when the battle result screen is set up.'
+summary: 'Unidentified data: Fixed 56-byte block of packed values with no clear pattern. It is reached through a
+  pointer table used when the battle result screen is set up.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_872F3F4 sits at 0x0872F3F4 in bn6f/data/dat38_86.s, 3680 bytes up to byte_8730254; 3 x
-    .word. Neighbours: dword_872F114 (Proposed name: battleObjectAnimPalettes_872F114. Table of 23 sixteen-c)
-    before, byte_8730254 after.'
+  detail: 'byte_872F3F4 sits at 0x0872F3F4 in bn6f/data/dat38_86.s, 3680 bytes up to byte_8730254; 3 x .word. Neighbours:
+    dword_872F114 (Proposed name: battleObjectAnimPalettes_872F114. Table of 23 sixteen-c) before, byte_8730254
+    after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_872F3F4::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872F3F4:: / .byte 0x0, 0xDD, 0xDD, 0xDD, 0xD0, 0x99, 0x99,
-    0x99, 0x9D / .byte 0x99, 0x99, 0x99, 0x9D, 0x99, 0x99, 0x99, 0x9D, 0x99 / .byte 0x39, 0x33, 0x9D,
-    0x99, 0x33, 0x22, 0x9D, 0x99, 0x23 / .byte 0x22, 0x9D, 0x99, 0x23, 0x22, 0xDD, 0xDD, 0xDD, 0xDD'
+  result: 'definition and first lines: byte_872F3F4:: / .byte 0x0, 0xDD, 0xDD, 0xDD, 0xD0, 0x99, 0x99, 0x99, 0x9D
+    / .byte 0x99, 0x99, 0x99, 0x9D, 0x99, 0x99, 0x99, 0x9D, 0x99 / .byte 0x39, 0x33, 0x9D, 0x99, 0x33, 0x22, 0x9D,
+    0x99, 0x23 / .byte 0x22, 0x9D, 0x99, 0x23, 0x22, 0xDD, 0xDD, 0xDD, 0xDD'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from setupNaviDisplay_802C34E.
@@ -23,21 +23,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: setupNaviDisplay_802C34E uses this label through the pointer table at off_802C3FC, which sits
-    in the battle result screen setup that copies the 12-byte result record into eS20364C0 and passes
-    the reward on.
+  detail: setupNaviDisplay_802C34E uses this label through the pointer table at off_802C3FC, which sits in the battle
+    result screen setup that copies the 12-byte result record into eS20364C0 and passes the reward on.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words, such as 0x45BA35D1, 0x7FFF5BFC and 0x5B7318E2, look like irregular packed data rather
-    than repeated nibble tile rows, so the format is not identified.
+  detail: The words, such as 0x45BA35D1, 0x7FFF5BFC and 0x5B7318E2, look like irregular packed data rather than
+    repeated nibble tile rows, so the format is not identified.
   refs:
   - bn6f/data/dat38_86.s
 open_questions:
-- Whether this is text, a layout record, or another block of values read by the result screen, and how
-  it is indexed.
-- What setupNaviDisplay_802C34E do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- Whether this is text, a layout record, or another block of values read by the result screen, and how it is indexed.
+- What setupNaviDisplay_802C34E do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

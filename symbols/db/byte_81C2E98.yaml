@@ -2,21 +2,20 @@ name: byte_81C2E98
 address: '0x081C2E98'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte command stream of about 88 bytes, likely an animation or sprite script.
-  It is a run of short opcodes (0xBB to 0xC1, 0xD2) with small arguments, ending in a 0xB1 record followed
-  by two word pointers: one to byte_815FD08 and one back to this label.'
+summary: 'Unidentified data: Byte command stream of about 88 bytes, likely an animation or sprite script. It is
+  a run of short opcodes (0xBB to 0xC1, 0xD2) with small arguments, ending in a 0xB1 record followed by two word
+  pointers: one to byte_815FD08 and one back to this label.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2E98 sits at 0x081C2E98 in bn6f/data/dat37.s, 88 bytes up to byte_81C2EF0; 8 x .byte,
-    2 x .word; names byte_815FD08, byte_81C2E98. Neighbours: byte_81C2E74 before, byte_81C2EF0 after.'
+  detail: 'byte_81C2E98 sits at 0x081C2E98 in bn6f/data/dat37.s, 88 bytes up to byte_81C2EF0; 8 x .byte, 2 x .word;
+    names byte_815FD08, byte_81C2E98. Neighbours: byte_81C2E74 before, byte_81C2EF0 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2E98::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2E98:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xC1, 0x / .byte 0xBE, 0x60, 0xC0, 0x40, 0xD2, 0x30, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x67,
-    0x81, 0x40, 0xD2, 0x33, 0x81, 0xC0, 0x47,  / .byte 0x57, 0x81, 0x40, 0xD2, 0x35, 0x60, 0x81, 0xC0,
-    0x47, '
+  result: 'definition and first lines: byte_81C2E98:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xC1,
+    0x / .byte 0xBE, 0x60, 0xC0, 0x40, 0xD2, 0x30, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x67, 0x81, 0x40, 0xD2, 0x33,
+    0x81, 0xC0, 0x47,  / .byte 0x57, 0x81, 0x40, 0xD2, 0x35, 0x60, 0x81, 0xC0, 0x47, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2E98.
@@ -24,21 +23,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes form a repeating pattern of opcode and argument pairs, with 0xD2 and 0x81 entries
-    recurring every few bytes. The tail holds a 0xB1 record and two .word pointers, one of which points
-    back to the label itself. This looks like a looping script rather than raw pixel data.
+  detail: The bytes form a repeating pattern of opcode and argument pairs, with 0xD2 and 0x81 entries recurring
+    every few bytes. The tail holds a 0xB1 record and two .word pointers, one of which points back to the label
+    itself. This looks like a looping script rather than raw pixel data.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The neighbouring labels byte_81C2EF0 and byte_81C2F3C share the same opening opcodes (0xBC,
-    0xBB, 0xBD, 0xBF) and the same trailing layout, so they are probably entries of one script family.
+  detail: The neighbouring labels byte_81C2EF0 and byte_81C2F3C share the same opening opcodes (0xBC, 0xBB, 0xBD,
+    0xBF) and the same trailing layout, so they are probably entries of one script family.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- No using function is in the context, so it is unknown which routine reads this stream, what the opcodes
-  mean, and what byte_815FD08 points to.
-- What byte_81C2E98 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- No using function is in the context, so it is unknown which routine reads this stream, what the opcodes mean,
+  and what byte_815FD08 points to.
+- What byte_81C2E98 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

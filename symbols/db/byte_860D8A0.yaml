@@ -2,22 +2,21 @@ name: byte_860D8A0
 address: '0x0860D8A0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 388-byte block of palette data for the graveyard warp animation. It opens
-  with a 16-colour palette, then mostly repeats the 0x03E0 colour entry, and is read as one animation
-  frame pointer with a 0x28 frame delay.'
+summary: 'Unidentified data: 388-byte block of palette data for the graveyard warp animation. It opens with a 16-colour
+  palette, then mostly repeats the 0x03E0 colour entry, and is read as one animation frame pointer with a 0x28 frame
+  delay.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_860D8A0 sits at 0x0860D8A0 in bn6f/data/dat38_60.s, 388 bytes up to dword_860DA24; 39
-    x .byte. Neighbours: byte_860D880 (Unidentified data: One 32-byte frame of the graveyard warp palette
-    ani) before, dword_860DA24 after.'
+  detail: 'byte_860D8A0 sits at 0x0860D8A0 in bn6f/data/dat38_60.s, 388 bytes up to dword_860DA24; 39 x .byte. Neighbours:
+    byte_860D880 (Unidentified data: One 32-byte frame of the graveyard warp palette ani) before, dword_860DA24
+    after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_860D8A0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_860D8A0:: / .byte 0x0, 0x0, 0x18, 0x6B, 0x74, 0x4E, 0x10,
-    0x46, 0x8D, 0x / .byte 0x9, 0x2D, 0xA4, 0x14, 0x17, 0x5F, 0xD4, 0x5E, 0x70, 0 / .byte 0x2D, 0x46,
-    0x87, 0x2D, 0x24, 0x25, 0xC0, 0x56, 0x80,  / .byte 0xFF, 0x7C, 0x0, 0x0, 0xE0, 0x3, 0xE0, 0x3, 0xE0,
-    0x3'
+  result: 'definition and first lines: byte_860D8A0:: / .byte 0x0, 0x0, 0x18, 0x6B, 0x74, 0x4E, 0x10, 0x46, 0x8D,
+    0x / .byte 0x9, 0x2D, 0xA4, 0x14, 0x17, 0x5F, 0xD4, 0x5E, 0x70, 0 / .byte 0x2D, 0x46, 0x87, 0x2D, 0x24, 0x25,
+    0xC0, 0x56, 0x80,  / .byte 0xFF, 0x7C, 0x0, 0x0, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
@@ -26,20 +25,25 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: The only use is a gfx_anim_data_ptr entry in the top-level sequence of bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s,
-    alternating with byte_860D880 and byte_860D860 at 0x12 delays, with this one at 0x28. No named function
-    is shown as the user.
+    alternating with byte_860D880 and byte_860D860 at 0x12 delays, with this one at 0x28. No named function is shown
+    as the user.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first 32 bytes are BGR555 colour values, the same shape as the 16-colour palette frame in
-    dword_860DA24. The rest is mostly 0x03E0 words, with occasional zero words.
+  detail: The first 32 bytes are BGR555 colour values, the same shape as the 16-colour palette frame in dword_860DA24.
+    The rest is mostly 0x03E0 words, with occasional zero words.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether this block is a set of several palette frames or one frame followed by filler, and which palette
-  RAM slot it is copied to.
-- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each
-  field means); reading their loops would settle it.
+- Whether this block is a set of several palette frames or one frame followed by filler, and which palette RAM slot
+  it is copied to.
+- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

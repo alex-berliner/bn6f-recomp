@@ -2,8 +2,8 @@ name: byte_80804C0
 address: '0x080804C0'
 kind: data
 status: probable
-summary: 'Proposed name: gfxAnimTileIndexSetB_80804C0. Halfword tile index list used as GFX animation
-  frame data for a battle background, stepped with an 8-frame delay.'
+summary: 'Proposed name: gfxAnimTileIndexSetB_80804C0. Halfword tile index list used as GFX animation frame data
+  for a battle background, stepped with an 8-frame delay.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,16 +26,16 @@ evidence:
     0x6E, 0x0, 0x53, 0x0, / .byte 0x0, 0x70, 0x0, 0x71, 0x0, 0x72, 0x0, 0x73, 0x0, 0x74,'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBackgroundGfxAnimScript_80802A8 passes this label as the gfx_anim_data_ptr of an entry
-    with delay 0x8. This matches use as animation frame data with an 8-frame delay.
+  detail: battleBackgroundGfxAnimScript_80802A8 passes this label as the gfx_anim_data_ptr of an entry with delay
+    0x8. This matches use as animation frame data with an 8-frame delay.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80804C0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat20.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_8080338 pairs this label with a .word 0x8 delay in two places. The repeated pairing supports
-    the frame list and delay reading.
+  detail: dword_8080338 pairs this label with a .word 0x8 delay in two places. The repeated pairing supports the
+    frame list and delay reading.
   refs:
   - bn6f/data/dat20.s
 open_questions:
@@ -49,7 +49,11 @@ changes:
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-110827)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

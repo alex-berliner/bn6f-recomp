@@ -1,0 +1,39 @@
+name: musicSongHeader_81BB2FC
+address: '0x081BB2FC'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81BB2FC. Song header for BGM entry 0x15A. It holds a 0x800001
+  word, a pointer to a voice or instrument table at byte_8157A50, and a pointer to the track data at byte_81BB2E8.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable has this label as the entry for index 0x15A, followed by the value 0x001B001B.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BB2FC|musicSongHeader_81BB2FC' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'Three words follow: 0x800001, a pointer to byte_8157A50, and a pointer to byte_81BB2E8. This
+    matches a song header layout that points at instrument and track data.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81BB2FC|musicSongHeader_81BB2FC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81BB2FC:: / .word 0x800001 / .word byte_8157A50 / .word byte_81BB2E8
+    / byte_81BB308::'
+open_questions:
+- Exact meaning of the 0x800001 word and the 0x001B001B value in the music table.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81BB2FC -> musicSongHeader_81BB2FC
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81BB2FC

@@ -1,55 +1,36 @@
 name: byte_86C18A0
 address: '0x086C18A0'
 kind: data
-status: probable
-summary: 'Proposed name: petNaviTilesetGfxSetA_86C18A0. Source data for a 32-byte PET navi tile, the first
-  of two 32-byte pieces in this 64-byte block, queued for DMA into VRAM staging.'
+status: hypothesis
+summary: 'Proposed name: petNaviTilesetGfxSetA_86C18A0. Source tile data for a PET navi tileset, two 32-byte tiles,
+  queued for DMA into VRAM staging.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: gfxTransfer_8033DA0 reads this label from the pointer table at off_8033DD4, listed right before
-    petNaviTilesetGFX_86C18E0 and petNaviTilesetFrame_86C1920, which are queued as the same kind of PET
-    navi transfer.
+  detail: gfxTransfer_8033DA0 reads this label from the pointer table at off_8033DD4, listed right before petNaviTilesetGFX_86C18E0
+    and petNaviTilesetFrame_86C1920, which are queued as the same kind of PET navi transfer.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C18A0|petNaviTilesetGfxSetA_86C18A0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C18A0|petNaviTilesetGfxSetA_86C18A0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from gfxTransfer_8033DA0;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 64 bytes are two 32-byte tiles that are nearly the same but differ in some bytes, which
-    suggests two frames or variants of one PET navi tileset.
+  detail: The 64 bytes are two 32-byte tiles that are nearly the same but differ in some bytes, which suggests two
+    frames or variants of one PET navi tileset.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C18A0|petNaviTilesetGfxSetA_86C18A0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C18A0:: / .byte 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
-    0x5D, 0x7, 0x4 / .byte 0xE7, 0x1C, 0x7F, 0x13, 0xDF, 0x9, 0x9D, 0x8, 0xBE, 0x / .byte 0xD4, 0x6A,
-    0x4, 0x77, 0x65, 0x61, 0xAC, 0x5D, 0x5F, 0 / .byte 0x9C, 0x26, 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
-    0x'
-- method: caller-analysis
-  date: '2026-12-10'
-  detail: gfxTransfer_8033DA0 reads byte_86C18A0 from its pointer table at off_8033DD4 and queues a 32-byte
-    DMA transfer into the VRAM staging area at 0x30016D0. The copy length of 32 matches the piece size.
-  refs:
-  - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C18A0' bn6f | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s'
-- method: caller-analysis
-  date: '2026-12-10'
-  detail: The definition is 64 bytes, and the two 32-byte halves are visible in the data. The function's
-    table places the label before petNaviTilesetGFX_86C18E0, which is consistent with it being a separate
-    source.
-  refs:
-  - bn6f/data/dat38_60.s
-changes:
-- date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
-  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
-  tool: tools/name_data.py promote
+  result: 'definition and first lines: byte_86C18A0:: / .byte 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44, 0x5D, 0x7,
+    0x4 / .byte 0xE7, 0x1C, 0x7F, 0x13, 0xDF, 0x9, 0x9D, 0x8, 0xBE, 0x / .byte 0xD4, 0x6A, 0x4, 0x77, 0x65, 0x61,
+    0xAC, 0x5D, 0x5F, 0 / .byte 0x9C, 0x26, 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44, 0x'
 open_questions:
-- Whether the two 32-byte halves are two animation frames or two separate tiles, and which PET navi uses
-  this set.
+- Whether the two 32-byte halves are two animation frames or two separate tiles, and which PET navi uses this set.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

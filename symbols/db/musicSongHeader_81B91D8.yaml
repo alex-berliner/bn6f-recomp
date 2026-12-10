@@ -1,0 +1,41 @@
+name: musicSongHeader_81B91D8
+address: '0x081B91D8'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongHeader_81B91D8. Three-word song header for one music entry: a flags
+  or config word, a pointer to the instrument or voice data at byte_8157234, and a pointer to the track
+  sequence at byte_81B9190.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_MusicTable uses dword_81B91D8 as the first word of its entry for sound 0x618 (0xC3). The
+    following 0x00190019 word is that entry's extra value, so the label is a per-song record.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B91D8|musicSongHeader_81B91D8' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The three words are 0x980001, then two pointers into the data section. One points to byte_8157234
+    and the other to the track stream byte_81B9190, which is the usual shape of a song header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B91D8|musicSongHeader_81B91D8)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B91D8:: / .word 0x980001 / .word byte_8157234 / .word byte_81B9190
+    / byte_81B91E4::'
+open_questions:
+- The exact meaning of the 0x980001 word and what byte_8157234 holds.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_81B91D8 -> musicSongHeader_81B91D8
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_81B91D8

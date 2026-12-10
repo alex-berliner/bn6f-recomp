@@ -2,8 +2,8 @@ name: byte_8726294
 address: '0x08726294'
 kind: data
 status: probable
-summary: 'Proposed name: chipIconGfx_8726294. Small packed icon bitmap for one chip, read as the chip
-  icon pointer of its chip data entry.'
+summary: 'Proposed name: chipIconGfx_8726294. Small packed icon bitmap for one chip, read as the chip icon pointer
+  of its chip data entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -11,22 +11,26 @@ evidence:
     and chip_palette_ptr (byte_87237B4), so it is the icon graphic for that chip's menu entry.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8726294|chipIconGfx_8726294' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8726294|chipIconGfx_8726294' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is only about 20 bytes of nibble-packed pixel rows with repeated 0x95, 0x55 and 0x99
-    values, which fits a tiny icon rather than a full chip image.
+  detail: The block is only about 20 bytes of nibble-packed pixel rows with repeated 0x95, 0x55 and 0x99 values,
+    which fits a tiny icon rather than a full chip image.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8726294|chipIconGfx_8726294)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8726294:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x88, 0x59,
-    0x88, 0x66, 0x66, 0x59, 0x88, 0x58 / .byte 0x44, 0x59, 0x66, 0x35, 0x33, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8726294:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x88, 0x59, 0x88, 0x66, 0x66, 0x59,
+    0x88, 0x58 / .byte 0x44, 0x59, 0x66, 0x35, 0x33, 0x99, 0x99, 0x99, 0x99'
 open_questions:
-- The exact icon size and pixel format are not shown in the context, and the name does not say which chip
-  uses it.
+- The exact icon size and pixel format are not shown in the context, and the name does not say which chip uses it.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

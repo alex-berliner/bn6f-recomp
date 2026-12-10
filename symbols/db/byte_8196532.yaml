@@ -2,8 +2,8 @@ name: byte_8196532
 address: '0x08196532'
 kind: data
 status: probable
-summary: 'Proposed name: bgmSongTrack3_8196532. Third music track sequence of a song, listed third in
-  the song''s track pointer table.'
+summary: 'Proposed name: bgmSongTrack3_8196532. Third music track sequence of a song, listed third in the song''s
+  track pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,9 +25,8 @@ evidence:
     0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0xA0, 0x81, 0xDB, 0x2C'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: musicSongTrackPointers_819693C stores the address of byte_8196532 as the third .word entry of
-    the track pointer table, directly after byte_8196442. This matches its role as the third track of
-    one song.
+  detail: musicSongTrackPointers_819693C stores the address of byte_8196532 as the third .word entry of the track
+    pointer table, directly after byte_8196442. This matches its role as the third track of one song.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8196532' bn6f | grep -v '// symdb:'
@@ -42,7 +41,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,30 +2,35 @@ name: byte_8729414
 address: '0x08729414'
 kind: data
 status: probable
-summary: 'Proposed name: chipIconGfx_8729414. Small chip icon graphics for a third chip entry, read through
-  the chip_icon_ptr field of the chip table.'
+summary: 'Proposed name: chipIconGfx_8729414. Small chip icon graphics for a third chip entry, read through the
+  chip_icon_ptr field of the chip table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a chip entry. That entry's chip_image_ptr
-    is a different label, so this is only the icon part of the entry.
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a chip entry. That entry's chip_image_ptr is
+    a different label, so this is only the icon part of the entry.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8729414|chipIconGfx_8729414' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8729414|chipIconGfx_8729414' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 20 bytes keep the same 0x88, 0x95, 0x55, 0x99 layout as the other icon labels, with changed
-    nibbles (0x33, 0x43, 0x44) for a different icon design.
+  detail: The 20 bytes keep the same 0x88, 0x95, 0x55, 0x99 layout as the other icon labels, with changed nibbles
+    (0x33, 0x43, 0x44) for a different icon design.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8729414|chipIconGfx_8729414)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8729414:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x33, 0x33, 0x33, 0x59, 0x88, 0x88, 0x88, 0x59, 0x33 / .byte 0x33, 0x33, 0x59,
-    0x88, 0x88, 0x88, 0x59, 0x55, 0x55 / .byte 0x55, 0x59, 0x44, 0x45, 0x25, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8729414:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x33, 0x33, 0x33, 0x59, 0x88, 0x88, 0x88, 0x59, 0x33 / .byte 0x33, 0x33, 0x59, 0x88, 0x88, 0x88, 0x59,
+    0x55, 0x55 / .byte 0x55, 0x59, 0x44, 0x45, 0x25, 0x99, 0x99, 0x99, 0x99'
 open_questions:
 - Exact icon tile size and which chip this icon belongs to.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

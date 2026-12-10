@@ -2,19 +2,19 @@ name: byte_81BACF0
 address: '0x081BACF0'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Music track command stream of about 15 bytes (sound driver control bytes
-  such as 0xBB, 0xBC to 0xBF, 0xD7, and 0xB1). It is one of the track pointers of the song header dword_81BAD30.'
+summary: 'Unidentified data: Music track command stream of about 15 bytes (sound driver control bytes such as 0xBB,
+  0xBC to 0xBF, 0xD7, and 0xB1). It is one of the track pointers of the song header dword_81BAD30.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BACF0 sits at 0x081BACF0 in bn6f/data/dat37.s, 14 bytes up to byte_81BACFF; 2 x .byte.
-    Neighbours: dword_81BACE0 before, byte_81BACFF after.'
+  detail: 'byte_81BACF0 sits at 0x081BACF0 in bn6f/data/dat37.s, 14 bytes up to byte_81BACFF; 2 x .byte. Neighbours:
+    dword_81BACE0 before, byte_81BACFF after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BACF0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BACF0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x70, 0xBF, 0x / .byte 0xD7, 0x48, 0x7F, 0x88, 0xB1 / byte_81BACFF:: / .byte 0xBC, 0x0, 0xBD, 0x1,
-    0xBF, 0x40, 0xBE, 0x70, 0xD0, 0x'
+  result: 'definition and first lines: byte_81BACF0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x70, 0xBF,
+    0x / .byte 0xD7, 0x48, 0x7F, 0x88, 0xB1 / byte_81BACFF:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE, 0x70,
+    0xD0, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81BAD30.
@@ -22,20 +22,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are paired sound driver control codes (0xBB to 0xBF, 0xD7, 0x7F, 0xB1), similar in
-    form to byte_81BACD3, which points to a music track.
+  detail: The bytes are paired sound driver control codes (0xBB to 0xBF, 0xD7, 0x7F, 0xB1), similar in form to byte_81BACD3,
+    which points to a music track.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced only from the data label dword_81BAD30 as one of the track pointers, not from
-    a function in the context.
+  detail: It is referenced only from the data label dword_81BAD30 as one of the track pointers, not from a function
+    in the context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which channel or instrument this track drives, and whether it is the same song as dword_81BACE0 or a
-  different one.
-- What dword_81BAD30 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which channel or instrument this track drives, and whether it is the same song as dword_81BACE0 or a different
+  one.
+- What dword_81BAD30 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,30 +2,34 @@ name: byte_8727C14
 address: '0x08727C14'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipIconGfxBlockC_8727C14. Small packed graphics block used as the icon for a
-  third chip entry in the chip data table.'
+summary: 'Proposed name: chipIconGfxBlockC_8727C14. Small packed graphics block used as the icon for a third chip
+  entry in the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a chip entry, next to the icon blocks
-    before and after it in the table.
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for a chip entry, next to the icon blocks before
+    and after it in the table.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8727C14|chipIconGfxBlockC_8727C14' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8727C14|chipIconGfxBlockC_8727C14' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Same 20-byte framed layout with 0x95 separators and 0x99 tail, consistent with the other two
-    icon blocks.
+  detail: Same 20-byte framed layout with 0x95 separators and 0x99 tail, consistent with the other two icon blocks.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8727C14|chipIconGfxBlockC_8727C14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8727C14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x88, 0x59,
-    0x88, 0x88, 0x88, 0x59, 0x88, 0x88 / .byte 0x88, 0x59, 0x88, 0x88, 0x48, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8727C14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59,
+    0x88, 0x88 / .byte 0x88, 0x59, 0x88, 0x88, 0x48, 0x99, 0x99, 0x99, 0x99'
 open_questions:
 - The chip it represents and the exact role of the separator bytes are not shown in the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,21 +2,20 @@ name: dword_8732874
 address: '0x08732874'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 56-byte block of 14 32-bit words. setupNaviDisplay_802C34E reaches it through
-  the pointer table off_802C448. The words look like packed values, but their purpose is not clear from
-  the context.'
+summary: 'Unidentified data: A 56-byte block of 14 32-bit words. setupNaviDisplay_802C34E reaches it through the
+  pointer table off_802C448. The words look like packed values, but their purpose is not clear from the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_8732874 sits at 0x08732874 in bn6f/data/dat38_86.s, 1504 bytes up to dword_8732E54; 3
-    x .word. Neighbours: dword_8732814 before, dword_8732E54 (Proposed name: chipPreviewImageTilesA_8732E54.
-    Image tile set for the ) after.'
+  detail: 'dword_8732874 sits at 0x08732874 in bn6f/data/dat38_86.s, 1504 bytes up to dword_8732E54; 3 x .word.
+    Neighbours: dword_8732814 before, dword_8732E54 (Proposed name: chipPreviewImageTilesA_8732E54. Image tile set
+    for the ) after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^dword_8732874::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_8732874:: / .word 0xFFFFFFFF, 0xFFDDDDFF, 0xF222222F, 0xA22AA22F,
-    0xA99F / .word 0xA99FA99F, 0xA999A99F, 0xA99F999F, 0xA22AA22F, 0xA22F / .word 0xADDDDDDF, 0xAADDDDFF,
-    0xFAAAAFFF, 0xFFFFFFFF, 0xCCCC / .word 0xAAAAAAAA, 0xFFFFFFFF, 0xFFADDFFF, 0xFA222FFF, 0xFA22'
+  result: 'definition and first lines: dword_8732874:: / .word 0xFFFFFFFF, 0xFFDDDDFF, 0xF222222F, 0xA22AA22F, 0xA99F
+    / .word 0xA99FA99F, 0xA999A99F, 0xA99F999F, 0xA22AA22F, 0xA22F / .word 0xADDDDDDF, 0xAADDDDFF, 0xFAAAAFFF, 0xFFFFFFFF,
+    0xCCCC / .word 0xAAAAAAAA, 0xFFFFFFFF, 0xFFADDFFF, 0xFA222FFF, 0xFA22'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from setupNaviDisplay_802C34E.
@@ -24,20 +23,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: setupNaviDisplay_802C34E loads dword_8732874 by its pointer in off_802C448 while it sets up
-    the result screen. The comment on the function names the result screen, but the function name says
-    navi display, so the link is uncertain.
+  detail: setupNaviDisplay_802C34E loads dword_8732874 by its pointer in off_802C448 while it sets up the result
+    screen. The comment on the function names the result screen, but the function name says navi display, so the
+    link is uncertain.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 14 words with repeated values such as 0xB5F55CD and 0x52B40A9D, which suggests
-    packed numeric or table data rather than text or graphics.
+  detail: The block is 14 words with repeated values such as 0xB5F55CD and 0x52B40A9D, which suggests packed numeric
+    or table data rather than text or graphics.
   refs:
   - bn6f/data/dat38_86.s
 open_questions:
 - What the 14 words encode, and whether the pointer table entry is read as a whole block or by index.
-- What setupNaviDisplay_802C34E do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- What setupNaviDisplay_802C34E do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

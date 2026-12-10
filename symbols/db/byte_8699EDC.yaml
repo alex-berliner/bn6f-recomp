@@ -3,8 +3,7 @@ address: '0x08699EDC'
 kind: data
 status: hypothesis
 summary: 'Unidentified data: Map data block, the middle of three entries in the top-level table at off_8033764.
-  That table''s comment mentions GRAVEYARD_NUM_MAPS, so this is likely per-map data for the Graveyard
-  area.'
+  That table''s comment mentions GRAVEYARD_NUM_MAPS, so this is likely per-map data for the Graveyard area.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -14,9 +13,9 @@ evidence:
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8699EDC::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8699EDC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x30, 0x1E, 0x0, 0x0,
-    0x30, 0x3E,  / .byte 0x3E, 0x0, 0x0, 0x10, 0x60, 0x42, 0x0, 0x0, 0x69, 0x7, / .byte 0x4B, 0xA8, 0x1D,
-    0x5, 0xCA, 0x4B, 0xAC, 0x1D, 0xCB, 0 / .byte 0x3, 0x55, 0xCD, 0x0, 0x3, 0xCE, 0x0, 0x3, 0xCF, 0x0, '
+  result: 'definition and first lines: byte_8699EDC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x30, 0x1E, 0x0, 0x0, 0x30, 0x3E,  /
+    .byte 0x3E, 0x0, 0x0, 0x10, 0x60, 0x42, 0x0, 0x0, 0x69, 0x7, / .byte 0x4B, 0xA8, 0x1D, 0x5, 0xCA, 0x4B, 0xAC,
+    0x1D, 0xCB, 0 / .byte 0x3, 0x55, 0xCD, 0x0, 0x3, 0xCE, 0x0, 0x3, 0xCF, 0x0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/asm/asm03_1_0.s.
@@ -24,20 +23,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only use is a .word in the top-level table off_8033764, whose comment lists GRAVEYARD_NUM_MAPS
-    entries of compressed map data. The label sits between two spriteWhiteDot placeholders.
+  detail: The only use is a .word in the top-level table off_8033764, whose comment lists GRAVEYARD_NUM_MAPS entries
+    of compressed map data. The label sits between two spriteWhiteDot placeholders.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 14 KB of byte records with a layout similar to byte_8694FB4, suggesting the
-    same kind of map data.
+  detail: The block is about 14 KB of byte records with a layout similar to byte_8694FB4, suggesting the same kind
+    of map data.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether this table is really the Graveyard map set, which map index this entry is, and whether the data
-  is compressed as the comment suggests.
-- What bn6f/asm/asm03_1_0.s do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- Whether this table is really the Graveyard map set, which map index this entry is, and whether the data is compressed
+  as the comment suggests.
+- What bn6f/asm/asm03_1_0.s do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

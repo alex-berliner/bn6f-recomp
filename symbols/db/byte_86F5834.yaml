@@ -2,8 +2,8 @@ name: byte_86F5834
 address: '0x086F5834'
 kind: data
 status: probable
-summary: 'Proposed name: battleTileRecordTable_86F5834. A table of 0x80-byte records. A small index, after
-  a permutation step, is multiplied by 0x80 and added to the table base to select one record.'
+summary: 'Proposed name: battleTileRecordTable_86F5834. A table of 0x80-byte records. A small index, after a permutation
+  step, is multiplied by 0x80 and added to the table base to select one record.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,17 +33,17 @@ evidence:
     0xEE, 0x30, 0x4C, 0xEE, 0xFE, '
 - method: caller-analysis
   date: '2026-12-10'
-  detail: 'getPermutedRecord32_8028172 multiplies its permuted index by 0x80 (mov r1, #0x80; mul r0, r1)
-    and adds the base byte_86F5834 (ldr r1, off_8028180; add r0, r0, r1). The record stride is therefore
-    0x80, not the 32 bytes named in its comment.'
+  detail: 'getPermutedRecord32_8028172 multiplies its permuted index by 0x80 (mov r1, #0x80; mul r0, r1) and adds
+    the base byte_86F5834 (ldr r1, off_8028180; add r0, r0, r1). The record stride is therefore 0x80, not the 32
+    bytes named in its comment.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F5834' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: getIndexed80hRecordPtr_8028164 looks up an entry and computes table base plus entry * 0x80,
-    which matches the 0x80 stride in the first function.
+  detail: getIndexed80hRecordPtr_8028164 looks up an entry and computes table base plus entry * 0x80, which matches
+    the 0x80 stride in the first function.
   refs:
   - bn6f/data/dat38_86.s
 open_questions:
@@ -56,7 +56,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,18 +2,18 @@ name: unk_8594C78
 address: '0x08594C78'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: The last frame of the RobotControlComp warp color animation. It is a 36-byte
-  block of 15-bit color words, followed by a 0x20 word, and the sequence ends with a loop instruction.'
+summary: 'Unidentified data: The last frame of the RobotControlComp warp color animation. It is a 36-byte block
+  of 15-bit color words, followed by a 0x20 word, and the sequence ends with a loop instruction.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8594C78 sits at 0x08594C78 in bn6f/data/dat38_60.s, 36 bytes up to unk_8594C9C; 2 x .word.
-    Neighbours: unk_8594C58 before, unk_8594C9C after.'
+  detail: 'unk_8594C78 sits at 0x08594C78 in bn6f/data/dat38_60.s, 36 bytes up to unk_8594C9C; 2 x .word. Neighbours:
+    unk_8594C58 before, unk_8594C9C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8594C78::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8594C78:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC,
-    0x267F / .word 0x00000020 /  / unk_8594C9C::'
+  result: 'definition and first lines: unk_8594C78:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x267F
+    / .word 0x00000020 /  / unk_8594C9C::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
@@ -21,20 +21,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/RobotControlComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced from the top-level code in bn6f/maps/RobotControlComp/warps_gfx_anims.s (line 132)
-    as a gfx_anim_data_ptr with delay 0x06, followed by gfx_anim_loop. It is the final entry in the list
-    shown.
+  detail: Referenced from the top-level code in bn6f/maps/RobotControlComp/warps_gfx_anims.s (line 132) as a gfx_anim_data_ptr
+    with delay 0x06, followed by gfx_anim_loop. It is the final entry in the list shown.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Eight color words ending in 0x7FFF, then an extra word 0x00000020. The extra word differs from
-    the other two frames, so this frame may carry a different length or a control value.
+  detail: Eight color words ending in 0x7FFF, then an extra word 0x00000020. The extra word differs from the other
+    two frames, so this frame may carry a different length or a control value.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - What the trailing 0x00000020 word means (length, count, or flag), and what the animation targets.
-- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field
-  means); reading their loops would settle it.
+- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

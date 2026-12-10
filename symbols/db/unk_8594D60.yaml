@@ -2,20 +2,19 @@ name: unk_8594D60
 address: '0x08594D60'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A second 32-byte palette frame (16 colors) in the same Robot Control comp
-  palette animation. It is the third step of a looping warp-effect sequence, with a 10-frame delay per
-  step.'
+summary: 'Unidentified data: A second 32-byte palette frame (16 colors) in the same Robot Control comp palette animation.
+  It is the third step of a looping warp-effect sequence, with a 10-frame delay per step.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8594D60 sits at 0x08594D60 in bn6f/data/dat38_60.s, 32 bytes up to dword_8594D80; 1 x .word.
-    Neighbours: unk_8594D40 before, dword_8594D80 after.'
+  detail: 'unk_8594D60 sits at 0x08594D60 in bn6f/data/dat38_60.s, 32 bytes up to dword_8594D80; 1 x .word. Neighbours:
+    unk_8594D40 before, dword_8594D80 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8594D60::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8594D60:: / .word 0x418003E0, 0x732A5A42, 0x7FF87FB3, 0x7F057E40,
-    0x459F / dword_8594D80:: / .word 0x6AB4, 0xC, 0x951C, 0x12A2010, 0xF004003F, 0xF001F001 / .word 0xF001F001,
-    0xFF01F001, 0x1F001F0, 0x1F001F0, 0x1F001F'
+  result: 'definition and first lines: unk_8594D60:: / .word 0x418003E0, 0x732A5A42, 0x7FF87FB3, 0x7F057E40, 0x459F
+    / dword_8594D80:: / .word 0x6AB4, 0xC, 0x951C, 0x12A2010, 0xF004003F, 0xF001F001 / .word 0xF001F001, 0xFF01F001,
+    0x1F001F0, 0x1F001F0, 0x1F001F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
@@ -23,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/RobotControlComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used as the last gfx_anim_data_ptr frame, after unk_8594D20 and unk_8594D40, in warps_gfx_anims.s
-    line 149. The sequence is followed by gfx_anim_loop, so the frames cycle.
+  detail: Used as the last gfx_anim_data_ptr frame, after unk_8594D20 and unk_8594D40, in warps_gfx_anims.s line
+    149. The sequence is followed by gfx_anim_loop, so the frames cycle.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Eight 32-bit words of color values, close to unk_8594D40 with changes in the middle entries.
-    The values look like a palette fade in the same colour family.
+  detail: Eight 32-bit words of color values, close to unk_8594D40 with changes in the middle entries. The values
+    look like a palette fade in the same colour family.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The name of the enclosing animation or effect is not in the context. Whether the frames fade colors
-  in or out is unknown.
-- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field
-  means); reading their loops would settle it.
+- The name of the enclosing animation or effect is not in the context. Whether the frames fade colors in or out
+  is unknown.
+- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

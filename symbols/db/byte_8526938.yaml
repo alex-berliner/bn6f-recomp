@@ -2,20 +2,19 @@ name: byte_8526938
 address: '0x08526938'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Background palette for a Cyber Academy map, stored as 16-bit colour entries.
-  Used as the palette source in the map''s background descriptor.'
+summary: 'Unidentified data: Background palette for a Cyber Academy map, stored as 16-bit colour entries. Used as
+  the palette source in the map''s background descriptor.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8526938 sits at 0x08526938 in bn6f/data/dat38_59.s, 292 bytes up to byte_8526A5C; 27 x
-    .byte. Neighbours: byte_852360C before, byte_8526A5C after.'
+  detail: 'byte_8526938 sits at 0x08526938 in bn6f/data/dat38_59.s, 292 bytes up to byte_8526A5C; 27 x .byte. Neighbours:
+    byte_852360C before, byte_8526A5C after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8526938::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8526938:: / .byte 0x0, 0x6, 0x0, 0x0, 0x52, 0x5B, 0xDE, 0x7B,
-    0x9D, 0x63 / .byte 0x4A, 0x30, 0x42, 0xAD, 0x3D, 0x48, 0x1D, 0xE5, 0x18,  / .byte 0x9F, 0x24, 0xDD,
-    0x77, 0xBA, 0x6B, 0x37, 0x5F, 0xD4,  / .byte 0x3E, 0xAA, 0x29, 0x9F, 0x3, 0xDB, 0x5B, 0x18, 0x67,
-    0'
+  result: 'definition and first lines: byte_8526938:: / .byte 0x0, 0x6, 0x0, 0x0, 0x52, 0x5B, 0xDE, 0x7B, 0x9D,
+    0x63 / .byte 0x4A, 0x30, 0x42, 0xAD, 0x3D, 0x48, 0x1D, 0xE5, 0x18,  / .byte 0x9F, 0x24, 0xDD, 0x77, 0xBA, 0x6B,
+    0x37, 0x5F, 0xD4,  / .byte 0x3E, 0xAA, 0x29, 0x9F, 0x3, 0xDB, 0x5B, 0x18, 0x67, 0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from cyberAcademyMapBgDescriptors.
@@ -23,19 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed as palette_ptr in the cyberAcademyMapBgDescriptors struct, which pairs it with a tileset
-    and a tilemap for each map of the area.
+  detail: Listed as palette_ptr in the cyberAcademyMapBgDescriptors struct, which pairs it with a tileset and a
+    tilemap for each map of the area.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes form 16-bit little-endian values with many colour-like entries (such as 0x7FFF-range
-    values), which fits BGR555 palette data.
+  detail: The bytes form 16-bit little-endian values with many colour-like entries (such as 0x7FFF-range values),
+    which fits BGR555 palette data.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
 - Exact palette slot count and which maps share this palette.
-- What cyberAcademyMapBgDescriptors do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What cyberAcademyMapBgDescriptors do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

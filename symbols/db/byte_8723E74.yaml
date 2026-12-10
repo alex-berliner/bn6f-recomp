@@ -2,31 +2,36 @@ name: byte_8723E74
 address: '0x08723E74'
 kind: data
 status: probable
-summary: 'Proposed name: chipPaletteData_8723E74. Palette of 16-bit colors for one chip''s graphics, read
-  through the chip_palette_ptr field of the chip data table.'
+summary: 'Proposed name: chipPaletteData_8723E74. Palette of 16-bit colors for one chip''s graphics, read through
+  the chip_palette_ptr field of the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this label as chip_palette_ptr in a chip_data_struct entry, next
-    to the icon and image pointers for the same chip.
+  detail: ChipDataArr_8021DA8 stores this label as chip_palette_ptr in a chip_data_struct entry, next to the icon
+    and image pointers for the same chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8723E74|chipPaletteData_8723E74' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8723E74|chipPaletteData_8723E74' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 22 bytes hold 11 little-endian 16-bit values such as 0x4651 and 0x7FFF, which fits GBA BGR555
-    palette colors.
+  detail: The 22 bytes hold 11 little-endian 16-bit values such as 0x4651 and 0x7FFF, which fits GBA BGR555 palette
+    colors.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8723E74|chipPaletteData_8723E74)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8723E74:: / .byte 0x0, 0x0, 0x72, 0x8, 0x25, 0x29, 0x97, 0xC,
-    0xBC, 0x24 / .byte 0x31, 0x3D, 0x2D, 0x71, 0x5E, 0x9E, 0x39, 0x3B, 0x2, 0 / .byte 0x1E, 0x52, 0x7E,
-    0x52, 0x1E, 0x3B, 0xDE, 0x43, 0xFF,  / byte_8723E94::'
+  result: 'definition and first lines: byte_8723E74:: / .byte 0x0, 0x0, 0x72, 0x8, 0x25, 0x29, 0x97, 0xC, 0xBC,
+    0x24 / .byte 0x31, 0x3D, 0x2D, 0x71, 0x5E, 0x9E, 0x39, 0x3B, 0x2, 0 / .byte 0x1E, 0x52, 0x7E, 0x52, 0x1E, 0x3B,
+    0xDE, 0x43, 0xFF,  / byte_8723E94::'
 open_questions:
-- The 22-byte size is not a multiple of 32 like the other two palettes, so the entry may be truncated
-  or padded, or the count may be 11 colors by design.
+- The 22-byte size is not a multiple of 32 like the other two palettes, so the entry may be truncated or padded,
+  or the count may be 11 colors by design.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,30 +2,34 @@ name: dword_86E0EB8
 address: '0x086E0EB8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSimpleAnimFrameGfx_86E0EB8. A third 64-byte animation frame of 4bpp tile
-  graphics (two 8x8 tiles, blob-shaped pixel rows) in the same battle effect sequence.'
+summary: 'Proposed name: battleSimpleAnimFrameGfx_86E0EB8. A third 64-byte animation frame of 4bpp tile graphics
+  (two 8x8 tiles, blob-shaped pixel rows) in the same battle effect sequence.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: Two 8x8 4bpp tiles with the same 8 and 9 pixel pattern, shifted slightly from the earlier blocks.
-    This fits a sequence of animation frames.
+  detail: Two 8x8 4bpp tiles with the same 8 and 9 pixel pattern, shifted slightly from the earlier blocks. This
+    fits a sequence of animation frames.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E0EB8|battleSimpleAnimFrameGfx_86E0EB8)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E0EB8:: / .word 0x0, 0x0, 0x0 / .word 0x99999990, 0x98888899,
-    0x98888889, 0x99999889, 0x9988 / .word 0x98888889, 0x98899889, 0x98888889, 0x99888899, 0x9999 / .word
-    0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E0EB8:: / .word 0x0, 0x0, 0x0 / .word 0x99999990, 0x98888899, 0x98888889,
+    0x99999889, 0x9988 / .word 0x98888889, 0x98899889, 0x98888889, 0x99888899, 0x9999 / .word 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 references it in the same consecutive run of five 64-byte
-    labels as the other two.
+  detail: battle_shouldUseSimpleAnimMode_801D814 references it in the same consecutive run of five 64-byte labels
+    as the other two.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E0EB8|battleSimpleAnimFrameGfx_86E0EB8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E0EB8|battleSimpleAnimFrameGfx_86E0EB8' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from battle_shouldUseSimpleAnimMode_801D814;
     line 1 is the definition'
 open_questions:
 - Whether the frame order matches the address order, and what drives the frame change in the battle code.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

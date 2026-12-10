@@ -2,20 +2,20 @@ name: byte_86FF3F4
 address: '0x086FF3F4'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Three 0xFF bytes used as the chip_image_ptr of a chip entry in ChipDataArr,
-  probably a blank or missing chip image. The dark_chip_id is also 0xFF in that entry.'
+summary: 'Unidentified data: Three 0xFF bytes used as the chip_image_ptr of a chip entry in ChipDataArr, probably
+  a blank or missing chip image. The dark_chip_id is also 0xFF in that entry.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86FF3F4 sits at 0x086FF3F4 in bn6f/data/dat38_86.s, 1344 bytes up to byte_86FF934; 1 x
-    .byte. Neighbours: chipImageTiles_86FEEB4 (Proposed name: chipImageTiles_86FEEB4. Pixel tile graphics
-    for one chi) before, byte_86FF934 after.'
+  detail: 'byte_86FF3F4 sits at 0x086FF3F4 in bn6f/data/dat38_86.s, 1344 bytes up to byte_86FF934; 1 x .byte. Neighbours:
+    chipImageTiles_86FEEB4 (Proposed name: chipImageTiles_86FEEB4. Pixel tile graphics for one chi) before, byte_86FF934
+    after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_86FF3F4::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_86FF3F4:: / .byte 0x89, 0x99, 0x89, 0x78, 0x99, 0x99, 0x98,
-    0x88, 0x99 / .byte 0x99, 0x89, 0x89, 0x99, 0x99, 0x99, 0x99, 0x99, 0x99 / .byte 0x99, 0x99, 0x99,
-    0x99, 0x99, 0x99, 0x99, 0x99, 0x99 / .byte 0x99, 0x98, 0x98, 0x98, 0x99, 0x67, 0x62, 0x66, 0x62'
+  result: 'definition and first lines: byte_86FF3F4:: / .byte 0x89, 0x99, 0x89, 0x78, 0x99, 0x99, 0x98, 0x88, 0x99
+    / .byte 0x99, 0x89, 0x89, 0x99, 0x99, 0x99, 0x99, 0x99, 0x99 / .byte 0x99, 0x99, 0x99, 0x99, 0x99, 0x99, 0x99,
+    0x99, 0x99 / .byte 0x99, 0x98, 0x98, 0x98, 0x99, 0x67, 0x62, 0x66, 0x62'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from ChipDataArr_8021DA8.
@@ -23,14 +23,18 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced only from ChipDataArr_8021DA8 as chip_image_ptr, in an entry whose dark_chip_id is
-    also 0xFF. The pointer target holds no real image data, which suggests a placeholder entry.
+  detail: Referenced only from ChipDataArr_8021DA8 as chip_image_ptr, in an entry whose dark_chip_id is also 0xFF.
+    The pointer target holds no real image data, which suggests a placeholder entry.
   refs:
   - bn6f/data/dat38_86.s
 open_questions:
-- Whether the game ever reads this pointer for a displayed chip or skips it, and which chip entry this
-  is.
-- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops
-  would settle it.
+- Whether the game ever reads this pointer for a displayed chip or skips it, and which chip entry this is.
+- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

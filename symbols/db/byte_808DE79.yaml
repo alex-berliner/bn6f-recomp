@@ -2,9 +2,9 @@ name: byte_808DE79
 address: '0x0808DE78'
 kind: data
 status: probable
-summary: 'Proposed name: cutsceneSkipWarpScript_808DE79. Cutscene body that the skip redirect script jumps
-  into when the player skips a cutscene. It fades the screen, sets EVENT_A15, warps to unk_808DED4 and
-  returns control to the player.'
+summary: 'Proposed name: cutsceneSkipWarpScript_808DE79. Cutscene body that the skip redirect script jumps into
+  when the player skips a cutscene. It fades the screen, sets EVENT_A15, warps to unk_808DED4 and returns control
+  to the player.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -28,8 +28,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: cutsceneSkipRedirectScript_808DEAC sets the chatbox flags and then runs cs_jump with destination1=byte_808DE79.
-    This is the only use, and it is a jump into the script, which matches the proposed role. The fade,
-    flag, warp and control steps come from the label's definition, not from the use.
+    This is the only use, and it is a jump into the script, which matches the proposed role. The fade, flag, warp
+    and control steps come from the label's definition, not from the use.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808DE79' bn6f | grep -v '// symdb:'
@@ -44,7 +44,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

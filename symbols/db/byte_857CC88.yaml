@@ -2,19 +2,19 @@ name: byte_857CC88
 address: '0x0857CC88'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 64 byte block of 16-bit colour values, likely palette data, that is copied
-  by sub_80946C4 into the work area at 0x3001B00 with a length of 0x40.'
+summary: 'Unidentified data: A 64 byte block of 16-bit colour values, likely palette data, that is copied by sub_80946C4
+  into the work area at 0x3001B00 with a length of 0x40.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_857CC88 sits at 0x0857CC88 in bn6f/data/dat38_59.s, 64 bytes up to comp_857CCC8; 8 x .byte,
-    1 x macro /*For. Neighbours: byte_857B788 before, comp_857CCC8 after.'
+  detail: 'byte_857CC88 sits at 0x0857CC88 in bn6f/data/dat38_59.s, 64 bytes up to comp_857CCC8; 8 x .byte, 1 x
+    macro /*For. Neighbours: byte_857B788 before, comp_857CCC8 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_857CC88::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_857CC88:: / .byte 0x1F, 0x7C, 0xA5, 0x14, 0xD1, 0x1, 0x97,
-    0x16, 0xF9 / .byte 0x36, 0x7C, 0x4B, 0xFF, 0x67, 0xE5, 0x3, 0x4D, 0x5A / .byte 0x10, 0x67, 0x99, 0x77,
-    0x3C, 0x11, 0x5D, 0x16, 0x24 / .byte 0x13, 0x4B, 0x3, 0x64, 0x12, 0x1F, 0x7C, 0x65, 0x20'
+  result: 'definition and first lines: byte_857CC88:: / .byte 0x1F, 0x7C, 0xA5, 0x14, 0xD1, 0x1, 0x97, 0x16, 0xF9
+    / .byte 0x36, 0x7C, 0x4B, 0xFF, 0x67, 0xE5, 0x3, 0x4D, 0x5A / .byte 0x10, 0x67, 0x99, 0x77, 0x3C, 0x11, 0x5D,
+    0x16, 0x24 / .byte 0x13, 0x4B, 0x3, 0x64, 0x12, 0x1F, 0x7C, 0x65, 0x20'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from sub_80946C4.
@@ -22,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm27.s, bn6f/data/dat38_59.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: 'sub_80946C4 loads this label as the third word of a five word argument block: 0x0, unk_2026400,
-    byte_857CC88, byte_3001B00, 0x40, which looks like a source, destination and size copy call.'
+  detail: 'sub_80946C4 loads this label as the third word of a five word argument block: 0x0, unk_2026400, byte_857CC88,
+    byte_3001B00, 0x40, which looks like a source, destination and size copy call.'
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 64 bytes hold 16-bit values in BGR555 style, which suggests 32 colour entries, but the copy
-    routine's purpose is not shown in the context.
+  detail: The 64 bytes hold 16-bit values in BGR555 style, which suggests 32 colour entries, but the copy routine's
+    purpose is not shown in the context.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- What the copy routine sub_80946C4 is for and what the destination at 0x3001B00 is used for, which would
-  give this block a proper name.
-- What sub_80946C4 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the copy routine sub_80946C4 is for and what the destination at 0x3001B00 is used for, which would give this
+  block a proper name.
+- What sub_80946C4 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

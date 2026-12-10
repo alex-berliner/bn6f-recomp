@@ -2,46 +2,46 @@ name: byte_81B9588
 address: '0x081B9588'
 kind: data
 status: probable
-summary: 'Proposed name: musicTrackSequence_81B9588. Sound driver command stream for one music track.
-  The song header dword_81B95A0 stores its address as the track pointer.'
+summary: 'Proposed name: musicTrackSequence_81B9588. Sound driver command stream for one music track. The song header
+  dword_81B95A0 stores its address as the track pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81B95A0 points to this label as its track data, so it is read as a sequence once the song
-    is loaded.
+  detail: dword_81B95A0 points to this label as its track data, so it is read as a sequence once the song is loaded.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9588|musicTrackSequence_81B9588' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9588|musicTrackSequence_81B9588' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B95A0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are a run of command-style values (0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xD0, 0x85, 0x3E)
-    and end with 0xB1 0x00. This looks like a music driver track stream, but the command meanings are
-    not confirmed.
+  detail: The bytes are a run of command-style values (0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xD0, 0x85, 0x3E) and end with
+    0xB1 0x00. This looks like a music driver track stream, but the command meanings are not confirmed.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B9588|musicTrackSequence_81B9588)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B9588:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x70, 0xBF, 0x / .byte 0xD0, 0x3C, 0x7F, 0x82, 0x39, 0x82, 0xD3, 0x40, 0x85,  / .byte 0x3E, 0x8A,
-    0xB1, 0x0 / dword_81B95A0::'
+  result: 'definition and first lines: byte_81B9588:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x70, 0xBF,
+    0x / .byte 0xD0, 0x3C, 0x7F, 0x82, 0x39, 0x82, 0xD3, 0x40, 0x85,  / .byte 0x3E, 0x8A, 0xB1, 0x0 / dword_81B95A0::'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81B95A0 stores .word byte_81B9588 as the track stream pointer, so the header hands this
-    block's address to the sound driver as the start of one track. The stream ends with 0xB1 0x00, matching
-    the stated terminator.
+  detail: dword_81B95A0 stores .word byte_81B9588 as the track stream pointer, so the header hands this block's
+    address to the sound driver as the start of one track. The stream ends with 0xB1 0x00, matching the stated terminator.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9588' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 changes:
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114225)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
 open_questions:
-- The meaning of each command byte is not known. The stream is nearly identical to byte_81B95AC, differing
-  only in one value (0x70 vs 0x7F), which may be a variant of the same track.
+- The meaning of each command byte is not known. The stream is nearly identical to byte_81B95AC, differing only
+  in one value (0x70 vs 0x7F), which may be a variant of the same track.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

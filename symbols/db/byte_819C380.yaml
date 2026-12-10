@@ -2,8 +2,8 @@ name: byte_819C380
 address: '0x0819C380'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongTrackData_819C380. One track stream of a background music song, referenced
-  from the song header that lists the track streams.'
+summary: 'Proposed name: musicSongTrackData_819C380. One track stream of a background music song, referenced from
+  the song header that lists the track streams.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,16 +26,16 @@ evidence:
     0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0xBF, 0x7F, 0x81, 0xD5, 0x3B, 0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The song header lists this label as a .word pointer between dword_81568BC and byte_819C88E,
-    so it is one of the pointers to track streams.
+  detail: The song header lists this label as a .word pointer between dword_81568BC and byte_819C88E, so it is one
+    of the pointers to track streams.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819C380' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The data is a stream of setup and note bytes, which matches a track sequence. The header function
-    is only probable and the context does not show the count of 6 being read from this label.
+  detail: The data is a stream of setup and note bytes, which matches a track sequence. The header function is only
+    probable and the context does not show the count of 6 being read from this label.
   refs:
   - bn6f/data/dat37.s
 open_questions:
@@ -48,7 +48,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

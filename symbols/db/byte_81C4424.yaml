@@ -2,22 +2,20 @@ name: byte_81C4424
 address: '0x081C4424'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short command-style byte record of about 52 bytes, same family as byte_81C432C
-  and byte_81C43B0. It has the shared prologue, a few 0xD0 and 0x7F opcodes with 0x81 values, a 0xBE and
-  0xE3 opcode pair near the end, and a trailing 4-byte flag block with pointers to byte_8160248 and back
-  to its own start.'
+summary: 'Unidentified data: Short command-style byte record of about 52 bytes, same family as byte_81C432C and
+  byte_81C43B0. It has the shared prologue, a few 0xD0 and 0x7F opcodes with 0x81 values, a 0xBE and 0xE3 opcode
+  pair near the end, and a trailing 4-byte flag block with pointers to byte_8160248 and back to its own start.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4424 sits at 0x081C4424 in bn6f/data/dat37.s, 52 bytes up to byte_81C4458; 5 x .byte,
-    2 x .word; names byte_8160248, byte_81C4424. Neighbours: byte_81C43B0 before, byte_81C4458 after.'
+  detail: 'byte_81C4424 sits at 0x081C4424 in bn6f/data/dat37.s, 52 bytes up to byte_81C4458; 5 x .byte, 2 x .word;
+    names byte_8160248, byte_81C4424. Neighbours: byte_81C43B0 before, byte_81C4458 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4424::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4424:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD0, 0x46, 0x7F, 0x81, 0x49, 0x81, 0x4F, 0x81, 0x53,  / .byte 0x56, 0x81,
-    0x59, 0x81, 0xBD, 0x1, 0xD0, 0x6C, 0x81, 0 / .byte 0x81, 0xBD, 0x2, 0xBE, 0x7F, 0xE3, 0x30, 0x94,
-    0xB1, 0'
+  result: 'definition and first lines: byte_81C4424:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD0, 0x46, 0x7F, 0x81, 0x49, 0x81, 0x4F, 0x81, 0x53,  / .byte 0x56, 0x81, 0x59, 0x81, 0xBD, 0x1,
+    0xD0, 0x6C, 0x81, 0 / .byte 0x81, 0xBD, 0x2, 0xBE, 0x7F, 0xE3, 0x30, 0x94, 0xB1, 0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4424.
@@ -25,19 +23,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: It ends with the same 0x1, 0x0, 0x80, 0x0 block and self-pointer as the other two records, so
-    it shares their format.
+  detail: It ends with the same 0x1, 0x0, 0x80, 0x0 block and self-pointer as the other two records, so it shares
+    their format.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The body is much shorter than the other two and uses a different set of opcodes (0xD0, 0x7F,
-    0xBD 0x01 and 0x02), which suggests a different or shorter variant of the same script.
+  detail: The body is much shorter than the other two and uses a different set of opcodes (0xD0, 0x7F, 0xBD 0x01
+    and 0x02), which suggests a different or shorter variant of the same script.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which function reads this record and what byte_8160248 holds.
-- What byte_81C4424 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4424 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

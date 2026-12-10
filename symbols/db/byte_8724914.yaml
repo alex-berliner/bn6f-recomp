@@ -2,31 +2,35 @@ name: byte_8724914
 address: '0x08724914'
 kind: data
 status: probable
-summary: 'Proposed name: chipDataPaletteB_8724914. Palette of 11 colours (22 bytes) used by a chip''s
-  data entry as its palette. Differs from chipDataPaletteA only in its first 8 bytes.'
+summary: 'Proposed name: chipDataPaletteB_8724914. Palette of 11 colours (22 bytes) used by a chip''s data entry
+  as its palette. Differs from chipDataPaletteA only in its first 8 bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced once from ChipDataArr_8021DA8 in the chip_palette_ptr field of a chip_data_struct,
-    paired with chip_image_ptr chipImageTiles_870FA74.
+  detail: Referenced once from ChipDataArr_8021DA8 in the chip_palette_ptr field of a chip_data_struct, paired with
+    chip_image_ptr chipImageTiles_870FA74.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724914|chipDataPaletteB_8724914' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724914|chipDataPaletteB_8724914' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Same 22-byte layout as the other palettes. Its bytes match byte_87248F4 except the first 8,
-    and its tail matches byte_8724934.
+  detail: Same 22-byte layout as the other palettes. Its bytes match byte_87248F4 except the first 8, and its tail
+    matches byte_8724934.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8724914|chipDataPaletteB_8724914)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8724914:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xFF, 0xC, 0x28, 0x29,
-    0xDE, 0x7 / .byte 0xFF, 0x67, 0xDE, 0x53, 0xBF, 0x27, 0x5F, 0x1F, 0x13,  / .byte 0x28, 0x29, 0x7F,
-    0x37, 0xB9, 0x22, 0x7F, 0x2, 0xFF, 0 / .byte 0x75, 0xD'
+  result: 'definition and first lines: byte_8724914:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xFF, 0xC, 0x28, 0x29, 0xDE,
+    0x7 / .byte 0xFF, 0x67, 0xDE, 0x53, 0xBF, 0x27, 0x5F, 0x1F, 0x13,  / .byte 0x28, 0x29, 0x7F, 0x37, 0xB9, 0x22,
+    0x7F, 0x2, 0xFF, 0 / .byte 0x75, 0xD'
 open_questions:
-- Which chip entries use this palette, and whether the first 8 bytes are the colours that change between
-  variants.
+- Which chip entries use this palette, and whether the first 8 bytes are the colours that change between variants.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

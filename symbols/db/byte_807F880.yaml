@@ -2,8 +2,8 @@ name: byte_807F880
 address: '0x0807F880'
 kind: data
 status: probable
-summary: 'Proposed name: gfxAnimTileSeqA_807F880. Frame list of halfword tile indices, passed as an animation
-  data pointer with a short frame delay to a battle background graphics script.'
+summary: 'Proposed name: gfxAnimTileSeqA_807F880. Frame list of halfword tile indices, passed as an animation data
+  pointer with a short frame delay to a battle background graphics script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,17 +26,17 @@ evidence:
     0x0, 0x2C, 0x0,  / .byte 0x0, 0xD, 0x0, 0x2F, 0x0, 0x30, 0x0, 0x10, 0x0, 0x11, '
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimScriptSetA_807F690 passes byte_807F880 as the gfx_anim_data_ptr of several script
-    entries, each with delay 0x8, alternating with byte_807F8C0. The function cycles through these frame
-    lists, which fits a frame sequence.
+  detail: battleBgGfxAnimScriptSetA_807F690 passes byte_807F880 as the gfx_anim_data_ptr of several script entries,
+    each with delay 0x8, alternating with byte_807F8C0. The function cycles through these frame lists, which fits
+    a frame sequence.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807F880' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/data/dat20.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The context shows no index scaling or loop bound for this list, so the element size and count
-    are not confirmed. The layout looks like halfwords, but that is not shown by any using code.
+  detail: The context shows no index scaling or loop bound for this list, so the element size and count are not
+    confirmed. The layout looks like halfwords, but that is not shown by any using code.
   refs:
   - bn6f/data/dat20.s
 open_questions:
@@ -49,7 +49,11 @@ changes:
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

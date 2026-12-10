@@ -1,0 +1,41 @@
+name: musicSequenceF3_81B9A80
+address: '0x081B9A80'
+kind: data
+status: probable
+summary: 'Proposed name: musicSequenceF3_81B9A80. Sequencer track data for the song at music table entry
+  0xF3. Its bytes are music driver commands such as tempo, volume, pan and modulation.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81B9A94 points to byte_81B9A80 as its track, so this is the sequence played by the F3
+    song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9A80|musicSequenceF3_81B9A80' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B9A94; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes 0xBC, 0xBB, 0xBD, 0xBE, 0xBF, 0xC2, 0xC4 and 0xE7 look like sound driver commands
+    for tempo and volume/pan/pitch controls, with note data after them.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B9A80|musicSequenceF3_81B9A80)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B9A80:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x50, 0xBF, 0x / .byte 0xC2, 0x40, 0xC4, 0x20, 0xE7, 0x5C, 0x7F, 0x98, 0x82,  / dword_81B9A94:: /
+    .word 0x800001'
+open_questions:
+- The exact song name is unknown, and the full track length is not shown.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81B9A80 -> musicSequenceF3_81B9A80
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81B9A80

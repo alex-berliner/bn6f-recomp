@@ -2,17 +2,17 @@ name: byte_858E380
 address: '0x0858E380'
 kind: data
 status: probable
-summary: 'Proposed name: expoSiteMapBgPalette_858E380. Color palette for the Expo Site map backgrounds,
-  referenced as the palette pointer of each map BG descriptor.'
+summary: 'Proposed name: expoSiteMapBgPalette_858E380. Color palette for the Expo Site map backgrounds, referenced
+  as the palette pointer of each map BG descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_8032BA0 lists byte_858E380 as the palette_ptr field of map_bg_descriptor_struct entries
-    for the Expo Site map group.
+  detail: off_8032BA0 lists byte_858E380 as the palette_ptr field of map_bg_descriptor_struct entries for the Expo
+    Site map group.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_858E380|expoSiteMapBgPalette_858E380'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_858E380|expoSiteMapBgPalette_858E380' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032BA0;
     line 1 is the definition'
 - method: data-inspection
@@ -22,10 +22,15 @@ evidence:
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_858E380|expoSiteMapBgPalette_858E380)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_858E380:: / .word 0x00000800, 0x7BFE28A0, 0x5AD6739C, 0x39CF4A53,
-    0x18E8 / .word 0x00001083, 0x06042FB9, 0x05C401A3, 0x05220563, 0x0480 / .word 0x49A05A41, 0x0EFE3B7F,
-    0x113C0E1D, 0x04730058, 0x0489 / .word 0x7C1F7C1F, 0x7EC97F55, 0x7E237E66, 0x6D407DE0, 0x4C42'
+  result: 'definition and first lines: byte_858E380:: / .word 0x00000800, 0x7BFE28A0, 0x5AD6739C, 0x39CF4A53, 0x18E8
+    / .word 0x00001083, 0x06042FB9, 0x05C401A3, 0x05220563, 0x0480 / .word 0x49A05A41, 0x0EFE3B7F, 0x113C0E1D, 0x04730058,
+    0x0489 / .word 0x7C1F7C1F, 0x7EC97F55, 0x7E237E66, 0x6D407DE0, 0x4C42'
 open_questions:
 - Number of palette banks and whether it is shared across the whole group.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

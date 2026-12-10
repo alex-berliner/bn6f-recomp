@@ -2,19 +2,18 @@ name: dword_86C4B38
 address: '0x086C4B38'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 32-byte block of 16 BGR555 palette colours (grey ramp and red entries),
-  copied as a palette into a RAM buffer by sub_8138768.'
+summary: 'Unidentified data: A 32-byte block of 16 BGR555 palette colours (grey ramp and red entries), copied as
+  a palette into a RAM buffer by sub_8138768.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86C4B38 sits at 0x086C4B38 in bn6f/data/dat38_63.s, 32 bytes up to TextScriptCredits86C4B58;
-    2 x .word, 1 x macro /*For. Neighbours: comp_86C4AA8 before, TextScriptCredits86C4B58 after.'
+  detail: 'dword_86C4B38 sits at 0x086C4B38 in bn6f/data/dat38_63.s, 32 bytes up to TextScriptCredits86C4B58; 2
+    x .word, 1 x macro /*For. Neighbours: comp_86C4AA8 before, TextScriptCredits86C4B58 after.'
   refs:
   - bn6f/data/dat38_63.s
   reproduce: grep -n -A8 -E '^dword_86C4B38::' bn6f/data/dat38_63.s
-  result: 'definition and first lines: dword_86C4B38:: / .word 0x33F0000, 0x1A340EB9, 0x56105EF7, 0x3108358A,
-    0x1F448 / .word 0x1F001F, 0x5EF77BDE, 0x18A635AD / /*For debugging purposes, connect comment at any
-    range!*/'
+  result: 'definition and first lines: dword_86C4B38:: / .word 0x33F0000, 0x1A340EB9, 0x56105EF7, 0x3108358A, 0x1F448
+    / .word 0x1F001F, 0x5EF77BDE, 0x18A635AD / /*For debugging purposes, connect comment at any range!*/'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from sub_8138768.
@@ -22,19 +21,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_63.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_8138768 references this label with a 0x20 byte size and unk_3001B20 as the destination,
-    the same pattern as a palette copy.
+  detail: sub_8138768 references this label with a 0x20 byte size and unk_3001B20 as the destination, the same pattern
+    as a palette copy.
   refs:
   - bn6f/data/dat38_63.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 8 words contain BGR555 colour values, including a grey ramp (0x5EF77BDE, 0x18A635AD), so
-    the block reads as a 16-colour palette.
+  detail: The 8 words contain BGR555 colour values, including a grey ramp (0x5EF77BDE, 0x18A635AD), so the block
+    reads as a 16-colour palette.
   refs:
   - bn6f/data/dat38_63.s
 open_questions:
 - The game-level purpose of the palette and of unk_3001B20 is not shown in the context.
-- What sub_8138768 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What sub_8138768 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

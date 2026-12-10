@@ -2,29 +2,34 @@ name: dword_81BC8D0
 address: '0x081BC8D0'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81BC8D0. Song header entry in the music table: a flags or track-count
-  word, a pointer to a voice group, and pointers to two track data blocks.'
+summary: 'Proposed name: musicSongHeader_81BC8D0. Song header entry in the music table: a flags or track-count word,
+  a pointer to a voice group, and pointers to two track data blocks.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists this label as one entry with a song ID pair (0x00190019 and 0x00180018),
-    so it is a per-song record in the music table, not a free data block.
+  detail: sound_MusicTable lists this label as one entry with a song ID pair (0x00190019 and 0x00180018), so it
+    is a per-song record in the music table, not a free data block.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC8D0|musicSongHeader_81BC8D0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC8D0|musicSongHeader_81BC8D0' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The 16 bytes hold a 0x800002 word, then pointers to byte_8157F9C, byte_81BC82C and byte_81BC895.
-    This layout matches a sound driver song header: track count, voice group pointer, then track pointers.'
+  detail: 'The 16 bytes hold a 0x800002 word, then pointers to byte_8157F9C, byte_81BC82C and byte_81BC895. This
+    layout matches a sound driver song header: track count, voice group pointer, then track pointers.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BC8D0|musicSongHeader_81BC8D0)::' bn6f/data/dat37.s
   result: 'definition and first lines: dword_81BC8D0:: / .word 0x800002 / .word byte_8157F9C / .word byte_81BC82C
     / .word byte_81BC895'
 open_questions:
-- Which song this header belongs to, and whether byte_8157F9C is the voice group used for it, are not
-  shown in the context.
+- Which song this header belongs to, and whether byte_8157F9C is the voice group used for it, are not shown in the
+  context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,21 +2,20 @@ name: byte_81C2F3C
 address: '0x081C2F3C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte command stream of about 72 bytes, same family as the two labels before
-  it. It contains opcodes 0xC2, 0xC4, 0xD1, 0xD2 and 0xB1, and ends with a 0xB1 record and two word pointers:
-  one to byte_815FD20 and one back to this label.'
+summary: 'Unidentified data: Byte command stream of about 72 bytes, same family as the two labels before it. It
+  contains opcodes 0xC2, 0xC4, 0xD1, 0xD2 and 0xB1, and ends with a 0xB1 record and two word pointers: one to byte_815FD20
+  and one back to this label.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2F3C sits at 0x081C2F3C in bn6f/data/dat37.s, 72 bytes up to byte_81C2F84; 7 x .byte,
-    2 x .word; names byte_815FD20, byte_81C2F3C. Neighbours: byte_81C2EF0 before, byte_81C2F84 after.'
+  detail: 'byte_81C2F3C sits at 0x081C2F3C in bn6f/data/dat37.s, 72 bytes up to byte_81C2F84; 7 x .byte, 2 x .word;
+    names byte_815FD20, byte_81C2F3C. Neighbours: byte_81C2EF0 before, byte_81C2F84 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2F3C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2F3C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x60, 0xBF, 0x / .byte 0xC2, 0x20, 0xC4, 0x8, 0xD2, 0x67, 0x20, 0x83, 0x62, 0 / .byte 0x83, 0xD1,
-    0x5D, 0x70, 0x82, 0x58, 0x7F, 0x82, 0x5D,  / .byte 0x62, 0x81, 0x67, 0x81, 0x58, 0x82, 0x5D, 0x70,
-    0x82, '
+  result: 'definition and first lines: byte_81C2F3C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x60, 0xBF,
+    0x / .byte 0xC2, 0x20, 0xC4, 0x8, 0xD2, 0x67, 0x20, 0x83, 0x62, 0 / .byte 0x83, 0xD1, 0x5D, 0x70, 0x82, 0x58,
+    0x7F, 0x82, 0x5D,  / .byte 0x62, 0x81, 0x67, 0x81, 0x58, 0x82, 0x5D, 0x70, 0x82, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2F3C.
@@ -24,21 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The start repeats the 0xBC, 0xBB, 0xBD, 0xBE, 0xBF opening seen in byte_81C2E98 and byte_81C2EF0,
-    but the body uses different opcodes (0xC2, 0xC4, 0xD1, 0x83 and 0x82 values), so it is a related but
-    distinct script.
+  detail: The start repeats the 0xBC, 0xBB, 0xBD, 0xBE, 0xBF opening seen in byte_81C2E98 and byte_81C2EF0, but
+    the body uses different opcodes (0xC2, 0xC4, 0xD1, 0x83 and 0x82 values), so it is a related but distinct script.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The trailing 0xB1 record and self-referencing word pointer match the other two labels, which
-    supports a shared structure for looping scripts.
+  detail: The trailing 0xB1 record and self-referencing word pointer match the other two labels, which supports
+    a shared structure for looping scripts.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- No using function is in the context. The opcode meanings, the reader of this stream, and the target
-  at byte_815FD20 are unknown.
-- What byte_81C2F3C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- No using function is in the context. The opcode meanings, the reader of this stream, and the target at byte_815FD20
+  are unknown.
+- What byte_81C2F3C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

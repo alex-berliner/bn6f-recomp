@@ -2,20 +2,19 @@ name: byte_81C4888
 address: '0x081C4888'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Fixed-size record of about 28 bytes in the same run as byte_81C486C. It has
-  the same 10-byte 0xBx header, a different 10-byte body, then a pointer to byte_8160368 and a self-pointer
-  back to its own address.'
+summary: 'Unidentified data: Fixed-size record of about 28 bytes in the same run as byte_81C486C. It has the same
+  10-byte 0xBx header, a different 10-byte body, then a pointer to byte_8160368 and a self-pointer back to its own
+  address.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4888 sits at 0x081C4888 in bn6f/data/dat37.s, 28 bytes up to byte_81C48A4; 2 x .byte,
-    2 x .word; names byte_8160368, byte_81C4888. Neighbours: byte_81C486C before, byte_81C48A4 after.'
+  detail: 'byte_81C4888 sits at 0x081C4888 in bn6f/data/dat37.s, 28 bytes up to byte_81C48A4; 2 x .byte, 2 x .word;
+    names byte_8160368, byte_81C4888. Neighbours: byte_81C486C before, byte_81C48A4 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4888::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4888:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x7F, 0xBF, 0x / .byte 0xE7, 0x38, 0x7F, 0x98, 0x82, 0xB1, 0x1, 0x0, 0x80, 0x / .word byte_8160368
-    / .word byte_81C4888'
+  result: 'definition and first lines: byte_81C4888:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x7F, 0xBF,
+    0x / .byte 0xE7, 0x38, 0x7F, 0x98, 0x82, 0xB1, 0x1, 0x0, 0x80, 0x / .word byte_8160368 / .word byte_81C4888'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4888.
@@ -23,15 +22,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its bytes match the same header and tail layout as byte_81C486C, with a different body (0xE7
-    lead byte) and a first pointer to byte_8160368. The final word again points to the label itself. The
-    only reference is inside the next record.
+  detail: Its bytes match the same header and tail layout as byte_81C486C, with a different body (0xE7 lead byte)
+    and a first pointer to byte_8160368. The final word again points to the label itself. The only reference is
+    inside the next record.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Whether this is a list node or a script entry, and what the body bytes encode. No using function is
-  in the context.
-- What byte_81C4888 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Whether this is a list node or a script entry, and what the body bytes encode. No using function is in the context.
+- What byte_81C4888 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

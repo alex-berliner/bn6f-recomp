@@ -2,20 +2,20 @@ name: byte_81C2B50
 address: '0x081C2B50'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte stream of command codes that opens with the same 0xBC 0x00 0xBB 0x4B
-  0xBD 0x00 0xBF 0x40 prefix as its neighbours, ends in 0x80 0x00, then a pointer to byte_815FC30 and
-  a self pointer. It is one more entry in the same run of records.'
+summary: 'Unidentified data: Byte stream of command codes that opens with the same 0xBC 0x00 0xBB 0x4B 0xBD 0x00
+  0xBF 0x40 prefix as its neighbours, ends in 0x80 0x00, then a pointer to byte_815FC30 and a self pointer. It is
+  one more entry in the same run of records.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2B50 sits at 0x081C2B50 in bn6f/data/dat37.s, 40 bytes up to byte_81C2B78; 4 x .byte,
-    2 x .word; names byte_815FC30, byte_81C2B50. Neighbours: byte_81C2B1C before, byte_81C2B78 after.'
+  detail: 'byte_81C2B50 sits at 0x081C2B50 in bn6f/data/dat37.s, 40 bytes up to byte_81C2B78; 4 x .byte, 2 x .word;
+    names byte_815FC30, byte_81C2B50. Neighbours: byte_81C2B1C before, byte_81C2B78 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2B50::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2B50:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xE1, 0x48, 0x7F, 0x92, 0xD0, 0x49, 0x40, 0x81, 0x4A,  / .byte 0x81, 0x4B,
-    0x10, 0x81, 0xB1, 0x0, 0x0, 0x0, 0x1, 0x0 / .byte 0x80, 0x0'
+  result: 'definition and first lines: byte_81C2B50:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xE1, 0x48, 0x7F, 0x92, 0xD0, 0x49, 0x40, 0x81, 0x4A,  / .byte 0x81, 0x4B, 0x10, 0x81, 0xB1, 0x0,
+    0x0, 0x0, 0x1, 0x0 / .byte 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2B50.
@@ -23,8 +23,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block shares the 0xBC/0xBB/0xBD/0xBF prefix with byte_81C2B1C and byte_81C2B78, and it closes
-    with the same 0x80 0x00 plus pointer-pair layout.
+  detail: The block shares the 0xBC/0xBB/0xBD/0xBF prefix with byte_81C2B1C and byte_81C2B78, and it closes with
+    the same 0x80 0x00 plus pointer-pair layout.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
@@ -34,7 +34,12 @@ evidence:
   - bn6f/data/dat37.s
 open_questions:
 - Whether the shared prefix is a header that a reader skips, and what byte_815FC30 holds.
-- What byte_81C2B50 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C2B50 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

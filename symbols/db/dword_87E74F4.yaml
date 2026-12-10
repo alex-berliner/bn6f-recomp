@@ -2,29 +2,34 @@ name: dword_87E74F4
 address: '0x087E74F4'
 kind: data
 status: probable
-summary: 'Proposed name: bbsBoardGfxEntry_87E74F4. One BBS board''s graphics entry, a small 32 byte record
-  of words used to load that board''s tiles and palette into VRAM when the BBS screen is set up.'
+summary: 'Proposed name: bbsBoardGfxEntry_87E74F4. One BBS board''s graphics entry, a small 32 byte record of words
+  used to load that board''s tiles and palette into VRAM when the BBS screen is set up.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: reqBBS_vram_813E6D0 selects the board from a byte at [r5+4] and loads this block with the common
-    BBS tiles, using unk_30019C0 as the destination and 0x20 as the size.
+  detail: reqBBS_vram_813E6D0 selects the board from a byte at [r5+4] and loads this block with the common BBS tiles,
+    using unk_30019C0 as the destination and 0x20 as the size.
   refs:
   - bn6f/data/dat38_92.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E74F4|bbsBoardGfxEntry_87E74F4' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_vram_813E6D0;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E74F4|bbsBoardGfxEntry_87E74F4' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_vram_813E6D0; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is seven words with a 0x0 word in the middle, and it sits in a run of similar blocks
-    at 32 byte spacing, which fits a table of per-board records.
+  detail: The block is seven words with a 0x0 word in the middle, and it sits in a run of similar blocks at 32 byte
+    spacing, which fits a table of per-board records.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^(dword_87E74F4|bbsBoardGfxEntry_87E74F4)::' bn6f/data/dat38_92.s
-  result: 'definition and first lines: dword_87E74F4:: / .word 0x73BD0000, 0x758876D2, 0x7EF3, 0x51445ED5,
-    0x492865CC / .word 0x5A880000, 0x0 / .word 0x2CE6 / dword_87E7514::'
+  result: 'definition and first lines: dword_87E74F4:: / .word 0x73BD0000, 0x758876D2, 0x7EF3, 0x51445ED5, 0x492865CC
+    / .word 0x5A880000, 0x0 / .word 0x2CE6 / dword_87E7514::'
 open_questions:
 - Exact field layout of the record and which word holds the tile and palette source offsets.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

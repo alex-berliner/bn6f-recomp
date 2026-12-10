@@ -2,21 +2,20 @@ name: byte_81C4C1C
 address: '0x081C4C1C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte-coded command stream that starts with a fixed setup sequence (BC, BB,
-  BD, BF bytes), then a few parameter commands, ending with a 0x80 0x00 terminator. Followed by two words:
-  a pointer to byte_8160440 and a self-reference to this label. Probably one script entry, but the reading
-  routine is not in the context.'
+summary: 'Unidentified data: Byte-coded command stream that starts with a fixed setup sequence (BC, BB, BD, BF bytes),
+  then a few parameter commands, ending with a 0x80 0x00 terminator. Followed by two words: a pointer to byte_8160440
+  and a self-reference to this label. Probably one script entry, but the reading routine is not in the context.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4C1C sits at 0x081C4C1C in bn6f/data/dat37.s, 40 bytes up to byte_81C4C44; 4 x .byte,
-    2 x .word; names byte_8160440, byte_81C4C1C. Neighbours: byte_81C4BFC before, byte_81C4C44 after.'
+  detail: 'byte_81C4C1C sits at 0x081C4C1C in bn6f/data/dat37.s, 40 bytes up to byte_81C4C44; 4 x .byte, 2 x .word;
+    names byte_8160440, byte_81C4C1C. Neighbours: byte_81C4BFC before, byte_81C4C44 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4C1C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4C1C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD4, 0x3C, 0x7F, 0x85, 0xD3, 0x42, 0x84, 0xD4, 0x48,  / .byte 0xD3, 0x4E,
-    0x30, 0x84, 0x54, 0x20, 0x84, 0xB1, 0x1, 0 / .byte 0x80, 0x0'
+  result: 'definition and first lines: byte_81C4C1C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD4, 0x3C, 0x7F, 0x85, 0xD3, 0x42, 0x84, 0xD4, 0x48,  / .byte 0xD3, 0x4E, 0x30, 0x84, 0x54, 0x20,
+    0x84, 0xB1, 0x1, 0 / .byte 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4C1C.
@@ -24,15 +23,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block opens with the same eight-byte setup prefix as its neighbours and closes with 0x80
-    0x00 and two .word entries. The self-referencing word matches the pattern of the neighbouring entries,
-    so these look like records in one table of small command scripts.
+  detail: The block opens with the same eight-byte setup prefix as its neighbours and closes with 0x80 0x00 and
+    two .word entries. The self-referencing word matches the pattern of the neighbouring entries, so these look
+    like records in one table of small command scripts.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- No caller or reader is in the context, so the game-level purpose (sprite, effect, or cutscene step)
-  and the meaning of the command bytes are unknown.
-- What byte_81C4C1C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- No caller or reader is in the context, so the game-level purpose (sprite, effect, or cutscene step) and the meaning
+  of the command bytes are unknown.
+- What byte_81C4C1C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

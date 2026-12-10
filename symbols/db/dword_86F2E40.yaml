@@ -3,18 +3,18 @@ address: '0x086F2E40'
 kind: data
 status: hypothesis
 summary: 'Unidentified data: A 20-byte block of five 32-bit constants that battle_shouldUseSimpleAnimMode_801D814
-  reaches only by address, through its literal pool. The first word is 0x7FFF0000, the rest look random,
-  so the block may hold lookup or key data. Its role is not shown.'
+  reaches only by address, through its literal pool. The first word is 0x7FFF0000, the rest look random, so the
+  block may hold lookup or key data. Its role is not shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86F2E40 sits at 0x086F2E40 in bn6f/data/dat38_85.s, 20 bytes up to dword_86F2E54; 1 x
-    .word. Neighbours: dword_86F2E34 before, dword_86F2E54 after.'
+  detail: 'dword_86F2E40 sits at 0x086F2E40 in bn6f/data/dat38_85.s, 20 bytes up to dword_86F2E54; 1 x .word. Neighbours:
+    dword_86F2E34 before, dword_86F2E54 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86F2E40::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F2E40:: / .word 0x7FFF0000, 0x499C569E, 0x20B138F6, 0x34F44196,
-    0x5DA0 / dword_86F2E54:: / .word 0x41143073, 0x49BC4DB9, 0x343F5ADE / '
+  result: 'definition and first lines: dword_86F2E40:: / .word 0x7FFF0000, 0x499C569E, 0x20B138F6, 0x34F44196, 0x5DA0
+    / dword_86F2E54:: / .word 0x41143073, 0x49BC4DB9, 0x343F5ADE / '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -22,19 +22,24 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 loads this label's address in its literal pool (.word
-    dword_86F2E40) among other pool entries. The code shown does not read the contents directly.
+  detail: battle_shouldUseSimpleAnimMode_801D814 loads this label's address in its literal pool (.word dword_86F2E40)
+    among other pool entries. The code shown does not read the contents directly.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The five words are 0x7FFF0000, 0x499C569E, 0x20B138F6, 0x34F44196 and 0x5DA03092. The first
-    looks like a packed max value, the others look random.
+  detail: The five words are 0x7FFF0000, 0x499C569E, 0x20B138F6, 0x34F44196 and 0x5DA03092. The first looks like
+    a packed max value, the others look random.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
 - Whether these words are read through the pointer, and what they mean for the simple animation check.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

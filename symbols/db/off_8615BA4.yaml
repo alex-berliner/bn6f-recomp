@@ -2,8 +2,8 @@ name: off_8615BA4
 address: '0x08615BA4'
 kind: data
 status: probable
-summary: 'Proposed name: battleBgAnimDataSetA_8615BA4. Background animation data block for battle background
-  set A, passed to the background loader with VRAM destination 0x6000020.'
+summary: 'Proposed name: battleBgAnimDataSetA_8615BA4. Background animation data block for battle background set
+  A, passed to the background loader with VRAM destination 0x6000020.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -27,18 +27,17 @@ evidence:
     0x64, 0x1, 0x0, 0x0, 0xE0, 0x1, 0x / .byte 0x1, 0x0, 0x32, 0xFF, 0xFF, 0xF0, 0x1, 0xF0, 0x1, 0x4F'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_setupBackgroundAssets passes this label as a pointer in a word table, next to the VRAM
-    destination 0x6000020 and the screen map set battleBgScreenMapSetA_8615D14. The function's summary
-    says it loads the BG anim data for the background.
+  detail: battle_setupBackgroundAssets passes this label as a pointer in a word table, next to the VRAM destination
+    0x6000020 and the screen map set battleBgScreenMapSetA_8615D14. The function's summary says it loads the BG
+    anim data for the background.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8615BA4' bn6f | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/HomePages/loader.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: HomePages_LoadBGAnim uses the same label with the same VRAM address and screen map set, and
-    its summary says it starts the background animation data. Both callers treat the label as animation
-    data to load.
+  detail: HomePages_LoadBGAnim uses the same label with the same VRAM address and screen map set, and its summary
+    says it starts the background animation data. Both callers treat the label as animation data to load.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
@@ -51,7 +50,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

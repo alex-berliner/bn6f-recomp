@@ -2,31 +2,36 @@ name: byte_8725634
 address: '0x08725634'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipPaletteData_8725634. Colour palette data for a battle chip. It is 29 bytes
-  of BGR555 colour words with 0x7FFF (white) marks, so it may hold more than one palette block.'
+summary: 'Proposed name: chipPaletteData_8725634. Colour palette data for a battle chip. It is 29 bytes of BGR555
+  colour words with 0x7FFF (white) marks, so it may hold more than one palette block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this label as chip_palette_ptr, next to byte_872CD94 (chip_icon_ptr)
-    and chipImageTiles_8722074 (chip_image_ptr), so it is the palette of a chip entry.
+  detail: ChipDataArr_8021DA8 stores this label as chip_palette_ptr, next to byte_872CD94 (chip_icon_ptr) and chipImageTiles_8722074
+    (chip_image_ptr), so it is the palette of a chip entry.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725634|chipPaletteData_8725634' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725634|chipPaletteData_8725634' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes contain 0x7FFF at two places (offsets 8 and 20), which suggests two palette blocks.
-    The length of 29 bytes is odd, so the data is not a clean list of 16-bit colours.
+  detail: The bytes contain 0x7FFF at two places (offsets 8 and 20), which suggests two palette blocks. The length
+    of 29 bytes is odd, so the data is not a clean list of 16-bit colours.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8725634|chipPaletteData_8725634)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8725634:: / .byte 0x0, 0x0, 0xFF, 0x7B, 0x7B, 0x73, 0xB5,
-    0x5A, 0x33, 0x / .byte 0xFE, 0x77, 0xF8, 0x4F, 0x72, 0x47, 0xEC, 0x16, 0xC, 0 / .byte 0x69, 0x25,
-    0x5D, 0x7E, 0x78, 0x6D, 0xB3, 0x5C, 0x8E,  / .byte 0x6A, 0x30'
+  result: 'definition and first lines: byte_8725634:: / .byte 0x0, 0x0, 0xFF, 0x7B, 0x7B, 0x73, 0xB5, 0x5A, 0x33,
+    0x / .byte 0xFE, 0x77, 0xF8, 0x4F, 0x72, 0x47, 0xEC, 0x16, 0xC, 0 / .byte 0x69, 0x25, 0x5D, 0x7E, 0x78, 0x6D,
+    0xB3, 0x5C, 0x8E,  / .byte 0x6A, 0x30'
 open_questions:
-- Whether the 29 bytes are one palette with a trailing byte or two separate palette blocks, and which
-  chip uses them, is unclear from this context.
+- Whether the 29 bytes are one palette with a trailing byte or two separate palette blocks, and which chip uses
+  them, is unclear from this context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

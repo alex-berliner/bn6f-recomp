@@ -2,22 +2,20 @@ name: byte_81C2D80
 address: '0x081C2D80'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Block of about 60 bytes of command-style data that ends with a 0x85 0xB1
-  header and three .word pointers, including one back to byte_81C2D28 and one to itself. Probably the
-  last record of the same chain as the labels before it, but its exact meaning is not visible.'
+summary: 'Unidentified data: Block of about 60 bytes of command-style data that ends with a 0x85 0xB1 header and
+  three .word pointers, including one back to byte_81C2D28 and one to itself. Probably the last record of the same
+  chain as the labels before it, but its exact meaning is not visible.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C2D80 sits at 0x081C2D80 in bn6f/data/dat37.s, 60 bytes up to byte_81C2DBC; 5 x .byte,
-    3 x .word; names byte_815FCC0, byte_81C2D28, byte_81C2D80. Neighbours: byte_81C2D28 before, byte_81C2DBC
-    after.'
+  detail: 'byte_81C2D80 sits at 0x081C2D80 in bn6f/data/dat37.s, 60 bytes up to byte_81C2DBC; 5 x .byte, 3 x .word;
+    names byte_815FCC0, byte_81C2D28, byte_81C2D80. Neighbours: byte_81C2D28 before, byte_81C2DBC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C2D80::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C2D80:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE,
-    0x50, 0xC2, 0x / .byte 0xC4, 0x40, 0xD0, 0x3F, 0x7F, 0x81, 0x46, 0x81, 0xD3,  / .byte 0x84, 0x3A,
-    0x84, 0x3B, 0x84, 0x3C, 0x60, 0x84, 0x3D,  / .byte 0x84, 0x3E, 0x20, 0x84, 0x3F, 0x10, 0x84, 0xD4,
-    0x40, '
+  result: 'definition and first lines: byte_81C2D80:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE, 0x50, 0xC2,
+    0x / .byte 0xC4, 0x40, 0xD0, 0x3F, 0x7F, 0x81, 0x46, 0x81, 0xD3,  / .byte 0x84, 0x3A, 0x84, 0x3B, 0x84, 0x3C,
+    0x60, 0x84, 0x3D,  / .byte 0x84, 0x3E, 0x20, 0x84, 0x3F, 0x10, 0x84, 0xD4, 0x40, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2D80.
@@ -25,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The byte layout matches the other blocks in this run. The trailing pointers link it to byte_81C2D28
-    and to itself, which looks like a chain or list entry.
+  detail: The byte layout matches the other blocks in this run. The trailing pointers link it to byte_81C2D28 and
+    to itself, which looks like a chain or list entry.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The context only shows that the adjacent block byte_81C2D28 refers to this label in its trailing
-    pointer list. No function that reads it is named.
+  detail: The context only shows that the adjacent block byte_81C2D28 refers to this label in its trailing pointer
+    list. No function that reads it is named.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The meaning of the opcodes and of byte_815FCC0, plus which routine walks the chain. Without that, the
-  record type cannot be named.
-- What byte_81C2D80 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The meaning of the opcodes and of byte_815FCC0, plus which routine walks the chain. Without that, the record type
+  cannot be named.
+- What byte_81C2D80 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

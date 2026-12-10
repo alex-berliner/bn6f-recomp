@@ -2,19 +2,19 @@ name: byte_85D057C
 address: '0x085D057C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte blob of graphics animation data for the Pavilion warp effect. It has
-  a repeated 0x0A 0x7D step pattern and is read with a 0x28 frame delay, followed by a gfx_anim_loop entry.'
+summary: 'Unidentified data: Byte blob of graphics animation data for the Pavilion warp effect. It has a repeated
+  0x0A 0x7D step pattern and is read with a 0x28 frame delay, followed by a gfx_anim_loop entry.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85D057C sits at 0x085D057C in bn6f/data/dat38_60.s, 32 bytes up to byte_85D059C; 4 x .byte.
-    Neighbours: byte_85D055C before, byte_85D059C after.'
+  detail: 'byte_85D057C sits at 0x085D057C in bn6f/data/dat38_60.s, 32 bytes up to byte_85D059C; 4 x .byte. Neighbours:
+    byte_85D055C before, byte_85D059C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85D057C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85D057C:: / .byte 0x43, 0x3C, 0x2, 0x2C, 0x68, 0x34, 0xCE,
-    0x38, 0xD6 / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0xA, 0x7D / .byte 0xA, 0x7D, 0xA, 0x7D,
-    0xB6, 0x7E, 0xE2, 0x49, 0x64 / .byte 0x56, 0xCA, 0x6A, 0x0, 0x1C'
+  result: 'definition and first lines: byte_85D057C:: / .byte 0x43, 0x3C, 0x2, 0x2C, 0x68, 0x34, 0xCE, 0x38, 0xD6
+    / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0xA, 0x7D / .byte 0xA, 0x7D, 0xA, 0x7D, 0xB6, 0x7E, 0xE2,
+    0x49, 0x64 / .byte 0x56, 0xCA, 0x6A, 0x0, 0x1C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/PavilionComp/warps_gfx_anims.s.
@@ -23,20 +23,25 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Referenced once from the top level of bn6f/maps/PavilionComp/warps_gfx_anims.s as a gfx_anim_data_ptr
-    entry with delay 0x28, in the same list as the palette copy and the other animation blobs, and it
-    is followed by gfx_anim_loop.
+    entry with delay 0x28, in the same list as the palette copy and the other animation blobs, and it is followed
+    by gfx_anim_loop.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its first 9 bytes match byte_85D055C, and its later bytes repeat 0x0A, 0x7D in a run. Its tail
-    is 0x56, 0xCA, 0x6A, 0x0, 0x1C, which differs from the other blobs.
+  detail: Its first 9 bytes match byte_85D055C, and its later bytes repeat 0x0A, 0x7D in a run. Its tail is 0x56,
+    0xCA, 0x6A, 0x0, 0x1C, which differs from the other blobs.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The meaning of the repeated 0x0A 0x7D pairs is unknown, and it is not clear whether they are colour
-  values or frame steps. The reading function was not in the context.
-- What bn6f/maps/PavilionComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The meaning of the repeated 0x0A 0x7D pairs is unknown, and it is not clear whether they are colour values or
+  frame steps. The reading function was not in the context.
+- What bn6f/maps/PavilionComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

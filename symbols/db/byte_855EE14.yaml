@@ -2,20 +2,20 @@ name: byte_855EE14
 address: '0x0855EE14'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A large block of about 13 KB of byte data. It is the tileset pointer of the
-  Sky Town map background descriptors. Its contents look like small tile or attribute values, so the exact
-  format is not clear.'
+summary: 'Unidentified data: A large block of about 13 KB of byte data. It is the tileset pointer of the Sky Town
+  map background descriptors. Its contents look like small tile or attribute values, so the exact format is not
+  clear.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_855EE14 sits at 0x0855EE14 in bn6f/data/dat38_59.s, 13272 bytes up to byte_85621EC; 1072
-    x .byte. Neighbours: unk_855EDF4 before, byte_85621EC after.'
+  detail: 'byte_855EE14 sits at 0x0855EE14 in bn6f/data/dat38_59.s, 13272 bytes up to byte_85621EC; 1072 x .byte.
+    Neighbours: unk_855EDF4 before, byte_85621EC after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_855EE14::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_855EE14:: / .byte 0xC0, 0x20, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0 / .byte 0x11, 0x0, 0x0, 0x60, 0x22, 0x0, 0x0, 0x0, 0x83, 0x0,  / .byte 0x83, 0x0, 0x3C,
-    0x10, 0x10, 0xF0, 0x1, 0xF0, 0x1, 0xF / .byte 0x17, 0x17, 0xFC, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0x5'
+  result: 'definition and first lines: byte_855EE14:: / .byte 0xC0, 0x20, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0 / .byte 0x11, 0x0, 0x0, 0x60, 0x22, 0x0, 0x0, 0x0, 0x83, 0x0,  / .byte 0x83, 0x0, 0x3C, 0x10, 0x10, 0xF0,
+    0x1, 0xF0, 0x1, 0xF / .byte 0x17, 0x17, 0xFC, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0x5'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from skyTownMapBgDescriptors.
@@ -23,21 +23,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is the tileset_ptr field of skyTownMapBgDescriptors in bn6f/data/SpritePointersList.s, where
-    the other fields point to byte_85621EC (palette) and byte_8562390 (tilemap). The user of the data
-    is a data table, not a function.
+  detail: It is the tileset_ptr field of skyTownMapBgDescriptors in bn6f/data/SpritePointersList.s, where the other
+    fields point to byte_85621EC (palette) and byte_8562390 (tilemap). The user of the data is a data table, not
+    a function.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes repeat values such as 0xF0, 0x01, 0x10 and 0x50 in many short runs, which can fit
-    tile indices or attribute bytes rather than pixel graphics.
+  detail: The bytes repeat values such as 0xF0, 0x01, 0x10 and 0x50 in many short runs, which can fit tile indices
+    or attribute bytes rather than pixel graphics.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- Whether this is compressed tile graphics or a tile or attribute map, and whether it is the same kind
-  of data as the tilemap pointer.
-- What skyTownMapBgDescriptors do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- Whether this is compressed tile graphics or a tile or attribute map, and whether it is the same kind of data as
+  the tilemap pointer.
+- What skyTownMapBgDescriptors do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

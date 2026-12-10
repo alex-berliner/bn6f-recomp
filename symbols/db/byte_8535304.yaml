@@ -2,21 +2,20 @@ name: byte_8535304
 address: '0x08535304'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Palette animation frame for the SeasideTown warp effect: 16 BGR555 colors
-  (32 bytes), one step of the warp palette cycle. It is the first of three frames (byte_8535304, byte_8535324,
-  byte_8535344) fed to gfx_anim_data_ptr with delay 0x18 after a palette copy into unk_3001AA0.'
+summary: 'Unidentified data: Palette animation frame for the SeasideTown warp effect: 16 BGR555 colors (32 bytes),
+  one step of the warp palette cycle. It is the first of three frames (byte_8535304, byte_8535324, byte_8535344)
+  fed to gfx_anim_data_ptr with delay 0x18 after a palette copy into unk_3001AA0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8535304 sits at 0x08535304 in bn6f/data/dat38_59.s, 32 bytes up to byte_8535324; 4 x .byte.
-    Neighbours: byte_85352E4 before, byte_8535324 (Unidentified data: Palette animation frame of 16 BGR555
-    colors (32 byt) after.'
+  detail: 'byte_8535304 sits at 0x08535304 in bn6f/data/dat38_59.s, 32 bytes up to byte_8535324; 4 x .byte. Neighbours:
+    byte_85352E4 before, byte_8535324 (Unidentified data: Palette animation frame of 16 BGR555 colors (32 byt) after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8535304::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8535304:: / .byte 0x30, 0x7F, 0x45, 0x7E, 0xA4, 0x69, 0xA4,
-    0x69, 0x30 / .byte 0x7F, 0x45, 0x7E, 0xA4, 0x69, 0xA4, 0x69, 0x30, 0x7F / .byte 0x45, 0x7E, 0xA4,
-    0x69, 0xA4, 0x69, 0x30, 0x7F, 0x45 / .byte 0x7E, 0xA4, 0x69, 0xA4, 0x69'
+  result: 'definition and first lines: byte_8535304:: / .byte 0x30, 0x7F, 0x45, 0x7E, 0xA4, 0x69, 0xA4, 0x69, 0x30
+    / .byte 0x7F, 0x45, 0x7E, 0xA4, 0x69, 0xA4, 0x69, 0x30, 0x7F / .byte 0x45, 0x7E, 0xA4, 0x69, 0xA4, 0x69, 0x30,
+    0x7F, 0x45 / .byte 0x7E, 0xA4, 0x69, 0xA4, 0x69'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -24,21 +23,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in the block labelled byte_80593B8 in bn6f/maps/SeasideTown/warps_gfx_anims.s. That block
-    copies 0x20 bytes into unk_3001AA0 with gfx_anim_pal_copy, then runs the frame list with delay 0x18.
-    This points to a palette-driven warp animation, but no calling function is named.
+  detail: Used in the block labelled byte_80593B8 in bn6f/maps/SeasideTown/warps_gfx_anims.s. That block copies
+    0x20 bytes into unk_3001AA0 with gfx_anim_pal_copy, then runs the frame list with delay 0x18. This points to
+    a palette-driven warp animation, but no calling function is named.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 16 BGR555 colors with a repeating 0x7F30 pattern, which fits a palette animation
-    frame. The existing symdb note already calls it a warp palette frame, based on a hypothesis.
+  detail: The block is 16 BGR555 colors with a repeating 0x7F30 pattern, which fits a palette animation frame. The
+    existing symdb note already calls it a warp palette frame, based on a hypothesis.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- The byte_80593B8 entry point is the only visible user, so the exact warp (entry or exit) and the destination
-  palette slot are unconfirmed.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- The byte_80593B8 entry point is the only visible user, so the exact warp (entry or exit) and the destination palette
+  slot are unconfirmed.
+- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

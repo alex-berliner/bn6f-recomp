@@ -2,17 +2,17 @@ name: dword_81BBCC4
 address: '0x081BBCC4'
 kind: data
 status: probable
-summary: 'Proposed name: soundMusicSongRecord_81BBCC4. One record of the music table: a flag word followed
-  by pointers to a shared data block and two track streams for one song.'
+summary: 'Proposed name: soundMusicSongRecord_81BBCC4. One record of the music table: a flag word followed by pointers
+  to a shared data block and two track streams for one song.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists this label as an entry with a count pair (0x00080008) and the next record,
-    so each entry describes one song.
+  detail: sound_MusicTable lists this label as an entry with a count pair (0x00080008) and the next record, so each
+    entry describes one song.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBCC4|soundMusicSongRecord_81BBCC4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBCC4|soundMusicSongRecord_81BBCC4' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
@@ -21,10 +21,15 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BBCC4|soundMusicSongRecord_81BBCC4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BBCC4:: / .word 0x800002 / .word dword_8157C9C / .word
-    byte_81BBCA0 / .word byte_81BBCB7'
+  result: 'definition and first lines: dword_81BBCC4:: / .word 0x800002 / .word dword_8157C9C / .word byte_81BBCA0
+    / .word byte_81BBCB7'
 open_questions:
-- The meaning of the 0x800002 flag word and the role of the shared pointer dword_8157C9C are not known
-  from the context.
+- The meaning of the 0x800002 flag word and the role of the shared pointer dword_8157C9C are not known from the
+  context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

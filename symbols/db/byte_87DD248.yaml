@@ -2,19 +2,19 @@ name: byte_87DD248
 address: '0x087DD248'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A zero-length label at slot 0x33 of the GUI sprite pointer list. It has no
-  data of its own and marks an address between sprite_87DC5F0 and sprite_87DDB7C.'
+summary: 'Unidentified data: A zero-length label at slot 0x33 of the GUI sprite pointer list. It has no data of
+  its own and marks an address between sprite_87DC5F0 and sprite_87DDB7C.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_87DD248 sits at 0x087DD248 in bn6f/data/dat38_87.s, 2356 bytes up to sprite_87DDB7C; no
-    directives. Neighbours: TextScript87DCE1C_unk8 before, sprite_87DDB7C after.'
+  detail: 'byte_87DD248 sits at 0x087DD248 in bn6f/data/dat38_87.s, 2356 bytes up to sprite_87DDB7C; no directives.
+    Neighbours: TextScript87DCE1C_unk8 before, sprite_87DDB7C after.'
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^byte_87DD248::' bn6f/data/dat38_87.s
-  result: 'definition and first lines: byte_87DD248:: / .byte 0x27, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x18, 0x0, 0x / .byte 0x0, 0x0, 0xA0, 0x5, 0x0, 0x0, 0xE0, 0x5, 0x0, 0x0, 0x / .byte 0xE0, 0x4, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x50, 0x55, 0 / .byte 0xCC, 0xCC, 0x55, 0xCC, 0xCC, 0xCC, 0xC5, 0xCC, 0xCC, '
+  result: 'definition and first lines: byte_87DD248:: / .byte 0x27, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x0, 0x0, 0xA0, 0x5, 0x0, 0x0, 0xE0, 0x5, 0x0, 0x0, 0x / .byte 0xE0, 0x4, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x50, 0x55, 0 / .byte 0xCC, 0xCC, 0x55, 0xCC, 0xCC, 0xCC, 0xC5, 0xCC, 0xCC, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from guiSpritePtrs.
@@ -22,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_87.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: guiSpritePtrs lists byte_87DD248 as entry 0x33, between sprite_87DC5F0 (0x32) and spriteWhiteDot
-    (0x34), so it is one of the GUI sprite references.
+  detail: guiSpritePtrs lists byte_87DD248 as entry 0x33, between sprite_87DC5F0 (0x32) and spriteWhiteDot (0x34),
+    so it is one of the GUI sprite references.
   refs:
   - bn6f/data/dat38_87.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The definition has no directives and the size is 0 bytes, so the label is only an address with
-    no content of its own.
+  detail: The definition has no directives and the size is 0 bytes, so the label is only an address with no content
+    of its own.
   refs:
   - bn6f/data/dat38_87.s
 open_questions:
-- Whether this address is a real sprite that the disassembler could not size, or an alias for the start
-  of the following data.
-- What guiSpritePtrs do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Whether this address is a real sprite that the disassembler could not size, or an alias for the start of the following
+  data.
+- What guiSpritePtrs do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

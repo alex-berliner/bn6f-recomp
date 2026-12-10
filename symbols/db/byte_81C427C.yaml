@@ -3,19 +3,19 @@ address: '0x081C427C'
 kind: data
 status: hypothesis
 summary: 'Unidentified data: Short byte record of about 20 bytes in dat37.s that repeats the 0xBC/0xBB/0xBD/0xBE/0xBF
-  prefix, then 0xD2 with 0x5A and 0x7F 0x83, 0xBD, 0x01, 0xD7 and 0x88 0xB1 bytes. It is the last record
-  of this run before byte_81C4290, and it is referenced as a pointer neighbour there.'
+  prefix, then 0xD2 with 0x5A and 0x7F 0x83, 0xBD, 0x01, 0xD7 and 0x88 0xB1 bytes. It is the last record of this
+  run before byte_81C4290, and it is referenced as a pointer neighbour there.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C427C sits at 0x081C427C in bn6f/data/dat37.s, 20 bytes up to byte_81C4290; 2 x .byte.
-    Neighbours: byte_81C4254 before, byte_81C4290 after.'
+  detail: 'byte_81C427C sits at 0x081C427C in bn6f/data/dat37.s, 20 bytes up to byte_81C4290; 2 x .byte. Neighbours:
+    byte_81C4254 before, byte_81C4290 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C427C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C427C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
-    0x4B, 0xBF, 0x / .byte 0xD2, 0x5A, 0x7F, 0x83, 0xBD, 0x1, 0xD7, 0x60, 0x88, 0 / byte_81C4290:: / .byte
-    0xBC, 0x0, 0xBD, 0x2, 0xBE, 0x60, 0xBF, 0x40, 0xD0, 0x'
+  result: 'definition and first lines: byte_81C427C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x4B, 0xBF,
+    0x / .byte 0xD2, 0x5A, 0x7F, 0x83, 0xBD, 0x1, 0xD7, 0x60, 0x88, 0 / byte_81C4290:: / .byte 0xBC, 0x0, 0xBD,
+    0x2, 0xBE, 0x60, 0xBF, 0x40, 0xD0, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4290.
@@ -23,20 +23,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record has the same 0xBC to 0xBF opening as its neighbours, switches to the 0xD2 opcode,
-    and ends without the usual trailing word pair in the shown bytes, so its layout differs slightly.
+  detail: The record has the same 0xBC to 0xBF opening as its neighbours, switches to the 0xD2 opcode, and ends
+    without the usual trailing word pair in the shown bytes, so its layout differs slightly.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The context shows byte_81C4290 referencing byte_81C427C as a .word target, which places it in
-    the same pointer table. No function that reads it is named.
+  detail: The context shows byte_81C4290 referencing byte_81C427C as a .word target, which places it in the same
+    pointer table. No function that reads it is named.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The reader and the role of the 0xD2 and 0xD7 opcodes, and whether the word references in byte_81C4290
-  point to this record as an entry.
-- What byte_81C4290 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The reader and the role of the 0xD2 and 0xD7 opcodes, and whether the word references in byte_81C4290 point to
+  this record as an entry.
+- What byte_81C4290 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

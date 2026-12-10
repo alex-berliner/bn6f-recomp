@@ -2,33 +2,38 @@ name: dword_872E694
 address: '0x0872E694'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battlePwrAtkIconFrameTiles_872E694. One 56-byte pixel block from a short run
-  of small icon graphics that battle_ai_tickPwrAtkPresses_801CC94 reads through a pointer list while a
-  Navi bonus is active. Its 0x11111111 rows look like a border.'
+summary: 'Proposed name: battlePwrAtkIconFrameTiles_872E694. One 56-byte pixel block from a short run of small icon
+  graphics that battle_ai_tickPwrAtkPresses_801CC94 reads through a pointer list while a Navi bonus is active. Its
+  0x11111111 rows look like a border.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_ai_tickPwrAtkPresses_801CC94 loads this label from a run of five consecutive pointers,
-    and the same function refreshes a 0x20-byte blank GFX region, so the blocks are likely graphics that
-    feed the on-screen indicator.
+  detail: battle_ai_tickPwrAtkPresses_801CC94 loads this label from a run of five consecutive pointers, and the
+    same function refreshes a 0x20-byte blank GFX region, so the blocks are likely graphics that feed the on-screen
+    indicator.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872E694|battlePwrAtkIconFrameTiles_872E694'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872E694|battlePwrAtkIconFrameTiles_872E694' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_ai_tickPwrAtkPresses_801CC94;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 14 words, with 0x11111111 rows at positions 5 and 13 and varied nibble rows between
-    them. This fits small 4bpp pixel art with an outline, though the exact tile size is not confirmed.
+  detail: The block is 14 words, with 0x11111111 rows at positions 5 and 13 and varied nibble rows between them.
+    This fits small 4bpp pixel art with an outline, though the exact tile size is not confirmed.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_872E694|battlePwrAtkIconFrameTiles_872E694)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872E694:: / .word 0x11111100, 0x33331100, 0x3333E100, 0x53333100,
-    0x53EE / .word 0xEE377100, 0xE6777100, 0x6F777100, 0x11111111, 0x999E / .word 0x9EE6F555, 0xE6FFF655,
-    0x66FFFF55, 0x666FFFEE, 0x563E / .word 0x56EEEE3B, 0x11111111, 0x22222AA9, 0x22222AAA, 0x8222'
+  result: 'definition and first lines: dword_872E694:: / .word 0x11111100, 0x33331100, 0x3333E100, 0x53333100, 0x53EE
+    / .word 0xEE377100, 0xE6777100, 0x6F777100, 0x11111111, 0x999E / .word 0x9EE6F555, 0xE6FFF655, 0x66FFFF55, 0x666FFFEE,
+    0x563E / .word 0x56EEEE3B, 0x11111111, 0x22222AA9, 0x22222AAA, 0x8222'
 open_questions:
-- Whether the 56-byte blocks are animation frames or separate icons, and the exact tile dimensions, are
-  not established by the context.
+- Whether the 56-byte blocks are animation frames or separate icons, and the exact tile dimensions, are not established
+  by the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

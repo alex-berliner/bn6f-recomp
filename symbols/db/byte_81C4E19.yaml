@@ -2,23 +2,21 @@ name: byte_81C4E19
 address: '0x081C4E18'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte-coded script block that opens with a fixed 10-byte header shared by
-  the three neighbouring blocks, then a run of short command bytes and a trailing 0xB1 end marker. The
-  record ends with two word pointers (one to byte_81604A0, one back to its own label) and a self-pointer,
-  so it looks like a structured animation or effect script record.'
+summary: 'Unidentified data: Byte-coded script block that opens with a fixed 10-byte header shared by the three
+  neighbouring blocks, then a run of short command bytes and a trailing 0xB1 end marker. The record ends with two
+  word pointers (one to byte_81604A0, one back to its own label) and a self-pointer, so it looks like a structured
+  animation or effect script record.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C4E19 sits at 0x081C4E18 in bn6f/data/dat37.s, 64 bytes up to byte_81C4E58; 6 x .byte,
-    3 x .word; names byte_81604A0, byte_81C4DEC, byte_81C4E19. Neighbours: byte_81C4DEC before, byte_81C4E58
-    after.'
+  detail: 'byte_81C4E19 sits at 0x081C4E18 in bn6f/data/dat37.s, 64 bytes up to byte_81C4E58; 6 x .byte, 3 x .word;
+    names byte_81604A0, byte_81C4DEC, byte_81C4E19. Neighbours: byte_81C4DEC before, byte_81C4E58 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C4E19::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C4E19:: / .byte 0xBC, 0x0, 0x82, 0xBD, 0x0, 0xBF, 0x40,
-    0xBE, 0x7F, 0x / .byte 0x34, 0x68, 0x91, 0xBD, 0x1, 0xE0, 0x34, 0x7F, 0x91, 0 / .byte 0x0, 0xE0, 0x34,
-    0x68, 0x91, 0xBD, 0x1, 0xE0, 0x34, 0x / .byte 0x91, 0xBD, 0x0, 0xE0, 0x34, 0x68, 0x91, 0xBD, 0x1,
-    0x'
+  result: 'definition and first lines: byte_81C4E19:: / .byte 0xBC, 0x0, 0x82, 0xBD, 0x0, 0xBF, 0x40, 0xBE, 0x7F,
+    0x / .byte 0x34, 0x68, 0x91, 0xBD, 0x1, 0xE0, 0x34, 0x7F, 0x91, 0 / .byte 0x0, 0xE0, 0x34, 0x68, 0x91, 0xBD,
+    0x1, 0xE0, 0x34, 0x / .byte 0x91, 0xBD, 0x0, 0xE0, 0x34, 0x68, 0x91, 0xBD, 0x1, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4E19.
@@ -26,20 +24,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block starts with the same 10-byte prefix (0xBC, 0xBB, 0xBD, 0xBF, 0xBE) as byte_81C4E58
-    and byte_81C4EA4, and ends with 0xB1 followed by three .word entries that include its own address.
+  detail: The block starts with the same 10-byte prefix (0xBC, 0xBB, 0xBD, 0xBF, 0xBE) as byte_81C4E58 and byte_81C4EA4,
+    and ends with 0xB1 followed by three .word entries that include its own address.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The only reference in the context is the next label's listing, which repeats this block's trailing
-    pointers. No code that reads the block is shown, so the consumer is unknown.
+  detail: The only reference in the context is the next label's listing, which repeats this block's trailing pointers.
+    No code that reads the block is shown, so the consumer is unknown.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which function reads this script block, and what do the command bytes (0xBC to 0xC1, 0xED, 0x82 to 0x8F)
-  and the pointed-to table byte_81604A0 actually control?
-- What byte_81C4E19 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which function reads this script block, and what do the command bytes (0xBC to 0xC1, 0xED, 0x82 to 0x8F) and the
+  pointed-to table byte_81604A0 actually control?
+- What byte_81C4E19 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

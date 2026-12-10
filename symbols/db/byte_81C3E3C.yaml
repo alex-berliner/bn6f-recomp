@@ -2,21 +2,20 @@ name: byte_81C3E3C
 address: '0x081C3E3C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Command list with a 0xD0 command followed by a run of paired 0x81 and value
-  bytes, ending in a 0xB1 marker and two words: one points to byte_816008C and one points back to this
-  block. Likely a timed sequence or animation script.'
+summary: 'Unidentified data: Command list with a 0xD0 command followed by a run of paired 0x81 and value bytes,
+  ending in a 0xB1 marker and two words: one points to byte_816008C and one points back to this block. Likely a
+  timed sequence or animation script.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C3E3C sits at 0x081C3E3C in bn6f/data/dat37.s, 48 bytes up to byte_81C3E6C; 4 x .byte,
-    2 x .word; names byte_816008C, byte_81C3E3C. Neighbours: byte_81C3DFC before, byte_81C3E6C after.'
+  detail: 'byte_81C3E3C sits at 0x081C3E3C in bn6f/data/dat37.s, 48 bytes up to byte_81C3E6C; 4 x .byte, 2 x .word;
+    names byte_816008C, byte_81C3E3C. Neighbours: byte_81C3DFC before, byte_81C3E6C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C3E3C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C3E3C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD0, 0x5A, 0x60, 0x81, 0x58, 0x7F, 0x81, 0x56, 0x60,  / .byte 0x54, 0x40,
-    0x81, 0x50, 0x30, 0x81, 0x4E, 0x20, 0x81,  / .byte 0x18, 0x81, 0x4A, 0x10, 0x81, 0xB1, 0x1, 0x0, 0x80,
-    0x'
+  result: 'definition and first lines: byte_81C3E3C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD0, 0x5A, 0x60, 0x81, 0x58, 0x7F, 0x81, 0x56, 0x60,  / .byte 0x54, 0x40, 0x81, 0x50, 0x30, 0x81,
+    0x4E, 0x20, 0x81,  / .byte 0x18, 0x81, 0x4A, 0x10, 0x81, 0xB1, 0x1, 0x0, 0x80, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3E3C.
@@ -24,14 +23,18 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The structure matches the other two blocks: a command header, a stepped run of values, a 0xB1
-    terminator, and a self-pointer word. The sole reference is the block''s own data.'
+  detail: 'The structure matches the other two blocks: a command header, a stepped run of values, a 0xB1 terminator,
+    and a self-pointer word. The sole reference is the block''s own data.'
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- Which reader uses this table, and whether the stepped 0x81 values are coordinates, timing, or frame
-  indices.
-- What byte_81C3E3C do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- Which reader uses this table, and whether the stepped 0x81 values are coordinates, timing, or frame indices.
+- What byte_81C3E3C do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

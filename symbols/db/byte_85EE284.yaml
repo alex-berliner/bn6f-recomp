@@ -2,20 +2,20 @@ name: byte_85EE284
 address: '0x085EE284'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A later palette frame in the same GreenArea warp colour cycle. It is 16 colours
-  of 2 bytes each, nearly the same as byte_85EE264 with two colour pairs swapped.'
+summary: 'Unidentified data: A later palette frame in the same GreenArea warp colour cycle. It is 16 colours of
+  2 bytes each, nearly the same as byte_85EE264 with two colour pairs swapped.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85EE284 sits at 0x085EE284 in bn6f/data/dat38_60.s, 32 bytes up to mapBGPalette_85EE2A4;
-    4 x .byte. Neighbours: byte_85EE264 before, mapBGPalette_85EE2A4 (Proposed name: mapBGPalette_85EE2A4.
-    Palette data for a map background) after.'
+  detail: 'byte_85EE284 sits at 0x085EE284 in bn6f/data/dat38_60.s, 32 bytes up to mapBGPalette_85EE2A4; 4 x .byte.
+    Neighbours: byte_85EE264 before, mapBGPalette_85EE2A4 (Proposed name: mapBGPalette_85EE2A4. Palette data for
+    a map background) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85EE284::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85EE284:: / .byte 0x0, 0x0, 0x3C, 0x7F, 0x9B, 0x7E, 0x19,
-    0x7E, 0xD7, 0x / .byte 0x52, 0x79, 0xCE, 0x70, 0xFF, 0x4B, 0xFA, 0x23, 0xB5,  / .byte 0x13, 0x3, 0x4D,
-    0x2, 0x3F, 0x2, 0xFF, 0x77, 0xFF, 0x3 / .byte 0x5F, 0x3'
+  result: 'definition and first lines: byte_85EE284:: / .byte 0x0, 0x0, 0x3C, 0x7F, 0x9B, 0x7E, 0x19, 0x7E, 0xD7,
+    0x / .byte 0x52, 0x79, 0xCE, 0x70, 0xFF, 0x4B, 0xFA, 0x23, 0xB5,  / .byte 0x13, 0x3, 0x4D, 0x2, 0x3F, 0x2, 0xFF,
+    0x77, 0xFF, 0x3 / .byte 0x5F, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
@@ -29,13 +29,18 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Reads as 16 GBA 15-bit colours. Compared with byte_85EE264, the final colour pairs are reordered,
-    which fits a shifting colour animation rather than a separate palette.
+  detail: Reads as 16 GBA 15-bit colours. Compared with byte_85EE264, the final colour pairs are reordered, which
+    fits a shifting colour animation rather than a separate palette.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
 - Whether the frame order in the cycle is the intended one, and which graphics it is applied to.
-- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
+  their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

@@ -2,21 +2,20 @@ name: byte_81C3DCC
 address: '0x081C3DCC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short byte command list of the 0xBB to 0xBF and 0xD9 kind, ending in a 0xB1
-  marker, then two words: one points to byte_8160068 and one points back to this block. Looks like a scripted
-  animation or sprite command stream, but no reader is shown.'
+summary: 'Unidentified data: Short byte command list of the 0xBB to 0xBF and 0xD9 kind, ending in a 0xB1 marker,
+  then two words: one points to byte_8160068 and one points back to this block. Looks like a scripted animation
+  or sprite command stream, but no reader is shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81C3DCC sits at 0x081C3DCC in bn6f/data/dat37.s, 48 bytes up to byte_81C3DFC; 4 x .byte,
-    2 x .word; names byte_8160068, byte_81C3DCC. Neighbours: byte_81C3DA4 before, byte_81C3DFC after.'
+  detail: 'byte_81C3DCC sits at 0x081C3DCC in bn6f/data/dat37.s, 48 bytes up to byte_81C3DFC; 4 x .byte, 2 x .word;
+    names byte_8160068, byte_81C3DCC. Neighbours: byte_81C3DA4 before, byte_81C3DFC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81C3DCC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C3DCC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD9, 0x3C, 0x7F, 0x81, 0xBE, 0x1E, 0x81, 0x3C, 0x81,  / .byte 0x87, 0xD9,
-    0x3C, 0x60, 0x8A, 0x3C, 0x40, 0x8A, 0x3C,  / .byte 0x8A, 0x3C, 0x10, 0x8A, 0xB1, 0x0, 0x1, 0x0, 0x80,
-    0x0'
+  result: 'definition and first lines: byte_81C3DCC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD9, 0x3C, 0x7F, 0x81, 0xBE, 0x1E, 0x81, 0x3C, 0x81,  / .byte 0x87, 0xD9, 0x3C, 0x60, 0x8A, 0x3C,
+    0x40, 0x8A, 0x3C,  / .byte 0x8A, 0x3C, 0x10, 0x8A, 0xB1, 0x0, 0x1, 0x0, 0x80, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3DCC.
@@ -24,13 +23,18 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is a run of command-style bytes followed by a 0xB1 terminator and a pair of .word
-    pointers. The only reference is the block's own data line, so no reading function is visible.
+  detail: The block is a run of command-style bytes followed by a 0xB1 terminator and a pair of .word pointers.
+    The only reference is the block's own data line, so no reading function is visible.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - Which routine reads this stream and what the command bytes control (animation, sprite frames, or a script).
-- What byte_81C3DCC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C3DCC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py

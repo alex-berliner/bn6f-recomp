@@ -2,17 +2,17 @@ name: byte_872CE14
 address: '0x0872CE14'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipIconBlankTilesB_872CE14. Second blank (all zero) 43 byte icon tile block,
-  used as the icon graphics pointer for another chip entry in the chip data table.'
+summary: 'Proposed name: chipIconBlankTilesB_872CE14. Second blank (all zero) 43 byte icon tile block, used as the
+  icon graphics pointer for another chip entry in the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores byte_872CE14 as chip_icon_ptr for a chip entry with the same gate
-    and dark id fields as the neighbouring blank icon, so it is icon graphics for that chip.
+  detail: ChipDataArr_8021DA8 stores byte_872CE14 as chip_icon_ptr for a chip entry with the same gate and dark
+    id fields as the neighbouring blank icon, so it is icon graphics for that chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872CE14|chipIconBlankTilesB_872CE14' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872CE14|chipIconBlankTilesB_872CE14' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
@@ -21,11 +21,15 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_872CE14|chipIconBlankTilesB_872CE14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872CE14:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0,'
+  result: 'definition and first lines: byte_872CE14:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
 open_questions:
 - Which chip owns this entry and why its icon is left blank.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
