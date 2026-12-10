@@ -1,0 +1,29 @@
+name: copyData_8049AAC
+address: '0x08049AAC'
+kind: function
+status: probable
+summary: Resets video memory and work buffers, loads a fixed table of compressed and plain graphics into
+  VRAM and RAM, sets up two toolkit tile entries, and clears a state byte. It is a scene graphics reset
+  and reload.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls zeroFillVRAM, ZeroFillGFX30025c0, and copyMemory_8001850 first. It then calls
+    decompAndCopyData on the table byte_8049AD8, which holds many compressed and plain asset entries with
+    VRAM or RAM destinations.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the table load, it calls sub_803B91C twice with arguments 4 and 5, then stores zero to
+    a byte at offset 0x18 of r5.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: initPostBattleScene runs this as a scene init step after returning from battle, alongside LCD
+    setup and palette application. This fits a clean reset and asset reload for the scene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copyData_8049AAC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+open_questions:
+- The table holds many assets, so the exact scene they belong to is not clear from this code. The byte
+  at offset 0x18 and the meaning of the two sub_803B91C calls are not known. The name copyData only covers
+  the loading part, not the reset steps.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

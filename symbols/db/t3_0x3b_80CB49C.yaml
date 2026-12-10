@@ -1,0 +1,31 @@
+name: t3_0x3b_80CB49C
+address: '0x080CB49C'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for one battle object. It runs a handler picked by the object's current
+  state, then updates the object's sprite. The three handlers are sub_80CB4D4, battle_objStateActiveTick
+  and object_destroyClearRelatedIfParamLow.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState from the object in r5, uses it as an offset into a
+    three-entry handler table, calls that handler, then calls object_updateSprite. This is a standard
+    state dispatch followed by a sprite tick.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The table order matches a typical lifecycle: the first handler, then battle_objStateActiveTick
+    (an active per-frame state), then object_destroyClearRelatedIfParamLow (a destructor). This suggests
+    state 0 is a setup or idle state, but sub_80CB4D4 has no description.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller is listed as scene_perFrame_paletteGroupRecordInit_8003E98, which is described as
+    recording a palette count. That description does not obviously involve dispatching object states,
+    so this caller link is weak support for the role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x3b_80CB49C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The ldr uses the state byte as an unscaled byte offset, not as an index times 4. So CurState probably
+  takes values 0, 4 and 8, not 0, 1 and 2. Confirm this. Also, what sub_80CB4D4 does, and whether this
+  routine is the main per-frame driver for all battle objects or only one object family.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

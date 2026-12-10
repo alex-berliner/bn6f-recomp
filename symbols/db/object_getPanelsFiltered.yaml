@@ -1,0 +1,25 @@
+name: object_getPanelsFiltered
+address: '0x0800CEA0'
+kind: function
+status: probable
+summary: Walks all 18 battle panels and returns a list of those whose status flags include every wanted
+  bit and none of the unwanted bits, packing each match as row and column into one byte.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loops run over rows 3 to 1 and columns 6 to 1. For each panel it calls object_getPanelParameters,
+    skips the panel if any unwanted bit (r3) is set, and keeps it only if all wanted bits (r2) are set.
+    A kept panel is stored in the buffer at r7 as (row << 4) | column, and the count is returned in r0.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_pickRandomPanelInHalf picks a random valid panel, battle_clearPanelsOfAlliance resets
+    panels of one alliance, and object_collectFilteredPanelsToFlags runs this function into a stack buffer.
+    These uses all match a filtered panel list.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getPanelsFiltered' bn6f | grep -v '//
+    symdb:'
+  result: '14 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
+open_questions:
+- The exact meaning of each flag bit is not in the context. The caller that passes the filter masks is
+  not fully visible.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

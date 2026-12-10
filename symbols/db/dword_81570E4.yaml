@@ -1,0 +1,35 @@
+name: dword_81570E4
+address: '0x081570E4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundTrackInstrumentSet_81570E4. Small 12-byte record of the sound data for the
+  track with music ID 0xAC, with a 0x3C00 word, a pointer to byte_8169B78 and a 0xFF00FF word.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B8D9C uses this record as the second word of the track header for music ID 0xAC, the
+    slot that points to the track's instrument set.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81570E4|soundTrackInstrumentSet_81570E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8D9C; line 1
+    is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this record in the same run of same-shaped records as its neighbours, suggesting
+    a table of per-track sound descriptors.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record is 0x3C00, a pointer to byte_8169B78, then 0xFF00FF, the same layout as dword_81570CC.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81570E4|soundTrackInstrumentSet_81570E4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81570E4:: / .word 0x3C00 / .word byte_8169B78 / .word 0xFF00FF
+    / dword_81570F0::'
+open_questions:
+- What the 0x3C00 and 0xFF00FF words control, and why this record shares byte_8169B78 with dword_81570CC.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

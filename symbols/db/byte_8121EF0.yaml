@@ -1,0 +1,31 @@
+name: byte_8121EF0
+address: '0x08121EF0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTimedEntryRecord_8121EF0. One timed entry record, with a 32-bit value 0x78
+  (120) at offset 4, ended by a 0xFFFFFFFF terminator.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8121EA8 is a pointer table whose second entry points here, so this is one of the short records
+    that table lists.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121EF0|battleTimedEntryRecord_8121EF0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121EA8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The record is 12 bytes: zeros, a 32-bit value 0x78 at offset 4, then a 0xFFFFFFFF terminator.
+    The terminator matches the other records in the same table.'
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(byte_8121EF0|battleTimedEntryRecord_8121EF0)::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8121EF0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x78, 0x0, 0x0, 0x0,
+    0xFF, 0xFF, 0 / byte_8121EFC:: / .byte 0x0, 0x0, 0x0, 0x0, 0xB4, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte
+    0x0, 0xFF, 0xFF, 0xFF, 0xFF'
+open_questions:
+- What the 0x78 value counts or controls (frames, a delay, a duration) is not shown in the context. The
+  record's use by the table's consumer is not visible.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

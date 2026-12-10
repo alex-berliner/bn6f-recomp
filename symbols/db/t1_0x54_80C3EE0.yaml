@@ -1,0 +1,23 @@
+name: t1_0x54_80C3EE0
+address: '0x080C3EE0'
+kind: function
+status: probable
+summary: 'State dispatcher for a t1_0x54 follower battle object: it runs init on state 0, a per-frame
+  update from the parent object on state 1, and frees the object on state 2.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads the object's CurState byte and uses it to index a three-entry pointer table,
+    then calls the selected handler. The table holds the init, update and free handlers in that order.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'The three callees match the states in order: battleObj_initSprite_80C3F00 sets up the sprite,
+    t1_0x54_updateFromRelatedObject_80C3F52 copies state from the related parent object each frame, and
+    object_freeMemory releases the slot. The only caller is sub_8003C7A, which has no description in the
+    context.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x54_80C3EE0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- Which battle object type is t1_0x54 in game, and what does sub_8003C7A do with this dispatcher.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

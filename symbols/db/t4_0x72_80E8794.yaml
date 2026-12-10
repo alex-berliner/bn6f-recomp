@@ -1,0 +1,23 @@
+name: t4_0x72_80E8794
+address: '0x080E8794'
+kind: function
+status: hypothesis
+summary: Runs the state handler for a battle object picked by its current state, then steps the object's
+  sprite in paused mode. State 2 frees the object.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code loads CurState from the object, indexes a three-entry pointer table, and calls the
+    handler. It then calls object_updateSpritePaused. The third table entry is object_freeMemory, so that
+    state removes the object.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_80042A6, which has no description. It shows the function is called
+    from a dispatch path but not what triggers it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x72_80E8794' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E87B8 and sub_80E8802 do, and which battle effect or object type this dispatcher serves.
+  The name prefix t4 and the 0x72 value do not explain the game role.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,23 @@
+name: navicust_NCP_HPPlus500
+address: '0x0813CBB8'
+kind: function
+status: hypothesis
+summary: Adds 500 to a 16-bit value in the toolkit structure, once per frame while the NaviCust Plus 500
+  part is active.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'Same pattern as the +300 version: loads oToolkit_Unk2004334_Ptr through r10, reads the halfword,
+    adds 0x1F4 (500), and stores it back.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: applyNavicustPrograms_813C684 dispatches to it as a plus part handler. The +500 in the name
+    matches the constant added.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_HPPlus500' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+open_questions:
+- The field being incremented is not identified. The name suggests HP, but the context does not show what
+  the halfword holds.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

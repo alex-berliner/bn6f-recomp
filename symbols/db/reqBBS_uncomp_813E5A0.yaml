@@ -1,0 +1,27 @@
+name: reqBBS_uncomp_813E5A0
+address: '0x0813E5A0'
+kind: function
+status: probable
+summary: Loads graphics and text data for the request BBS screen by decompressing three LZ77 blobs into
+  VRAM-side work buffers.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It uses the index byte at [r5,#4] times 8 to pick an 8-byte entry from the table at off_813E04C.
+    The entry holds two compressed pointers. Both are unpacked with SWI_LZ77UnCompReadNormalWrite8bit
+    into unk_2025A00 and unk_2029A00.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: A third fixed blob, CompText87EE1AC, is unpacked into unk_2033A00. The fixed source suggests
+    text data that does not depend on the index.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is reqBBS_static_draw_813E0F8, which fits a one-time loading step for
+    the screen's static assets.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_uncomp_813E5A0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+open_questions:
+- What the decompressed contents are (tiles, tilemap, palette or text), and what the index in [r5,#4]
+  selects.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

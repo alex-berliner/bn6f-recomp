@@ -1,0 +1,34 @@
+name: dollThunderObject_init_80D5764
+address: '0x080D5764'
+kind: function
+status: probable
+summary: Setup for a Doll Thunder object. It loads its sprite, places it at the attacker's arm position,
+  offsets it forward or back by 40 units based on Param1, and sets its timer from Param2.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads sprite 0x80, disables the shadow, sets animation 0, applies flip and palette
+    0, and takes the initial timer from oBattleObject_Param2. It then sets the coordinates from the panel
+    grid.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It looks up an arm position from the related object's NameID and adds it to X and Z. This places
+    the effect on the caster's arm slot.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If Param1 is nonzero, the function stores its own pointer in ExtraVars, nudges Y16 and Z16 down
+    by one, and moves X forward by 0x28 times the front direction. Otherwise it moves X backward by the
+    same amount. Param1 therefore seems to mark a leader instance that is placed differently from the
+    others.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is only called from dollThunderObject_80D5740 as the init state, and it ends by setting the
+    state to UPDATE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_init_80D5764' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of Param1 and Param2 is a guess from the code. The arm slot value 0x1D and the 0x28
+  offset are not explained in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

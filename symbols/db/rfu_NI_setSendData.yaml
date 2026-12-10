@@ -1,0 +1,26 @@
+name: rfu_NI_setSendData
+address: '0x0814AB50'
+kind: function
+status: probable
+summary: Queues outgoing data for one wireless link slot. It is a thin wrapper that calls the original
+  send routine with a fixed mode value of 0x20.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function trims its arguments to bytes, stores the fifth argument (r3) on the stack, sets
+    r0 to 0x20, and calls rfu_STC_setSendData_org. It then returns the low 16 bits of that call's result.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_requestSendData and rfu_niSendPacket both queue packets through this function. rfu_syncWirelessState
+    uses it to send a state packet, and sub_8146C60 also calls it. This matches a send queue function.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_NI_setSendData' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The name ends in _org in the callee, which suggests the original routine has been wrapped or
+    hooked. The wrapper itself only forwards the call with a fixed mode and does not change the data.
+open_questions:
+- The meaning of the fixed mode value 0x20 and of the fifth argument is not visible here. The purpose
+  of the NI prefix in the name is not stated in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

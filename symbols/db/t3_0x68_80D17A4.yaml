@@ -1,0 +1,24 @@
+name: t3_0x68_80D17A4
+address: '0x080D17A4'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for a battle object. It runs the handler for the object's current
+  state (states 0 and 1 use local handlers, state 2 destroys the object), then steps its sprite while
+  its logic is paused.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry handler table with the object's CurState byte, calls the chosen
+    handler, then always calls object_updateSpritePaused. Entry 2 is object_genericDestroy.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from the per-frame scene routine alongside the t3_0x69 and t3_0x6a dispatchers,
+    so it looks like one of several object-type updaters run each frame. The caller's own description
+    (palette count) does not match these routines, so the caller adds little detail.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x68_80D17A4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What the two local handlers (sub_80D17C8 and sub_80D1860) do, and which object type this is. Reading
+  state 0 as init and state 1 as update follows the usual order and is not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,25 @@
+name: snakearmRelatedObject_t1_0x22_sub_80BE76A
+address: '0x080BE76A'
+kind: function
+status: probable
+summary: When the related object's HP reaches zero, this spawns a linked type 0x11 object, sets the object's
+  timer to 0x20, and switches its current action to 8.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code loads the related object pointer and checks its HP field. If HP is non-zero it returns
+    at once. If HP is zero it calls battle_spawnLinkedObject_80E1A6A, then writes 0x20 to the timer and
+    8 to the current action of the calling object.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both snakearmRelatedObject_t1_0x22 update routines call this function, so it is a shared check
+    that runs during the snake arm's update steps. The callee description says the spawn creates a type
+    0x11 object and links it to the parent, which matches the spawn in the code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_sub_80BE76A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The game meaning of the type 0x11 object and of action 8 is not known from the context. The register
+  setup before the spawn call (r4 = 0x10000, r7 from AIDataPtr + 0x74) is not explained by a name.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: reqBBS_renderSelectedEntry_HeaderText
+address: '0x081404E8'
+kind: function
+status: probable
+summary: Draws the title text of the request entry the cursor is on. It finds the entry ID from the page
+  and cursor positions, gets the text pointer from the GUI text table, and renders it with the font tiles.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code adds the page position and cursor position from the GUI struct in r5, reads the entry
+    ID from reqBBS_eRequestEntriesIDs at that index, and loads the first text pointer from GUI offset
+    0x28. It then calls renderTextGfx_8045F8C with the buffer byte_201B200, VRAM address 0x6008400, and
+    the font glyph tiles.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Four callers, OpenReqBBSMenu813F474, reqBBS_813F5EC, reqBBS_813F80C and reqBBS_81403C0, all
+    belong to the Request BBS screen. Opening and redrawing the menu would need this header refresh each
+    time the cursor moves.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_renderSelectedEntry_HeaderText' bn6f
+    | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/reqBBS.s'
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- It is not fully confirmed whether the text is the request title or another header field. The first text
+  pointer is the only source shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

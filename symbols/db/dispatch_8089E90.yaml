@@ -1,0 +1,35 @@
+name: dispatch_8089E90
+address: '0x08089E90'
+kind: function
+status: probable
+summary: Runs the current state handler of an overworld cutscene controller, passing it the controller,
+  the player object from the toolkit, and the controller's context word.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function reads the controller''s context from [r5, #4], finds the player object through
+    the toolkit at offset 0x3C and then offset 0x18, and calls the handler selected by the controller''s
+    state byte from cutsceneControllerStateHandlers_8089EB0.'
+  refs:
+  - cport/src/game/dat23.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8089E44 is the only listed caller. Its proposed name describes an overworld cutscene script
+    that locks the player, sets an event flag, and starts a child cutscene. This fits a controller that
+    steps through cutscene states and reads the player object.
+  refs:
+  - cport/src/game/dat23.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_8089E90' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The table name in the assembly contains cutsceneControllerStateHandlers, which supports the
+    cutscene reading.
+  refs:
+  - cport/src/game/dat23.c
+readable_c: cport/src/game/dat23.c
+open_questions:
+- The caller's Beast SP label is a proposal from another analysis, so the exact cutscene it drives is
+  not confirmed here. The contents of each state handler are not shown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

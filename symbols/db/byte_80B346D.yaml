@@ -1,0 +1,30 @@
+name: byte_80B346D
+address: '0x080B346C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateSubBlock_80B346D. Short sub-block of terminate entries, reached
+  through a pointer in the shared terminate block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B30A4 stores a pointer to this block between repeated short entries, so it is a sub-block
+    of the shared terminate data.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B346D|battleTerminateSubBlock_80B346D'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B30A4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is about 13 bytes and ends in 0xF0, the same shape as the neighbouring sub-blocks,
+    which suggests a set of similar small records.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B346D|battleTerminateSubBlock_80B346D)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B346D:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x8C, 0x0,
+    0x11, 0x35 / .byte 0x0, 0xF0 / byte_80B347A:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x62, 0x0,
+    0x11, 0x36'
+open_questions:
+- The meaning of the individual fields is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

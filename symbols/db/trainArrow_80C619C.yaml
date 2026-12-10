@@ -1,0 +1,34 @@
+name: trainArrow_80C619C
+address: '0x080C619C'
+kind: function
+status: probable
+summary: State handler for a train arrow projectile. Each frame it moves the arrow, checks its panel,
+  applies hit effects, and sends it to the destroy state when its panel becomes invalid or its hit timers
+  run out.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: t3_0xb_80C60A8 is described as the per-frame dispatcher for the train arrow object and runs
+    this handler from its table. battleObject_initTrainArrowVariant_80C60CC sets up the arrow's config
+    from Param1, which matches the Param1 checks here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'trainArrow_80C619C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Param1 equal to 2 selects the panel hit effect, while other values use the collision effect.
+    Param1 equal to 5 spawns a t1_0x0 effect at the arrow position once its Param4 countdown ends.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: While the collision flags are zero, the handler moves the arrow by its Z and X velocities and
+    checks whether X lies between panel coordinates using IsR2BetweenR0AndR1. If the arrow leaves the
+    panel, it re-syncs the panel and checks validity. If the panel is invalid, it clears the flag bit
+    and sets the state to DESTROY.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the Param2 countdown reaches zero and Param1 is 2, the code plays sound effect 0x18A. This
+    is a timed sound cue for that arrow type.
+open_questions:
+- The exact meaning of Param2, Param4 and the Param1 value 5 case is inferred from the code only. The
+  names of the t1_0x0 effect and the arrow variant config table are not known here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

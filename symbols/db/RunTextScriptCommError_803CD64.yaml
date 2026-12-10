@@ -1,0 +1,22 @@
+name: RunTextScriptCommError_803CD64
+address: '0x0803CD64'
+kind: function
+status: probable
+summary: Plays the communication error message in the chatbox by running a fixed text script from the
+  comm error archive.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the fixed archive pointer TextScriptCommError873B9E0 into r0, moves its incoming
+    r0 into r1 as the script index, and tail-calls chatbox_runScript. It has no other logic.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: tryShowCommErrorAndSetState calls it only when no screen fade is active, passing script index
+    0xA, and then writes 8 to a state byte. So this is the step that shows the error text to the player.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunTextScriptCommError_803CD64' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact text of script 0xA is not in the context, so the wording of the message is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

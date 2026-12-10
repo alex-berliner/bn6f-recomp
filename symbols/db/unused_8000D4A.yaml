@@ -1,0 +1,23 @@
+name: unused_8000D4A
+address: '0x08000D4A'
+kind: function
+status: hypothesis
+summary: Picks a random byte from a table, using the game RNG to choose the index. The table pointer is
+  r0 and its length is r1.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls GetPositiveSignedRNG for a non-negative random value, then divides it by
+    r1 through SWI_Div. The remainder in r1 is used as an index, and the byte at that index from the base
+    address in r0 is returned.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: No callers or referrers are listed, so the intended use in the game cannot be checked. The name
+    suggests it is unused, which matches the missing references.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unused_8000D4A' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+open_questions:
+- Whether any code reaches this function through a table or pointer that the disassembly does not show.
+  The table contents and what they represent are unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

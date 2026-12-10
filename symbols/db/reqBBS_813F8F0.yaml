@@ -1,0 +1,36 @@
+name: reqBBS_813F8F0
+address: '0x0813F8F0'
+kind: function
+status: probable
+summary: 'Per-frame draw routine for one BBS request entry: it updates the entity and sprite systems,
+  draws the request name, status and rank stars, then queues a fixed OAM piece using the entry''s fields.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_813F7B0 prepares a request and dispatches it through this function, and UpdateReqBBSMenu813F550
+    runs it during the menu update, so it is part of the per-request screen loop.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813F8F0' bn6f | grep -v '// symdb:'
+  result: '24 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The body calls the sprite and entity updaters, then the three render helpers and the animation
+    helper, in order. It ends by calling object_computeAndQueueOamEntry_811FA98 with fields read from
+    the entry at r5 (offsets 0x1e and 0x24) and fixed tile and attribute constants.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: A conditional block reads a byte at offset 7 of the object pointed to by r10+0x1c and compares
+    it to 0x50, 0xff and 0. It also checks the entry type byte against 0x18 and 0x10. This suggests the
+    entry state decides whether a highlight or marker is drawn, but the exact effect is not clear from
+    this function alone.
+  refs:
+  - cport/src/game/reqBBS.c
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- The exact meaning of the state byte checked at r10+0x1c+7 and of the write to entry offset 9 is unknown.
+  The fixed OAM tile and palette values are not identified.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

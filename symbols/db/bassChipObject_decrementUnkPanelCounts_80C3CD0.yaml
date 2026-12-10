@@ -1,0 +1,24 @@
+name: bassChipObject_decrementUnkPanelCounts_80C3CD0
+address: '0x080C3CD0'
+kind: function
+status: hypothesis
+summary: Counts down each per-panel counter stored in the Bass chip extra vars by one, leaving counters
+  that are already zero alone.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop walks a byte array in the object's extra vars from BASS_CHIP_EV_UNK_PANEL_COUNTS_LAST_ENTRY
+    down to index 0. Each byte is decremented, and the store is skipped when the byte was already zero
+    (the sub result is negative).
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only known caller is bassChipObject_80C3ACA, a Bass chip routine. It is likely a periodic
+    update that ticks down the timers or counts for each panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_decrementUnkPanelCounts_80C3CD0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the per-panel counts track is not shown. The Unk in the name suggests the meaning was never identified,
+  and the game effect of these counts is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

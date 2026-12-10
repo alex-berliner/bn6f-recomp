@@ -1,0 +1,21 @@
+name: rfu_setMSCCallback
+address: '0x08149464'
+kind: function
+status: probable
+summary: Registers the MSC callback for the wireless link by passing it straight through to the STWI driver.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function saves lr, calls STWI_set_Callback_S with r0 unchanged, then returns. It is a thin
+    wrapper that adds no logic of its own.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_initREQ installs the MSC and REQ callbacks during setup, and rfu_setMscCallbackArg stores
+    a caller value and then registers the MSC callback. Both use it to set the callback.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_setMSCCallback' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The callee description says the callback runs when a wireless send completes. It is not shown here whether
+  the MSC callback fires on that event or on another one.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,26 @@
+name: t4_0x90_80EA364
+address: '0x080EA364'
+kind: function
+status: hypothesis
+summary: 'A second CurState dispatcher for a battle object with the same shape as its neighbour: state
+  0 and state 1 run two unnamed handlers, and state 2 frees the object''s memory.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The code is the same as t4_0x8f_80EA258: it reads CurState from r5, indexes a three-entry table,
+    and calls the chosen handler. Only the table targets differ.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The third entry is object_freeMemory, which the context describes as releasing a battle object's
+    slot. That makes state 2 a teardown state, in line with the other dispatcher.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The same caller, sub_80042A6, refers to this routine. The two handlers in the first and second
+    slots have no descriptions, so what they do is not shown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x90_80EA364' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80EA384 and sub_80EA3A4 do, and whether this dispatcher drives a different object family than
+  t4_0x8f_80EA258.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

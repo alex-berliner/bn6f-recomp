@@ -1,0 +1,27 @@
+name: reqBBS_draw_813E1C8
+address: '0x0813E1C8'
+kind: function
+status: hypothesis
+summary: 'Exit step for the request board: writes the new request count, releases the player, clears the
+  overlay state and returns the game to the opening state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller is reqBBS_cb_draw_813E0A4, and it returns 1 only when the screen fade has ended,
+    which suggests the caller uses the return value to move on to the next step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E1C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the fade check it loads reqBBS_GUI.numNewRequests and stores it into a text pointer slot.
+    It then calls owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 to give control back to the player,
+    clears several bytes of the Unk200f3a0 and Unk2009740 structs, and calls resetGameStateToOpening_8005F84.
+    Without the fade finished, it returns 0.
+open_questions:
+- 'The name may be wrong: The name says draw, but the code does teardown. It stores the number of new
+  requests into a text pointer, unlocks the player, resets several toolkit bytes and calls resetGameStateToOpening_8005F84.
+  It returns 1 once the fade has finished, so it ends the screen rather than drawing it.'
+- It is not clear which text the stored request count feeds, or whether this step runs only when the player
+  leaves the board.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

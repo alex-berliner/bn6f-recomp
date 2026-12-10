@@ -1,0 +1,24 @@
+name: chatbox_804198C
+address: '0x0804198C'
+kind: function
+status: hypothesis
+summary: Looks up a script ID through a pointer table indexed by a work-area value, then starts that text
+  script, or skips the entry if the slot is empty.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_EF_checkflag dispatches to this handler through the jump table, so it is one of the
+    script opcode handlers that choose text to show.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804198C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads a pointer from off_8043C64 using the byte at work-area offset 2 as index.
+    It reads the first byte of the pointed-to block, adds 3, and reads a byte from the work area at that
+    offset. If the byte is not 0xff, it calls chatbox_config_80408D0 and returns 1. If it is 0xff, it
+    advances the pointer by 0xf and returns 1.
+open_questions:
+- The layout of the table at off_8043C64 and the meaning of its first byte are not shown in this context.
+  The reason the entry index is offset by 3 is also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

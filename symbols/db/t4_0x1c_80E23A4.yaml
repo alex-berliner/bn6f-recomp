@@ -1,0 +1,27 @@
+name: t4_0x1c_80E23A4
+address: '0x080E23A4'
+kind: function
+status: probable
+summary: 'Three-state dispatcher for a battle object that runs a time freeze: it starts the freeze, runs
+  a middle step, then ends it, based on the object''s current state byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads oBattleObject_CurState from the object in r5, uses it as an index into a
+    three-entry pointer table, and calls the matching handler. The table holds object_timefreezeBegin,
+    sub_80E23C4 and object_timefreezeEnd, in that order.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 refers to this function. The name t4_0x1c only encodes a table index and address,
+    so the freeze meaning comes from the handlers it calls.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x1c_80E23A4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first and last handlers are named for starting and ending a time freeze, and the context
+    describes object_timefreezeBegin as switching the object to a later state, which matches a begin,
+    middle, end sequence.
+open_questions:
+- What sub_80E23C4 does in the middle state, and what sub_80042A6 does with the result of this dispatch.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

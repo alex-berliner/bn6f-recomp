@@ -1,0 +1,27 @@
+name: MapScriptCutsceneCmd_cmd_8038346
+address: '0x08038346'
+kind: function
+status: probable
+summary: Cutscene script command that reads two script words, queues a cutscene request with them, and
+  moves the script cursor forward by 9 bytes.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ReadCutsceneCameraScriptWord is listed as the caller and reads cutscene camera script data,
+    so this function is one of the cutscene script commands it dispatches to.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_cmd_8038346' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a word in mode 1, then a second word in mode 5 from the advanced cursor, passes both
+    to req_enqueue, and adds 9 to the cursor before returning with r0 set to 1.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/map_script_cutscene.c
+open_questions:
+- What the two values mean in game terms, and what kind of request req_enqueue places in its queue.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

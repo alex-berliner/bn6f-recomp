@@ -1,0 +1,22 @@
+name: t4_0x4c_80E5F9C
+address: '0x080E5F9C'
+kind: function
+status: probable
+summary: 'State dispatcher for a battle object''s closing phase: two states share one handler, and the
+  last state frees the object''s memory.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function indexes a table with oBattleObject_CurState. States 0 and 1 both call t4_0x4d_80E5FBC,
+    and state 2 calls object_freeMemory, which releases the object's slot and unlinks it from the active
+    list.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 refers to this function, and the final call to object_freeMemory shows that this
+    dispatch ends the object's life cycle.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x4c_80E5F9C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What t4_0x4d_80E5FBC does in its two states, and why the same handler is used for both.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

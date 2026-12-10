@@ -1,0 +1,24 @@
+name: t1_0x27_80BFF68
+address: '0x080BFF68'
+kind: function
+status: probable
+summary: 'Per-state dispatcher for a battle object: sets up its sprite first, then keeps it synced to
+  its related object, then frees the object.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads the CurState byte of the object and uses it as an offset into a table of three handler
+    pointers, then calls the selected handler. The table holds battle_initSpriteForObject, object_syncSpriteWithRelated
+    and object_freeMemory in that order.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8003C7A refers to this function. The three callees match a init, sync, free life cycle,
+    so the state order is consistent with the callees' own descriptions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x27_80BFF68' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- Which object type this is, and what sub_8003C7A does with it. The state byte is used as a raw byte offset,
+  so the valid state values are probably 0, 4 and 8 rather than 0, 1 and 2. This needs checking against
+  where CurState is written.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

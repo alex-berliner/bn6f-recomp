@@ -1,0 +1,31 @@
+name: ConvertGroundmanMinigameGridCoordsToMapCoords
+address: '0x08143DBC'
+kind: function
+status: probable
+summary: Turns a packed Groundman minigame grid position into map coordinates by splitting it, centering
+  it, adding the map grid offsets and shifting the result into the high halfword.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls SWI 6 (Div) with a divisor of 0x100, so the quotient and remainder of the
+    input are split into two values. Each is then offset by 0x80, shifted left by 5, added to the offsets
+    returned by GetGroundmanMinigameGridOffsetsForMap, offset by 0x10 and shifted left by 16 for the two
+    outputs.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The overworld tick, the direction helper and several sub_809xxxx routines call it, all in the
+    Groundman minigame code. That fits a grid-to-map conversion used for placing objects and moving around
+    the minigame grid.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ConvertGroundmanMinigameGridCoordsToMapCoords'
+    bn6f | grep -v '// symdb:'
+  result: '20 lines in 3 files: bn6f/asm/asm37_1.s, bn6f/asm/npc.s, bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee GetGroundmanMinigameGridOffsetsForMap supplies the per-map offsets that the function
+    adds, which is consistent with converting from a grid frame to map space.
+open_questions:
+- The second function argument is overwritten by the divisor before it is read, so it is unclear whether
+  the input is one packed word or two values. The exact units of the output and the meaning of the 0x80
+  and 0x10 constants are not known.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

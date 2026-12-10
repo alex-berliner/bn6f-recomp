@@ -1,0 +1,31 @@
+name: npc_updateDiagonalLeapMovement_809e9da
+address: '0x0809E9DA'
+kind: function
+status: probable
+summary: 'Runs one frame of a diagonal leap: it steps the NPC along one axis, raises Z with the hop arc
+  while the hop velocity is positive, and when that velocity reaches zero it unlocks interaction and resumes
+  the NPC''s script without resetting Z.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: npc_doHopMovement_809e8cc dispatches this update handler by the movement flag, after npc_initDiagonalLeapMovement_809e9c0
+    sets that flag to 0x14.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_updateDiagonalLeapMovement_809e9da' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The axis step is the same as in the straight leap: the direction table, MovementCoordOffset
+    and the Undetected_06 index are used the same way. The table at byte_809EA34 has the same contents
+    as NPCLeapDirectionTable.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The landing test differs from the straight leap. It compares the compounded hop value with 0
+    instead of the ground value. When it is not positive, the function only clears InteractionLocked and
+    calls npc_enableScript0x19_809f516, without setting Z back to the ground value.
+open_questions:
+- The diagonal effect is not visible in this function, since it moves one axis per call, the same as the
+  straight leap. The diagonal may come from the caller changing the direction index between frames, which
+  is not shown. The meaning of checkZCoordModifiers_8031612 is also not described.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

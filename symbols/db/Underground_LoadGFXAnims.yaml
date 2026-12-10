@@ -1,0 +1,23 @@
+name: Underground_LoadGFXAnims
+address: '0x0807939A'
+kind: function
+status: hypothesis
+summary: Loads the GFX animation script list for one of two fixed variants of underground map data, chosen
+  by the r1 argument.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The r1 argument is shifted by 2 and used to index a two-entry pointer table. The chosen entry
+    is passed to LoadGFXAnims, so r1 selects which fixed script list is loaded. The lists share some entries
+    (off_80790EC and off_807C974) and differ in others.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller, copyTilemapLayerRowsToWindow_8030892, is described as a tilemap row
+    copy, which does not explain why it would load animation scripts. The caller link is unreliable.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_LoadGFXAnims' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Underground/loader.s'
+open_questions:
+- What r1 represents (map number, game state, or a variant flag) and which routine really calls this function.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

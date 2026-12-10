@@ -1,0 +1,21 @@
+name: object_setAttack1
+address: '0x08011684'
+kind: function
+status: hypothesis
+summary: 'Same as the other object_setAttack entries but with attack slot value 1: sets the battle object''s
+  current action and resets its phase.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'Loads r2 with 1 and branches to loc_8011698, which does the common work: store CurAction, zero
+    the phase field, zero HitElement, store r2 into AIAttackVars_Unk_1c, then clear the power attack state.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Only playerAI_sub_80F0354 is listed as a caller, and its own description is not yet clear, so
+    the game purpose is unclear.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setAttack1' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+open_questions:
+- Which action the player AI uses this for, and what attack slot value 1 selects.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

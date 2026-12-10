@@ -1,0 +1,23 @@
+name: t1_0x58_80C46FC
+address: '0x080C46FC'
+kind: function
+status: probable
+summary: 'Lifecycle dispatcher for a battle object: state 0 initializes it, state 1 runs sub_80C4766,
+  and state 2 frees its memory.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code loads oBattleObject_CurState and uses it to index a three-entry jump table. The entries
+    go to spawn_initBattleObject, sub_80C4766, and object_freeMemory, which matches a create, update,
+    and free cycle.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8003C7A is the only listed caller and it refers to this function. The callee names (spawn_initBattleObject
+    and object_freeMemory) agree with the lifecycle reading.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x58_80C46FC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80C4766 does in game terms, and which object type this dispatcher serves (the 0x58 label is
+  only an index).
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: battleSettings_802D2B2
+address: '0x0802D2B2'
+kind: function
+status: probable
+summary: Loads the battle settings for the current battle stage. It picks a settings entry and a background
+  from a table, indexed by the battle's event count, then applies the settings and background and returns
+  the active settings block.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_state_tick_8007CA0 calls this function from the per-frame battle state tick, so it runs
+    as part of the battle flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battleSettings_802D2B2' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads State4EventCount from the battle state, uses it (minus one, doubled) as an offset into
+    byte_203CA50, and takes entry 0 as a settings index for getBattleSettingsFromList1. Entry 1 is passed
+    to battleSettings_setBackground.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It saves the option flags from battleSettings_getUnkOptSettings, copies the chosen settings
+    with copyBattleSettingsTo_200AF60, then restores the saved option flags with battleSettings_setUnkOptSettings.
+    Its last call returns the active BattleSettings pointer.
+open_questions:
+- What State4EventCount counts, what the byte_203CA50 table holds for each stage, and what the caller
+  does with the returned settings pointer.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

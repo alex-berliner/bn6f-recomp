@@ -1,0 +1,31 @@
+name: dword_8157108
+address: '0x08157108'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundInstrumentSetRecord_8157108. One entry of an indexed sound instrument set
+  table. Music track headers point at it to select their instrument set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The music track header at dword_81B8E00 stores dword_8157108 as its instrument set pointer,
+    next to the track script byte_81B8DF0.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157108|soundInstrumentSetRecord_8157108'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8E00; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record is three words (0x3C08, a pointer to byte_816DE04, 0xFF00FF). It is one of the same-format
+    records in the run in byte_8155E8D.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157108|soundInstrumentSetRecord_8157108)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157108:: / .word 0x3C08 / .word byte_816DE04 / .word 0xFF00FF
+    / dword_8157114::'
+open_questions:
+- The music ID that uses dword_81B8E00 is not given in the context. The meaning of the record words is
+  unknown.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

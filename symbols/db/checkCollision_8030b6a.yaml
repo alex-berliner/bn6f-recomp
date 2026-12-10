@@ -1,0 +1,43 @@
+name: checkCollision_8030b6a
+address: '0x08030B6A'
+kind: function
+status: probable
+summary: Checks the overworld player's position against a region table and runs an effect handler when
+  the position falls inside a matching record.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both callers are per-frame overworld player updates, so this runs every frame on the player
+    object.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'checkCollision_8030b6a' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/ow_player.s, bn6f/include/macros/ewram_structs.inc'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It looks up the matching entries for a cell id with findFirstEntryWithId_8030B1E, then reads
+    a signed start byte and a width byte from each record and compares the object's value at offset 0xA
+    against that range.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If bit 0x80 of the record's flag byte is set, it tests event flag 0x1640 plus the low 7 bits
+    and skips the record when that flag is set. This gates the record on story progress.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On a match it calls a handler from a jump table indexed by the record's type byte. Those handlers
+    are named after camera shake, camera moves and textboxes, and a counter at byte_2011D1B accumulates
+    hits. At 4 or more hits it restores three saved words from the state pointer at dword_200F3D0.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/asm03_0_802F2C8.c
+open_questions:
+- The handler table names point to camera and textbox effects rather than physical collision. It is unclear
+  whether this is a general region effect check or a collision check with effect side effects. The meaning
+  of the restore at 4 hits is not established.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,37 @@
+name: reqBBS_813F5EC
+address: '0x0813F5EC'
+kind: function
+status: probable
+summary: Frame step for the Request BBS screen that shows the chosen request in the chatbox once a display
+  timer runs out, then marks that entry finished.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_subsystemCotnrol reaches this function through jump table index 3, so it is one of the
+    Request BBS screen steps that runs each frame while that state is active.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813F5EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes 0x5F40 to the render info halfword, moves the same timer at +6 and +4 as the update
+    function, and shifts two scratch values in the toolkit f3a0 buffer. It then subtracts 1 from the entry
+    byte at +8 and skips to the shared tail when the result is still above zero.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the timer runs out, it sets chatbox mode 4 at offset 0x4C, loads the entry's request text
+    id from reqBBS_eRequestEntriesIDs, and calls chatbox_reqBBS_80404C0, reqBBS_8140600, reqBBS_drawChatbox_dup1
+    and reqBBS_renderSelectedEntry_HeaderText. It then stores 0x10 at the entry state byte, and always
+    calls reqBBS_813F8F0 at the end.
+  refs:
+  - cport/src/game/reqBBS.c
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- The meaning of render mode 0x5F40, the timer values, and the 0x10 state code are inferred and not confirmed.
+  reqBBS_8140600 is a no-op stub, so that call does nothing. The contents of reqBBS_813F8F0 are not described
+  here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

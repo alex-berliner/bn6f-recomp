@@ -1,0 +1,30 @@
+name: byte_80B3685
+address: '0x080B3684'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateSubBlockA_80B3685. Small 13-byte terminate sub-block, first of
+  three pointed to from the battle terminate list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B32AC stores this address as a .word entry, in the first pointer slot of the terminate
+    list, followed by a 0x0 pad byte and the next entry.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3685|battleTerminateSubBlockA_80B3685'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B32AC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block repeats the 0x11 marker bytes and ends in 0x0, 0xF0, a shape similar to the sibling
+    blocks, so it is probably a fixed-size record rather than free text.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B3685|battleTerminateSubBlockA_80B3685)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B3685:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x91, 0x0,
+    0x11, 0x35 / .byte 0x0, 0xF0 / byte_80B3692:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x98, 0x0,
+    0x11, 0x16'
+open_questions:
+- The meaning of the individual fields (0x22, 0x11, 0x91 and the value bytes) is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

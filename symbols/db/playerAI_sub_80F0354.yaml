@@ -1,0 +1,40 @@
+name: playerAI_sub_80F0354
+address: '0x080F0354'
+kind: function
+status: hypothesis
+summary: Per-frame action picker for a player-side battle object. It chooses between chip use, attacks
+  and a custom state, based on alliance, phase timers and a stat byte.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It checks alliance with battle_networkInvert and battle_canAllianceAct_800A772, and sets dispatch
+    flags 0x40 or 0x2 through dispatch_801DA48 and dispatch_801DACC.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It runs a phase timer at oBattleObject_Timer and sets AI data flags with SetAIDataUnk0x48Flag
+    and ClearAIDataUnk0x48Flag.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a NaviStats byte through GetBattleNaviStatsByte_AllianceFromBattleObject. If the value
+    is 0x17 or more, it takes a custom path. Otherwise it checks the alliance entry status and then picks
+    chip use or attacks (the readable C shows the attack setters and ai_useChipAttack).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is nullsub_103, which is a null stub, so the caller gives little extra
+    evidence about its role.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerAI_sub_80F0354' bn6f | grep -v '// symdb:'
+  result: '27 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- What the NaviStats byte at offset 0x2c holds, why the threshold is 0x17, and what the dispatch flags
+  0x40, 0x2 and 0x10 control. The cut part of the assembly also has more branches that are not read here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

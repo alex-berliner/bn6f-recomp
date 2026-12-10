@@ -1,0 +1,31 @@
+name: rfu_CB_disconnect
+address: '0x0814A55C'
+kind: function
+status: probable
+summary: Completion callback for a disconnect. It checks the adapter status, clears the link records for
+  the slots that were disconnected, reports the result, and may restart the link with a start request.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the command code in r1 is 3, it sends SystemStatusREQ and polls for completion. If the
+    reply is clean and a status byte at dword_2010CC8+0xDC is zero, it clears r5 (the result code).
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loops over slots 0 to 3. For each slot whose bit is set in the pending mask, it calls rfu_STC_removeLinkData
+    with r1 = 1, which wipes the slot record.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes the result to the status byte at offset 8 of the structure at dword_2010CC8+0xDC,
+    then calls rfu_STC_REQ_callback with code 0x19 when the restart flag at dword_2010CC4+9 is set and
+    the start request reports a result.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_REQ_disconnect installs this function as the callback before sending DisconnectREQ, and
+    also calls it directly with code 0x30. This confirms it is the disconnect completion handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_disconnect' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The exact meaning of the 0xDC status field and of the code values 3, 0x19 and 0x30 is not known. The
+  sequence that sends the start request after the teardown is only partly clear from the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

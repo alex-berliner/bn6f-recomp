@@ -1,0 +1,44 @@
+name: panel_800BFC4
+address: '0x0800BFC4'
+kind: function
+status: probable
+summary: Per-frame update of the battle field panels. It does nothing while the battle is paused or time
+  is stopped. Otherwise it updates the panel grid, ticks a shared panel timer, and refreshes stored parameters
+  for each panel in the 3 by 6 grid.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function first calls battle_isPaused and battle_isTimeStop and returns early if either one
+    signals a stop. It then calls battle_updatePanels_800C746, decrements the word at byte_203CB04, and
+    reloads it with 0x8C when it reaches zero. This matches the C header comment about the shared panel
+    timer.
+  refs:
+  - cport/src/game/object.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: A nested loop runs rows 1 to 3 and columns 1 to 6. Each cell calls panelObject_update_800C380.
+    Panels of type 3 also get their parameters from object_getPanelParameters, and all other panels store
+    0.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_runFrame_8007B9C is the per-frame battle driver and lists this function among its calls.
+    That fits a once-per-frame panel update. battle_initEntry_8007A0C also calls it, which fits setup
+    code running during battle start.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'panel_800BFC4' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee panelObject_update_800C380 is described as a battle panel tile state machine (animating
+    in, settling, activating, timed trigger). This supports reading the loop as updating each tile's state.
+  refs:
+  - cport/src/game/object.c
+readable_c: cport/src/game/object.c
+open_questions:
+- The exact meaning of the shared timer at byte_203CB04 is not known from this context. The name panel_800BFC4
+  is only a placeholder address label and does not describe the function.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

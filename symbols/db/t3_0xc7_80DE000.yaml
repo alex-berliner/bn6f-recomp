@@ -1,0 +1,22 @@
+name: t3_0xc7_80DE000
+address: '0x080DE000'
+kind: function
+status: probable
+summary: 'Per-frame state machine for a thrown battle object: state 0 starts the throw, state 1 runs an
+  unnamed handler, state 2 destroys the object. It also ticks the sprite every frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code indexes a three-entry jump table by the object's CurState byte and calls the matching
+    handler, then always calls object_updateSprite before returning.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'The callees named in the table fit the thrown-object life cycle: battle_initThrownObject sets
+    up the arc, object_genericDestroy frees the object, and object_updateSprite animates it while it is
+    live.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc7_80DE000' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80DE080 does in the middle state (flight, landing, or hit) is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

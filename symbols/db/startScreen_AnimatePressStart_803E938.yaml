@@ -1,0 +1,29 @@
+name: startScreen_AnimatePressStart_803E938
+address: '0x0803E938'
+kind: function
+status: probable
+summary: 'Per-frame state machine for the blinking Press Start prompt: it runs a pause timer, then switches
+  to blinking once the animation helper reports it is done, and runs pending work while blinking.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads the state byte at eStartScreenAnimationControl200B1A0. State 0 calls the pause
+    timer decrement, state 1 calls the animate helper and, when it returns zero, writes state 2 (blinking).
+    State 2 calls runPendingWorkIfFlagged.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: startscreen_render_802F544 is described as rendering the title screen by animating the Press
+    Start prompt. logoScreen_dispatch_803D1CA is described as animating the PRESS START text. Both match
+    the function's purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'startScreen_AnimatePressStart_803E938' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code comment says the pause timer keeps the prompt on screen, and the callee description
+    for the timer confirms it counts down a frame delay before advancing the animation.
+open_questions:
+- The exact meaning of states 1 and 2 is taken from the code comments and branch layout. Whether runPendingWorkIfFlagged
+  does visible work for the prompt is not confirmed by the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

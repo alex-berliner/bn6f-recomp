@@ -1,0 +1,25 @@
+name: spawnDblHeroSetupObject_80E8058
+address: '0x080E8058'
+kind: function
+status: probable
+summary: Spawns a type 0x6a battle object linked to the calling object. It copies panel X and Y, element,
+  parent link, alliance, damage counter disabler, and chip ID onto the new object.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine saves the caller's arguments, sets r0 to 0x6a, and calls object_spawnType4. If the
+    spawn succeeds, it stores the saved r1, r2, and r3 as panel X, panel Y, and element. It stores the
+    caller's r5 as RelatedObject1Ptr and copies the caller's Alliance. It also stores r6 as the damage
+    counter disabler and r7 as the chip ID.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_802CCAE refers to this spawner. Its description is empty, so the exact chip or move that
+    calls it is not shown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnDblHeroSetupObject_80E8058' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- Which chips or events call sub_802CCAE, and what r6 and r7 contain at each call site, is not shown in
+  the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

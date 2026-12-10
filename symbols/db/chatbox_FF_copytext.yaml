@@ -1,0 +1,24 @@
+name: chatbox_FF_copytext
+address: '0x08043020'
+kind: function
+status: probable
+summary: Dispatcher for the 0xFF text script command. It reads a selector byte from the command block,
+  looks it up in a two-entry table, and calls the text copy handler chatbox_80430A0.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads a table pointer, indexes it with the byte at offset 1 of the parameter block
+    shifted by 2, then calls the pointer. Both table entries are chatbox_80430A0+1, so every selector
+    ends in the same handler.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_80430A0 is the only callee in the context, and its own code copies a 0x40 byte text
+    block into a chatbox text slot, which matches the copytext name. The listed referrer chatbox_clearWorkBuffers_8040DDC
+    is described as a zero-fill routine, which does not obviously match a copy command.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_FF_copytext' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+open_questions:
+- Why the table has two identical entries, and whether chatbox_clearWorkBuffers_8040DDC really calls this
+  function or is a stale reference in the listing.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

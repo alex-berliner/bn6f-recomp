@@ -1,0 +1,24 @@
+name: submenu_subchip_8124340
+address: '0x08124340'
+kind: function
+status: probable
+summary: Waits on the screen fade, then sets the submenu sub-state byte to 8 once the fade check reports
+  the fade is no longer active.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls IsScreenFadeActive and branches to return when the zero flag is set. Otherwise it writes
+    8 to the byte at offset 1 of the state struct.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: submenu_subchip_dispatch_812407C runs this as one phase step, so it acts as a wait-then-advance
+    step in the submenu phase sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_8124340' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- The polarity of the zero flag from IsScreenFadeActive is not fully confirmed from the truncated callee
+  note, so it is unclear whether the write happens when the fade ends or when it begins. The meaning of
+  sub-state 8 is also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

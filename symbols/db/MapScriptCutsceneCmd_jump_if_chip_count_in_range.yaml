@@ -1,0 +1,30 @@
+name: MapScriptCutsceneCmd_jump_if_chip_count_in_range
+address: '0x08035AAA'
+kind: function
+status: probable
+summary: Map script command that counts how many copies of a chip the player owns, then jumps to a script
+  if that count falls within a given range. The count is the total across all codes, or only the copies
+  of one code.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If the code byte is 0xff, the function calls GetTotalChipCount. Otherwise it calls GetChipCountOfCode
+    with the code byte. The chip id is read as a halfword first, so both paths use it.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The count is compared against a lower bound and an upper bound, both read as script bytes. If
+    the count is outside the range, the script position advances by 10 bytes. If it is inside, the destination
+    word is read and becomes the new script position. The 10 bytes match the size of the command's operands
+    plus its opcode.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is ReadCutsceneCameraScriptWord, which is a camera script reader. This
+    does not clearly match a chip check, so the caller link is weak.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_jump_if_chip_count_in_range'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- Why ReadCutsceneCameraScriptWord is listed as the caller is unclear. It may be a dispatch table or a
+  mislabelled reference. It is also unknown which game events use this chip check.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

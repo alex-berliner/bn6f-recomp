@@ -1,0 +1,31 @@
+name: byte_80A0914
+address: '0x080A0914'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleAnimParamBlock_80A0914. A 12-byte parameter block referenced from a tagged
+  table entry, probably holding settings for an animation or effect.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced once from dword_80A08D4 as one pointer in a tag word and pointer group, the same
+    tagged-entry layout used by the animation set table dword_80A09D8, so it is probably one of its parameter
+    blocks.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0914|battleAnimParamBlock_80A0914'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A08D4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes have the same shape as the neighbouring blocks (leading 0x1 and 0x20 bytes, then
+    a small value and zero padding), which fits a fixed-size settings record.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A0914|battleAnimParamBlock_80A0914)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A0914:: / .byte 0x1, 0x20, 0x20, 0xFE, 0xF2, 0x0, 0x40,
+    0x0, 0x0, 0x0, / byte_80A0920:: / .byte 0x1, 0x20, 0x86, 0xFE, 0x6C, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A092C::'
+open_questions:
+- The meaning of dword_80A08D4 is not given in the context, so the exact effect this block controls is
+  unknown.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

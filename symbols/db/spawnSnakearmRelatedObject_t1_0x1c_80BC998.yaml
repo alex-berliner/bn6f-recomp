@@ -1,0 +1,24 @@
+name: spawnSnakearmRelatedObject_t1_0x1c_80BC998
+address: '0x080BC998'
+kind: function
+status: probable
+summary: Spawns a type 1 battle object with index 0x1c as a helper part of a snakearm, linked back to
+  the calling object and given the position and extra value passed in.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function passes object index 0x1c and the first argument as x, with params 0, to object_spawnType1.
+    It stores the calling object pointer (r5 on entry) into the new object's RelatedObject1Ptr, copies
+    the first and second arguments into PanelX and PanelY, and copies the third argument into ExtraVars.
+    It also copies the caller's AllianceAndDirectionFlip, so the new object shares the caller's side.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Six snakearm action and AI routines call it, so it is a shared spawner for snakearm-linked objects
+    rather than a one-off.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSnakearmRelatedObject_t1_0x1c_80BC998'
+    bn6f | grep -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+open_questions:
+- What the spawned 0x1c object looks like on screen and what its ExtraVars value means is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

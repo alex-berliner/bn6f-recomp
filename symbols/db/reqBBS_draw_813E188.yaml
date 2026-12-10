@@ -1,0 +1,24 @@
+name: reqBBS_draw_813E188
+address: '0x0813E188'
+kind: function
+status: probable
+summary: 'Per-frame draw step for the request board screen: sets the LCD mode, scrolls a counter down,
+  copies cursor and page positions, and refreshes the board display.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller is reqBBS_cb_draw_813E0A4, so it is one of the per-state steps run by the request
+    board draw callback.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E188' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes 0x1F40 to the render info LCD control, copies the GUI cursor position to a read-only
+    copy and the page position to an update field, and calls the board refresh routines reqBBS_813E534
+    and reqBBS_813EDE4. It only calls reqBBS_static_813EC10 when no screen fade is running, and it returns
+    0 so the caller keeps the step active.
+open_questions:
+- The exact meaning of the counter at Unk2009740 offset 6 and of the reqBBS_static_813EC10 call is not
+  clear from this code alone.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

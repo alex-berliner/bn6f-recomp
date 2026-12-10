@@ -1,0 +1,30 @@
+name: byte_80B235D
+address: '0x080B235C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsRecord_80B235D. One battle settings record in the variant list,
+  a run of 0x11 entries ended by 0xF0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B20A0 references this block with .word byte_80B235D inside the same list of battle settings
+    records selected by off_80B1ED8.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B235D|battleSettingsRecord_80B235D'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B20A0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 17-byte block has the same 0x00, 0x22 start and 0x11 groups ending in 0xF0 as its neighbours,
+    with a different set of values, so it is a separate record of the same format.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B235D|battleSettingsRecord_80B235D)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B235D:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x7, 0x0,
+    0x11, 0x25, / .byte 0x0, 0x11, 0x16, 0x7, 0x0, 0xF0 / byte_80B236E:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x34, 0x7, 0x0, 0x11, 0x15,'
+open_questions:
+- What the 0x11 entries encode is not shown by the context, and the meaning of the varying values is unknown.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

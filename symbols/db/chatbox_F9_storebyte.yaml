@@ -1,0 +1,34 @@
+name: chatbox_F9_storebyte
+address: '0x08042FD8'
+kind: function
+status: probable
+summary: Opcode dispatcher for chatbox script opcode F9. It reads a selector byte from the script and
+  calls the matching byte-store handler.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the byte at r4+1, shifts it by 2, and uses it as an index into a two-entry table at
+    off_8042FEC, then calls the handler at that address.
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'Both callees store a byte from the script: chatbox_setCutsceneStateByte writes to a cutscene
+    state byte, and chatbox_8043008 writes the byte at r4+3 into a location chosen by r4+2. That fits
+    the storebyte name.'
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_F9_storebyte' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed caller chatbox_clearWorkBuffers_8040DDC is described as zero-filling the script work
+    area, which does not obviously relate to an opcode dispatcher, so the caller link is weak evidence.
+  refs:
+  - cport/src/game/chatbox.c
+readable_c: cport/src/game/chatbox.c
+open_questions:
+- What the two table entries at off_8042FEC mean in game terms, and why the work-buffer clearing routine
+  is listed as a caller.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

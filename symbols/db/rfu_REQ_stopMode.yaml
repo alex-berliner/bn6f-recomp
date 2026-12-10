@@ -1,0 +1,33 @@
+name: rfu_REQ_stopMode
+address: '0x08149644'
+kind: function
+status: probable
+summary: Sends a stop-mode request to the wireless adapter and shuts the adapter down, resetting it and
+  clearing its state first when interrupts are enabled.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When interrupts are disabled, it reports error 0x3d through rfu_STC_REQ_callback and sets the
+    work-block state halfword to 6 without sending anything to the adapter.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When interrupts are enabled, it calls AgbRFU_SoftReset and rfu_STC_clearAPIVariables, then AgbRFU_checkID(8).
+    If the ID is 0x8001, it times a delay with Timer0, registers rfu_CB_stopMode+1 as the callback, and
+    calls STWI_send_StopModeREQ.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If the ID check fails, it writes 0x8000 to SIOControlRegister and reports 0x3d through rfu_STC_REQ_callback
+    with argument 0.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_frameUpdateAndStopRfuAfterFade is described as shutting the wireless adapter down after
+    a fade. load_game_802F756 and rfu_menuHandleCancelBtn tear down the wireless menu. These callers fit
+    a function that stops the adapter when leaving a wireless mode.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_stopMode' bn6f | grep -v '// symdb:'
+  result: '24 lines in 8 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s,
+    and 4 more'
+open_questions:
+- The exact meaning of the 0x3d callback code and the 0x8001 ID value is not established here. The details
+  of the Timer0 delay are not explained by the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

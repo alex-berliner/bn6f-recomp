@@ -1,0 +1,22 @@
+name: sprite_setAnimationAlt
+address: '0x08002D98'
+kind: function
+status: hypothesis
+summary: Writes an animation index into the sprite block of a battle object, using the same sprite lookup
+  as the other sprite helpers.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It computes the sprite block address the same way as sprite_disableAlpha (high nibble of the
+    header byte, added to the object base) and then stores r0 into the AnimationIndex field of that block.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Uses of sprite_setAnimationAlt in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_setAnimationAlt' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/sprite.s'
+open_questions:
+- No callers are listed, so it is unclear when it runs. The Alt part of the name is not explained by the
+  code, and it may be called through a table or another path not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

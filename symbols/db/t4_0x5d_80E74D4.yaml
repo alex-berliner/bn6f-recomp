@@ -1,0 +1,23 @@
+name: t4_0x5d_80E74D4
+address: '0x080E74D4'
+kind: function
+status: probable
+summary: 'Runs one step of a time-freeze sequence for the battle object in R5, picked by its current state:
+  start the freeze, run a screen overlay step, then end the freeze.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState from the object in R5 and uses it as an index into
+    a three-entry jump table. Entry 0 is object_timefreezeBegin, entry 1 is battle_dispatchScreenOverlay,
+    and entry 2 is object_timefreezeEnd.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 is the only known caller and refers to this routine. The callee descriptions agree
+    that the first and last entries start and clean up a time freeze.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x5d_80E74D4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The caller's purpose is not described, so it is unclear which move or event triggers this sequence.
+  The exact meaning of each state number is inferred from the table order.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

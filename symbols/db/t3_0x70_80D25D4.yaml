@@ -1,0 +1,27 @@
+name: t3_0x70_80D25D4
+address: '0x080D25D4'
+kind: function
+status: probable
+summary: 'Per-frame state dispatcher for a battle enemy: runs its init handler, its damage-and-dispatch
+  tick, or its destroy handler, then steps its sprite.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry state table by oBattleObject_CurState. The entries are battle_initParentLinkedEnemy,
+    object_tickHandleDamageAndDispatch and object_genericDestroy, and then it calls object_updateSpritePaused.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_initParentLinkedEnemy is an init routine that sets up sprite, collision and HP. object_tickHandleDamageAndDispatch
+    applies damage and hit reactions. Together they describe an enemy lifecycle from setup through damage
+    to removal.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x70_80D25D4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described as a
+    palette-count recorder, so the caller link is unclear.
+open_questions:
+- Which enemy this is, and whether the parent-linked enemy is a companion of another object. The caller
+  link to the palette-recording function also needs checking.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

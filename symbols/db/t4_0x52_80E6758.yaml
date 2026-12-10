@@ -1,0 +1,22 @@
+name: t4_0x52_80E6758
+address: '0x080E6758'
+kind: function
+status: probable
+summary: State dispatcher for a time freeze battle object, with the same begin and end handlers as the
+  0x50 variant and a different middle handler.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine has the same structure as t4_0x50_80E6480: it indexes a table by oBattleObject_CurState.
+    State 0 is object_timefreezeBegin, state 1 is sub_80E6778, and state 2 is object_timefreezeEnd.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 refers to this routine, next to the 0x50 and 0x51 dispatchers. The begin and end
+    callees describe the same freeze lifecycle as the 0x50 variant.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x52_80E6758' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- How sub_80E6778 differs from sub_80E64A0, and which object types use this variant instead of the 0x50
+  one.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

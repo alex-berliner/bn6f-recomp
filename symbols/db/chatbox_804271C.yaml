@@ -1,0 +1,23 @@
+name: chatbox_804271C
+address: '0x0804271C'
+kind: function
+status: hypothesis
+summary: Adds one entry to a small list of up to four slots in the chatbox object's state, and does nothing
+  once the list is full.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It sets a flag halfword at offset 0x1D4 to 1, then increments a count halfword at offset 0x1D6.
+    If the new count is above 4, it jumps to loc_8042750 and returns. Otherwise it stores the count and
+    writes three values into per-slot arrays at 0x1E8, 0x1EC and 0x1D8, using a slot stride of 4 for the
+    word array.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_FC_interface is the only listed caller, so the wider role is only known from that one
+    function. loc_8042750 is the shared exit that every path returns through.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804271C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+open_questions:
+- What the stored byte values and the tile buffer word represent, and what the flag at 0x1D4 is used for.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

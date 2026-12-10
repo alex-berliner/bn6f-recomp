@@ -1,0 +1,32 @@
+name: byte_80850B4
+address: '0x080850B4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: owCutsceneRevealScript_80850B4. Overworld cutscene command script that disables
+  skip, fades the screen, spawns map NPCs, makes the player visible, sets an event flag and plays a pet
+  effect.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is a run of cs_ commands for screen fade, spawning overworld NPC objects, restoring
+    player visibility, setting EVENT_517 and a pet effect, so it reads as a scene-ending reveal sequence.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_80850B4|owCutsceneRevealScript_80850B4)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_80850B4:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_80850F2 runs cs_set_chatbox_flags and then cs_jump to this label, so it is a
+    branch target of that script rather than a standalone script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80850B4|owCutsceneRevealScript_80850B4'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80850F2; line 1 is the
+    definition'
+open_questions:
+- Which story moment triggers this reveal, and what the cs_ commands at the truncated end of the block
+  do.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

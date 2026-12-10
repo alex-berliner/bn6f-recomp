@@ -1,0 +1,22 @@
+name: t4_0x3b_80E4910
+address: '0x080E4910'
+kind: function
+status: hypothesis
+summary: Per-state dispatcher for a battle object that runs a time freeze. It starts the freeze, runs
+  an unnamed middle step, then ends the freeze, based on the object's state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry table by oBattleObject_CurState. State 0 goes to object_timefreezeBegin,
+    state 1 to sub_80E4930, and state 2 to object_timefreezeEnd. This matches the layout of t4_0x39_80E47B4
+    except for the middle step.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_80042A6, which has no description, so the calling context is not
+    confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x3b_80E4910' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E4930 does during the freeze, and whether it is the same middle step as in t4_0x39_80E47B4.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

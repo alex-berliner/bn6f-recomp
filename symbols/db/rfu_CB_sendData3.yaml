@@ -1,0 +1,22 @@
+name: rfu_CB_sendData3
+address: '0x0814B2A0'
+kind: function
+status: hypothesis
+summary: Send-data callback that reports command 0x24 with a 16-bit value when that value is nonzero.
+  When the value is zero and the first argument is 0xff, it reports command 0xff with value 0 instead.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If the 16-bit value in r1 is nonzero, the function calls rfu_STC_REQ_callback with command 0x24
+    and that value. If r1 is zero and r0 equals 0xff, it calls rfu_STC_REQ_callback with command 0xff
+    and value 0. Otherwise it does nothing.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is rfu_REQ_sendData, and it shares the 0x24 command with rfu_CB_sendData
+    and rfu_CB_sendData2, so it is part of the same send-data request family.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_sendData3' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- What the 0xff marker in r0 means and why it is reported as a separate command.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,23 @@
+name: t4_0x6e_80E8268
+address: '0x080E8268'
+kind: function
+status: hypothesis
+summary: State dispatcher for a battle object that ends with a memory release. It runs two unnamed handlers,
+  then frees the object's slot.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Same state-table dispatch as the other two routers. Its third entry is object_freeMemory, which
+    releases a battle object slot, so the last state is a cleanup or removal stage.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is sub_80042A6, the same caller as the two time-freeze routers, so it
+    likely belongs to the same battle object system. The two earlier handlers are unnamed, so their role
+    is not clear from the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x6e_80E8268' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E8288 and sub_80E829E do. Without them, the object's lifecycle stages before cleanup are
+  unknown, and it is not clear whether this is a time-freeze object or a different kind.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

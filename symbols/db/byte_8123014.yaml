@@ -1,0 +1,30 @@
+name: byte_8123014
+address: '0x08123014'
+kind: data
+status: hypothesis
+summary: 'Proposed name: eventParamRecord_8123014. One small event parameter record from the same pointer
+  table. Same layout as its neighbours, with a leading value of 0x1CC.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8122EC0 references this label as the third-from-last pointer entry in the same table of
+    event parameter records.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8123014|eventParamRecord_8123014' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122EC0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record has the same field layout as byte_8122FE0 (leading word, small numeric pairs, 0xFFFFFFFF
+    terminator). Only the leading value differs (0x1CC against 0x1AE).
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(byte_8123014|eventParamRecord_8123014)::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8123014:: / .byte 0x0, 0x0, 0x0, 0x0, 0xCC, 0x1, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
+    0x0, 0x1, 0x0, 0x0, 0x0, 0x28, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
+open_questions:
+- 'Same as the neighbours: the exact meaning of the leading value and the pairs is not shown in the context.'
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

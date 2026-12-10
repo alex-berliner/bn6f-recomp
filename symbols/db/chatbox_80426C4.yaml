@@ -1,0 +1,21 @@
+name: chatbox_80426C4
+address: '0x080426C4'
+kind: function
+status: probable
+summary: A chatbox script step that starts a screen fade with fixed arguments, skips the next script word,
+  and reports success.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_FC_interface calls this function as one of its script-step handlers, so it runs as part
+    of the chatbox command dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80426C4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It passes 0xc and 0xc to SetScreenFade, then advances the script pointer r4 by 2 and returns
+    1 to continue the script.
+open_questions:
+- What the two 0xc arguments mean (fade in or out, speed, or color) is not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

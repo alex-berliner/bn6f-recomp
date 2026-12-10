@@ -1,0 +1,36 @@
+name: MapScriptCutsceneCmd_jump_if_battle_result_not_equal
+address: '0x0803795C'
+kind: function
+status: probable
+summary: Cutscene script command that reads an expected battle result byte and compares it with the current
+  battle result. If they differ, the script jumps to the target word that follows. If they match, the
+  script skips the target word and continues.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads one byte with ReadMapScriptByte, calls eStruct200A008_getBattleResult, and
+    compares r0 with the expected byte. On equality it adds 6 to the cursor. On inequality it reads a
+    word with ReadMapScriptWord, moves that value into r7, and returns.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The source comment gives the byte1 values as 0=won, 1=lost, 2=tie, 3=escaped. These values come
+    from the comment, not from code shown in the context.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed referrer is ReadCutsceneCameraScriptWord, which reads cutscene script words. This
+    fits a cutscene opcode that branches on the outcome of the last battle.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_jump_if_battle_result_not_equal'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+readable_c: cport/src/game/map_script_cutscene.c
+open_questions:
+- The context does not show whether eStruct200A008_getBattleResult reflects the battle that just ended,
+  and the exact byte layout of the 6-byte skip is taken from the code, not from a format spec.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

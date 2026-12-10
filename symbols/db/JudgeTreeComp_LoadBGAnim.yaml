@@ -1,0 +1,41 @@
+name: JudgeTreeComp_LoadBGAnim
+address: '0x08069140'
+kind: function
+status: probable
+summary: 'Sets up the Judge Tree computer area background for the current map: installs its scroll callbacks,
+  ORs extra bits into the LCD control value, and loads its BG animation data.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the map number from the game state, multiplies it by 16 and indexes a 16-byte table
+    (off_8069178). The first three words go to SetBGScrollCallbacks, and the fourth word is ORed into
+    the value from GetRenderInfoLCDControl before SetRenderInfoLCDControl writes it back.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It then indexes a pointer table (off_80691AC) by map number times 4 and passes the result to
+    LoadBGAnimData.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'JudgeTreeComp_EnterMapGroup calls it, which fits a map-entry setup step. The callees match
+    the setup role: a scroll callback installer, LCD control access, and an animation data loader.'
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_LoadBGAnim' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/JudgeTreeComp/loader.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: One callee, BGScrollCB_BG3UpScroll, is a BG3 scroll callback, which is consistent with a scrolling
+    background being installed here.
+  refs:
+  - cport/src/game/loader.c
+readable_c: cport/src/game/loader.c
+open_questions:
+- The contents of the BG animation data and the exact visual effect of each map's scroll callbacks are
+  not shown in this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

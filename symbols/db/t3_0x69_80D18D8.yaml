@@ -1,0 +1,23 @@
+name: t3_0x69_80D18D8
+address: '0x080D18D8'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for a battle object tied to a related parent object. It initializes
+  from the parent on state 0, follows the parent's position on state 1, and tears down with a hit effect
+  on state 2.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: A three-entry handler table is indexed by CurState and the chosen handler is called. There is
+    no extra per-frame call, unlike the t3_0x68 dispatcher. The three entries match the init, update and
+    destroy callees by name and description.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The same per-frame scene routine calls this dispatcher with the other object-type dispatchers,
+    which fits a per-frame object update loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x69_80D18D8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- Which object type this is, and whether state 2 is reached only on a hit or in other cases.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: chatbox_80426A8
+address: '0x080426A8'
+kind: function
+status: probable
+summary: Chatbox script command handler, entry 3 of the 0xFC table, that runs a second-level command from
+  another jump table, passing it a one-byte argument, then advances the cursor by 4.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_FC_interface lists 80426A8 as the handler for table index 3, so this function is called
+    from the 0xFC dispatcher.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80426A8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads an index byte at cursor+2, uses it to pick a handler from jt_8043B00, reads
+    an argument byte at cursor+3, calls the handler with r0 set to the argument and r4 set to the cursor,
+    then adds 4 to the cursor and returns r0 = 1.
+  refs:
+  - cport/src/game/chatbox.c
+readable_c: cport/src/game/chatbox.c
+open_questions:
+- The handlers in jt_8043B00 are not listed in the context, so the actual sub-commands are unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

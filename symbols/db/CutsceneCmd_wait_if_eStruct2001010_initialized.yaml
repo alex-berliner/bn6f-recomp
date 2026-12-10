@@ -1,0 +1,30 @@
+name: CutsceneCmd_wait_if_eStruct2001010_initialized
+address: '0x080378AC'
+kind: function
+status: hypothesis
+summary: Cutscene script command that checks whether eStruct2001010 is initialized. When it is not, the
+  command advances the script cursor by one byte and returns 1. When it is, it returns 0.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls Is_eStruct2001010_Initialized and branches with bne to .structInitialized
+    when the result is nonzero. That path sets r0 to 0 and returns. The fall-through path adds 1 to r7
+    (the script cursor), sets r0 to 1, and returns.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed referrer is ReadCutsceneCameraScriptWord, which reads script words from the
+    cutscene camera stream. This suggests the function is one opcode handler in that cutscene script dispatcher,
+    but the dispatcher code is not in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_wait_if_eStruct2001010_initialized'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- 'The name may be wrong: The name and the source comment say the command waits if eStruct2001010 is initialized.
+  The code does the opposite: the not-initialized path adds 1 to the cursor and returns 1, while the initialized
+  path returns 0. A name like wait_until_eStruct2001010_initialized would match the code better, but that
+  is a suggestion only.'
+- What the r0 return value (1 or 0) tells the cutscene dispatcher to do, and why the cursor is advanced
+  by one byte on the not-initialized path, are not shown. Whether the script actually holds on this command
+  until the struct is ready depends on the dispatcher, which is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

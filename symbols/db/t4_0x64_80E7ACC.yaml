@@ -1,0 +1,28 @@
+name: t4_0x64_80E7ACC
+address: '0x080E7ACC'
+kind: function
+status: probable
+summary: Visual clone object. On entry it copies the spawner's sprite slot block, then each frame it mirrors
+  a related object's appearance (palette, shader, flip, scaling). It frees itself at the end.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The state table holds battle_initSpriteFromRelated, object_syncAppearanceFromRelated and object_freeMemory.
+    This is an init, a sync, and a cleanup step.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The sprite update tail is the same as in the 0x63 handler, choosing the paused or time stop
+    step from Param1.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The per-frame state is the only part that mirrors another object. The callee description of
+    object_syncAppearanceFromRelated says it copies a related object's sprite appearance each frame, which
+    agrees with the init step copying the spawner's sprite slots. The caller sub_80042A6 only refers to
+    this function without its body in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x64_80E7ACC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- Which spawner or related object this clone follows in practice, and what the Param2 timer controls in
+  the sync step.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

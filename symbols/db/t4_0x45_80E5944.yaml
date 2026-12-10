@@ -1,0 +1,22 @@
+name: t4_0x45_80E5944
+address: '0x080E5944'
+kind: function
+status: probable
+summary: State handler for a battle object in a time freeze. It starts the freeze, runs the object's current
+  action handler, then ends the freeze.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine picks a handler from a three-word table by CurState. The table holds object_timefreezeBegin,
+    object_execCurActionHandler and object_timefreezeEnd in that order, so the states run as start, action,
+    end.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'sub_80042A6 is the only listed caller. Its callees match a time-freeze lifecycle: begin the
+    freeze, dispatch the action, then end it with cleanup.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x45_80E5944' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The context does not show how CurState moves from one value to the next, or which state is entered first.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

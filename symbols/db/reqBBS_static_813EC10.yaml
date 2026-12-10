@@ -1,0 +1,31 @@
+name: reqBBS_static_813EC10
+address: '0x0813EC10'
+kind: function
+status: hypothesis
+summary: Handles button input on the BBS request screen. B calls one handler, A calls another when a value
+  at offset 0x1e is nonzero, and Up, Down, L or R move the cursor over 8 entries.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_draw_813E188 calls this routine, so it runs as part of the BBS screen update on each
+    frame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_static_813EC10' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the newly pressed buttons from the joypad structure. Bit 1 (probably B) calls reqBBS_static_813EC54.
+    Otherwise, if the value at offset 0x1e is nonzero and bit 0 (probably A) is pressed, it calls reqBBS_static_813EC6C.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If neither applies, it checks the held buttons against mask 0x3C0, which is probably Up, Down,
+    L and R. It then calls menu_adjustCursorOrValue_811F7F8 with a range of 8, which matches the 8 request
+    slots in the list.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The result is written back with strb r7 to offset 0xb. r7 holds the joypad pointer here, not
+    the new cursor value, so this store may be a bug or a mistake in the lifted code.
+open_questions:
+- What reqBBS_static_813EC54 and reqBBS_static_813EC6C do, since they have no descriptions yet. Also whether
+  the strb of r7 is really intended, and whether the button bit mapping is the standard GBA one.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

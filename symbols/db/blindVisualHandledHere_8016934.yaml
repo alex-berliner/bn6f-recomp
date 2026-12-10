@@ -1,0 +1,39 @@
+name: blindVisualHandledHere_8016934
+address: '0x08016934'
+kind: function
+status: probable
+summary: 'Applies the blind visual state to one battle object: it sets the blind flag outside time stop,
+  hides the object when its flashing timer runs out, and hides a rival player object when the blind effect
+  should reach it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Outside time stop (battle_isTimeStop returns zero), it ORs 2 into the object flags. It then
+    reads the object flags with object_getFlag, returns early if bit 0x100 is set, and otherwise clears
+    OBJECT_FLAG_VISIBLE when bits 0x202 are set and the flashing invisibility timer in the collision data
+    has its carry bit set.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the object's alliance differs from the player side, it finds the player with battle_findPlayer
+    using the inverted alliance and clears OBJECT_FLAG_VISIBLE on that player if the player's flags include
+    0x2000. When the object is on the player side and has a current action and AI actor type 2, it calls
+    dispatch_801DA48 and dispatch_801DACC with 5 under the same 0x2000 check.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers are AI attack step functions (ai_rushAttackStep, ai_swoopAttackUpdate, snakearmAI_8115074
+    and battle_801B1C4), which fits a per-object visual update that runs during enemy attacks.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'blindVisualHandledHere_8016934' bn6f | grep
+    -v '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm32.s'
+readable_c: cport/src/game/asm00_2_8012BA2.c
+open_questions:
+- The meaning of bit 0x2000 and of the 0x100 and 0x202 flag bits is not shown. It is also unclear whether
+  the flashing timer is the blind effect's own timer or a general invisibility timer.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

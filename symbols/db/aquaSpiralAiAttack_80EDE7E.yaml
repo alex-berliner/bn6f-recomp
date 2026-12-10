@@ -1,0 +1,28 @@
+name: aquaSpiralAiAttack_80EDE7E
+address: '0x080EDE7E'
+kind: function
+status: hypothesis
+summary: Dispatcher for the aqua spiral AI attack. It picks one of two step handlers from a small table,
+  indexed by the hit element value.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads a byte from HitElement and uses it as an offset into a two-entry pointer table.
+    Entry 0 is sub_80EDE98 and entry 4 is ai_attackTimerExitState. The call is made with a blx-style jump
+    through lr.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: ai_attackTimerExitState is described as a step timer that clears a flag and ends the attack
+    state, so the second table entry is a timed exit path.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is nullsub_105, an empty stub that refers to this routine. That link
+    is weak and does not show where the attack is normally started.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'aquaSpiralAiAttack_80EDE7E' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80EDE98 does, which HitElement values select each handler, and which code actually calls this
+  dispatcher in normal play.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

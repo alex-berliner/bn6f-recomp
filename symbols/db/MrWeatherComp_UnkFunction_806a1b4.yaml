@@ -1,0 +1,37 @@
+name: MrWeatherComp_UnkFunction_806a1b4
+address: '0x0806A1B4'
+kind: function
+status: probable
+summary: 'Per-map dispatcher: reads the current map number from the game state, looks up that map''s Mr.
+  Weather comp handler in a table, and calls it with the game state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the game state pointer from the toolkit, takes the map number byte, scales
+    it by 4 and loads a function pointer from the table at A_off_806A1CC. It then calls that pointer with
+    bx r7 and restores r4-r7 on return.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller listed is sub_80343B0, which is described as a per-frame world-map animation
+    advance. That suggests this dispatch runs while the world map is updating, but the listing does not
+    confirm the exact call context.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_UnkFunction_806a1b4' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/MrWeatherComp/loader.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callees shown are nullsub_67, nullsub_68 and nullsub_69, which are empty stubs. They are
+    likely entries in the per-map table, but the real per-map routines are not part of this context.
+  refs:
+  - cport/src/game/loader.c
+readable_c: cport/src/game/loader.c
+open_questions:
+- What the per-map handlers actually do is unknown, since the table entries shown here are only empty
+  stubs. It is also unclear whether the name MrWeatherComp is the comp that owns this table or only the
+  label of the file it lives in.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

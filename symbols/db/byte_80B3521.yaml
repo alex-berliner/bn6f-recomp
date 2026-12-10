@@ -1,0 +1,31 @@
+name: byte_80B3521
+address: '0x080B3520'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateSeqA2_80B3521. Second short terminate sequence record in the pointer
+  table of the shared terminate block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B30A4 references this label with .word byte_80B3521 in its pointer table, placed between
+    the sibling entries byte_80B3510 and byte_80B352E.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3521|battleTerminateSeqA2_80B3521'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B30A4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record has the same layout as its neighbours (0x22 header, 0x11 groups, 0xF0 end), which
+    suggests the same kind of sequence.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B3521|battleTerminateSeqA2_80B3521)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B3521:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x92, 0x0,
+    0x11, 0x16 / .byte 0x0, 0xF0 / byte_80B352E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x8C, 0x0,
+    0x11, 0x35'
+open_questions:
+- Which terminate action this entry drives, and whether its values differ from the other sequences in
+  a meaningful way.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

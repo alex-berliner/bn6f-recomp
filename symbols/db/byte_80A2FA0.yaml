@@ -1,0 +1,30 @@
+name: byte_80A2FA0
+address: '0x080A2FA0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: mysteryDataScriptBlock_80A2FA0. Script block referenced by one mystery data record
+  in the table, used as its first script pointer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A2F28 lists byte_80A2FA0 as the first pointer in the record with header 0x14C40005,
+    followed by byte_80A301C. The table is a list of 3-word records, each a header plus two script pointers.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2FA0|mysteryDataScriptBlock_80A2FA0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2F28; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block starts with short bytes (0x01, 0x20, 0x5E, 0x01, 0x82, 0xFF), which look like a small
+    script, but the opcodes are not identified.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A2FA0|mysteryDataScriptBlock_80A2FA0)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A2FA0:: / .byte 0x1, 0x20, 0x5E, 0x1, 0x82, 0xFF, 0x0, 0x0,
+    0x1, 0x20, / .byte 0xFE, 0x22, 0xFF, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A2FB4:: / .byte 0x9, 0x20,
+    0xFF, 0x1, 0x40, 0x1, 0x0, 0x0, 0x0, 0x0, 0'
+open_questions:
+- What the two script pointers in each record do, and which one is the trigger versus the payload.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,25 @@
+name: t3_0xac_80DAE94
+address: '0x080DAE94'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for a battle object that waits on a related action, then steps its
+  sprite either paused or time-stop aware depending on Param1.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine dispatches on oBattleObject_CurState through a three-entry table: sub_80DAEC4,
+    battle_objStepWaitForRelatedAction, and object_genericDestroy. It then branches on oBattleObject_Param1,
+    calling object_updateSpritePaused when it is zero and object_updateSpriteTimestop otherwise.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. The wait state uses
+    battle_objStepWaitForRelatedAction, which ends the object when the related action is gone, and the
+    destroy state uses object_genericDestroy.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xac_80DAE94' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80DAEC4 does is not described in the context. The meaning of Param1 as a time-stop switch is
+  inferred only from the two sprite-step callees. The caller's palette description does not match its
+  role here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,34 @@
+name: SeasideArea_LoadGFXAnims
+address: '0x080754E2'
+kind: function
+status: probable
+summary: Loads the animated-tile script list for one Seaside Area variant, chosen by the variant index
+  passed in r1.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function shifts r1 left by 2 to make a word index, reads one pointer from the three-entry
+    table at off_80754F4, and passes it to LoadGFXAnims. Each table entry points to a list of script pointers
+    ending in 0xFFFFFFFF.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: LoadGFXAnims is described as loading GFX animation scripts from a terminated array of script
+    pointers, which matches the list format in the table.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only linked caller is copyTilemapLayerRowsToWindow_8030892, and its tilemap-row description
+    does not clearly explain why this loader runs there. The caller link is weak.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideArea_LoadGFXAnims' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/SeasideArea/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- Which code path picks the variant value in r1, and what the three script lists animate on screen.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

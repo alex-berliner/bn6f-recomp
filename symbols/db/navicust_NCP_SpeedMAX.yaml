@@ -1,0 +1,22 @@
+name: navicust_NCP_SpeedMAX
+address: '0x0813CB40'
+kind: function
+status: probable
+summary: Sets stat byte 2 of the selected navi's NaviStats record to 4 (the Speed boost value), via the
+  PET stats writer.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads r0=0, r1=2, r2=4 and calls SetCurPETNaviStatsByte, so it writes 4 into byte
+    index 2 of the current navi's stats record. The name matches the stat written.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: applyNavicustPrograms_813C684 calls this handler through navicust_jt_NCPs for each active program,
+    the same pattern as the sibling AttckMAX and ChargMAX handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SpeedMAX' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+open_questions:
+- The mapping from byte index 2 to the Speed stat is inferred from the name only, and the layout of NaviStats
+  is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

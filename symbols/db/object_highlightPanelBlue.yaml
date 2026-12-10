@@ -1,0 +1,22 @@
+name: object_highlightPanelBlue
+address: '0x0800CBEE'
+kind: function
+status: probable
+summary: Marks a valid battle panel with highlight state 2 (blue), unless it is already in state 1.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It checks the panel with object_isValidPanel and returns if that fails. It then fetches the
+    panel data and sets HighlightState to 2, but leaves it alone if the state is already 1.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: object_highlightPanelRegionBlue calls it. The name suggests it highlights a region of panels,
+    so this routine is probably the per-panel step of that loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightPanelBlue' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/object.s'
+open_questions:
+- The meaning of highlight state values 1 and 2 is not given. The state 1 check is not explained by the
+  context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

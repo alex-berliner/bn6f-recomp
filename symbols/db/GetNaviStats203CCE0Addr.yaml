@@ -1,0 +1,24 @@
+name: GetNaviStats203CCE0Addr
+address: '0x08013854'
+kind: function
+status: probable
+summary: Returns the address of a navi stats record in the 203CCE0 table. The index is multiplied by the
+  record size and added to the table base.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function multiplies r0 by oNaviStats_Size, loads the base eNaviStats203CCE0 from a literal
+    pool, adds them, and returns. It is a plain index to address helper.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Five callers use it. battle_initBattleStateBuffer_800B144 sets up the battle state buffer, and
+    the Set and Get byte and halfword helpers read or write fields of a record. This fits a shared accessor
+    for the navi stats table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetNaviStats203CCE0Addr' bn6f | grep -v '//
+    symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+open_questions:
+- Which navi each index refers to in game terms (player, partner, PET or enemy), since the callers that
+  pass the index are not described here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

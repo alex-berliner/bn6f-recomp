@@ -1,0 +1,24 @@
+name: STWI_send_SlotStatusREQ
+address: '0x0814C43C'
+kind: function
+status: probable
+summary: Sends a slot status request packet over the STWI link. It calls STWI_init with type 0x14, and
+  if init succeeds it sets the status byte to 0 and starts the command.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads 0x14 into r0, calls STWI_init, then stores a zero byte at offset 4 of the
+    pSTWIWork struct and calls STWI_start_Command only when the init result is zero. The name 'SlotStatusREQ'
+    matches a request for slot status, and the 0x14 command code is consistent with a distinct request
+    type.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_REQBN_watchLink calls this function, which fits a link-watching routine that polls the slot
+    status of the wireless link.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_SlotStatusREQ' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The exact meaning of request code 0x14 and what the response carries are not visible in this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

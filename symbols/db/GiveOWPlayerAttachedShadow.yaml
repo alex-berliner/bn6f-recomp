@@ -1,0 +1,30 @@
+name: GiveOWPlayerAttachedShadow
+address: '0x0809E276'
+kind: function
+status: hypothesis
+summary: Removes the shadow from the overworld player sprite by calling sprite_noShadow on it. The name
+  says the opposite.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the overworld player object pointer and calls sprite_noShadow with it. Nothing
+    else is done.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: sprite_noShadow sets an object sprite attribute flag so the sprite renders without a shadow.
+    So this function makes the player sprite shadowless.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneCmd_ow_player_sprite_special refers to this function. That is a cutscene command for
+    special player sprite changes, which fits a shadow being turned off for a scene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GiveOWPlayerAttachedShadow' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
+open_questions:
+- 'The name may be wrong: The name says the function gives or attaches a shadow. The code calls sprite_noShadow,
+  which sets flags so the sprite renders without a shadow. The name should probably describe removing
+  the shadow, for example RemoveOWPlayerShadow.'
+- Whether the name was meant to mean the no-shadow flag is being given to the sprite, or whether it is
+  simply wrong, is unclear. The exact scenes that use it are not in this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

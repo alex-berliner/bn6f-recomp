@@ -1,0 +1,22 @@
+name: owPlayer_setPalette_809e2a0
+address: '0x0809E2A0'
+kind: function
+status: hypothesis
+summary: Sets the palette index of the overworld player sprite.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the overworld player object and passes r0 to sprite_setPalette, which stores
+    the palette index in byte 4 of the sprite struct. The code does nothing else.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneCmd_ow_player_sprite_special_with_arg is a map-script command that sets one player sprite
+    property, including palette, so this function is the palette branch of that command.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_setPalette_809e2a0' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
+open_questions:
+- The in-code comment says writing the palette variable does nothing because the player loop calls sprite_setPalette
+  anyway. If so, this call may be overwritten each frame, and the effect in game is not verified.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

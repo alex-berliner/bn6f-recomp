@@ -1,0 +1,26 @@
+name: zeroFill_802E014
+address: '0x0802E014'
+kind: function
+status: probable
+summary: Clears two 0x60-byte battle work blocks and the 0x170-byte IWRAM work buffer, and stores a battle
+  object pointer in the second block. It is a battle-setup reset step.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: initBattleStructsAndVram_80071D4 calls this function, which fits a routine that sets up battle
+    structures and VRAM at battle start.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'zeroFill_802E014' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls ZeroFillByWord twice, once for unk_2036120 and once for unk_20362F0, each with size
+    0x60. It then writes the eT1BattleObject0 pointer at offset 0x44 of the second block.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It ends by calling zeroFill_802E544, which clears the fixed 0x170-byte IWRAM work buffer, so
+    the whole set of battle work structures is reset in one step.
+open_questions:
+- What the two 0x60-byte blocks hold and why eT1BattleObject0 is linked into the second one at offset
+  0x44.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: AquariumComp_SpawnMapObjectsForMap
+address: '0x08067D46'
+kind: function
+status: probable
+summary: Spawns the map objects for the current Aquarium Comp map by picking that map's spawn list from
+  a table and passing it to the generic object spawner.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code reads the game state pointer from the toolkit, loads the map number byte from the game
+    state, and uses it as an index into the pointer table pt_8067D60. It then calls SpawnObjectsFromList
+    with that list pointer as the only meaningful argument.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: AquariumComp_EnterMapGroup calls this function, so it runs as part of the map-enter sequence.
+    The callee SpawnObjectsFromList is described as spawning every object of a list of spawn entries,
+    which matches the call.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_SpawnMapObjectsForMap' bn6f |
+    grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/AquariumComp/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- The table shows only three entries in the context, so the full number of Aquarium Comp maps and the
+  exact contents of each spawn list are not known.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

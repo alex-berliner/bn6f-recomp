@@ -1,0 +1,29 @@
+name: sprite_decompress
+address: '0x08002A64'
+kind: function
+status: probable
+summary: Unpacks a compressed sprite (LZ77) into the sprite slot's free buffer space, records its destination
+  in the slot, and advances the slot's free pointer. Returns 1 on success, 0 if it does not fit.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The key is built as (r0 << 8) | r1. The code reads the compressed data pointer from SpritePointersList,
+    returns early if bit 31 is clear, and checks that the LZ77 header size keeps the free pointer below
+    dword_2033000. It then calls the LZ77 BIOS routine to unpack into the free pointer and stores the
+    new free pointer at slot offset 0x4c.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The slot's count byte must be below 0xC. The key and destination are stored in the slot's 12-entry
+    lists, so the function records each sprite it loads.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_spawnEnemyDecompressSprite decompresses an enemy's sprite data through this function
+    and then spawns the battle object, which fits a function that loads sprite art into a slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_decompress' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/sprite.s'
+open_questions:
+- The function does not scan the slot's key list for an existing key, unlike sprite_decompressTemp. It
+  is not known whether callers ensure a sprite is never loaded twice into the same slot. The meaning of
+  the slot at 0x200DCA0 is also not described in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

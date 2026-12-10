@@ -1,0 +1,20 @@
+name: rfu_getSTWIRecvBuffer
+address: '0x08149454'
+kind: function
+status: probable
+summary: Returns the pointer to the current wireless receive buffer from the STWI state block.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the pointer stored at dword_2010CC8, adds offset 0xDC to reach a field in
+    that block, and returns the pointer found there. It does nothing else.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_UNI_PARENT_getDRAC_ACK reads the returned pointer as a packet, checking its first byte as
+    a command code. rfu_handleConnectionEvent also calls it, so it is used by the link event handler too.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_getSTWIRecvBuffer' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The exact layout of the STWI state block and what kind of data is in the buffer at offset 0xDC.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

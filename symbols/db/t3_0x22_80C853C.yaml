@@ -1,0 +1,29 @@
+name: t3_0x22_80C853C
+address: '0x080C853C'
+kind: function
+status: probable
+summary: Per-frame driver for a battle object used in beast-out play. Its states are a beast-out spawn
+  setup, a hit-self and front-panel behavior, and a destroy step. The sprite update follows the same Param1
+  split as the t3_0x21 variant.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The state table holds battleObject_spawnBeastOutActor_80C856C, battle_updateHitSelfFrontPanelObj,
+    and object_genericDestroy, in that order. The shape matches the t3_0x21 driver, so this is the same
+    dispatch pattern with different handlers.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'The callee descriptions say the first state places a beast-out actor on its panel, and the
+    second state is a per-frame update that destroys the object when the battle ends. Together these give
+    a beast-out object lifecycle: spawn, act, destroy.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x22_80C853C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The Param1 == 4 test chooses between the time-stop-aware and paused sprite updates, the same
+    as in t3_0x21_80C8388.
+open_questions:
+- Whether Param1 value 4 marks a specific beast-out variant, and what the hit-self behavior looks like
+  on screen.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

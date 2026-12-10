@@ -1,0 +1,23 @@
+name: cornfiestaObject_80E7E9C
+address: '0x080E7E9C'
+kind: function
+status: hypothesis
+summary: State router with the same time-freeze shape as t4_0x67_80E7DC4. It starts the freeze, runs a
+  middle handler, then ends the freeze. The name suggests a Cornfiesta-related object.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The jump table is the same shape as t4_0x67_80E7DC4: begin, a middle handler, then end. Only
+    the middle handler address differs (sub_80E7EBC).'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The shared time-freeze callees suggest the Cornfiesta object also freezes time. The context
+    does not show a link between the Cornfiesta name and the freeze behavior, so this link is a guess.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cornfiestaObject_80E7E9C' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- Whether this object really belongs to the Cornfiesta attack, and what sub_80E7EBC does. The shared freeze
+  routines could mean the name is for a related chip or a different effect.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

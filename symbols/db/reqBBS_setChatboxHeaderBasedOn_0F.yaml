@@ -1,0 +1,27 @@
+name: reqBBS_setChatboxHeaderBasedOn_0F
+address: '0x0814051C'
+kind: function
+status: hypothesis
+summary: Draws the request BBS chatbox header text, choosing the text entry from a byte stored in the
+  request BBS GUI state at offset 0x0F.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads one byte from eReqBBSGui at offset 0x0F and passes it as the index for the
+    text. It then loads the textual pointer table from reqBBS_GUI and calls renderTextGfx_8045F8C with
+    VRAM address 0x6008400 and buffer byte_201B200.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_813FB24 is the only listed caller, but its purpose is not described, so the trigger for
+    redrawing the header is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_setChatboxHeaderBasedOn_0F' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee publishes a text-graphics base pointer and renders a glyph chunk chosen by index,
+    which fits drawing a text header.
+open_questions:
+- What the value at GUI offset 0x0F represents, which text entries it selects, and what code writes it.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

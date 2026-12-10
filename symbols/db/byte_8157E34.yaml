@@ -1,0 +1,31 @@
+name: byte_8157E34
+address: '0x08157E34'
+kind: data
+status: hypothesis
+summary: 'Proposed name: objectSpriteDescriptorB_8157E34. Second 24-byte sprite descriptor record in the
+  same group, ending with a pointer to byte_817980C and the 0xFF00FF value.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_81565A5 lists this record between byte_8157E1C and byte_8157E4C, so it belongs to the same
+    set. dword_81BC26C uses it as the first pointer after a 0x800002 header, matching the pattern in dword_81BC1C0.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157E34|objectSpriteDescriptorB_8157E34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565A5, dword_81BC26C; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record ends with a pointer to byte_817980C and the value 0xFF00FF, which looks like a shared
+    sub-table reference and a colour key. This matches byte_8157E4C exactly.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157E34|objectSpriteDescriptorB_8157E34)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157E34:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / .byte 0x0, 0x0 / .word byte_817980C / .word 0xFF00FF'
+open_questions:
+- The meaning of 0xFF00FF as a colour key is an assumption. The role of byte_817980C is not shown in the
+  context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

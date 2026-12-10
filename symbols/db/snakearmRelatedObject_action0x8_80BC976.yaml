@@ -1,0 +1,25 @@
+name: snakearmRelatedObject_action0x8_80BC976
+address: '0x080BC976'
+kind: function
+status: probable
+summary: Destroy-wait state of a snake arm part. It pauses while the battle is paused or time-stopped.
+  Otherwise it animates until a flagged frame is reached, then sets the object state to destroy.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code returns early if battle_isPaused or battle_isTimeStop reports a non-zero result. Otherwise
+    it calls UpdateBattleObjectSprite and sprite_getFrameParameters. When bit 0x80 is set, it writes CUR_STATE_DESTROY
+    to oBattleObject_CurStateActionPhaseAndPhaseInitialized.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The handler at 0x4 and 0x0 send the object to action 8 when the related object's HP reaches
+    zero. The dispatcher snakearmRelatedObject_update_80BC8EC is the only listed caller, so this handler
+    is the destroy state of the same object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_action0x8_80BC976' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether bit 0x80 means end of animation or a specific effect frame, and whether the pause and time-stop
+  checks are meant to stop the destroy sequence only.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

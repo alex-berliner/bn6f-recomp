@@ -1,0 +1,26 @@
+name: t3_0x59_80CF954
+address: '0x080CF954'
+kind: function
+status: probable
+summary: 'Per-frame state dispatcher for a spawned battle object: runs its spawn init, update, or destroy
+  handler based on its current state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'Same dispatch shape as t3_0x58_80CF7F0: a three-entry table indexed by oBattleObject_CurState
+    with init, update and destroy entries.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: init_spawnTableObject sets up a spawned object from a per-ID table entry (animation, HP, name)
+    and moves it to its update state. That matches the first table entry being a spawn init.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is a palette recording
+    routine. It does not clearly explain why it would run this object's state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x59_80CF954' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80CFA18 does is not described. The state index is a raw byte offset, so the state values must
+  be multiples of 4 for the table to work. The caller relationship also needs checking.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

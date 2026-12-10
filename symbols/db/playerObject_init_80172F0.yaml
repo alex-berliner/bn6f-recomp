@@ -1,0 +1,32 @@
+name: playerObject_init_80172F0
+address: '0x080172F0'
+kind: function
+status: probable
+summary: 'Initializes the player navi battle object at battle start: loads its sprite, palette and facing,
+  builds its collision data, reads its stats and HP, sets up weaknesses and custom arm, and then moves
+  it to the update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is playerObject_main_80EA460, which dispatches the player battle object
+    state machine. The init path is consistent with a one-time setup called before the main state loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerObject_init_80172F0' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/constants/enums/sprite_categories.inc'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads navi stats bytes for the object's alliance, loads the sprite and animation, sets the
+    palette from battle_pickPaletteIndexForNavi_801002C, sets the facing from object_getFlip, and creates
+    collision data (freeing the object on failure). It then calls battleObject_initPlayerMaxHPFromStats_80141C8
+    and battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Near the end it calls battle_beginTurnOpenProcess_80144C0 and battleObject_registerCustomArm_801DB84,
+    and it finishes by storing CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+    which marks the hand-off to the normal update state.
+open_questions:
+- No readable C is available, so the exact meaning of several calls (such as battle_networkInvert and
+  releaseSlotByValue_801DC36) and the meaning of the stat byte offsets 0x17, 0x29 and 0x2C are not known
+  from the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

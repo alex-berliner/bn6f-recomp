@@ -1,0 +1,24 @@
+name: t3_0xab_80DACE4
+address: '0x080DACE4'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for a battle object with two active states and a destroy state, then
+  a sprite step when a flag byte is zero.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine dispatches on oBattleObject_CurState through a three-entry table: sub_80DAD0C,
+    sub_80DAD84, and object_genericDestroy. After the dispatch it tests oBattleObject_Param3 and calls
+    object_updateSpritePaused only when that byte is zero.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. The destroy slot points
+    to object_genericDestroy, the same pattern as the other object dispatchers in this set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xab_80DACE4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80DAD0C and sub_80DAD84 do is not described in the context. The meaning of Param3 is unknown.
+  The caller's description mentions palette counts, which does not match its role as a per-frame object
+  driver.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

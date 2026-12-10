@@ -1,0 +1,38 @@
+name: CentralTown_SpawnMapObjectsForMap
+address: '0x0804E720'
+kind: function
+status: probable
+summary: Spawns the map objects for the current Central Town area, such as the town, Lan's house, Lan's
+  room, the bathroom or AsterLand, using that area's spawn list.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function reads the map number from the game state through the toolkit pointer in r10, uses
+    it to index the off_804E738 table, and passes the chosen list to SpawnObjectsFromList. The table has
+    five entries: CentralTownObjectSpawns, LansHouseObjectSpawns, LansRoomObjectSpawns, BathroomObjectSpawns
+    and AsterLandObjectSpawns.'
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CentralTown_EnterMapGroup calls this function during map entry, which matches a spawn step in
+    the map loading sequence. SpawnObjectsFromList is the callee that does the actual spawning of entries
+    from the list.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralTown_SpawnMapObjectsForMap' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CentralTown/loader.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80343B0 is also listed as a referrer. Its described purpose is world map animation, which
+    does not match Central Town spawning, so that link is unexplained.
+  refs:
+  - cport/src/game/loader.c
+readable_c: cport/src/game/loader.c
+open_questions:
+- The reference from sub_80343B0 is unexplained, since its described purpose is world map animation. The
+  table lists fifteen spawns for the town and four for Lan's house, but the ordering and effect of each
+  object type are not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

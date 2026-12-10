@@ -1,0 +1,27 @@
+name: SetObjectSuperArmorFlag
+address: '0x080145DE'
+kind: function
+status: probable
+summary: Sets the super armor bit on a battle object by ORing that bit into the object's flag word.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads 1 and shifts it by OBJECT_FLAGS_SUPERARMOR_BIT, then tail-calls object_setFlag1
+    with the battle object in R5. It does nothing else.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_8014536, which reads a navi stat byte and runs an AI handler from
+    a jump table. That fits a transformation or AI setup step that grants super armor, but the listing
+    only says it refers to this function.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetObjectSuperArmorFlag' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2_8012BA2.c
+open_questions:
+- The context does not say what super armor blocks in game, or which caller turns it on and when.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

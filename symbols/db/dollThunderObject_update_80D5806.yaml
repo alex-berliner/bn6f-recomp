@@ -1,0 +1,31 @@
+name: dollThunderObject_update_80D5806
+address: '0x080D5806'
+kind: function
+status: hypothesis
+summary: Per-frame update for a Doll Thunder object. It runs its helper, counts down its timer, and while
+  the timer runs it can mark up to five linked objects. When the timer ends it clears its link and moves
+  the object to the destroy state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls sub_80D584E, decrements the halfword timer, and branches on a signed result of zero
+    or less to the expiry path. While the timer is positive and Param1 is set, it checks the ExtraVars
+    pointer and, if that is null, loops over five pointers at offset 0x64 and writes 1 to offset 0x20
+    of each non-null entry.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On expiry it clears the ExtraVars pointer when Param1 is set, then writes CUR_STATE_DESTROY
+    to the state field. This matches the init function, which stored the pointer and set the state to
+    UPDATE.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is only called from dollThunderObject_80D5740 as the update state, so its role is limited
+    to the update loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_update_80D5806' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D584E does is unknown, as is the meaning of offset 0x20 on the linked objects. The five-slot
+  list at offset 0x64 is not explained.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

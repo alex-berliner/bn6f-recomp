@@ -1,0 +1,28 @@
+name: reqBBS_8140414
+address: '0x08140414'
+kind: function
+status: probable
+summary: Runs a BBS screen change on a button press. It plays a select sound, sets up toolkit display
+  fields, updates the chatbox header and chatbox values from the request struct, and sets a state byte.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Caller reqBBS_8140358 routes BBS joypad presses to matching sub-handlers, so this function is
+    one of those handlers and runs when its input is pressed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140414' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function writes 0x2C to the request struct at r5, writes a series of fields through the
+    toolkit pointer, plays SOUND_SELECT_67, sets r5+8 to 6, calls call_sub_3005EBA and reqBBS_changeChatboxHeader,
+    copies request bytes at r5+0xD and r5+0xE into eChatbox fields at 0x4C and 0x54 (the second through
+    byte_8140494), and clears several bytes at toolkit+0x20.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The sound effect call and the chatbox header call indicate a user-visible action with feedback,
+    not a silent state update.
+open_questions:
+- Which button triggers this handler, and what the chatbox values and the state bytes mean, are not known
+  from this code.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

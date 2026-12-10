@@ -1,0 +1,36 @@
+name: CentralArea_UnkFunction_8071cc4
+address: '0x08071CC4'
+kind: function
+status: probable
+summary: Runs a per-map hook for the current map. It reads the map number from the game state, picks one
+  of three routine pointers from a table by that number, and calls it. All three routines are empty in
+  this version, so the call does nothing.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code loads the game state pointer from the toolkit, reads the map number byte, shifts it
+    by 2 to index a 4-byte table, and calls the routine at that address with mov lr, pc and bx r7.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The table entries point to nullsub_71, nullsub_72 and nullsub_73, which the context lists as
+    empty routines. The C comment says all three entries are empty in this version.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_80343B0, which is described as a per-frame world map animation
+    routine. That fits a per-frame hook call, but it does not confirm the Central Area link.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralArea_UnkFunction_8071cc4' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CentralArea/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- The only caller is a world map animation routine, so it is unclear why this hook is named for Central
+  Area. It may be shared by several maps, or the name may come from a different context. The name also
+  says nothing about the hook's purpose. Other callers and the map number ranges would help settle this.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

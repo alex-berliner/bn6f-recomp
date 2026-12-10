@@ -1,0 +1,35 @@
+name: endMinigameEffectMaybe_8003a90
+address: '0x08003A90'
+kind: function
+status: probable
+summary: 'Ends the current minigame effect: runs the minigame''s custom end handler from its table entry
+  if one exists, then zero-fills a 0x48-byte minigame state block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is MapScriptCutsceneCmd_end_minigame_effect, a map script command that
+    ends a minigame effect, which fits the name and the teardown work done here.
+  refs:
+  - cport/src/game/asm00_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'endMinigameEffectMaybe_8003a90' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a slot index from the byte at eStruct2001010 plus 1, multiplies it by 0x10, and uses
+    that to index a table at off_80039F8. If the entry's word at +4 is nonzero, it calls that handler
+    with r1 = 0x10, r5 = state base, and r7 = table entry.
+  refs:
+  - cport/src/game/asm00_1.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the optional handler, it calls ZeroFillByWord on the block pointer (r5, which the handler
+    may change) with length 0x48, so the state block is cleared.
+  refs:
+  - cport/src/game/asm00_1.c
+readable_c: cport/src/game/asm00_1.c
+open_questions:
+- What the 0x48-byte state block holds, what the table entries at off_80039F8 are, and what the custom
+  end handlers do for each minigame are not shown in this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

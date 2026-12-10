@@ -1,0 +1,28 @@
+name: initGuiSprite_8002770
+address: '0x08002770'
+kind: function
+status: probable
+summary: 'Sets up one GUI sprite on an object: loads its sprite data from the GUI sprite table, resets
+  the sprite state, and sets two object fields used for display.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The index is shifted by 2 and used to read a pointer from guiSpritePtrs. If the entry has its
+    top bit set, the code uses the pointer passed in r1 instead. The chosen pointer is passed to sprite_initialize.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After initialization the code writes a flag byte at offset 3 of the object's sub-structure (r5
+    + 0x20) and writes 0x80 to the halfword at offset 0x16. The entry at loc_8002774 gives the flag a
+    value of 0 or 0x80 depending on the path taken.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: initSpawnedObject, battle_objectInit_8116E30 and petMenu_initSprite_8116944 all set up GUI-type
+    objects through this function, which matches a GUI sprite initializer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initGuiSprite_8002770' bn6f | grep -v '// symdb:'
+  result: '61 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/sprite.s'
+open_questions:
+- The exact meaning of the flag byte at offset 3 and the halfword at offset 0x16 is not known. The reason
+  for the top-bit fallback to r1 is also unclear, since it may mean a caller-supplied sprite or a compressed
+  entry.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

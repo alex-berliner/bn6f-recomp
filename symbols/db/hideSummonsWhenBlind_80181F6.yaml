@@ -1,0 +1,38 @@
+name: hideSummonsWhenBlind_80181F6
+address: '0x080181F6'
+kind: function
+status: hypothesis
+summary: Hides an enemy-side summon during a time stop, and makes it visible again when the player-side
+  owner is blinded.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If battle_isTimeStop returns true, the code sets OBJ_FLAG_HIDDEN (bit 1) in the object flags
+    byte. Nothing else touches that bit on this path except the later clear step.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code returns early unless the object's alliance differs from the player side. For enemy-side
+    objects it calls battle_findPlayer with alliance XOR 1 to get the player-side owner, then checks the
+    0x2000 bit from object_getFlag. If that bit is set, it clears OBJ_FLAG_HIDDEN.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The function is called from per-frame battle object update routines (object_updateAction and
+    battleObject_runCurActionState_801B878), so it runs as part of each object's regular update.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'hideSummonsWhenBlind_80181F6' bn6f | grep -v
+    '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2_801728E.c
+open_questions:
+- 'The name may be wrong: The name says the summon is hidden when blind, but the code hides it during
+  time stop and un-hides it when the player-side owner has the blind flag set. The name describes the
+  wrong direction and the wrong trigger for the hide step.'
+- What the 0x2000 blind bit means in game terms, and why a blinded player makes enemy summons visible
+  again during time stop. The callers only show it runs each frame.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,23 @@
+name: dispatch_803C702
+address: '0x0803C702'
+kind: function
+status: hypothesis
+summary: 'Small sub-dispatcher for the wireless link: picks one of two handlers from a byte at offset
+  2 of the shared RFU state and returns its result.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the byte at offset 2 from the struct in r7, shifts it to a word index, and
+    jumps to the handler in a two-entry table. The entries are sub_803C720 and rfu_countdownToLinkPhase9.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dispatch_803C620 has entry 0x14 pointing here, so this is one link step among the ones dispatch_803C620
+    runs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_803C702' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- It is unclear what sub_803C720 does and which values of the offset 2 byte select each handler. Only
+  the countdown handler is named, and its description says it moves the link to phase 9 after a timer
+  runs out.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

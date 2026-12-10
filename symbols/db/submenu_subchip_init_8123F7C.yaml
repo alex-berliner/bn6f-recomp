@@ -1,0 +1,24 @@
+name: submenu_subchip_init_8123F7C
+address: '0x08123F7C'
+kind: function
+status: probable
+summary: 'Sets up the sub-chip menu screen once: clears video and graphics buffers, loads the overlay
+  palette, draws tilemaps and help text, and reads the active navi''s current and max HP into the state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It clears VRAM and the graphics buffers, applies palette 0x10, writes 4 to state+1 to move the
+    phase on, and stores the navi HP values at state+0x18 and state+0x1a.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'It is entry 0 of the jump table in DispatchSubChipMenu8123F5C, so it runs as the first phase.
+    Its callees show the screen: buildKeyItemFlagsTable_8124384 snapshots key item ownership 0x80 to 0x85,
+    and sub_81247EC fills six help description lines.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_init_8123F7C' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- The exact screen is not named in the context. It is not clear what the records spawned from byte_8123F40
+  represent.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

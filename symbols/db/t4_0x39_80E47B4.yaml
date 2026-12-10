@@ -1,0 +1,23 @@
+name: t4_0x39_80E47B4
+address: '0x080E47B4'
+kind: function
+status: hypothesis
+summary: Per-state dispatcher for a battle object. It runs the time-freeze start handler, the custom screen
+  action, or the time-freeze end handler, based on the object's current state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState from the object in r5, indexes a three-entry pointer
+    table, and calls the selected handler. The handlers are object_timefreezeBegin (state 0), object_customScreenRunAction
+    (state 1), and object_timefreezeEnd (state 2).
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_80042A6, which has no description, so the calling context is not
+    confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x39_80E47B4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sets the object's state to 1 for the custom screen step, and what the caller sub_80042A6 does with
+  this object.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

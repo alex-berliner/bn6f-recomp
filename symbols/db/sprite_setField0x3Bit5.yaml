@@ -1,0 +1,25 @@
+name: sprite_setField0x3Bit5
+address: '0x08003006'
+kind: function
+status: hypothesis
+summary: Sets bit 0x20 in the second flag byte of one object's sprite block. The block is found from the
+  high nibble of the object's byte at offset 2.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function selects the sprite block the same way sprite_addCoordinates does, then ORs 0x20
+    into the SpriteFlags2 byte of that block and stores it back. It does not clear the bit or read anything
+    else.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: init_battleObject runs during object setup and sets several flags there, and NPCCommand_set_sprite_0x3_bit5
+    is a script command that sets the same bit. This suggests the bit is a one-time setup or state flag,
+    but the callers do not show what it controls.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_setField0x3Bit5' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/npc.s, bn6f/asm/sprite.s'
+open_questions:
+- What the 0x20 bit does when it is set is not known from the context. The name suggests the flag is at
+  offset 0x3 in the object, but the offset is not verified here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

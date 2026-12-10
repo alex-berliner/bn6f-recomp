@@ -1,0 +1,26 @@
+name: reqBBS_813E660
+address: '0x0813E660'
+kind: function
+status: probable
+summary: 'Registers the full set of BBS messages: six boards, 31 messages each. It takes a base message
+  ID for each board from a small table and calls the message-add routine for every ID.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The outer loop runs six times. Each pass loads a base ID from the table at byte_813E68C (0x17A0,
+    0x17E0, 0x1820, 0x1860, 0x18A0, 0x18E0) and the inner loop adds 0 to 0x1E, giving 31 calls per board.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Registers r0 to r3 are saved around each call to reqBBS_addBBSMessage_813e5dc, so the loop keeps
+    its counters while the call runs.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_8043A5C refers to this function, which points to a chatbox or script handler triggering
+    the BBS message setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813E660' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/chatbox.s, bn6f/asm/reqBBS.s'
+open_questions:
+- Exactly when chatbox_8043A5C triggers this loop, and whether it runs once at a fixed point or on each
+  use.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

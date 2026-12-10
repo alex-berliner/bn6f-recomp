@@ -1,0 +1,26 @@
+name: t3_0xa8_80DA5FC
+address: '0x080DA5FC'
+kind: function
+status: probable
+summary: 'State dispatcher for a lobbed battle object (one thrown or arcing through the air): runs the
+  handler for its current state, then advances its sprite.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'Same layout as t3_0xa7_80DA470: the current state byte picks a handler from a three-entry table,
+    the handler runs, and object_updateSpritePaused follows.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The state handlers are sub_80DA620, object_lobbedObjectStep and object_genericDestroy. The sprite
+    update is the paused variant, so it runs even during time stop.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: object_lobbedObjectStep is a known per-frame step for the lobbed-object battle object, which
+    matches the lobbed role. The caller scene_perFrame_paletteGroupRecordInit_8003E98 is the same as for
+    the other two functions and does not confirm the role by itself.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa8_80DA5FC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80DA620 does. It is the init-style state and its purpose is not described in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

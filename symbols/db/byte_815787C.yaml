@@ -1,0 +1,31 @@
+name: byte_815787C
+address: '0x0815787C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: libInfoGlyphRecord_815787C. A single 12-byte indexed record in the same run as
+  the other libInfoGlyph records, with a slightly different first byte (0xC).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this label between neighbouring records, and dword_81BAC28 points to it after
+    a 0x800001 header word, like the other two descriptor pairs.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815787C|libInfoGlyphRecord_815787C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BAC28; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes follow the same layout as the neighbouring records, with 0xC instead of 0x9 at
+    the start, which suggests a variant of the same record type.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_815787C|libInfoGlyphRecord_815787C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815787C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157888:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157894::'
+open_questions:
+- The difference between the 0x9 and 0xC first byte is unknown, and the glyph meaning rests only on the
+  proposed table name.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,24 @@
+name: t1_0x1_80B8210
+address: '0x080B8210'
+kind: function
+status: probable
+summary: 'Per-state dispatcher: reads the current state of a battle object and calls one of three handler
+  routines for that state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads the byte at oBattleObject_CurState from r5, uses it as an index into a 3-entry
+    table of handler addresses, and calls the selected handler with blx. The table holds battle_objInitSpriteAndSpawn,
+    sub_80B829C and sub_80B843C.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee battle_objInitSpriteAndSpawn is described as a per-state battle-object action handler,
+    which matches the dispatch. The caller sub_8003C7A has no description, so the surrounding use is only
+    partly known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x1_80B8210' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What the three states are in game terms, what sub_80B829C and sub_80B843C do, and what sub_8003C7A is.
+  The t1_0x1 part of the name is not explained by the code.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

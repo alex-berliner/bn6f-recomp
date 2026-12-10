@@ -1,0 +1,38 @@
+name: reqBBS_init_s_2005780
+address: '0x0813F3C0'
+kind: function
+status: probable
+summary: Resets the Request BBS GUI state for one text entry. It keeps three point-count bytes, clears
+  the rest of the GUI block, stores the entry index, and points the entry text pointer at that entry.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function saves the bytes at offsets 0xD, 0xE and 0xF of eReqBBSGui, zero-fills 0x2C bytes
+    with ZeroFillByWord, and then writes those three bytes back.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The entry index from r0 is stored at offset 4. The text pointer at offset 0x28 is set to reqBBS_textualPointers
+    plus index times 0x2C, and r2 returns the base table address.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller subsystem_launchReqBBS sets up the Request BBS subsystem, which fits a per-entry
+    GUI reset when an entry is opened.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_init_s_2005780' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee ZeroFillByWord clears the GUI block, which matches the reset described in the code.
+  refs:
+  - cport/src/game/reqBBS.c
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- The meaning of the three preserved point-count bytes is not known. The exact screen state that triggers
+  this reset is not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

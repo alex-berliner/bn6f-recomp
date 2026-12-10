@@ -1,0 +1,27 @@
+name: reqBBS_draw_813E398
+address: '0x0813E398'
+kind: function
+status: hypothesis
+summary: Sets up the BBS request window position and colors, then waits for a screen fade. Once the fade
+  check passes, it moves the state to 0xC.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Only reqBBS_cb_draw_813E0A4 calls it, which places it in the request screen's draw step sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E398' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes fixed values to the window fields (0x1A, 0x36, 0, 0xFF, 0x50, 0x50) and then calls
+    IsScreenFadeActive. The state change to 0xC and the reset of the fade registers only happen on one
+    branch of that test.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function ends with a call to reqBBS_813E534, the same tail call used by the other reqBBS
+    draw functions in this group.
+open_questions:
+- The branch polarity is unclear. The callee note says the result is in the zero flag, and the code uses
+  beq to skip the block. So the state change may run only while the fade is still active, or only after
+  it ends. The exact meaning of state 0xC is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

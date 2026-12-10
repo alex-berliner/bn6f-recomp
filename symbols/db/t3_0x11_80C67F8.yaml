@@ -1,0 +1,28 @@
+name: t3_0x11_80C67F8
+address: '0x080C67F8'
+kind: function
+status: probable
+summary: Per-frame handler for a battle object that advances its sprite animation, runs a timed collision
+  spawner, and then destroys itself.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine dispatches on CurState: state 0 goes to sub_80C681C, state 1 to battle_updateTimedCollisionSpawner,
+    and state 2 to object_genericDestroy. After the dispatch it always calls object_updateSprite, so the
+    sprite is ticked every frame.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The spawner callee description covers repeated collision spawns on the objects own panel followed
+    by a wait and destroy, which fits the state 1 and state 2 pairing with the destructor.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described
+    as a palette-count function. It does not describe this object, so it only shows the handler runs once
+    per frame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x11_80C67F8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The state 0 handler sub_80C681C has no description, so its role in the early phase of this object is
+  unknown. The name t3_0x11_80C67F8 is also a placeholder.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

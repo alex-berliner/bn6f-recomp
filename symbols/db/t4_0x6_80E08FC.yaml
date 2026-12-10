@@ -1,0 +1,27 @@
+name: t4_0x6_80E08FC
+address: '0x080E08FC'
+kind: function
+status: probable
+summary: 'Per-frame state machine for an effect object attached to an actor''s arm: an unnamed first state,
+  a per-frame tick, and a free step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine dispatches on oBattleObject_CurState through a three-entry table: sub_80E091C,
+    battle_updateArmAttachedEffectObject and object_freeMemoryWrapper_8016C9C. Unlike the sibling routines,
+    it does not call object_updateSprite.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_updateArmAttachedEffectObject is described as a per-frame tick for an effect riding on
+    its owner's arm slot, and it frees itself when done. That matches the tick state and the free state
+    in this table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x6_80E08FC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 also calls t4_0x7_80E0AD4, which has the same dispatch shape, so both routines are
+    probably run from the same per-object loop.
+open_questions:
+- What sub_80E091C does in the first state. It may be a setup step, but that is not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

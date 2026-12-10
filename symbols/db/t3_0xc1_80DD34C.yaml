@@ -1,0 +1,24 @@
+name: t3_0xc1_80DD34C
+address: '0x080DD34C'
+kind: function
+status: hypothesis
+summary: Per-frame state handler for one battle object. It runs the routine picked by the object's current
+  state byte, then always updates the object's sprite.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function loads oBattleObject_CurState from the object in r5 and uses it to index a 3-entry
+    table: sub_80DD382, object_updateCollisionAndDispatch, object_destroyOnFrameFlag. After the indexed
+    call it always calls object_updateSprite.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description (recording
+    a queued-sprite palette count) does not match a per-object dispatcher. The link to the caller is therefore
+    weak, and the per-object role rests on the callees.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc1_80DD34C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80DD382 does, and which object type or slot uses this table. The caller's own description does
+  not explain why it runs this per-object code.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

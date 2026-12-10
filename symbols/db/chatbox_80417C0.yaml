@@ -1,0 +1,28 @@
+name: chatbox_80417C0
+address: '0x080417C0'
+kind: function
+status: probable
+summary: Chatbox script opcode that starts one of two text entries, chosen by a state byte at 0x200AD04,
+  or skips its data if the chosen entry is 0xFF.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Only chatbox_EF_checkflag calls it, through the jt_ctrl_8041580 jump table for the opcode at
+    work-area offset 1, so it is one opcode handler in the chatbox script interpreter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80417C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls notZero_eByte200AD04 and picks byte offset 2 when that value is zero, or offset 3 when
+    it is non-zero. It then reads the script byte at that offset. If the byte is not 0xFF it calls chatbox_config_80408D0
+    to start that text and returns 1. If the byte is 0xFF it advances the script pointer by 4 and returns
+    1 without starting text.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee chatbox_config_80408D0 is documented as starting playback of a text script entry,
+    which matches the code path that passes the loaded byte as the script id.
+open_questions:
+- What the state byte at 0x200AD04 represents in game terms, and what the return value of 1 signals to
+  the dispatcher.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,25 @@
+name: GetGroundmanMinigameGridOffsetsForMap
+address: '0x08143D9E'
+kind: function
+status: probable
+summary: Returns the signed grid alignment offsets (x in r0, y in r1) for the current Groundman minigame
+  map, read from a small per-map byte table.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function calls GetGroundmanMinigameMapIndex, doubles the result, and indexes GroundmanMinigameMapBasedGridOffsets,
+    which holds two signed byte pairs: (0, 0) and (8, -8). It loads them with ldrsb into r0 and r1. The
+    inline comment says these offsets are added to scaled grid coordinates to line up with the map grid.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both callers, groundmanMinigamePosToGridIndex and ConvertGroundmanMinigameGridCoordsToMapCoords,
+    convert between grid cells and map positions. groundmanMinigamePosToGridIndex adds these offsets to
+    a world position before converting it, which matches the alignment role given in the comment.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetGroundmanMinigameGridOffsetsForMap' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm37_1.s'
+open_questions:
+- If GetGroundmanMinigameMapIndex returns 0xFF for an unknown map, the doubled index reads past the two-entry
+  table. The behavior in that case is not checked here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

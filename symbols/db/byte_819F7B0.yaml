@@ -1,0 +1,31 @@
+name: byte_819F7B0
+address: '0x0819F7B0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundScriptSequenceData_819F7B0. Sequence or note stream that a sound script
+  record points to, likely a short sound effect or music phrase.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8168E94 holds this label as a .word inside a sound script record, so the sound script refers
+    to it by pointer.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819F7B0|soundScriptSequenceData_819F7B0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8168E94; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes repeat the same note-like pattern as the music tracks nearby, so the proposed PCM
+    sample name from the reference does not fit this data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_819F7B0|soundScriptSequenceData_819F7B0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819F7B0:: / .byte 0x86, 0xDB, 0x25, 0x3C, 0xD5, 0x2E, 0x48,
+    0x8C, 0xD2 / .byte 0x2A, 0x3C, 0x86, 0x2A, 0x28, 0x86, 0xDB, 0x25, 0x3C / .byte 0xD5, 0x2E, 0x48,
+    0x8C, 0xD2, 0x2A, 0x3C, 0x86, 0x2A / .byte 0x28, 0x86, 0xD5, 0x2E, 0x48, 0x8C, 0xDB, 0x25, 0x3C'
+open_questions:
+- Whether this stream is played as music, as a sound effect, or as a sequence for a sound driver is not
+  shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: NPCCommand_init_leap
+address: '0x0809F3F6'
+kind: function
+status: probable
+summary: Script command that starts a leap for an overworld NPC, copying the leap settings from the script
+  and setting the NPC into the hop or leap movement state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Copies four script bytes into the NPC's movement speed, movement distance, Undetected_06 and
+    movement coord offset fields. Then it sets CurAction to MOVEMENT_FLAG_HOP_OR_LEAP, sets a 16-bit movement
+    counter to 8, and advances the script by 5 bytes.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Calls npc_disableScript0x19_809f51e, which suspends the NPC's primary script while the action
+    runs. The header comment says the leap is a hop whose xy position is offset on each step.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed as called from npc_decrementSecondaryTimer_809ec1c, which handles NPC secondary scripts,
+    so this is an NPC script opcode.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_init_leap' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+open_questions:
+- The per-frame hop and leap arithmetic (the z curve and the xy offset) is not in this function. It is
+  in whatever handles MOVEMENT_FLAG_HOP_OR_LEAP, which is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: object_applyDamage
+address: '0x0801162A'
+kind: function
+status: hypothesis
+summary: Calls basicHandleBattleObjectDamage_801156A to apply a hit, and when that reports a hit it spawns
+  an effect from the object's effect block and plays the bomb-hit sound. It returns the hit result unchanged.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine calls basicHandleBattleObjectDamage_801156A first and returns early if the result
+    is zero. On a hit it reads three words at object + 0x34, calls spawn_t1_0x0_EffectObject with them,
+    and then calls PlaySoundEffect with SOUND_HIT_BOMB_1.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers are collision and projectile handlers such as battleObject_resolveCollisionHit,
+    object_stepAfterHit and battleObject_thrownProjectileHitHandler. These handlers all run a hit and
+    then need the effect and sound.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_applyDamage' bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- 'The name may be wrong: The function does not subtract HP itself. It hands the damage to basicHandleBattleObjectDamage_801156A
+  and only adds the hit effect spawn and the sound when that call reports a hit.'
+- The meaning of the three words at object + 0x34 is not known from this context. It is also unclear why
+  the bomb-hit sound is used for every hit.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

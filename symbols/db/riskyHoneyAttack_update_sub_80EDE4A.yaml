@@ -1,0 +1,28 @@
+name: riskyHoneyAttack_update_sub_80EDE4A
+address: '0x080EDE4A'
+kind: function
+status: probable
+summary: Spawns a risky honey object for the risky honey attack at a panel offset from the attacker, using
+  the attacker's facing and the attack damage and boost, then sets its animation and plays a sound effect.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine gets the front direction, adds it to the attacker's PanelX, and reads PanelY. It
+    then passes the attack damage plus the AttackBoost value, along with the InitFlag and a fixed value
+    0x10 shifted left 16 bits, into spawnRiskyHoneyObject_80D32FE.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The spawned object, read from the temp attack object pointer, gets CurAnim set to 1 and CurAnimCopy
+    set to 0xff. The routine then plays sound effect 0x1A8 through PlaySoundEffect.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both riskyHoneyAttack_update_80EDDE0 and riskyHoneyAttack_exit_80EDDFC call this routine, which
+    fits it being the shared spawn step for the attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyAttack_update_sub_80EDE4A' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the fixed 0x10 argument and the InitFlag value, and what the spawned honey object does
+  after it appears.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

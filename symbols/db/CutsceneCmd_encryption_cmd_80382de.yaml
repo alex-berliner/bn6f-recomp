@@ -1,0 +1,27 @@
+name: CutsceneCmd_encryption_cmd_80382de
+address: '0x080382DE'
+kind: function
+status: hypothesis
+summary: Cutscene command that reads a 16-bit index from the script and applies the pack encryption step
+  to that index, then advances the cursor by 3.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads a halfword operand with ReadMapScriptHalfword, passes it in r0 to encryption_applyPack_8006e70,
+    and adds 3 to r7. That is one opcode byte plus a two-byte operand.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee is described as re-encrypting one byte of the pack (item) buffer from a table, so
+    the operand is most likely a pack byte index.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ReadCutsceneCameraScriptWord is the only listed caller and only shows that this is a cutscene
+    command handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_encryption_cmd_80382de' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- Why a cutscene needs to re-encrypt a pack byte, and what the operand value selects in game terms, is
+  not known from the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

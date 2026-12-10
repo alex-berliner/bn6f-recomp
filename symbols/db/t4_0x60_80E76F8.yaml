@@ -1,0 +1,21 @@
+name: t4_0x60_80E76F8
+address: '0x080E76F8'
+kind: function
+status: probable
+summary: 'Per-frame state handler for a battle object: runs the routine for its current state, then either
+  waits out a timer and frees the object, or frees it directly.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry table with oBattleObject_CurState and calls the selected handler.
+    The entries are sub_80E7718, object_waitTimerThenFree, and object_freeMemory.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is sub_80042A6, which has no description, so the context does not show
+    when this handler runs. The callees match a lifecycle of an action, a delay, and then cleanup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x60_80E76F8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E7718 does for state 0, and what sub_80042A6 is.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

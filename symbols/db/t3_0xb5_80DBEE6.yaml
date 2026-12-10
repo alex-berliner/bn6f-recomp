@@ -1,0 +1,28 @@
+name: t3_0xb5_80DBEE6
+address: '0x080DBEE6'
+kind: function
+status: probable
+summary: 'Per-frame state dispatcher for a battle object: runs the handler for its current state (sub_80DBF04
+  first, then a normal frame tick, then destroy), with no sprite call after.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine picks a handler from a three-entry table by oBattleObject_CurState: sub_80DBF04,
+    object_runFrame and object_genericDestroy. The middle entry is the general per-frame tick, and the
+    last is the shared destructor.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Unlike the other two dispatchers, this one does not call a sprite update after the handler.
+    object_runFrame already updates the sprite as part of its work, so the omission is consistent with
+    that.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller is scene_perFrame_paletteGroupRecordInit_8003E98, the same as the two sibling dispatchers.
+    The context gives no reason for that link.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb5_80DBEE6' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80DBF04 does as the first state, what kind of object this is, and why it skips the separate
+  sprite update.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

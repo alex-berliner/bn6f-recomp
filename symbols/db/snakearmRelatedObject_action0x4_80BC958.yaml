@@ -1,0 +1,25 @@
+name: snakearmRelatedObject_action0x4_80BC958
+address: '0x080BC958'
+kind: function
+status: probable
+summary: Active state of a snake arm part. It keeps animating while its related object is alive. When
+  the related object is gone, it switches to the destroy action.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code calls GetRelatedObject1HP. If the result is zero, it sets CurAnim to 2, CurAction to
+    8 and CurPhase to 0. Otherwise it only calls UpdateBattleObjectSpriteIfStatusPermits and returns.
+    It never leaves this state on its own.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The dispatcher snakearmRelatedObject_update_80BC8EC lists this handler as action 0x4. The action
+    0x0 handler also sets action 4 as the next step, which makes this the main state after the start-up
+    step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_action0x4_80BC958' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether anything outside this handler ever moves the object from action 0x4 to another state while the
+  related object is still alive.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

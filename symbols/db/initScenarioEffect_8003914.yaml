@@ -1,0 +1,31 @@
+name: initScenarioEffect_8003914
+address: '0x08003914'
+kind: function
+status: probable
+summary: Resets the scenario effect state block and starts the effect with the given id, copying its starting
+  values from the effect table.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It zero-fills 0x48 bytes of the effect state, stores the effect id, and computes a table entry
+    at jt_80038E8 plus id times 0x10. It copies a word and a byte from that entry into the state, then
+    sets the active flag and a second flag to 1.
+  refs:
+  - cport/src/game/asm00_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: MapScriptCutsceneCmd_init_scenario_effect reads a one-byte effect id from a map script and passes
+    it here, so the function starts a scripted cutscene effect. weatherComp_init_808FDC0 also calls it
+    during weather setup, which hints that some effects are weather related, but the context does not
+    confirm this.
+  refs:
+  - cport/src/game/asm00_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initScenarioEffect_8003914' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm25.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s'
+readable_c: cport/src/game/asm00_1.c
+open_questions:
+- The contents of the effect table and what each effect id does on screen are not known. The meaning of
+  the state bytes beyond the active flag is also unclear.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

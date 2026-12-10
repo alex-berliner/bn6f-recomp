@@ -1,0 +1,28 @@
+name: tornadoAiAttack_80ED454
+address: '0x080ED454'
+kind: function
+status: hypothesis
+summary: Attack-phase dispatcher for a tornado-type AI attack. It reads the hit element byte from the
+  attack vars and jumps to the matching step handler, either the two-front-panel strike or the release
+  phase.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads oAIAttackVars_HitElement and uses that byte directly as an index into a two-entry word
+    table with no shift. Entry 0 is ai_strikeTwoFrontPanels and entry 4 is ai_attackReleasePhase.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: nullsub_105 is the stub at the start of the AI attack jumptable region. The context says this
+    function is reached from there, so it is one of the AI attack state handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tornadoAiAttack_80ED454' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: ai_attackReleasePhase is described as running with AttackElement set to 4. That matches the
+    table slot used here, so the element value selects the phase.
+open_questions:
+- The name tornadoAiAttack is not confirmed by the code. The code only shows two handlers keyed by element
+  value. The table is indexed without a bounds check, so other element values would read past the table.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: object_breakPanel_dup1
+address: '0x0800CA34'
+kind: function
+status: probable
+summary: 'Advances the panel under a battle object one damage stage: a plain panel becomes state 1 and
+  a state-flagged panel becomes state 3, with sound 0x97 played on success.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is battle_objectDispatchPanelChange_80C6CFC, which dispatches break,
+    crack, or set-type requests for battle objects, so this copy is one of the panel-change paths.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_breakPanel_dup1' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function fetches the panel data pointer, returns 0 if it is null or if flag bit 0x10 is
+    clear, then branches on the mask 0xF080080. The non-matching branch writes Type and Animation as 1,
+    adds 1 to the flags, and plays sound 0x97. The matching branch writes both as 3, adds 3, plays sound
+    0x97, and returns 0 by falling through.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The copies dup2 and dup3 share this layout. The only differences are the mask value and the
+    return value on the state-3 path, so dup1 is the variant that returns 0 there.
+open_questions:
+- The exact meaning of states 1 and 3 (crack versus break), the meaning of flag bit 0x10, and why dup1
+  returns 0 on the state-3 path while its siblings return 1 are not established by the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

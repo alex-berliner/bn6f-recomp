@@ -1,0 +1,37 @@
+name: Comps1_UnkFunction_806dc0c
+address: '0x0806DC0C'
+kind: function
+status: hypothesis
+summary: Sets event flag 0x8E, clears event flag 0x8F, then runs the handler for the current Comps1 map
+  from a 16-entry table.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls SetEventFlagFromImmediate with flag 0x8E and ClearEventFlagFromImmediate
+    with flag 0x8F. It then reads the map number, multiplies it by 4, and calls the handler at that index
+    of off_806DC38 with r0 and r1 passed through.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Most of the 16 handler entries are nullsub_70, so only a few maps run real code. The specific
+    handlers are sub_806DC7A, sub_806DC98 and sub_806DCB6.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee sub_806DCB6 is described as clearing flag 8E and setting flag 8F. sub_806DC7A is
+    described the same way. This function does the opposite, which makes the flag direction the main uncertainty.
+    The one listed caller is sub_80343B0, a world-map animation routine.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps1_UnkFunction_806dc0c' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Comps1/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- The flag direction conflicts with the descriptions of sub_806DC7A and sub_806DCB6, so either those descriptions
+  or this reading may be wrong. The purpose of the flags 0x8E and 0x8F, and what sub_806DC98 does, are
+  not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,24 @@
+name: dollThunderAttack_80EE0BC
+address: '0x080EE0BC'
+kind: function
+status: probable
+summary: State dispatcher for the Doll Thunder attack. It reads the current attack state from HitElement
+  and calls the matching init, update, or exit routine through a small jump table.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine loads a table entry using oAIAttackVars_HitElement as the index and calls it with
+    a blx-style call. The table holds only three entries: init, update, and exit.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The three callees are the init, update, and exit handlers for this attack. nullsub_105 sits
+    just before the attack's jump table region, so it is likely a neighbouring state handler and does
+    not show much about this routine's purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_80EE0BC' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact state values that select init, update, and exit are not shown in this context. The exit routine's
+  behaviour is unknown here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

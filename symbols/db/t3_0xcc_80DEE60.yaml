@@ -1,0 +1,28 @@
+name: t3_0xcc_80DEE60
+address: '0x080DEE60'
+kind: function
+status: hypothesis
+summary: 'Per-frame state dispatcher for a battle object: runs the handler for its current state, then
+  updates its sprite while paused.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the object's CurState byte and uses it to index a three-entry table. State
+    0 goes to object_initSpriteEnterUpdate, state 1 to battle_objectRunActionHandler, and state 2 to sub_80DEE84.
+    The chosen handler is called, then object_updateSpritePaused runs.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Calling object_updateSpritePaused after the handler suggests the sprite must still advance in
+    every state, including when the object's logic is paused.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed caller scene_perFrame_paletteGroupRecordInit_8003E98 is described as recording a
+    palette count into a group slot. That does not match a per-object state dispatcher, so the caller
+    link may be weak or the description may be wrong.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xcc_80DEE60' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What the three states mean in game terms, what sub_80DEE84 does, and which routine really calls this
+  function each frame are not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

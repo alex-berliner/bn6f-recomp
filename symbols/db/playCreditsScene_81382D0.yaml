@@ -1,0 +1,30 @@
+name: playCreditsScene_81382D0
+address: '0x081382D0'
+kind: function
+status: probable
+summary: 'Sets up the credits scene: clears VRAM and the overworld state, builds the credits overworld,
+  counts event-flag chips in three categories for the credits, starts the credits song, and sets the scene
+  timer and state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function clears VRAM, zeroes the palette and tile buffers, and calls ow_initCreditsOverworld.
+    It then zeroes six halfword fields and runs the record reset, so it builds a fresh credits overworld
+    state.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls countEventFlagChips_81207F8 three times with categories 0, 1 and 2 and stores each
+    count in the struct at offsets 0xE, 0x10 and 0x12. It then starts SONG_CREDITS through PlayMusic,
+    sets a timer of 0x78 at offset 4, and writes 4 to the state byte at offset 0.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is cb_81382AC, which refers to this function. That fits a scene callback
+    that runs the credits setup once when the scene starts.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playCreditsScene_81382D0' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The two svc 6 calls with constants 0x34BC0 and 0xE10 are not fully clear, and the meaning of the three
+  chip counts in the credits is not known from this code alone.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

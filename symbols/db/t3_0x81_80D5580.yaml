@@ -1,0 +1,27 @@
+name: t3_0x81_80D5580
+address: '0x080D5580'
+kind: function
+status: probable
+summary: Per-frame state machine for a battle object. One state is an unnamed handler, another ticks a
+  panel highlight line, and the last destroys the object. The sprite is advanced every frame.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The CurState byte indexes a three-entry table with sub_80D55A4, battle_tickHighlightPanelLine
+    and object_genericDestroy. The last entry is the destructor.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_tickHighlightPanelLine is described as a per-frame update that highlights the objects
+    panel and the panels ahead of it, and destroys the object when its timer reaches zero. That fits the
+    second state of this function.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x81_80D5580' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the state handler, the function always calls object_updateSprite, which skips the advance
+    when the battle is paused or time is stopped.
+open_questions:
+- sub_80D55A4 has no description, so the first state is unknown. The overall role of the object (a panel
+  highlight object or a broader effect) rests on the one callee description.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

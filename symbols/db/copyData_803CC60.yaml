@@ -1,0 +1,24 @@
+name: copyData_803CC60
+address: '0x0803CC60'
+kind: function
+status: probable
+summary: Resets video memory and the background buffer, loads a set of compressed graphics into VRAM and
+  RAM from a ROM table, then draws a 30 by 20 tile background block from a tile ID list.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls zeroFillVRAM and ZeroFillGFX30025c0 first, then decompAndCopyData on the
+    initRefs table, which holds compressed asset pointers and VRAM destination 0x06000020. It finishes
+    by calling CopyBackgroundTiles with tile block type 1, a tile ID source at byte_2017A00+4, and size
+    0x1E by 0x14.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller, sub_803CBD0, has no description, so the screen or scene it belongs to is not
+    known from the context. The callee descriptions match the reading that this is a screen setup step
+    that loads graphics and draws a background.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copyData_803CC60' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- Which screen or scene uses this setup, and what sub_803CBD0 does with it, is not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

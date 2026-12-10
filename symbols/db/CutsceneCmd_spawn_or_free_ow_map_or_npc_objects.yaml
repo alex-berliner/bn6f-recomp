@@ -1,0 +1,30 @@
+name: CutsceneCmd_spawn_or_free_ow_map_or_npc_objects
+address: '0x08037FB8'
+kind: function
+status: probable
+summary: Cutscene command 0x4A. Reads a sub-command byte and either frees objects by type, frees and respawns
+  NPCs from a script list, spawns the current map's NPCs or map objects, frees NPCs when the map has changed,
+  or by default spawns objects from a list of spawn records.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads one byte and compares it with 1 to 5. Each case calls a different callee,
+    and the default path reads a pointer and calls SpawnObjectsFromList. Each branch advances the script
+    cursor (r7) by the size of its operands.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The header comment lists the same sub-commands with the same meanings as the branches, including
+    the 0xFF-terminated spawn list and the bitfield of object types.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees are all object spawn or free routines. SpawnObjectsFromList and the NPC functions
+    handle the overworld object lists, which matches the spawn and free purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_spawn_or_free_ow_map_or_npc_objects'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- The only listed caller is ReadCutsceneCameraScriptWord, which is a camera script reader. It is unclear
+  why this command is reached from there. The bit meanings of the object type flags are defined in constants.inc,
+  which was not provided.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

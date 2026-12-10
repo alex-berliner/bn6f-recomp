@@ -1,0 +1,31 @@
+name: byte_8121CC0
+address: '0x08121CC0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSeqEntryData_8121CC0. Longer battle sequence entry holding two records,
+  the first with a value of 300 at offset 4 and the second starting at offset 16, ending with 0xFFFFFFFF.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8121C44 is a pointer table of sequence entries, and this block is the fifth entry in that
+    table, so the battle code reads it as part of the same walk.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121CC0|battleSeqEntryData_8121CC0' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121C44; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The first record has the word 0x12C (300) at offset 4 and 0x10 at offset 8. A second record
+    follows at offset 16 with values 0x14, 0x1 and 0x8 and then 0x1. The block is 36 bytes, longer than
+    the two short neighbours, and ends with 0xFFFFFFFF.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(byte_8121CC0|battleSeqEntryData_8121CC0)::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8121CC0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0,
+    0x10, 0x0, 0x / .byte 0x0, 0x14, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0 / .byte 0x0, 0x0, 0xFF,
+    0xFF, 0xFF, 0xFF / byte_8121CE4::'
+open_questions:
+- Why this entry carries a second record, and what the values 300, 20 and 8 mean.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

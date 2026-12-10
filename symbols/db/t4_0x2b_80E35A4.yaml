@@ -1,0 +1,24 @@
+name: t4_0x2b_80E35A4
+address: '0x080E35A4'
+kind: function
+status: probable
+summary: State dispatcher for a type 4 battle object with id 0x2B. It starts a time freeze, runs an unknown
+  middle routine, or ends the time freeze depending on its current state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine uses oBattleObject_CurState to index a three-entry jump table. State 0 calls object_timefreezeBegin,
+    state 1 calls sub_80E35C4, and state 2 calls object_timefreezeEnd. The structure matches battleTrapObjectMaybe_80E34C0
+    with a different middle routine.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from sub_80042A6, the same caller as battleTrapObjectMaybe_80E34C0. That suggests
+    both are state handlers for related time-freeze style objects.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x2b_80E35A4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- sub_80E35C4 has no description, so the middle phase is unknown. The name t4_0x2b uses subtype 0x2B,
+  but spawnBattleTrapMaybe_80E353E spawns type 4 with 0x2A. It is unclear whether these refer to the same
+  object.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

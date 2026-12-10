@@ -1,0 +1,36 @@
+name: byte_81572F4
+address: '0x081572F4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: libInfoRecordByteEntryA_81572F4. One 12-byte entry in the same indexed record
+  run, made of small byte fields with a 0x3C value.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D places this label between the pointer entry and the next record, so it belongs
+    to the same indexed run.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81572F4|libInfoRecordByteEntryA_81572F4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9414; line 1
+    is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B9414 has a 0x800001 header and refers to this label, following the same header-plus-pointer
+    pattern seen for the neighbouring entries.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are 0x9, 0x3C, zeros, and 0xF at the end, a fixed-size record of small flags or counts.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81572F4|libInfoRecordByteEntryA_81572F4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81572F4:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157300:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0'
+open_questions:
+- The meaning of the 0x9 and 0x3C fields and the trailing 0xF is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

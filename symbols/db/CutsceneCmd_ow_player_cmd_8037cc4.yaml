@@ -1,0 +1,26 @@
+name: CutsceneCmd_ow_player_cmd_8037cc4
+address: '0x08037CC4'
+kind: function
+status: hypothesis
+summary: Cutscene command 0x43 that reads two script bytes and passes one value to the overworld player
+  routine owPlayer_809e218. If the first byte is 0xFF, the second byte is passed directly. Otherwise the
+  value is read from the state struct at that offset.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ReadCutsceneCameraScriptWord calls this function as a cutscene command handler. The opcode comment
+    in the assembly header (0x43) matches that dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_ow_player_cmd_8037cc4' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads byte2 and byte1 from the script. If byte1 is 0xFF it uses byte2 as an immediate.
+    Otherwise it loads the byte at [r5 + byte1] as the argument for owPlayer_809e218, then advances the
+    script by 3 bytes.
+open_questions:
+- The callee owPlayer_809e218 has no description, so the actual effect on the overworld player is unknown.
+  The header comment says the write depends on a fixOWPlayerAnim flag, but that check is not in this function's
+  code.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

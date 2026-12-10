@@ -1,0 +1,31 @@
+name: byte_819DD9E
+address: '0x0819DD9E'
+kind: data
+status: hypothesis
+summary: 'Proposed name: animCommandStreamAlt_819DD9E. Command stream of about 1122 bytes with a different
+  value set, including a few sequences that look like parameter groups. Probably a second script table
+  next to the main one.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only reference is a .word pointer inside its own region, placed after 0xB3 command bytes.
+    This is the same call-style pattern seen in the other stream.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819DD9E|animCommandStreamAlt_819DD9E'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819DD9E; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It uses a different set of values (0x5C, 0x28, 0x89, 0xEB) but keeps the same paired-code structure,
+    so it is likely the same kind of script.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_819DD9E|animCommandStreamAlt_819DD9E)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819DD9E:: / .byte 0xD2, 0x52, 0x5C, 0x83, 0x52, 0x28, 0x83,
+    0x4D, 0x5C / .byte 0x83, 0x4D, 0x28, 0x83, 0x55, 0x5C, 0x83, 0x55, 0x28 / .byte 0x89, 0x4D, 0x5C,
+    0x83, 0x4D, 0x28, 0x83, 0x55, 0x5C / .byte 0x83, 0x55, 0x28, 0x89, 0x4D, 0x5C, 0x83, 0x4D, 0x28'
+open_questions:
+- Its name is only a placeholder, since the game system that reads it is not visible in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,44 @@
+name: startScreen_AnimatePressStart_803E978
+address: '0x0803E978'
+kind: function
+status: probable
+summary: Advances the Press Start animation control, checks link and RF state along the way, and returns
+  a flag telling the caller whether the animation is still busy.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: startScreen_AnimatePressStart_803E938 branches on the result. When this routine returns non-zero
+    it keeps the state at 1. When it returns zero it moves to the blinking state 2, so non-zero means
+    busy and zero means done.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'startScreen_AnimatePressStart_803E978' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine starts with r6 set to 1 and clears it on the paths that finish the animation. Its
+    final tst r0, r0 returns that value as the busy flag, which fits the caller's use.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine calls the title-screen jump table, the 0x200BC50 flag test, rfu_REQ_stopMode, and
+    the 0x200AD04 flag helpers. It also sets or clears event flags (EVENT_1E3, EVENT_7A, EVENT_7B) and
+    calls battle_getLinkStateCode_803F560 with the link state. This points to a link or wireless setup
+    check that runs alongside the animation.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The readable C helper animate_press_start() shows the routine saves and restores r4 to r7 around
+    its work, which means it is a leaf helper called only from the Press Start state machine.
+  refs:
+  - cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/asm03_1_1.c
+open_questions:
+- The meaning of the event flags EVENT_1E3, EVENT_7A and EVENT_7B, and what the link-state branches are
+  for, are not in the context. The name only covers the animation, but the code also does link and RF
+  checks.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: clearChatboxAndEvent
+address: '0x0803FCF0'
+kind: function
+status: probable
+summary: Zeroes the toolkit's chatbox text buffer (0x230 bytes) and clears chatbox event 0xC8.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is main_initToolkitAndOtherSubsystems, so this looks like a reset step
+    during startup.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'clearChatboxAndEvent' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the chatbox buffer pointer from the toolkit in r10, passes it with the 0x230 size literal
+    to ZeroFillByWord, then calls chatbox_clear_eFlags2009F38 with 0xC8.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee chatbox_clear_eFlags2009F38 is described as clearing per-dialogue flag bits, which
+    matches the event clear.
+  refs:
+  - cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/asm03_1_1.c
+open_questions:
+- What chatbox event 0xC8 represents, and whether this clear is used anywhere besides startup.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

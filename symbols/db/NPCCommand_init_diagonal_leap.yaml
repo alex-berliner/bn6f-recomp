@@ -1,0 +1,30 @@
+name: NPCCommand_init_diagonal_leap
+address: '0x0809F438'
+kind: function
+status: probable
+summary: Starts a leap for an overworld NPC that stops at the top of its arc, so the NPC rises and holds
+  at the peak instead of landing. The four script bytes after the opcode set the speed, distance and offset
+  of the jump.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code copies script bytes 1 to 4 into the movement speed, movement distance, an undetected
+    field and the coordinate offset, then sets the current action to the hop or leap flag. The header
+    comment says the routine is a leap that stops at the vertex of the parabola.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes 0x10 to the movement flag halfword, which is the only place in this routine that could
+    select the stop-at-peak behaviour. It then suspends the primary script with npc_disableScript0x19_809f51e
+    and advances the script pointer by 5 bytes (opcode plus four operands).
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: npc_decrementSecondaryTimer_809ec1c is listed as a caller, so this command runs from the NPC
+    secondary script handling, which fits a script command that starts a timed movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_init_diagonal_leap' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+open_questions:
+- What the undetected field at object offset 0x06 (script byte 3) controls, and whether 0x10 is the exact
+  peak-stop flag or only a movement-mode value.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,24 @@
+name: CutsceneCmd_write_S200ace0_unk_20
+address: '0x08037CE4'
+kind: function
+status: hypothesis
+summary: Cutscene command 0x44 that reads a 32-bit pointer from the script and passes it to owPlayer_writeS200aec0_Unk20_809e496.
+  It advances the script by 5 bytes.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ReadCutsceneCameraScriptWord dispatches to this function. The header comment gives the opcode
+    as 0x44.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_write_S200ace0_unk_20' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads one 32-bit word with ReadMapScriptWord and passes it in r0 to owPlayer_writeS200aec0_Unk20_809e496.
+    It then adds 5 to the script cursor and returns 1.
+open_questions:
+- The function name and header comment refer to eStruct200ace0_Unk_20, but the callee name refers to S200aec0.
+  It is unclear whether these are the same struct or two different ones. The callee's body is not in the
+  context, so the exact write is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

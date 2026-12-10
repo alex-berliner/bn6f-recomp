@@ -1,0 +1,22 @@
+name: t1_0x17_80BBB98
+address: '0x080BBB98'
+kind: function
+status: probable
+summary: 'Per-frame state dispatcher for a battle object: it runs sub_80BBBBC on state 0, sub_80BBC04
+  on state 1, frees the object slot on state 2, then advances the sprite animation.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine uses the same CurState-indexed table pattern as the other two dispatchers, with
+    the table entries sub_80BBBBC, sub_80BBC04 and object_freeMemory. It always ends with object_updateSpriteTimestop.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is sub_8003C7A, which refers to it. The free routine in slot 2 matches
+    the life cycle end used by the other dispatchers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x17_80BBB98' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- Both state handlers, sub_80BBBBC and sub_80BBC04, are unnamed, so the exact behaviour of states 0 and
+  1 is unknown. The 0x17 part of the name is also not explained by the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

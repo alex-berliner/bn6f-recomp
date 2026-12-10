@@ -1,0 +1,28 @@
+name: t3_0x30_80C9D00
+address: '0x080C9D00'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for a battle object that occupies a panel. It runs the handler for
+  the current state (panel init, collision step or destroy) and then steps the sprite in paused mode.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function indexes a three entry jump table with oBattleObject_CurState. The entries are object_initPanelObject,
+    object_stepCollision and object_genericDestroy. After the handler returns, it calls object_updateSpritePaused
+    instead of object_updateSprite.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee description says object_updateSpritePaused steps objects whose logic is paused and
+    that it is immune to time stop. This is the main difference from the sibling t3_0x2f dispatcher, which
+    calls the normal sprite updater.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, the same per frame
+    caller as the sibling dispatchers. Its description does not explain the dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x30_80C9D00' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- It is unclear which object types use this dispatcher and why their sprites need the paused stepping
+  path. The caller's role is also not explained.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

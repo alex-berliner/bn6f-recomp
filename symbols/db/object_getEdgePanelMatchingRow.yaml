@@ -1,0 +1,24 @@
+name: object_getEdgePanelMatchingRow
+address: '0x0800D4C2'
+kind: function
+status: probable
+summary: Finds the edge panel in the object's own row, using its alliance, direction flip and row, and
+  returns the panel that the flip-direction scan reaches.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads alliance, DirectionFlip and PanelY from the battle object in r5 and passes
+    them to object_getPanelInFlipDirection. It is a thin wrapper that does no work of its own.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_spawnTypeFObjectsAhead spawns type-0xF objects at the row's edge panel or in front of
+    a matching panel. That matches a routine that returns a row-edge panel. The callee scans from a starting
+    panel by facing and flip offset, which is consistent with this wrapper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEdgePanelMatchingRow' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
+open_questions:
+- The exact starting point of the scan inside object_getPanelInFlipDirection, and whether the edge is
+  the far column on the alliance side or on the flipped side.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

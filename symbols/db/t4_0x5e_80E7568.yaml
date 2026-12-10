@@ -1,0 +1,23 @@
+name: t4_0x5e_80E7568
+address: '0x080E7568'
+kind: function
+status: probable
+summary: 'Runs one step of a time-freeze sequence for the battle object in R5, picked by its current state:
+  start the freeze, run an unnamed middle step, then end the freeze.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState from the object in R5 and indexes a three-entry jump
+    table. Entry 0 is object_timefreezeBegin, entry 1 is sub_80E7588, and entry 2 is object_timefreezeEnd.
+    It has the same shape as t4_0x5d_80E74D4.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 is the only known caller and refers to this routine. The start and end callees match
+    the time-freeze lifecycle described for them.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x5e_80E7568' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- sub_80E7588 has no description, so the middle step that separates this variant from t4_0x5d_80E74D4
+  is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

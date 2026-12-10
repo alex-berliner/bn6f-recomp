@@ -1,0 +1,26 @@
+name: t4_0x29_80E342C
+address: '0x080E342C'
+kind: function
+status: probable
+summary: State dispatcher for a type 4 battle object. It starts a time freeze, runs the current action,
+  or ends a time freeze, depending on the object's current state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState from r5 and uses it to index a word table at off_80E3440.
+    The table holds object_timefreezeBegin, object_execCurAction and object_timefreezeEnd, and the routine
+    calls the selected entry.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_80042A6, and it refers to this routine. The three callees are
+    a time freeze start, a generic action dispatch and a time freeze end, which together describe a time
+    freeze state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x29_80E342C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The 0x29 in the name is not explained. It may be an object type or action ID. The index is the raw CurState
+  byte with no scaling, so only state values that line up with the table offsets (0, 1, 2) make sense.
+  It is unclear whether CurState really takes values 0, 4 and 8 here, since a byte index of 1 would make
+  the word load unaligned.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

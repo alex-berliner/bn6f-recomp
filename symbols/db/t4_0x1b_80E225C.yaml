@@ -1,0 +1,26 @@
+name: t4_0x1b_80E225C
+address: '0x080E225C'
+kind: function
+status: probable
+summary: 'Per-frame state machine for a sweep field obstacle: it sets up the obstacle, moves it for a
+  limited lifetime, then frees it, while always advancing its sprite with the time-stop-immune update.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry table with CurState. State 0 calls battle_initSweepObstacle,
+    state 1 calls object_tickMoveLifetime, and state 2 calls object_freeMemory.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: object_updateSpritePaused runs after every state, so the sprite keeps animating even when time
+    stop is active.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_initSweepObstacle is described as setting up a sweep field object, and object_tickMoveLifetime
+    moves an object by its velocity until its lifetime runs out. Together with the table order, this matches
+    an init, move, and free sequence. sub_80042A6 is the only referrer listed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x1b_80E225C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- Which exact sweep field object this is, and whether the lifetime and velocity come from the init routine.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

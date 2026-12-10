@@ -1,0 +1,29 @@
+name: byte_80A1978
+address: '0x080A1978'
+kind: data
+status: hypothesis
+summary: 'Proposed name: mysteryDataRecord_80A1978. One 12-byte mystery data record, the first of the
+  two records referenced by the mystery data pointer list that starts at dword_80A1968.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A1968 points to this label as its first record pointer, before byte_80A1984, so it is
+    one of the two records of that mystery data entry.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1978|mysteryDataRecord_80A1978' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1968; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record is 01 20 08 00 D8 FE followed by six zero bytes. It has the same 12-byte layout as
+    byte_80A195C, with a leading 0x2001 style halfword and a 0xFED8 halfword that could be a signed value.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A1978|mysteryDataRecord_80A1978)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A1978:: / .byte 0x1, 0x20, 0x8, 0x0, 0xD8, 0xFE, 0x0, 0x0,
+    0x0, 0x0, 0 / byte_80A1984:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0x5B, 0x0, 0x0, 0x0, 0x0, 0x0,  / off_80A1990::'
+open_questions:
+- What the 0x2001, 0x0008 and 0xFED8 fields mean, and how this record differs from byte_80A195C.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

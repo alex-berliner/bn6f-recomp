@@ -1,0 +1,32 @@
+name: snakearmAI_81149E0
+address: '0x081149E0'
+kind: function
+status: probable
+summary: Picks the panel the snakearm will move to. It tries several panel sources in order, sets the
+  object's panel and position, reserves a panel next to it, flips the sprite toward it, spawns a related
+  object, and plays a sound effect.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller snakearmAI_update_0x4_8114856 calls this routine, so it runs as part of the snakearm
+    AI state update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_81149E0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It runs a chain of panel pickers and stops at the first one that returns a non-zero result.
+    It then stores the chosen panel in the object, updates its pixel position, and calls snakearm_pickAdjacentPanel.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When an adjacent panel is found, it reserves that panel with object_reservePanel and saves the
+    result to the 0x62 and 0x63 fields. These are the same fields that snakearmAI_updateDirectionFlip
+    reads.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It then spawns a related object, stores its pointer at ExtraVars+0x1c, and plays sound effect
+    0xe1.
+open_questions:
+- The game meaning of the panel sources (sub_8114A84 and sub_8114AA4) and of the spawned object is not
+  given in the context. It is unclear whether the reserved panel is a waypoint or a strike target.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

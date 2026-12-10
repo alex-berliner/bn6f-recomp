@@ -1,0 +1,27 @@
+name: rfu_getConnectParentStatus
+address: '0x08149F14'
+kind: function
+status: probable
+summary: Reports the current connect-parent status by copying two bytes from the connection state, or
+  returns 0x10 when the state is not one of the two accepted values.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first output byte is first set to 0xff. The function then reads the connection state block
+    at dword_2010CC8 +0xdc and checks whether the state byte, offset by 0x60, is 0 or 1.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the state is valid, the function stores the bytes at offsets +6 and +7 of the block into
+    the two output pointers and returns 0. Otherwise it returns 0x10.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_handleConnectionEvent is the only caller. It is a connection state machine dispatcher, so
+    this query fits a status read used during connection handling.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_getConnectParentStatus' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- What the two output bytes represent (the parent slot, the link ID, or the link state) and what the 0x10
+  return code means to the caller.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

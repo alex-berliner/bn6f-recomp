@@ -1,0 +1,30 @@
+name: byte_809FF48
+address: '0x0809FF48'
+kind: data
+status: hypothesis
+summary: 'Proposed name: mysteryDataBlueRecord_809FF48. Twelve-byte record used by the blue mystery data
+  entry, referenced in the same table after a 0x14E0 flag and before the 0x14E10001 word.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_809FEE4 lists this label after the pointer to byte_809FF18 and before the 0x14E10001 flag
+    word. This places it in the same mystery entry structure as the other two records.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809FF48|mysteryDataBlueRecord_809FF48'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat28.s; referenced from dword_809FEE4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record has the values 0x01, 0x20, 0xFF, 0x0C and 0x09, which differ from the other two records,
+    so its role may differ from them.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_809FF48|mysteryDataBlueRecord_809FF48)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_809FF48:: / .byte 0x1, 0x20, 0xFF, 0xC, 0x9, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x / byte_809FF54:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_809FF60::'
+open_questions:
+- What the 0xFF and 0x0C fields mean, and whether this record is a placement, a contents entry, or something
+  else.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

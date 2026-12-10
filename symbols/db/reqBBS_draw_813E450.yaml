@@ -1,0 +1,32 @@
+name: reqBBS_draw_813E450
+address: '0x0813E450'
+kind: function
+status: probable
+summary: Scrolls the BBS screen in over a short timer, then shows a BBS text script chosen by a flag and
+  draws the header text.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_cb_draw_813E0A4 calls this function as a draw step, and chatbox_runScript and reqBBS_drawHeaderText
+    are both used here to put text on the screen.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E450' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Each call moves the oToolkit_Unk2009740 counter at offset 6 up by 8 and sets offset 4 from its
+    high nibble. It also moves oToolkit_Unk200f3a0 offsets 7 and 6 by 8 in opposite directions, which
+    looks like a slide or scroll motion.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The timer at [r5,#8] counts down by 1. When it reaches zero, the code reads the halfword at
+    [r5,#0x1e] and passes 0 or 1 to chatbox_runScript as the script index, which selects the text script.
+    It then calls reqBBS_drawHeaderText, sets the state byte to 0x20, and calls reqBBS_813E534.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes 0x5F40 into the halfword at the oToolkit_RenderInfoPtr block, which is probably a
+    display or blend register setting, though the exact register is not identified.
+open_questions:
+- What the flag at [r5,#0x1e] represents, what the 0x5F40 value sets, and whether the state change to
+  0x20 is the next screen step.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

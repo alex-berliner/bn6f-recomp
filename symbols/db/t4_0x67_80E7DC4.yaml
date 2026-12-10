@@ -1,0 +1,23 @@
+name: t4_0x67_80E7DC4
+address: '0x080E7DC4'
+kind: function
+status: probable
+summary: State router for a time-freeze battle object. It starts the freeze in state 0, runs a middle
+  handler in state 1, and ends the freeze and frees the object in state 2.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry jump table by CurState. The entries are object_timefreezeBegin,
+    sub_80E7DE4, and object_timefreezeEnd, so the states run in begin, middle, end order.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee names say the object starts a time freeze, and the end routine releases memory and
+    resets animations and counters on both sides. The name t4_0x67 does not say this, but the callees
+    match the time-freeze purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x67_80E7DC4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E7DE4 does during the freeze, and which attack or chip spawns this object. The t4_0x67 name
+  is a type and subtype identifier.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: STWI_send_TestModeREQ
+address: '0x0814C828'
+kind: function
+status: probable
+summary: Sends a test mode request (command 0x31) to the wireless link chip, carrying two byte parameters
+  taken from the arguments, and starts the command if the init step succeeds.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function packs its two byte arguments into one word as (arg2 << 8) | arg1 and stores it
+    at offset 4 of the request buffer. It first calls STWI_init with 0x31, then calls STWI_start_Command
+    only when the returned status is zero.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It sets a field at offset 4 of the STWI work block to 1 before starting the command. The STWI
+    prefix and the 0x31 command code point to a request sent to the wireless adapter.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is rfu_REQ_noise, which suggests this request is part of a noise or radio
+    test path. That reading is not confirmed by the code here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_TestModeREQ' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- What the two parameters mean, and whether rfu_REQ_noise really runs a radio noise test, is not shown
+  in this context. The meaning of the work block field at offset 4 is also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

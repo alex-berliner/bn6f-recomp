@@ -1,0 +1,25 @@
+name: CutsceneCameraCmd_wait_screen_fade
+address: '0x080373B6'
+kind: function
+status: probable
+summary: Holds a cutscene camera script in place while a screen fade is running, then moves past this
+  one-byte command once the fade has finished.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine calls IsScreenFadeActive and branches on the zero flag. When the fade is active
+    it returns 1 and leaves r1 alone, so the script position stays on this opcode. Otherwise it adds 1
+    to r1, which skips the one-byte opcode.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: RunCutsceneCameraCommand dispatches opcodes from the camera script, so this handler is one opcode
+    (0x3c) in that table. The callee comment says IsScreenFadeActive reports the first fade entry's active
+    flag, which matches the wait behaviour.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_wait_screen_fade' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- What the return value of 1 signals to RunCutsceneCameraCommand, and whether the caller retries the same
+  opcode while r1 is unchanged.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

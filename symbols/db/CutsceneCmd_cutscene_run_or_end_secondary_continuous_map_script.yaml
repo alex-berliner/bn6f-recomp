@@ -1,0 +1,24 @@
+name: CutsceneCmd_cutscene_run_or_end_secondary_continuous_map_script
+address: '0x08038412'
+kind: function
+status: probable
+summary: Cutscene command that sets the secondary continuous map script pointer, or clears it to stop
+  that script.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a mode byte. If the byte is 0 it reads a 32-bit word and stores it in the SecondaryContinuousMapScriptPtr
+    field of eMapScriptState. If the byte is 1 it stores NULL in that field. The header comment gives
+    the same two forms, 0x75 0x0 with a pointer and 0x75 0x1 to end.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is ReadCutsceneCameraScriptWord, the same caller as the other two cutscene
+    commands, which suggests a shared command table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_cutscene_run_or_end_secondary_continuous_map_script'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- The callee description for ReadMapScriptWord says big-endian, while the cutscene reader description
+  says little-endian. The byte order of the pointer operand is not resolved here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

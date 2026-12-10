@@ -1,0 +1,27 @@
+name: t3_0x77_80D39BC
+address: '0x080D39BC'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for a battle object. It runs the handler for the object's current
+  state (ranked enemy setup, collision damage, or destroy), then advances the object's paused sprite by
+  one frame.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code loads oBattleObject_CurState from the object in r5, indexes a three-entry word table
+    with it, and calls the selected handler through bx. The table holds battle_initRankedEnemy, object_processCollisionDamage
+    and object_genericDestroy, which match an init, update and destroy pattern. After the handler returns,
+    it calls object_updateSpritePaused.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per
+    frame. That fits a per-frame update, but the caller's described job (recording a palette count) does
+    not explain why it reaches object state handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x77_80D39BC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The table is indexed by the raw state byte with no scaling, so the live state values must be 0, 4 and
+  8 for the three handlers. Which state number means which handler is not shown. It is also unclear why
+  a palette routine drives object updates.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

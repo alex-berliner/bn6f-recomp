@@ -1,0 +1,31 @@
+name: chatbox_reqBBS_80404C0
+address: '0x080404C0'
+kind: function
+status: probable
+summary: Opens the chatbox in its BBS layout. It clears the chatbox state (keeping four words at 0x4C-0x58),
+  selects a script from the script array, sets the text and cursor positions, queues the window tiles
+  and palette, and copies a tile row buffer.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It zeroes the 0x230-byte chatbox struct with ZeroFillByWord, then stores a script pointer and
+    cursor from the script array. It sets the script flags, copies 8 halfwords into the row buffer at
+    offset 0x68, and sets text, cursor and tile geometry fields. Finally it queues the window tile and
+    palette transfers.
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: All five callers are reqBBS-named functions, which fits a request handler that opens the BBS
+    chatbox. The readable C comment describes the same behaviour as the assembly.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_reqBBS_80404C0' bn6f | grep -v '//
+    symdb:'
+  result: '8 lines in 2 files: bn6f/asm/chatbox.s, bn6f/asm/reqBBS.s'
+readable_c: cport/src/game/chatbox.c
+open_questions:
+- What the BBS layout looks like on screen, what the script index selects, and what the fields at 0x1A-0x1F
+  and 0x84-0x88 control.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

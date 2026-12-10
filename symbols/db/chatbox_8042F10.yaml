@@ -1,0 +1,26 @@
+name: chatbox_8042F10
+address: '0x08042F10'
+kind: function
+status: hypothesis
+summary: Converts the first text parameter with chatbox_8042F34, then looks for the result in a zero-ended
+  table at byte_8044264. It returns 0 when the value is found and 1 when it is not.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function passes oChatbox_TextParam1 to chatbox_8042F34, then walks the word table starting
+    at byte_8044264 until it reads a zero entry. It sets r0 to 0 on a match and leaves it at 1 otherwise.
+    So the return value is inverted: 0 means the value was found.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called by the same three chatbox functions as chatbox_8042EC8. Together they likely decide
+    how the current text is handled, such as whether a character is in a special set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042F10' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The table is a list of words ended by zero, and the search compares whole words. The table contents
+    are not in the context, so the set it represents is unknown.
+open_questions:
+- What the entries in byte_8044264 are, and what the callers do with a found or not-found result.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

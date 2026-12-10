@@ -1,0 +1,34 @@
+name: eraseBeamObject_80D8E10
+address: '0x080D8E10'
+kind: function
+status: hypothesis
+summary: Per-frame update for a timed battle object. It runs one of three state handlers, which can start
+  the object, count down its lifetime and then destroy it. It refreshes the object's sprite on every frame.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine dispatches on CurState through a three-entry table. The entries are sub_80D8E34,
+    object_countdownTimerUntilDestroy and object_genericDestroy, so the object runs a start handler, then
+    a lifetime countdown, then a destroy handler.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the state handler returns, the routine always calls object_updateSprite, so sprite animation
+    runs every frame whatever the state.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: object_countdownTimerUntilDestroy is described as decrementing a lifetime timer and marking
+    the object destroyed when it runs out. This matches a timed effect, but the context does not name
+    the object type.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description does not
+    match a battle object tick, so the caller link is doubtful.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eraseBeamObject_80D8E10' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The context does not show that this object is an erase beam. The erase part of the name is not supported
+  by the code, which only shows a timed lifetime. The purpose of sub_80D8E34 is unknown. The caller description
+  also does not fit.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

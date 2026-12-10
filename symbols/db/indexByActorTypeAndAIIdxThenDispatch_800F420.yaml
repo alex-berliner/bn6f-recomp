@@ -1,0 +1,24 @@
+name: indexByActorTypeAndAIIdxThenDispatch_800F420
+address: '0x0800F420'
+kind: function
+status: probable
+summary: Picks an AI handler by the object's actor type and then by its AI index, and calls that handler
+  with the object in r5.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the AI data pointer from the battle object, takes the actor type byte and uses it to
+    index the table in r0 (4-byte entries). It then reads the AI index byte, uses it to index the chosen
+    subtable, and calls the handler with mov lr, pc and bx r0.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Several thin wrappers (battle_dispatchActorByTypeAndAIIdx_800F378, battle_dispatchActorAIByTypeAndAIIdx_800F394,
+    ai_dispatchByTypeAndIndex_800F3E8) each load a three-entry handler table for the virus, navi and player
+    types and tail-call this routine. This matches a shared dispatcher keyed by actor type and AI index.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'indexByActorTypeAndAIIdxThenDispatch_800F420'
+    bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+open_questions:
+- The contents of the handler tables and what each enemy AI routine does are not in this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

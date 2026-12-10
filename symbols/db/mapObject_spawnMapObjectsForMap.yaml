@@ -1,0 +1,32 @@
+name: mapObject_spawnMapObjectsForMap
+address: '0x0803516C'
+kind: function
+status: probable
+summary: Spawns the map objects for the current map. It reads the map group from the game state, picks
+  the internet or real-world spawn table, and calls the spawn handler for that group.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the game state pointer from the toolkit, reads the map group byte, and compares
+    it with INTERNET_MAP_GROUP_START. Groups at or above that value use the internet table with the index
+    offset removed. Other groups use the real-world table. It then loads a 4-byte handler address at group
+    index times 4 and calls it with the table offset, the handler address, and the game state in R0, R2
+    and R3.
+  refs:
+  - cport/src/game/asm03_1_0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: t4_mapEnterSetupObjectsAndFlags, a per-map entry routine that clears and respawns map objects,
+    calls this function. CutsceneCmd_spawn_or_free_ow_map_or_npc_objects also calls it. Both fit a routine
+    that spawns objects for the current map.
+  refs:
+  - cport/src/game/asm03_1_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'mapObject_spawnMapObjectsForMap' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm23.s, bn6f/asm/map_script_cutscene.s'
+readable_c: cport/src/game/asm03_1_0.c
+open_questions:
+- The contents of the two spawn jump tables and the individual handlers are not in the context. It is
+  unknown which objects each map group spawns.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

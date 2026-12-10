@@ -1,0 +1,28 @@
+name: t3_0xd4_80DFFB8
+address: '0x080DFFB8'
+kind: function
+status: probable
+summary: 'Per-frame state machine for a battle object: runs a handler picked by its current state (an
+  unnamed first state, a generic update, or a destroy), then refreshes its sprite.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads oBattleObject_CurState from r5, indexes a three-entry pointer table, and calls
+    the chosen handler. It then calls object_updateSprite, so every state ends with a sprite refresh.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The table entries are sub_80DFFDC, battle_updateObjectState and object_genericDestroy. The second
+    and third match a per-frame update and a destructor, which suggests the first entry is a setup or
+    idle state.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description (recording
+    a palette count) does not obviously involve object updates. The link may be a table reference rather
+    than a direct call, so the caller evidence is weak.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xd4_80DFFB8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What object type this is (the t3 and 0xd4 in the name are only address-based), and what sub_80DFFDC
+  does. The caller relationship is not clear.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

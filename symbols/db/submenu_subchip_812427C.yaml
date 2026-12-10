@@ -1,0 +1,23 @@
+name: submenu_subchip_812427C
+address: '0x0812427C'
+kind: function
+status: probable
+summary: 'Sub-chip folder menu step: sets an event flag, writes two values into the toolkit S2001c04 object,
+  moves the menu to state 0x10 and plays chatbox script 10.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The dispatcher submenu_subchip_dispatch_8124144 calls this as a mode step for the sub-chip folder
+    submenu, the same way it calls its sibling handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_812427C' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'It sets EVENT_170B, stores the constant 0x1770 at +0x28 of the S2001c04 object, copies its
+    +0x1c field to +0x2c, then follows the same chatbox steps as the sibling handler: state 0x10, index
+    copy, and script 0x0A.'
+open_questions:
+- What the S2001c04 object is, and why the constant 0x1770 is written to it, is not clear from this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

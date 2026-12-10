@@ -1,0 +1,29 @@
+name: t3_0x45_80CCA40
+address: '0x080CCA40'
+kind: function
+status: probable
+summary: State dispatcher for a battle object spawned onto a panel. It runs the init routine at state
+  0, the per-frame action tick at state 1, and frees the object at state 2.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState and uses it as an index into a three-entry pointer
+    table. Entry 0 is battle_initPanelSpawnedObject, entry 1 is battle_objectActionTick, and entry 2 is
+    object_freeSelf, so the state selects a stage in the object's life cycle.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callees match the stages. The init routine sets flags, loads the sprite and converts panel
+    coordinates. The tick routine runs the current action and advances the sprite. The free helper destroys
+    the object.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, which the context describes
+    as recording a queued-sprite palette count. That description does not match an object dispatcher,
+    so the caller link does not confirm the purpose here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x45_80CCA40' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The caller description does not obviously fit an object state machine. It is unclear which per-frame
+  loop calls this routine and when the state moves from 0 to 1 to 2.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

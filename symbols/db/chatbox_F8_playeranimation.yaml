@@ -1,0 +1,43 @@
+name: chatbox_F8_playeranimation
+address: '0x08041E80'
+kind: function
+status: probable
+summary: Dispatcher that reads an index byte from the chatbox state and calls the matching player-animation
+  handler from a 7-entry table. Those handlers play fixed overworld animations, wait for the player's
+  animation step, or sync the player's text state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the byte at [r4+1], multiplies it by 4, and uses it as an index into the
+    word table at off_8041E94. It then calls the handler at that address with mov lr, pc and bx r0.
+  refs:
+  - cport/src/game/chatbox.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The table holds seven handler addresses. Entries 1 and 5 both point to chatbox_cmd_playerFixedAnim_8041EE8,
+    and entries 4 and 6 both point to chatbox_scriptStepSyncPlayerTextState_8041F44. This shows the index
+    is a sub-type of player animation action.
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees' descriptions cover a fixed overworld player animation, a wait until the player's
+    sprite step finishes, and a sync of the player's text state. Together they match the dispatcher's
+    name.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_F8_playeranimation' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_clearWorkBuffers_8040DDC refers to this function. That link is weak, since the caller
+    is only described as zeroing the work area.
+  refs:
+  - cport/src/game/chatbox.c
+readable_c: cport/src/game/chatbox.c
+open_questions:
+- What chatbox_8041EB0 and chatbox_8041F10 do, since their descriptions are empty. It is also unclear
+  which script opcodes select each index value.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

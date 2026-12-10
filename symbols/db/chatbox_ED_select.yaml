@@ -1,0 +1,32 @@
+name: chatbox_ED_select
+address: '0x080412C8'
+kind: function
+status: probable
+summary: 'Handles a multiple-choice chatbox menu: moves the cursor on up and down input, plays sounds,
+  and on confirm starts the script branch for the chosen option.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the joypad state and the choice cursor position, scans a key table, and writes the
+    new cursor position. A sound effect plays when the cursor changes, which is typical menu cursor behavior.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It calls chatbox_setflags_3e with box-state bits, the same flag word used by the chatbox. PlaySoundEffect
+    is called for cursor movement and for the confirm or cancel sounds.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_ED_select' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When a choice is confirmed, it reads a script ID from the option table. If the ID is 0xff it
+    sets the script cursor and current script pointers directly. Otherwise it calls chatbox_config_80408D0
+    with that ID to load the chosen branch. This is consistent with a choice menu that branches the text
+    script.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed referrer is chatbox_clearWorkBuffers_8040DDC, a buffer-zeroing routine. That
+    link does not clearly show a choice-menu role, so it is weak evidence.
+open_questions:
+- What the ED in the name refers to. The only listed caller is a buffer-clearing routine, so the calling
+  context of the choice menu is unclear. The tail of the function was cut off in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,25 @@
+name: MapScriptCutsceneCmd_jump_if_current_navi_equals
+address: '0x0803797E'
+kind: function
+status: probable
+summary: Cutscene script command that reads a navi byte and compares it with the navi currently selected
+  on the PET. If they match, the script jumps to the target word that follows. If they differ, the script
+  skips the target word and continues.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads a navi byte with ReadMapScriptByte and gets the current navi from GetCurPETNavi.
+    On inequality (bne) it adds 6 to the cursor and returns. On equality it reads a jump word with ReadMapScriptWord,
+    moves it into r7, and returns.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed referrer is ReadCutsceneCameraScriptWord, the cutscene script reader. This is consistent
+    with the function being a branch opcode inside a cutscene script.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_jump_if_current_navi_equals'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- The numeric navi IDs and the mapping from GetCurPETNavi's return value to a navi name are not in the
+  context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

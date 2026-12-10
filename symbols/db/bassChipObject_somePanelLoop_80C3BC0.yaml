@@ -1,0 +1,30 @@
+name: bassChipObject_somePanelLoop_80C3BC0
+address: '0x080C3BC0'
+kind: function
+status: probable
+summary: Collects the panels in the desired columns that match the wanted and unwanted status flags and
+  are not on cooldown, then returns one of them at random as x and y.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loops over the desired columns in the object's extra variables and the three rows
+    of each. It reads each panel's status with object_getPanelParameters and tests it against wanted flags
+    in r2 and unwanted flags in r3. It also skips panels whose cooldown byte is nonzero. Each match is
+    packed as y shifted left 4 with x added and stored on the stack.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The random pick uses SWI 6 (Div) with the candidate count, and the remainder is used as the
+    index into the packed list. The result is returned as panel x in r0 and panel y in r1, or 0 when no
+    panel qualifies.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: bassChipObject_80C3B54 calls it twice, once with an enemy-side table and once with any valid
+    panel, and tests r0 for a nonzero result. That matches a lookup that returns a panel or fails.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_somePanelLoop_80C3BC0' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The name somePanelLoop does not say what the function does. A better name would describe a random valid
+  panel pick. The meaning of the flag values passed in r2 and r3 is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,22 @@
+name: RunTextScriptCommError_803CCB0
+address: '0x0803CCB0'
+kind: function
+status: probable
+summary: Runs one of the comm error text scripts from the fixed comm error text archive, choosing the
+  script by the number passed in.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function moves its argument r0 into r1 as the script index, loads the archive TextScriptCommError873B9E0
+    into r0, and tail-calls chatbox_runScript_803FD9C with those two values.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller sub_803CC14 has no description. The archive name and the chatbox runner callee both
+    point to a comm error message being shown in the chatbox.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunTextScriptCommError_803CCB0' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The meaning of each script index in the comm error archive is not known from the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

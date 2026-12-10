@@ -1,0 +1,23 @@
+name: navicust_NCP_BodyPack
+address: '0x0813CA4C'
+kind: function
+status: probable
+summary: 'A grouping handler that runs four body and shoe NaviCust program effects in turn: SuperArmor,
+  FlotShoe, AirShoes and UnderSht.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The body is four calls in sequence to navicust_NCP_SuperArmor, navicust_NCP_FlotShoe, navicust_NCP_AirShoes
+    and navicust_NCP_UnderSht, with no other logic. It is a fan-out of four sub-handlers.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: applyNavicustPrograms_813C684 dispatches it through navicust_jt_NCPs like any other program
+    handler. Its callee names all match the body and shoe part family, so the name BodyPack fits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_BodyPack' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+open_questions:
+- The callees' own effects are only partly known. navicust_NCP_UnderSht is a thin adapter that only returns
+  to its caller, so this grouping may do nothing for that part. The exact effects of SuperArmor, FlotShoe
+  and AirShoes are not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

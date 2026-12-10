@@ -1,0 +1,31 @@
+name: byte_80B4023
+address: '0x080B4022'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateBlock_80B4023. A second entry block of the battle terminate pointer
+  table, a close variant of the other terminate records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B3C14 points to this block with a .word in the table, placing it among the per-slot terminate
+    entries.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4023|battleTerminateBlock_80B4023'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B3C14; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its layout matches byte_80B4012 with small differences in a few bytes (0x24 and 0x85 where the
+    other has 0x14 and 0x9D), so it is a sibling record in the same family.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B4023|battleTerminateBlock_80B4023)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B4023:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x9D, 0x0,
+    0x11, 0x15 / .byte 0x0, 0x11, 0x36, 0x85, 0x0, 0xF0 / byte_80B4034:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x14, 0x9D, 0x0, 0x11, 0x35'
+open_questions:
+- The meaning of the differing bytes and the slot that selects this variant are not established by the
+  context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

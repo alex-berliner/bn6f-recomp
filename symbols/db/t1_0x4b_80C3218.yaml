@@ -1,0 +1,24 @@
+name: t1_0x4b_80C3218
+address: '0x080C3218'
+kind: function
+status: probable
+summary: Per-frame dispatcher for a battle object. It runs a setup handler in state 0, a collision action
+  step in state 1, and a destroy routine in state 2, then ticks the sprite animation.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads oBattleObject_CurState, selects one of three handlers from a word table, calls
+    it, and then calls object_updateSprite. The table holds sub_80C323C, object_collisionActionStep, and
+    battle_destroyObject in that order.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_8003C7A, the same dispatcher that refers to the other two. The
+    callee descriptions fit a setup, active, and teardown sequence, with collision handling in the middle
+    state and destruction last.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x4b_80C3218' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80C323C does in state 0. The unscaled table index raises the same question as the 0x45 dispatcher
+  about whether CurState is pre-multiplied.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

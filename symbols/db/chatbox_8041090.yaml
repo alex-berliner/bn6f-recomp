@@ -1,0 +1,37 @@
+name: chatbox_8041090
+address: '0x08041090'
+kind: function
+status: probable
+summary: 'Per-frame step that hides the chatbox: once the hide flag is set, it waits for the mugshot flag,
+  shrinks BoxY, steps OpenState down, then clears the transition flags. Returns 1 when fully hidden, else
+  0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_E6_end calls this routine when advancing or closing the chatbox on opcode 0xE6, and
+    the description of that caller says it clears or hides the box when nothing is queued. chatbox_E8_msgbox
+    also refers to it.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041090' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine tests the hide flag and the mugshot-active flag through chatbox_maskFlags_3e, and
+    it sets and clears transition flags with chatbox_setflags_3e and chatbox_clearFlags_3e. It calls chatbox_resetAndClearBuffers_8045F60
+    to wipe the buffers before closing.
+  refs:
+  - cport/src/game/chatbox.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The close sequence shrinks BoxY first, then steps OpenState down, and returns 1 only when both
+    are zero and the transition flags have been cleared.
+  refs:
+  - cport/src/game/chatbox.c
+readable_c: cport/src/game/chatbox.c
+open_questions:
+- The routine sets the hide flag again at the end, which is unusual for a close step. What the caller
+  does with that flag, and whether the Z result of chatbox_maskFlags_3e means bit set or bit clear, are
+  not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

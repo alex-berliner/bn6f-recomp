@@ -1,0 +1,23 @@
+name: GetBattleNaviStats203CB10Byte
+address: '0x08013816'
+kind: function
+status: probable
+summary: Returns one byte from a NaviStats record in the 203CB10 battle table, at the byte offset given
+  in r1.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function saves r1 into r4, calls GetBattleNaviStats203CB10Addr to get a base address in
+    r0, then loads one byte from [r0 + r4]. The name's Byte suffix matches the ldrb.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_copyNaviStatsByteToObject uses it to copy one NaviStats byte at offset 2 from the 203CB10
+    record into a battle object's navi stats record. That fits a per-field byte getter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetBattleNaviStats203CB10Byte' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+open_questions:
+- The function never sets r0 before calling the Addr routine, so the record index it uses is whatever
+  the caller left there. The exact record selection is not visible here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: ExpoSite_LoadGFXAnims
+address: '0x08062B64'
+kind: function
+status: probable
+summary: Loads the graphics animation scripts for one Expo Site area, picked by area index.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It shifts the area index left by 2 to get a table offset, reads the list pointer from off_8062B78,
+    and passes it to LoadGFXAnims. The table holds six area lists, each ending in 0xFFFFFFFF.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only callee is LoadGFXAnims, which loads a list of GFX animation scripts. That matches the
+    name. The listed caller copyTilemapLayerRowsToWindow_8030892 only shows a refers-to link, so the area
+    it is called with is not shown.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ExpoSite_LoadGFXAnims' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/ExpoSite/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- Which area index callers pass in. The context does not show which Expo Site area each index corresponds
+  to.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

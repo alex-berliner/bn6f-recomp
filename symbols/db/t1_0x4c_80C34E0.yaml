@@ -1,0 +1,23 @@
+name: t1_0x4c_80C34E0
+address: '0x080C34E0'
+kind: function
+status: probable
+summary: Per-frame dispatcher for a battle object's phase logic. State 1 runs the object's current phase,
+  states 0 and 2 go to two other handlers, and the sprite animation is ticked afterward.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry table by oBattleObject_CurState, calls the selected handler,
+    and then calls object_updateSprite. The middle entry is battleObject_runCurrentPhase, which the callee
+    description says tail-calls the phase handler table.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_8003C7A, which also refers to the other two dispatchers. The middle
+    state's callee is the phase runner, so this looks like the main behavior state of the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x4c_80C34E0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80C3504 and sub_80C36A0 do in states 0 and 2. The index scaling question is the same as for
+  the other two dispatchers.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

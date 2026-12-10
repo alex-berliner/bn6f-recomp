@@ -1,0 +1,29 @@
+name: t3_0x7f_80D5138
+address: '0x080D5138'
+kind: function
+status: probable
+summary: 'Per-frame state machine for a battle object: it runs the handler for the current state (setup,
+  linger during owner deletion, or destroy), then draws the blind effect for matching objects and advances
+  the sprite while paused.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function indexes a three-entry table with the object's CurState byte and calls the chosen
+    handler. The table holds e_initSidewaysMover, object_lingerDuringOwnerDeletion and object_genericDestroy,
+    so the states are setup, linger and destroy.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the state handler returns, the function calls handleRenderBlindForSpecificObjectsMaybe_80169BE
+    and object_updateSpritePaused. Both run every frame regardless of the state.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame.
+    That confirms this is a per-frame routine, but the caller's own description (palette count bookkeeping)
+    does not show how it chooses which object to run.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x7f_80D5138' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What the blind render step targets, and whether the linger state is used by a specific enemy type, are
+  not visible here. The name carries only the address, so it does not say what kind of object this is.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

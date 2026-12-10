@@ -1,0 +1,21 @@
+name: rfu_CB_sendData2
+address: '0x0814B290'
+kind: function
+status: probable
+summary: Forwards a value to the request callback with command 0x24, the same command used by the other
+  send-data callbacks.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function zero-extends r1 to 16 bits, sets r0 to 0x24, and tail-calls rfu_STC_REQ_callback.
+    It does no other work.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_REQ_sendData is listed as its caller, alongside rfu_CB_sendData and rfu_CB_sendData3, which
+    also pass 0x24 to the same callback.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_sendData2' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- Which send-data event triggers this path and what the 0x24 command means in game terms.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

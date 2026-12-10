@@ -1,0 +1,34 @@
+name: airspinObject_init_80D8908
+address: '0x080D8908'
+kind: function
+status: probable
+summary: Init state for the AirSpin battle object. It places the object on its panel. If the panel has
+  certain flags, it spawns an effect and removes the object. Otherwise it loads the sprite and collision,
+  sets facing velocity, HP 400, a palette, and a sound, then moves to the update state.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: airspinObject_80D88E0 is the per-frame tick that dispatches to init, update, or destroy by state.
+    This function is the init entry, which matches the AirSpin name.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'airspinObject_init_80D8908' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function first snaps the object to its panel and clears Z. It reads the panel flags with
+    object_getPanelParameters. If flag 0x10 is set and a second mask is also set, it spawns an effect,
+    clears the object from the battle list, and frees its memory. Otherwise it loads the sprite and collision,
+    sets the visible flag (flags |= 2), and sets X velocity to the facing direction times 0x40000. It
+    sets Timer2 to 4, NameID to 0xE5, HP and MaxHP to 0x190, steps to the front panel, sets the palette
+    from Param1, plays sound 0x120, and sets CurState to the update state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What the panel flag masks (0x10 and 0x3800000) represent in game terms is not known, so the removal
+  branch is only described, not explained. The C lift calls airspin_init, which is not in the context,
+  so it was not used as evidence.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

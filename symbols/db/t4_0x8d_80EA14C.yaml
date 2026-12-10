@@ -1,0 +1,24 @@
+name: t4_0x8d_80EA14C
+address: '0x080EA14C'
+kind: function
+status: probable
+summary: State dispatcher for a battle object that runs one of two unnamed handlers, or frees the object,
+  and then steps the object's sprite while its logic is paused.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry table with CurState. It calls sub_80EA170 or sub_80EA1BC for
+    the first two states and object_freeMemoryWrapper_8016C9C for the third. After the handler returns,
+    it always calls object_updateSpritePaused.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 refers to this routine, and the same table layout appears in the two sibling dispatchers.
+    The free handler at the end matches the teardown pattern seen there.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x8d_80EA14C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The purposes of sub_80EA170 and sub_80EA1BC are not documented, so the meaning of the first two states
+  is unknown. The state values are probably 0, 4 and 8, as in the siblings. It is also unclear why the
+  sprite step runs after every state, including the free state.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

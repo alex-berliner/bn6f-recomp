@@ -1,0 +1,32 @@
+name: byte_8121D84
+address: '0x08121D84'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSeqEntry_8121D84. One entry of the battle sequence table: a 550-frame timing
+  value followed by a short list of value pairs ending in a terminator.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8121C44 lists this label as its fourth pointer, between sibling entries of the same size,
+    so it belongs to the same record table.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121D84|battleSeqEntry_8121D84' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121C44; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The layout matches the other entries: a zero word, a timing word of 0x226, the pair list (4,1),
+    (0x10,2), (0x14,2), (8,2), and the 0xFFFFFFFF terminator. Only the timing and the last count differ
+    from its neighbours.'
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(byte_8121D84|battleSeqEntry_8121D84)::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8121D84:: / .byte 0x0, 0x0, 0x0, 0x0, 0x26, 0x2, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0x8, 0x0, 0x0,
+    0x0, 0x2, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x / byte_8121DB0::'
+open_questions:
+- The unit of the timing value and the role of the pair list are unknown from the context. The reader
+  of these records was not in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

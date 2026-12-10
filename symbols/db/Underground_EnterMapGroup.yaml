@@ -1,0 +1,25 @@
+name: Underground_EnterMapGroup
+address: '0x0807931C'
+kind: function
+status: probable
+summary: 'Sets up the current underground map when the player enters it: warp data, background, tiles,
+  map events, camera, sprites, text, map objects, and the after-jack-in cutscene check.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It stores a warp data pointer, picked from a table indexed by the map number, into the warp
+    object. It then calls a fixed sequence of loaders for tiles, events, camera, sprites, text and objects,
+    in the order a map load needs.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The cutscene callee is described as a map-enter trigger, which matches the role of this routine
+    as the map entry sequence. The listed caller, copyTilemapLayerRowsToWindow_8030892, does not look
+    like a map entry routine, so that link is doubtful.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_EnterMapGroup' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Underground/loader.s'
+open_questions:
+- The only listed caller does not fit a map entry routine, so the real entry point is unknown. The code
+  indexes by map number, though the name says map group.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

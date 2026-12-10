@@ -1,0 +1,26 @@
+name: rfu_STC_setSendData_org
+address: '0x0814ABEC'
+kind: function
+status: probable
+summary: Core send routine. It checks the target mask, the link state, and the data size against a parameter
+  table. It then fills the send entry of a connection slot with the data pointer, length, and flags, and
+  updates per-player state.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'All three callers pass their send request here: rfu_UNI_setSendData, rfu_NI_CHILD_setSendGameName,
+    and rfu_NI_setSendData. So this is the shared send path for the wrappers.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_setSendData_org' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function returns error codes 0x301, 0x401, 0x402, 0x500 and 0x800 on invalid state, target,
+    or size. Otherwise it disables interrupts, picks the lowest set slot bit, and writes the data pointer,
+    length, flags and a size difference into the rfuConnectionSlots entry. It also updates per-slot flag
+    bytes and a shared state byte.
+open_questions:
+- The listing is cut off before the end, so the final steps and return value are not fully known. The
+  meaning of the _org suffix and of the 0x40 and 0x20 flags is not explained in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

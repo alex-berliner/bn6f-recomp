@@ -1,0 +1,31 @@
+name: greatfirePossiblyOthersAiAttack_80ED8C4
+address: '0x080ED8C4'
+kind: function
+status: hypothesis
+summary: Attack-phase dispatcher for an AI attack keyed by hit element. It reads the element byte from
+  the attack vars and jumps to either the wood attack handler or sub_80ED924.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function is the same pattern as tornadoAiAttack_80ED454. It loads oAIAttackVars_HitElement
+    and uses it as a direct index into a two-word table. Entry 0 is ai_woodAttackHandler and entry 4 is
+    sub_80ED924.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: nullsub_105 is the empty stub at the start of the AI attack jumptable region, and this function
+    is one of the AI attack state handlers reached from there.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'greatfirePossiblyOthersAiAttack_80ED8C4' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The only handler with a description is ai_woodAttackHandler, which is a wood-element windup
+    and strike handler. The fire name is not supported by any callee shown here.
+open_questions:
+- 'The name may be wrong: The name says greatfire, but the only named handler here is ai_woodAttackHandler,
+  which is a wood-element handler. The name suggests a fire attack, and nothing in this function shows
+  fire.'
+- What sub_80ED924 does is unknown. The name greatfire is probably a guess from the function's place in
+  the AI attack table. The name should be checked against the other attack handlers in the same region.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

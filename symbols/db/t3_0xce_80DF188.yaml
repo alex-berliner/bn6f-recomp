@@ -1,0 +1,23 @@
+name: t3_0xce_80DF188
+address: '0x080DF188'
+kind: function
+status: hypothesis
+summary: Per-frame state dispatcher for a battle object with three states. It runs the handler for the
+  current state, then advances the sprite under time-stop rules. The first two handlers are unnamed, and
+  the third destroys the object.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code is the same shape as t3_0xcd_80DF0A4. It indexes a three-entry table by oBattleObject_CurState,
+    calls the handler, then calls object_updateSpriteTimestop.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The last table entry is object_genericDestroy, so the final state is probably removal of the
+    object. The first two handlers have no descriptions, so their roles are unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xce_80DF188' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80DF1AC and sub_80DF1FC do, and what the first two states represent for this object. The state
+  byte values are likely 0, 4 and 8.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

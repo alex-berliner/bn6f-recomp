@@ -1,0 +1,35 @@
+name: sprite_decompressTemp
+address: '0x08002B30'
+kind: function
+status: probable
+summary: Clears the sprite slot, then unpacks a compressed sprite into it only if that sprite key is not
+  already listed there. Used for temporary sprite loads, such as some objects in dimming attacks.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function first calls sprite_clearSlot_8002BCC, which returns the key in r0 and the slot
+    pointer in r5. It then loops over the slot's 12 halfword keys at offset 4 (loc_8002B52) and jumps
+    to loc_8002BB2 (failure) if the key is already present.
+  refs:
+  - cport/src/game/sprite.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: For a new key it checks the compressed data bit, the LZ77 size against the buffer limit, and
+    the slot count below 0xC. On success it stores the key and destination, then calls the LZ77 BIOS routine.
+    The source comment says only one sprite can be decompressed with this function at a time.
+  refs:
+  - cport/src/game/sprite.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers include battle_stateLoadObjectSprite, battle_initSpriteEffectObject, battle_objInitSpriteAndSpawn
+    and AI attack handlers, all of which load a battle object's art into a slot.
+  refs:
+  - cport/src/game/sprite.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_decompressTemp' bn6f | grep -v '// symdb:'
+  result: '26 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/sprite.s'
+readable_c: cport/src/game/sprite.c
+open_questions:
+- The exact game effects of the temporary slot are not in the context. The assembly comment mentions dimming
+  attacks as one example, and the other callers are not described in detail.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

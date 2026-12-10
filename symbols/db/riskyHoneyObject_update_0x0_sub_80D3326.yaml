@@ -1,0 +1,23 @@
+name: riskyHoneyObject_update_0x0_sub_80D3326
+address: '0x080D3326'
+kind: function
+status: hypothesis
+summary: Per-frame update for the honey object in its first state. It runs one step, then picks a stationary
+  or moving sub-routine based on horizontal velocity, then runs a final step.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function calls sub_80D3342 first. It then reads XVelocity: if that is zero it calls sub_80D3404,
+    otherwise it calls sub_80D343C. Last, it calls sub_80D3474 on both paths.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: riskyHoneyObject_update_0x0_80D31EC calls this function, which fits it being the update routine
+    for the honey object's state 0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3326' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The callees are not documented, so the stationary and moving behaviours are only inferred from the branch
+  on XVelocity. What sub_80D3342 and sub_80D3474 do is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

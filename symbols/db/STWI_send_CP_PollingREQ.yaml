@@ -1,0 +1,24 @@
+name: STWI_send_CP_PollingREQ
+address: '0x0814C624'
+kind: function
+status: probable
+summary: Sends a polling request for the connection to the parent. It issues command 0x20 through STWI_init,
+  clears the request flag in the STWI work block, and starts the command.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_REQ_pollConnectParent calls this function. The Polling name matches that caller, which checks
+    the state of the connect attempt.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_CP_PollingREQ' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function passes 0x20 to STWI_init. If the result is zero, it writes zero to pSTWIWork offset
+    4 and calls STWI_start_Command. This is the same shape as STWI_send_SP_EndREQ, with a different command
+    code and no argument.
+open_questions:
+- What STWI_init returns, and what the polling reply looks like. The label loc_814C63E in the callee list
+  is a local branch target, not a separate callee.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

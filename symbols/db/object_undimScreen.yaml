@@ -1,0 +1,30 @@
+name: object_undimScreen
+address: '0x0800BC88'
+kind: function
+status: probable
+summary: Runs the end of a battle screen fade for a battle object. On the first visit it starts a fade
+  chosen by the object's side, then destroys the object once the fade finishes.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_runCustomScreenPhase and object_updateChipNameDisplay both describe a dim, draw, undim
+    sequence, and object_undimScreen is the undim step in that sequence. sub_80E1808 dispatches this function
+    as one of its five actions.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_undimScreen' bn6f | grep -v '// symdb:'
+  result: '58 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first visit, the code reads the object's alliance, flips it, and passes it to battleObject_getIndex_800B892.
+    Only index 0 or 5 starts the fade (SetScreenFade with 0x38 and 4). Other indices destroy the object
+    immediately. Later visits wait while IsScreenFadeActive returns nonzero, then set the object's state
+    to CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/object.c
+readable_c: cport/src/game/object.c
+open_questions:
+- The fade direction is not confirmed by the code shown. The meaning of getIndex values 0 and 5, and of
+  the SetScreenFade arguments 0x38 and 4, are unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

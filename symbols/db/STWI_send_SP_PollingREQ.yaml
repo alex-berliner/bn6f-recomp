@@ -1,0 +1,23 @@
+name: STWI_send_SP_PollingREQ
+address: '0x0814C5AC'
+kind: function
+status: probable
+summary: Sends the search-parent polling request (code 0x1d) to the link layer and starts it, after clearing
+  a byte in the work block.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls STWI_init with 0x1d, then on success stores zero at pSTWIWork+4 and calls
+    STWI_start_Command. The send pattern is the same as the other request senders in the block.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller is rfu_REQ_pollSearchParent. The name of that caller and the word polling in this
+    function's name both point to a periodic check during the parent search.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_SP_PollingREQ' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The 0x1d code is not documented in the context. The dump also runs straight into the STWI_send_SP_EndREQ
+  block, which is listed as a callee here, so the exact function boundary is not clear from the listing.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

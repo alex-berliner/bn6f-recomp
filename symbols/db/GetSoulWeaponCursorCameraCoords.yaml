@@ -1,0 +1,35 @@
+name: GetSoulWeaponCursorCameraCoords
+address: '0x08142868'
+kind: function
+status: probable
+summary: Turns a packed pair of tile coordinates into the camera-relative x and y position of the soul
+  weapon cursor, in 16.16 fixed point. It subtracts the map's cursor camera offset.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: A Div by 0x100 splits the packed value into a quotient (used as y) and a remainder (used as
+    x). Each value is recentred on 0x80, multiplied by 32, and then the offset from GetSoulWeaponCursorCameraOffsetForMap
+    is subtracted. Finally 0x10 is added and the result is shifted left by 16.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The Beast SP init and update functions, and the cursor direction helpers, all use these coordinates
+    to place and aim the cursor. That supports reading the output as a screen or camera position for the
+    cursor.
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetSoulWeaponCursorCameraCoords' bn6f | grep
+    -v '// symdb:'
+  result: '11 lines in 3 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: GetSoulWeaponCursorCameraOffsetForMap is the only listed callee. The name of this function matches
+    its role as the source of the per-map camera offset that is subtracted here.
+  refs:
+  - cport/src/game/asm37_1.c
+readable_c: cport/src/game/asm37_1.c
+open_questions:
+- What the 0x10 offset is for, and what the packed tile pair encodes on the caller side.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

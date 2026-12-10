@@ -1,0 +1,24 @@
+name: rfu_REQ_pollSearchParent
+address: '0x08149C1C'
+kind: function
+status: probable
+summary: Sends a parent polling request on the wireless link. It first registers rfu_CB_pollSearchParent
+  as the wireless library callback, so the reply is handled by that function.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the address of rfu_CB_pollSearchParent, passes it to STWI_set_Callback_M,
+    then calls STWI_send_SP_PollingREQ. Registering the callback first and then sending the poll is a
+    clear request and reply pattern.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_81453F0 calls this function. The name 'SP' in the callee and the 'pollSearchParent' name
+    both point to the search-for-parent step of the link setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_pollSearchParent' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The exact game-level trigger in sub_81453F0 is not in the context. Whether the poll repeats on a timer
+  is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

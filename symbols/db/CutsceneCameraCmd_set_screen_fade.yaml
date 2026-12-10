@@ -1,0 +1,25 @@
+name: CutsceneCameraCmd_set_screen_fade
+address: '0x08037396'
+kind: function
+status: probable
+summary: Handles one cutscene camera script command by reading two bytes from the script and passing them
+  to SetScreenFade to change the screen fade during a cutscene.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: RunCutsceneCameraCommand dispatches to this handler from the camera script opcode, so it is
+    one command in a cutscene camera script.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_set_screen_fade' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The handler reads two bytes with ReadCutsceneCameraScriptByte, keeps the first in r4, and then
+    calls SetScreenFade. It advances the script pointer r1 by 3 (opcode plus two bytes). The name matches
+    the call to SetScreenFade.
+open_questions:
+- The argument order is unclear. The second byte read ends up in r0 and the first byte in r1, which does
+  not match the comment above the function (r0=byte1, r1=byte2). SetScreenFade has no description, so
+  the meaning of each fade parameter is not known.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

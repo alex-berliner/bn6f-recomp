@@ -1,0 +1,28 @@
+name: t3_0x6b_80D1B48
+address: '0x080D1B48'
+kind: function
+status: probable
+summary: 'Per-frame state dispatcher for a battle object: runs the spawn handler, the hit-or-timeout handler,
+  or the destroy handler based on the object''s current state byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState from the object in r5, indexes a three-entry pointer
+    table, and calls the selected handler. Table entries 0, 1 and 2 are battle_spawnInitCollision, battle_waitHitOrTimeoutUpdate
+    and object_genericDestroy.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees show a spawn, then a lifetime-and-hit phase, then a destroy phase. The state table
+    matches that lifecycle in order.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x6b_80D1B48' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described
+    as a palette-count recorder. That description does not explain a per-object dispatch, so the caller
+    link is unclear.
+open_questions:
+- Which object type this is (the name only gives the type id 0x6b). The caller link to the palette-recording
+  function needs checking, since that description does not match an object update.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,25 @@
+name: t3_0x27_80C8E08
+address: '0x080C8E08'
+kind: function
+status: hypothesis
+summary: Per-frame state dispatcher for battle object type 5 (id 0x27). It runs a setup handler first,
+  then two later handlers, and animates the sprite while ignoring time stop.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function dispatches on oBattleObject_CurState through a three-entry table: spawn_setupObjectSprite,
+    sub_80C8E6E, and sub_80C8F60. Then it always calls object_updateSpritePaused.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first entry is the sprite setup routine, which suggests state 0 is initialization. The later
+    two states are not yet described.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per
+    frame, so this is probably the object's per-frame update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x27_80C8E08' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80C8E6E and sub_80C8F60 do, and whether the last state is a removal or end-of-life state.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

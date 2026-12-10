@@ -1,0 +1,27 @@
+name: reqBBS_813E890
+address: '0x0813E890'
+kind: function
+status: probable
+summary: Redraws the BBS screen background by copying two tile blocks and then calling a helper that finishes
+  the layer setup.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'It calls CopyBackgroundTiles twice: once with a fixed tile table (tileIds_813DBE4) for a 0x17
+    by 0x10 region, and once with a tile table taken from reqBBS_GUI at offset 0x1c for a 0x1e by 0x14
+    region at the origin.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It ends with a call to call_sub_3005EBA using origin 0,0 and a 0x1e by 0x14 size, which covers
+    the full screen area used by the second copy.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Four BBS draw routines call it, so it is a shared screen-layout step rather than something tied
+    to one menu state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813E890' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/reqBBS.s'
+open_questions:
+- Which background layer each tile block targets and what call_sub_3005EBA finalizes are not stated in
+  the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

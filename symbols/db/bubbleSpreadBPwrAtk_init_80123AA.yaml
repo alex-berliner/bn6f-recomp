@@ -1,0 +1,24 @@
+name: bubbleSpreadBPwrAtk_init_80123AA
+address: '0x080123AA'
+kind: function
+status: probable
+summary: Sets up the start of a bubble spread B+power attack by writing its damage, extra damage, difficulty
+  tier, boost, and init flag, then returns the next step id 0x25.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function stores fixed values for Damage (0x46), ExtraDamage (0x0A), AiDifficultyTier (2),
+    AttackBoost2 (7, loaded from a literal), and InitFlag (2), then returns 0x25. It makes no calls, so
+    it only sets variables.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_dispatchBPwrAtkHandler runs this as one step picked by attack step id, the same pattern
+    as the other B+power init handlers in the same file.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bubbleSpreadBPwrAtk_init_80123AA' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+open_questions:
+- What the return value 0x25 selects as the next step, and whether the bubble spread name is correct for
+  these values.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

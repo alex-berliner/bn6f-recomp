@@ -1,0 +1,32 @@
+name: SkyACDCArea_EnterMapGroup
+address: '0x0807A8E0'
+kind: function
+status: probable
+summary: 'Map-enter setup for the Sky ACDC area: loads warp data, background animation, tiles, camera,
+  sprites and chatbox text for the current map, spawns its objects, then checks for the after-jack-in
+  cutscene.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'Stores a per-map pointer into the warp data slot, then calls the loaders in order: background
+    animation, map tiles, coordinate events, camera, tile copy, sprite setup, and chatbox text. It ends
+    by spawning objects and trying the after-jack-in cutscene. The sequence is a classic map-enter routine.'
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee descriptions each describe one map-load step, such as map tiles, camera init, tile
+    decompression and cutscene start on map enter. The listed caller copyTilemapLayerRowsToWindow_8030892
+    is only marked as referring to this function, and its tilemap row copy purpose does not clearly match,
+    so that link is weak.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyACDCArea_EnterMapGroup' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/SkyACDCArea/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- What the three warp table entries indexed by map number hold. Why copyTilemapLayerRowsToWindow_8030892
+  refers to this function is unclear.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

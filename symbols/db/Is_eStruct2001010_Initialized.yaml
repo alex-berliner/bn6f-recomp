@@ -1,0 +1,27 @@
+name: Is_eStruct2001010_Initialized
+address: '0x08003B1C'
+kind: function
+status: probable
+summary: Checks whether the eStruct2001010 state block has been initialized, by testing its first byte
+  against zero and leaving the result in the flags.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'e_isIdMatch uses it as a gate: it returns true only when eStruct2001010 is initialized and
+    its byte at offset 1 matches the given id.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Is_eStruct2001010_Initialized' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneCmd_wait_if_eStruct2001010_initialized, a cutscene wait command, depends on the same
+    initialized check, so the function is used to hold cutscene flow until that state block is ready.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads the byte at eStruct2001010 into r0, sets the Z flag with tst, and returns through lr.
+    Callers read the flags, so the result is nonzero only when the first byte is set.
+open_questions:
+- What code sets the first byte of eStruct2001010 and what that byte means beyond being a nonzero initialized
+  marker is not shown here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

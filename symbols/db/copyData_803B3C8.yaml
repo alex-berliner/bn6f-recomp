@@ -1,0 +1,27 @@
+name: copyData_803B3C8
+address: '0x0803B3C8'
+kind: function
+status: hypothesis
+summary: Reloads a second set of battle graphics, including chatbox tiles, into VRAM and RAM, lowers four
+  size or position fields in the toolkit render info, and blits toolkit entry 3.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_803A6E4 is the only known caller, and its purpose is not described in the context, so the
+    scene it belongs to is unclear.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copyData_803B3C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loader table includes chatbox tile graphics (chatboxTileGraphics_86A4A40) and a palette,
+    the same pattern as copyData_803B45C.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function subtracts 4, 2, 2 and 4 from halfword fields at offsets 0x16, 0x14, 0x1a and 0x18
+    of the render info, which suggests a layout or window size change, but the context does not confirm
+    this.
+open_questions:
+- What the render info fields at 0x14 to 0x1a mean, and why this layout is changed before blitting entry
+  3.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

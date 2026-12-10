@@ -1,0 +1,22 @@
+name: STWI_send_SC_StartREQ
+address: '0x0814C51C'
+kind: function
+status: probable
+summary: Sends a start request (command 0x19) for the search child mode of the wireless link.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls STWI_init with 0x19 and, when the result is zero, clears the flag byte at
+    offset 4 of pSTWIWork and calls STWI_start_Command. It takes no arguments beyond that flag.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_REQ_startSearchChild is the main caller, which matches the SC (search child) name. rfu_CB_disconnect
+    also calls it, which suggests it may be reused during disconnect handling.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_SC_StartREQ' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The callback rfu_CB_disconnect also calls this function, so it may do more than start a search. The
+  meaning of the cleared flag at offset 4 is unknown, and SC is taken to mean search child only from the
+  caller names.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

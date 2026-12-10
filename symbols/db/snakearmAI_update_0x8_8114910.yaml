@@ -1,0 +1,34 @@
+name: snakearmAI_update_0x8_8114910
+address: '0x08114910'
+kind: function
+status: probable
+summary: Starts a snakearm attack toward a target panel. It clears the facing flip, checks whether the
+  attack can run, sets the movement velocity and attack timing and damage from per-version tables, clears
+  the old collision region, and spawns a new one. If the check fails, it resets the script id to 0.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the version byte from the AI data and uses it to index tables for the velocity
+    source, the attack duration (0x5a), the damage and the extra damage. It then writes these to the attack
+    vars and the object velocity fields.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It converts the panel column and row to screen coordinates, computes X, Y and Z velocities with
+    battleCoordCalc_8114F6A, and then calls object_setAttack0 with attack id 0xa before spawning the collision
+    region.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is snakearmAI_main_update_81147F4. The callee sub_8114AF0 gates the branch,
+    and sub_8114AF0 in turn calls snakearmAI_panelTest_8114BB4, so the gate is a panel test.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_update_0x8_8114910' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The fail path only clears the script id and skips the attack setup. This matches a state that
+    either launches an attack or stays idle.
+open_questions:
+- The meaning of state 0x8 and the exact condition checked by sub_8114AF0 are not shown in the context.
+  The table contents and the meaning of the 0x84, 0x86 and 0x70 fields are also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

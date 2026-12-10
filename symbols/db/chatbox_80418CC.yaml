@@ -1,0 +1,27 @@
+name: chatbox_80418CC
+address: '0x080418CC'
+kind: function
+status: probable
+summary: 'Chatbox script opcode that checks a run of key items and starts one of two text entries: the
+  first if at least one of them is owned, the second if none are.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Only chatbox_EF_checkflag calls it, through the jt_ctrl_8041580 jump table, so it is one opcode
+    handler of the chatbox script interpreter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80418CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a start index from script offset 2 and a count from offset 3, then calls CheckKeyItem
+    on each index in that range. It stops at the first owned item, which keeps r2 at 0. If the loop ends
+    with no owned item, r2 becomes 1. The script byte at offset 4 or 5 is then used as the text id.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the chosen byte is not 0xFF it calls chatbox_config_80408D0 to start that text and returns
+    1. When it is 0xFF it advances the script pointer by 6 and returns 1. The callee CheckKeyItem is documented
+    as returning a key item flag.
+open_questions:
+- Which key items are listed in the script data, and what the 0xFF skip means for the script flow.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

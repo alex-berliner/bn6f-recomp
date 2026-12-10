@@ -1,0 +1,28 @@
+name: MrWeatherComp_LoadGFXAnims
+address: '0x0806A070'
+kind: function
+status: hypothesis
+summary: Loads the graphics animation script list picked by the value in r1 for Mr. Weather comp, by passing
+  that list to the generic LoadGFXAnims loader.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It shifts r1 left by 2 (index times 4), reads a pointer from the table off_806A084 at that offset,
+    and passes it to LoadGFXAnims. The function does nothing else.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee LoadGFXAnims loads a NULL-terminated array of GFX animation scripts, which fits a
+    pointer to a script list. No listed caller shows what r1 means.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_LoadGFXAnims' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/MrWeatherComp/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- The value in r1 is not shown by any caller. The 'weather type' wording comes only from the readable
+  C comment, so the meaning of the index is unverified.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: chatbox_80427E4
+address: '0x080427E4'
+kind: function
+status: hypothesis
+summary: Reads the BBS GUI request index, maps it through a byte table, stores the mapped value plus one
+  in the chatbox state, and moves the text cursor forward by 2 bytes.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code loads the byte at eReqBBSGui plus 0xF, uses it as an index into byte_813F380, adds
+    1, and stores the result at chatbox plus 0x4C. It then adds 2 to r4 and returns r0 = 1.
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is chatbox_FC_interface, which does not have a description, so the game-level
+    role of this step is inferred from the BBS request block it reads.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80427E4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+readable_c: cport/src/game/chatbox.c
+open_questions:
+- What the table at byte_813F380 holds, what the value stored at chatbox plus 0x4C is used for, and what
+  the 0xF offset in the BBS request block selects in game terms.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

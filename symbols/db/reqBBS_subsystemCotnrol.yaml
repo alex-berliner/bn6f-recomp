@@ -1,0 +1,35 @@
+name: reqBBS_subsystemCotnrol
+address: '0x0813F404'
+kind: function
+status: probable
+summary: Dispatcher for the Request BBS screen. Reads the current subsystem number and calls the matching
+  handler from the jump table.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads a byte at eReqBBSGui + SubsystemJumpTableOffset, reads the handler address
+    from ReqBBSSubSystemJumpTable at that offset, and calls it with mov lr, pc and bx r0. It saves and
+    restores r4 to r7, r8, r9 and r12 around the call.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The jump table lists open, update, exit and then several request steps in order. The first three
+    entries match the open, update and exit handlers, so the table index acts as the screen state.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: main_ runs the current game subsystem each frame. This function is the Request BBS entry point
+    that main_ reaches, so it runs once per frame while the BBS screen is active.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_subsystemCotnrol' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/main.s, bn6f/asm/reqBBS.s'
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- What sets the subsystem byte and in what order the states change is not shown here. The name has a typo
+  (Cotnrol), which is harmless.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

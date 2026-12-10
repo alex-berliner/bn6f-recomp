@@ -1,0 +1,27 @@
+name: chatbox_804247C
+address: '0x0804247C'
+kind: function
+status: probable
+summary: Starts a battle from a chatbox script command, reading the battle settings index from the script
+  bytes, then runs the drive-out event check and a screen fade.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Only caller is chatbox_FB_special, the 0xFB script opcode dispatcher, so this is one action
+    in the chatbox script command set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804247C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Builds a 16-bit index from script bytes 2 and 3, passes it to getBattleSettingsFromList0, then
+    calls StartBattle with r1 set to 1. The index is also passed to handleDriveOutEvents_803522E, and
+    SetScreenFade runs with arguments 0x2c and 0x10 before the function returns.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Sets the state byte at offset 4 to 1 once the battle is launched, and returns early if that
+    state byte is already nonzero, so the battle starts only once.
+open_questions:
+- The exact meaning of the fade arguments and of the state byte value is not known. It is also unclear
+  what the return value 0 means to the script dispatcher.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

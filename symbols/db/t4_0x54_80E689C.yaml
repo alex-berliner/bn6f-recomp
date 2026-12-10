@@ -1,0 +1,22 @@
+name: t4_0x54_80E689C
+address: '0x080E689C'
+kind: function
+status: probable
+summary: Same kind of state dispatcher for a time-freeze battle object. The middle step runs the screen-dim
+  action handler.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code is identical to t4_0x53_80E680C except the middle table entry, which is object_dispatchScreenDimAction.
+    The begin entry is object_timefreezeBegin and the end entry is object_timefreezeEnd.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 refers to this function, along with the other time-freeze dispatchers in the same
+    block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x54_80E689C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- It is not clear which state value selects the screen-dim middle step. The table indexing is unscaled,
+  as in the function above, so the exact state-to-entry mapping is uncertain.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

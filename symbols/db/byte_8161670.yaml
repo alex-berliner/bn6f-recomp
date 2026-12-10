@@ -1,0 +1,32 @@
+name: byte_8161670
+address: '0x08161670'
+kind: data
+status: probable
+summary: 'Proposed name: spriteFrameGfxData_8161670. Tile graphics data for sprite frames, shared by several
+  sprite graphics records that pair it with a 0xFF00FF colour key.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Five table records in dat37.s (dword_8156F40, dword_8156F58, dword_8157A74, dword_8157DEC, dword_815814C)
+    each point at this block alongside a 0x3C00 or 0x3C08 word and a 0xFF00FF key, which is the layout
+    of sprite frame graphics entries.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8161670|spriteFrameGfxData_8161670' bn6f
+    | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F40, dword_8156F58, dword_8157A74,
+    dword_8157DEC, dword_815814C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is about 1718 bytes of raw byte data with no palette header, consistent with packed
+    tile pixels rather than a table of values.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8161670|spriteFrameGfxData_8161670)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8161670:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xF0, 0x1, 0x4, 0x0, 0x7, 0x2, 0xEF, 0x6, 0x / .byte 0xF5, 0xF9, 0xE8,
+    0x20, 0xEF, 0x1D, 0x0, 0x0, 0xEE, 0x / .byte 0xFB, 0x11, 0xFB, 0xEE, 0xC, 0x1, 0x0, 0xDF, 0x1C, 0xE'
+open_questions:
+- Exact bit depth and which sprite set the tiles belong to are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

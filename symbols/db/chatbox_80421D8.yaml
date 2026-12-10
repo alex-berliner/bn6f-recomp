@@ -1,0 +1,30 @@
+name: chatbox_80421D8
+address: '0x080421D8'
+kind: function
+status: hypothesis
+summary: 'Script command that opens a new text slot: it copies a 3-byte chunk into a fresh chatbox text
+  buffer, ends it with a 0xE5 marker, and saves the script''s return position so the text can continue
+  from that slot.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It bumps a nesting depth counter, reads a source pointer chosen by the operand byte at r4+2,
+    and copies 3 bytes with CopyBytes into a 0x40-byte slot taken from chatboxTextSlots. It then writes
+    0xE5 at slot offset 3, advances the slot counter, and skips 3 bytes of script.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It stores the new slot pointer as the current text cursor and saves the old script cursor (script
+    position plus 3) in a stack-like table at offset 0x140, indexed by depth minus 1. It then sets r4
+    to the new slot and returns 1, which matches a jump or call into a sub-script.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_FA_print dispatches script command handlers by command byte and calls this function
+    as one of them, so it is a script opcode handler, not a helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80421D8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+open_questions:
+- The meaning of the 0xE5 marker and the exact role of the source table at offset 0x4c are not confirmed.
+  The return position at offset 0x140 is probably popped by a matching return opcode, but that handler
+  is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

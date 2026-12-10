@@ -1,0 +1,26 @@
+name: owPlayer_copyCoordsToNextCoordsAddOffsetToCoordsThenOffsetS200ace0Coords_809e1d8
+address: '0x0809E1D8'
+kind: function
+status: hypothesis
+summary: Saves the overworld player's current X, Y and Z into its Next fields, then moves the current
+  X, Y and Z by the offsets passed in r0, r1 and r2.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads the overworld player object from the game state pointer, copies X, Y and Z into the Next
+    fields, then adds r0, r1 and r2 to X, Y and Z and stores them back.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is CutsceneCmd_ow_player_coord_special, whose C comment shows it is a cutscene
+    command, so this is likely a cutscene step that moves the player by a relative amount.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_copyCoordsToNextCoordsAddOffsetToCoordsThenOffsetS200ace0Coords_809e1d8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
+open_questions:
+- 'The name may be wrong: The name says the offset is applied to S200ace0 coords, but the code reads and
+  writes the overworld player object (oOWPlayerObject_X/Y/Z and NextX/Y/Z) found through the game state.
+  The S200ace0 struct is not touched.'
+- Where the caller gets the r0 to r2 offsets, and whether the Next fields are used later for interpolation
+  or collision.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

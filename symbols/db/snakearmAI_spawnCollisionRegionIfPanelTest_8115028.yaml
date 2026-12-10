@@ -1,0 +1,24 @@
+name: snakearmAI_spawnCollisionRegionIfPanelTest_8115028
+address: '0x08115028'
+kind: function
+status: probable
+summary: Looks one X-velocity step ahead of the object, checks that panel's flags for 0x800000, and spawns
+  a collision region there only if that bit is set.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Adds XVelocity to X, converts the result with Y and Z into panel coordinates, calls object_getPanelParameters,
+    and tests the result against 0x800000. The spawn call runs only when the bit is set, so the name's
+    panel test matches the code.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Four snakearm attack and update functions call it, so the check runs during the snake arm's
+    attack and update steps and not on a fixed schedule.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_spawnCollisionRegionIfPanelTest_8115028'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The game meaning of the 0x800000 panel flag is not in the context. It is also unclear whether the one-step
+  lookahead is meant to match the snake arm's leading edge.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

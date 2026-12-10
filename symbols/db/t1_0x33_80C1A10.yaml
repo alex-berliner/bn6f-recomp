@@ -1,0 +1,27 @@
+name: t1_0x33_80C1A10
+address: '0x080C1A10'
+kind: function
+status: probable
+summary: 'Handler for a battle enemy object: state 0 initializes enemy 438, state 1 runs its current action,
+  state 2 frees the slot, and the sprite animation is advanced on every call unless time stop applies.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine jumps through a table indexed by CurState: battle_initEnemy438, battle_objectRunCurrentAction,
+    and object_freeMemory. After the jump it always calls object_updateSpriteTimestop, so animation keeps
+    running on every state.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The init callee is specific to enemy 438 and sets the name ID 0x1B6, so this handler is tied
+    to one enemy type rather than a generic object.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8003C7A refers to this routine together with the two other per-type handlers, which fits
+    a dispatch on object type.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x33_80C1A10' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What the enemy's actions do in game terms, since only the dispatcher is visible here, and whether this
+  handler is the only one used for enemy 438.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

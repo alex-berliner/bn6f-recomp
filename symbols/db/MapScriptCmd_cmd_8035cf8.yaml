@@ -1,0 +1,28 @@
+name: MapScriptCmd_cmd_8035cf8
+address: '0x08035CF8'
+kind: function
+status: probable
+summary: 'Script command 0x19: jumps to a destination script when the byte in the stream does not equal
+  the current time tier, otherwise skips past the command.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It has the same structure as MapScriptCmd_cmd_8035cd6 but uses beq instead of bne. It jumps
+    to the destination word when the stream byte differs from the tier, and otherwise adds 6 to r7 and
+    continues.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The header comment says the jump happens when byte1 is not equal to getTimeTierFromSum(), which
+    matches the branch logic.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: No callers or referrers are listed, so the dispatch side is not visible. The pairing with 0x18
+    suggests a true or false counterpart for the same tier check.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_cmd_8035cf8' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- Whether 0x18 and 0x19 are the only two tier checks in the script set, and what the tier represents in
+  game terms.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

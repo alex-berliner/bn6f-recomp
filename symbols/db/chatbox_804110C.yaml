@@ -1,0 +1,26 @@
+name: chatbox_804110C
+address: '0x0804110C'
+kind: function
+status: probable
+summary: Closes the textbox. It clears the text buffers, resets the box position and open state, hides
+  the chatbox, and returns 1.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function zeroes oChatbox_BoxY and oChatbox_OpenState_10, calls chatbox_resetAndClearBuffers_8045F60,
+    and sets the FLAGS_3E_HIDE_CHATBOX flag. Together these close and hide the box and wipe its text.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The callee descriptions match this reading: the reset routine wipes the text buffer for a fresh
+    box, and the flag helpers only set or clear bits in the chatbox flag word.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_E8_msgbox dispatches script opcodes through a jump table and calls this function as
+    one of its sub-handlers, so it is a script-driven close action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804110C' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/chatbox.s'
+open_questions:
+- What the return value 1 means to the dispatcher, which opcode number reaches this handler, and what
+  FLAGS_3E_UNK_0001 and FLAGS_3E_UNK_0008 control.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

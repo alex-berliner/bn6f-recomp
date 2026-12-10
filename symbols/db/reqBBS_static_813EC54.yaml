@@ -1,0 +1,21 @@
+name: reqBBS_static_813EC54
+address: '0x0813EC54'
+kind: function
+status: hypothesis
+summary: Starts a screen fade, sets the BBS state byte to 8 and plays the unselect sound effect, which
+  looks like a back or cancel step.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function fades the screen with arguments 0xc and 0x10, stores 8 into the byte at [r5], and
+    plays SOUND_UNSELECT_68 through PlaySoundEffect.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is reqBBS_static_813EC10, so the function is one branch of that BBS handler.
+    The callee names support a fade plus cancel sound, but the screen it leaves is not shown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_static_813EC54' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+open_questions:
+- Which menu choice triggers this path, and what state 8 does in the caller's state machine.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

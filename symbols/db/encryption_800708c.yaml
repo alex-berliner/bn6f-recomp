@@ -1,0 +1,29 @@
+name: encryption_800708c
+address: '0x0800708C'
+kind: function
+status: hypothesis
+summary: Looks up a 16-bit key in a fixed table of four key and value pairs. It returns the matching value
+  plus a given offset, and it loops forever if the key is missing.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function scans word_80070AC, which holds four halfword pairs (0x1000 with 0x0, 0x1010 with
+    0x50, 0x1020 with 0xDC, 0x1040 with 0xE6). It compares the input key in r0 against each key.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On a match it returns the paired value plus r1 in r0. If no key matches after four tries, it
+    jumps to loc_80070A0, which is an infinite loop.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'Three callers use it: anticheat_modCardsSet_8007004, anticheat_modCardsUnset_800701c and anticheat_modCardsTest_8007068.
+    All three are anticheat mod card routines, so this helper maps a card slot key to a byte offset for
+    them.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'encryption_800708c' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- 'The name may be wrong: The name says encryption, but the function only does a small table lookup and
+  an addition. It does not transform any data.'
+- Why the function hangs on an unknown key, and whether the table values are card slot offsets as the
+  callers suggest.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

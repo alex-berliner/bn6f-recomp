@@ -1,0 +1,32 @@
+name: chatbox_8042184
+address: '0x08042184'
+kind: function
+status: probable
+summary: Opens a text script command that prints a number into the next text slot, using a value looked
+  up from a table and formatted as BCD digits.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_FA_print dispatches to this handler by command byte, and the handler reads the command
+    byte at offset 3 just as chatbox_8041FB4 does.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042184' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The handler increments the same nesting depth byte, loads a 16-bit value through a pointer from
+    table off_8043C8C indexed by the command byte, and passes it with the byte at command offset 2 to
+    chatbox_formatBcdNumber_8042A14, with the destination at chatboxTextSlots plus 64.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee chatbox_formatBcdNumber_8042A14 formats a BCD-converted integer into a chatbox glyph
+    string with padding and alignment and writes a terminator. That matches a numeric value being drawn
+    into a text slot.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the call it records the slot pointer as the text cursor and the next command address as
+    the resume cursor, as the text-script handler does, so it ends the same way.
+open_questions:
+- What the value in the table at off_8043C8C represents, such as a count, an ID or a stat, and which screens
+  use this command, is not known.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

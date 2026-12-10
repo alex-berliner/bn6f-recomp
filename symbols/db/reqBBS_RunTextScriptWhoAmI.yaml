@@ -1,0 +1,28 @@
+name: reqBBS_RunTextScriptWhoAmI
+address: '0x08140A5C'
+kind: function
+status: probable
+summary: Starts one line of text from the Who Am I script archive. The caller picks the archive and script
+  by index, and the text runs in the chatbox.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_aiBeastSPageStep_80A5C9C starts the text script the first time it runs and then polls
+    chatbox state. That fits a function whose only job is to launch the script.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_RunTextScriptWhoAmI' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function shifts the archive index left by 2, loads a pointer from the TextScriptWhoAmIPtr
+    table, and passes that pointer and the script index to chatbox_runScript. Nothing else happens before
+    the call.
+  refs:
+  - cport/src/game/reqBBS.c
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- What the individual Who Am I scripts say, and which archive and script indices the Beast SP page uses.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

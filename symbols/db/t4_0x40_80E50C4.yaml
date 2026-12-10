@@ -1,0 +1,35 @@
+name: t4_0x40_80E50C4
+address: '0x080E50C4'
+kind: function
+status: probable
+summary: State dispatcher for a scripted effect battle object. State 0 sets up its extra variables and
+  enters the update state, state 1 ticks its effect script, and state 2 frees the object.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 is the only listed caller and refers to this function. The dispatch pattern matches
+    the other per-type handlers in the same group.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x40_80E50C4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads CurState from the object at r5 and calls the handler at that index in a three-entry
+    table. The entries are object_initExtraVarsAndEnterUpdate, object_scriptedEffectTick and object_freeMemory.
+    The C version confirms that the table is indexed by the raw state byte.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: object_scriptedEffectTick is described as a per-frame tick that spawns sub-effects from a script
+    and destroys the object when the repetitions run out. This fits state 1 as the running phase. object_initExtraVarsAndEnterUpdate
+    fits state 0 as the setup phase, and object_freeMemory fits state 2 as the exit.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/asm31_80E0F02.c
+open_questions:
+- The assembly has no bounds check on CurState, so the behaviour for states 3 and above is unknown. It
+  is also not shown which state values the caller sets for this object type.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: t3_0x3a_80CB284
+address: '0x080CB284'
+kind: function
+status: probable
+summary: 'Per-frame driver for a type 0x3a battle object, which behaves like a projectile: its state handler
+  sets up an arcing flight, runs the action update with hit effects, or clears its owner link on destroy,
+  and then its sprite is ticked every frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function indexes a three-entry handler table by oBattleObject_CurState, calls the chosen
+    handler, then always calls object_updateSprite. The table shape matches t3_0x39_80CB0DC.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The three handlers are object_initArcingProjectile (flight setup toward a target panel), battle_objectActionUpdate
+    (clears collision, spawns a hit effect and moves to destroy state), and object_destroyClearOwnerBackref
+    (destructor that clears the owner's pointer). Together they form a projectile life cycle.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller listed is the scene per-frame routine, which gives little detail about this
+    object's role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x3a_80CB284' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The specific attack this type 0x3a object represents is not known. The caller only shows it is driven
+  per frame, and that caller's own description (recording a palette count) looks unrelated to dispatch.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

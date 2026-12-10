@@ -1,0 +1,22 @@
+name: CutsceneCmd_nop_803825e
+address: '0x0803825E'
+kind: function
+status: probable
+summary: Cutscene script command 0x5d that does nothing except skip its own command byte.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The body only advances the script position r7 by one and sets r0 to 1 before returning. It makes
+    no calls and touches no game state, which matches the nop label and the source comment.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ReadCutsceneCameraScriptWord refers to this function, so it is reached as one of the cutscene
+    camera command dispatch entries.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_nop_803825e' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- Why command 0x5d exists as a no-op, for example whether it is a placeholder or a leftover from an earlier
+  version, is not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

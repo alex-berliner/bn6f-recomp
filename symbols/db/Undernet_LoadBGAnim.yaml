@@ -1,0 +1,37 @@
+name: Undernet_LoadBGAnim
+address: '0x0807CF24'
+kind: function
+status: probable
+summary: Sets up the animated background for the current Undernet map by installing its scroll callbacks,
+  turning on its extra LCD control bits, and loading its background animation data.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the map number from the game state and uses it to index a table of 16-byte entries.
+    Each entry holds three callback pointers and a flag word. The callbacks go to SetBGScrollCallbacks,
+    and the flag word is ORed into the LCD control value.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It then reads a per-map pointer from a second table and passes it to LoadBGAnimData, so it loads
+    a map-specific animation list.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Undernet_EnterMapGroup calls it next to Undernet_SpawnMapObjectsForMap, which fits a map setup
+    step run when a map group is entered. sub_80343B0 also refers to it, but that caller is a world-map
+    routine, so its role here is unclear.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Undernet_LoadBGAnim' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Undernet/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- All four callback entries point to empty nullsubs, so the scroll callbacks do nothing in this build.
+  All four animation data pointers lead to the same block, which holds battle background names, so it
+  is unclear whether a battle background is reused on the Undernet maps. The meaning of the 0x800 flag
+  bit is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: reqBBS_static_draw_813E0F8
+address: '0x0813E0F8'
+kind: function
+status: probable
+summary: 'Sets up the BBS screen on entry: clears the GUI fields, loads graphics and palettes, starts
+  the screen fade, spawns the sprite records, and then picks the next screen state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_cb_draw_813E0A4 reaches this routine through jump-table entry 0, which is the first state.
+    That fits an entry or setup state rather than a steady-state draw.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_static_draw_813E0F8' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It zeroes the cursor, page and animation fields, then calls many load and setup routines (VRAM,
+    uncompress, render info, overlay palette, screen fade). It spawns records from byte_813DBDC. It then
+    reads totalNewRequests at offset 0x1E. If that is nonzero and the byte at offset 5 is zero, it sets
+    the state to 0x28 and writes 0x5F40 through the render info pointer. Otherwise it sets the state to
+    4, calls reqBBS_drawHeaderText, and writes 0x40 instead. The state values match the jump-table offsets
+    used by reqBBS_cb_draw_813E0A4.
+open_questions:
+- The name suggests a static draw, but the routine is mostly setup. What totalNewRequests and the byte
+  at offset 5 represent, and what states 4 and 0x28 show on screen, are not in the context. The reqBBS_drawHeaderText
+  call is not listed among the callees.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

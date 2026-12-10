@@ -1,0 +1,34 @@
+name: TakeBugfrags
+address: '0x0803D0C8'
+kind: function
+status: probable
+summary: Takes a set amount of BugFrags from the protected game-state counter, re-encrypts the stored
+  value, and returns a result code (0 taken, 1 empty, 2 not enough or tampered).
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function first calls encryption_bugfrags_8006fd0 and returns 2 when its Z flag says the
+    value was tampered with. Otherwise it reads oGameState_ProtectedBugfrags and subtracts the amount
+    in r0.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If the counter is already zero the function returns 1. If the subtraction would go negative
+    it adds the amount back and returns 2. Otherwise it stores the new count, returns 0, and calls encryption_bugfrags_8006fac
+    to re-encrypt the value.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ow_bugfragTraderExchange describes this as taking 10 BugFrags before granting a chip, and CutsceneCmd_give_or_take_bugfrags
+    is a cutscene command that gives or takes BugFrags. Both fit a take-and-check-result routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TakeBugfrags' bn6f | grep -v '// symdb:'
+  result: '7 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm28_0.s, bn6f/asm/chatbox.s,
+    and 1 more'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The result codes 0, 1 and 2 match the convention in the TakeItem callee description, so the
+    same meaning is likely used here.
+open_questions:
+- The code uses r0 after the first bl call, so the amount to take may be returned by encryption_bugfrags_8006fd0
+  rather than passed in. It is not clear which of these is true, and the caller that sets the amount has
+  not been checked.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

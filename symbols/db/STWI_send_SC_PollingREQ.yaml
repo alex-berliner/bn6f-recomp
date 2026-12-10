@@ -1,0 +1,21 @@
+name: STWI_send_SC_PollingREQ
+address: '0x0814C540'
+kind: function
+status: probable
+summary: Sends a polling request (command 0x1a) for the search child mode of the wireless link.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function is nearly identical to STWI_send_SC_StartREQ. It calls STWI_init with 0x1a, clears
+    the flag byte at offset 4 of pSTWIWork when the result is zero, and calls STWI_start_Command.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller is rfu_REQ_pollSearchChild, which fits a repeated poll made while searching
+    for a child unit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_SC_PollingREQ' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The reply handling and the exact meaning of the poll are not visible in this code.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

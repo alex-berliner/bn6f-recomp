@@ -1,0 +1,27 @@
+name: greatfireAPwrAtk_init_8011BD0
+address: '0x08011BD0'
+kind: function
+status: hypothesis
+summary: 'Setup step for the Greatfire power attack: computes its base damage with the Beast Out multiplier,
+  sets an extra damage value of 0x8A, sets the init flag, and returns the next step id 0x35.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function passes base 0x32 and multiplier 0x1E to battle_beastPwrAtk_addScaledBase_8012642,
+    stores the result as Damage, stores 0x8A as ExtraDamage, sets InitFlag to 1, and returns 0x35 in r0.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_dispatchBPwrAtkHandler selects this init by step id from a jump table, and the callee's
+    description says it adds base damage times the Beast Out multiplier, which fits a damage setup for
+    a beast-related power attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'greatfireAPwrAtk_init_8011BD0' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+open_questions:
+- 'The name may be wrong: The name says the attack is an A power attack, but the only caller is battle_dispatchBPwrAtkHandler,
+  which runs the B plus power attack handlers. The A in the name may be correct for the attack itself,
+  or the name may be wrong. This needs checking against other Greatfire handlers.'
+- Why the name says A when the caller is the B power attack dispatcher, and what the return value 0x35
+  stands for (probably the next attack step id).
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

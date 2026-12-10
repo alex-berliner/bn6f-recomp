@@ -1,0 +1,32 @@
+name: byte_8176D64
+address: '0x08176D64'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEffectWaveTable_8176D64. Table of wave-shaped values that rise to about
+  0x7F or 0x80 and fall back, probably a sine-like curve for battle effects.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Two effect records (dword_8157390 and dword_8157AB0) point at this block. The caller note calls
+    it effect palette data, but the content does not match that.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8176D64|battleEffectWaveTable_8176D64'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157390, dword_8157AB0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Values climb smoothly from 0x00 toward 0x7F and 0x80 and then descend, with runs of 0x11, 0xEA
+    and 0xFC. This looks like a periodic curve, not a list of colour words.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8176D64|battleEffectWaveTable_8176D64)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8176D64:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x1, 0xDA, 0x80, 0x80, 0xDA, 0x7F, 0x7F / .byte 0x7, 0xF8, 0xC0,
+    0xAE, 0x92, 0x8C, 0x88, 0x8A, 0x9C, 0 / .byte 0x41, 0x4D, 0x65, 0x69, 0x7D, 0x7D, 0x7F, 0x7F, 0x7F, '
+open_questions:
+- Whether this really is a palette, as the caller note suggests, or a curve used for effect timing or
+  displacement.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

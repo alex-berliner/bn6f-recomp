@@ -1,0 +1,25 @@
+name: GraveyardImmortalArea_UnkFunction_807ee68
+address: '0x0807EE68'
+kind: function
+status: hypothesis
+summary: Per-map hook for the Graveyard Immortal Area. It reads the current map number and calls the routine
+  for that map from a three-entry table. All three entries are empty stubs, so it currently does nothing.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the map number from the game state, shifts it by 2 to form a word index,
+    and calls the pointer at off_807EE80 plus that index. The table has only three entries, and each points
+    to a nullsub (nullsub_88, nullsub_89, nullsub_90).
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_80343B0, which is described as a world-map animation routine.
+    That does not match a graveyard area, so the link is probably just a data reference to this table
+    or a shared pattern, not a real call from that routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_UnkFunction_807ee68'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
+open_questions:
+- What calls this hook each frame or on entry, and whether any map in this area ever gets a real routine
+  in place of a nullsub.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

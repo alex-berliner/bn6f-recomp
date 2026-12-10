@@ -1,0 +1,37 @@
+name: CutsceneCmd_flag_cmd_8038466
+address: '0x08038466'
+kind: function
+status: probable
+summary: Cutscene script command that reads a byte operand. A zero byte runs the flag sync routine and
+  any other value runs the flag reset routine. It then skips the 2-byte command.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads one script byte with ReadMapScriptByte using r6 = 1, compares r4 to 0, and
+    branches to testSetClearFlags_803553c on zero or clearSetFlags_80355a8 otherwise. It then adds 2 to
+    r7 and returns 1.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ReadCutsceneCameraScriptWord is listed as the caller, so this is one of the command handlers
+    in the cutscene script stream. The context does not show a dispatch table, so the exact opcode mapping
+    is taken from the source comment.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_flag_cmd_8038466' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee descriptions say testSetClearFlags_803553c synchronizes derived flags and clears
+    a trigger flag, while clearSetFlags_80355a8 resets five story flags and sets one other flag. The command
+    therefore toggles between these two flag operations based on its operand.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/map_script_cutscene.c
+open_questions:
+- The meaning of the operand values beyond zero and non-zero is not in the context. The exact story effect
+  depends on the flag contents of the two callees, which are only summarized here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,25 @@
+name: spawnType3_0xb6_80DC22C
+address: '0x080DC22C'
+kind: function
+status: probable
+summary: Spawns a type 3 battle object 0xB6 on the caller's panel. It copies position, element, damage
+  disabler and alliance flags from the caller, then sets a header flag.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Pushes the argument registers, calls object_spawnType3 with r0 set to 0xB6, and restores the
+    arguments. On success it writes panel X, panel Y and element from the saved values, copies the damage
+    counter disabler from r6, and copies the alliance and direction flip field from the calling object.
+    It then sets bit 0x10 in the header flags.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: object_phase100SpawnT3b6 calls this routine when its timer phase runs. It spawns the 0xB6 object
+    at the objects panel, with a parameter derived from the damage, which matches the panel and element
+    arguments used here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnType3_0xb6_80DC22C' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of bit 0x10 in the header flags and the role of r6 are not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: encryption_80070bc
+address: '0x080070BC'
+kind: function
+status: probable
+summary: Rebuilds a 512-byte XOR-obfuscated copy of the event flag range starting at EVENT_2020. Each
+  flag that is set is written into the buffer with a key byte applied.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop runs 0x200 times, moving through event flags from EVENT_2020 upward. Each step calls
+    TestEventFlag. If the flag is set, the function writes byte_2001600[i] XOR 0xFE into the buffer at
+    oToolkit_Unk2004e24_Ptr at index i.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: submenu_chipLibraryMergeNewFlags works with the per-chip newly obtained flags at 0x2020. battle_handAddChip
+    and battle_setEntryFieldAndAIDataFlag also write to this flag range, so the buffer appears to be a
+    protected copy of the chip flags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'encryption_80070bc' bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The XOR with a fixed key table gives the save data a simple obfuscation, which is why the name
+    mentions encryption.
+open_questions:
+- Whether the 0x200 byte buffer is the save data copy that the anti-cheat routines read, and what the
+  key table byte_2001600 contains.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

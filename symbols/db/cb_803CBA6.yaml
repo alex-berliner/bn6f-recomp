@@ -1,0 +1,22 @@
+name: cb_803CBA6
+address: '0x0803CBA6'
+kind: function
+status: hypothesis
+summary: Per-frame callback that picks one of four screen or mode handlers from a mode byte and runs it.
+  One of the handlers is the screen fade routine.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: main_ is the main game loop and calls this function each frame as part of running the current
+    subsystem. The name cb suggests a callback, which fits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cb_803CBA6' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the byte at byte_2008978, uses it to index a four-entry table of handler
+    pointers, and calls the selected one. The last entry is t1_screenFadeBlankAndDispatch.
+open_questions:
+- The three handlers sub_803CBD0, sub_803CC14 and sub_803CC28 are unnamed, so the modes they serve are
+  unknown. The meaning of byte_2008978 is also unknown from this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

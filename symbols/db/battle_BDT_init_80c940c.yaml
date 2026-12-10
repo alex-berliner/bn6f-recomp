@@ -1,0 +1,36 @@
+name: battle_BDT_init_80c940c
+address: '0x080C940C'
+kind: function
+status: probable
+summary: 'Sets up a new BDT battle object on the field: loads its sprite and animation, sets facing and
+  palette, builds its collision data, plays a sound, and hands off to the update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_BDT_main_80c93cc drives this object through init, update and destroy states, and this
+    function is the init step. It ends by setting the state to the update phase and calling battle_BDT_update_80c94bc.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battle_BDT_init_80c940c' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads a sprite, sets the animation (index 2, or chosen from Param1 and Param2),
+    sets flip and palette, places the object on its panel, and creates collision data. It sets a collision
+    hit effect and optional status effects from Param3 and Param4, then plays sound 0xC6 or 0xBA depending
+    on Param2. If collision data cannot be allocated, it frees the object and returns.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: A source comment says this may be used for all thunder related objects. The name BDT is not
+    expanded anywhere in the context.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What BDT stands for, and which attack or object it is. The thunder link comes only from a code comment.
+  The meanings of Param1 to Param4 are not given.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

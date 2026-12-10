@@ -1,0 +1,25 @@
+name: t1_0x1e_80BCB50
+address: '0x080BCB50'
+kind: function
+status: probable
+summary: 'State dispatcher for a navi battle sprite object: it spawns the sprite, runs its per-phase update,
+  or frees it, then updates the sprite every frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code reads the object's current state byte, indexes a three-entry pointer table, and calls
+    the chosen handler. After the handler returns, it always calls object_updateSprite, so the sprite
+    ticks every frame in every state.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_spawnNaviSprite sets up the sprite from its related navi object, battle_naviSpritePhaseUpdate
+    handles the navi object's phases, and object_freeMemory releases the slot. Together they form a spawn,
+    update and free lifecycle. sub_8003C7A only refers to this routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x1e_80BCB50' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- As in the sibling routine, the state byte is used directly as a byte offset into a table of 4-byte pointers,
+  so the state-to-handler mapping is inferred from table order. The real state values and the exact role
+  of sub_8003C7A are not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

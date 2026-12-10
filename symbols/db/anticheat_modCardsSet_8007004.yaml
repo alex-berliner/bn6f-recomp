@@ -1,0 +1,24 @@
+name: anticheat_modCardsSet_8007004
+address: '0x08007004'
+kind: function
+status: hypothesis
+summary: Writes one decoded byte into a card-related buffer. The byte is read from a scrambled table (XOR
+  0x8D) at an index supplied by encryption_800708c.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls encryption_800708c and uses its result as an offset. It reads byte_2000670
+    at that offset, XORs it with 0x8D, and stores the result at the same offset in a buffer. That buffer
+    pointer is loaded from the register base r10 plus 0x8C.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: No callers are listed, so the purpose cannot be checked against a calling context. The name
+    suggests it writes card data, but the context does not confirm the buffer holds cards.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'anticheat_modCardsSet_8007004' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- No callers are listed. The meaning of encryption_800708c and of the buffer at r10 plus 0x8C is not known.
+  Whether the stored value is card data or an anti-cheat copy is unclear.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

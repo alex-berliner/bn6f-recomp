@@ -1,0 +1,25 @@
+name: isScreenFadeActive_80062FC
+address: '0x080062FC'
+kind: function
+status: probable
+summary: Checks whether the second screen fade slot is still running. It returns that slot's active flag
+  compared with 1.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads oScreenFade_Size as the offset, then runs the same shared code as IsScreenFadeActive.
+    That code reads the ActiveFlag byte at the slot base plus the offset and compares it with 1, so this
+    is the second fade slot.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both callers are sound fade-sequence routines. sound_stepFadeSequence latches the next fade
+    state once the fade is done, and sound_playFadeSoundStep clears a state byte when the fade ends. Together
+    they suggest the second slot is used by the audio fade sequence to know when the fade has finished.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'isScreenFadeActive_80062FC' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+open_questions:
+- Whether the second slot is only used for audio-driven fades, and which game transitions use it, is inferred
+  from two sound callers and is not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

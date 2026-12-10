@@ -1,0 +1,24 @@
+name: t3_0x5b_80CFCF8
+address: '0x080CFCF8'
+kind: function
+status: probable
+summary: Per-frame handler for one battle object. It runs a state-specific routine from a table (init,
+  a middle state, or destroy) and then ticks the object's sprite.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code loads a three-entry pointer table indexed by oBattleObject_CurState, calls the selected
+    entry, then calls object_updateSprite. This is a state dispatcher that also advances the sprite every
+    frame.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'The callees explain the states: battle_initSpriteObjectState finishes spawning the object,
+    object_genericDestroy frees it, and object_updateSprite is the per-frame sprite ticker. The only listed
+    caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description is about palette counts,
+    so it adds little.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x5b_80CFCF8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- sub_80CFD64, the middle state routine, has no description, so the main behaviour of this state is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

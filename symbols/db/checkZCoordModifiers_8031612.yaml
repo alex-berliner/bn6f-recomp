@@ -1,0 +1,30 @@
+name: checkZCoordModifiers_8031612
+address: '0x08031612'
+kind: function
+status: probable
+summary: Finds the Z-coordinate modifier record for an overworld object's grid cell and runs the handler
+  it names, returning that handler's result.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Several callers are sprite setup and priority routines, and camera_stepTowardsTarget also calls
+    it. The callers are all working on object or sprite draw state, which fits a Z-coordinate modifier
+    lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'checkZCoordModifiers_8031612' bn6f | grep -v
+    '// symdb:'
+  result: '23 lines in 6 files: bn6f/asm/asm03_0.s, bn6f/asm/asm29.s, bn6f/asm/asm38.s, bn6f/asm/npc.s,
+    and 2 more'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It converts the object position to a grid cell with getOWObjectGridCellIndex_80316F8, finds
+    the entries for that cell with findFirstEntryWithId_8030B1E, and picks the record whose start value
+    at offset 0xA is the closest match to the object's Z value.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The chosen record is stored at [r5+0x14] and its byte at +3 selects a handler from dword_8031690.
+    A value of 0xFF means no handler. The handler's r0 and r1 are returned.
+open_questions:
+- Some handlers in the table are battle panel distance functions, and one callee has a proposed name that
+  refers to a textbox cursor. The exact meaning of the returned values for the callers is not established.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

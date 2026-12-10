@@ -1,0 +1,22 @@
+name: GetBattleNaviStats203CB10Addr
+address: '0x08013690'
+kind: function
+status: probable
+summary: Returns the address of one entry in the battle navi stats table at eBattleNaviStats203CB10. It
+  multiplies the index by the entry size and adds the table base.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The code is pure address arithmetic: index times oNaviStats_Size, plus the address loaded from
+    off_801369C, which points to eBattleNaviStats203CB10. It makes no other calls.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The two callers are the byte and halfword accessors for the same table. They read values from
+    the entry this function returns, so the table holds per-navi stats.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetBattleNaviStats203CB10Addr' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+open_questions:
+- What each field in a navi stats entry is, and what the index refers to in game terms.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

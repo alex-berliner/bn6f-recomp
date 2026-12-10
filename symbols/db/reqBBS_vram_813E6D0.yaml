@@ -1,0 +1,32 @@
+name: reqBBS_vram_813E6D0
+address: '0x0813E6D0'
+kind: function
+status: probable
+summary: 'Sets up the BBS screen graphics: clears VRAM and the palette buffer, loads the common BBS tiles
+  and palette, then loads the tiles and palette for one board. The board is picked from a byte at [r5+4]
+  (values 0 to 4), then the tile map and battle scene records are reset.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_static_draw_813E0F8 calls this function, which fits a BBS screen drawing step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_vram_813E6D0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function clears VRAM and the palette buffer, then calls decompAndCopyData on a shared init
+    list (byte_813E6FC). It then selects one of five per-board lists (off_813E758) using the byte at [r5+4]
+    and runs decompAndCopyData again.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Each per-board list uses the same palette buffers (palette_3001960 and unk_30019C0/unk_30019E0)
+    with a 0x20 or 0x60 size, and ends with a null entry.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The last two calls clear the tilemap buffer (ZeroFillGFX30025c0) and reset the battle scene
+    records (battle_resetEStructRecords_8046664). The second one is a battle function, so it may be a
+    shared routine.
+open_questions:
+- r5 is saved but never loaded in this function, so the board index depends on the caller's state. It
+  is also unclear why a battle records reset is needed here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,22 @@
+name: chatbox_8045EEC
+address: '0x08045EEC'
+kind: function
+status: hypothesis
+summary: Reads one word from the active chatbox state block, at offset 0x4c plus four times the given
+  index, and returns it.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the chatbox pointer from the toolkit struct and reads a word at (0x4c + 4
+    * index) from it. It returns that word in r0.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: shopBuyMenu_handleDialogChoice checks whether the active chatbox dialog has finished, then records
+    the player's choice. The read value is probably the dialog state or result that this check uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8045EEC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/chatbox.s'
+open_questions:
+- The meaning of the word at that offset and what the index selects are not in the context. The caller
+  describes a finished check, but this function alone does not show that.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: cb_8038AD0
+address: '0x08038AD0'
+kind: function
+status: probable
+summary: Per-frame callback that runs the current screen logic for the state byte, then runs the battle
+  AI, sprite, entity and e-struct updates.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: main_ is the main loop that runs the current game subsystem every frame, which fits this function
+    being a per-frame callback.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cb_8038AD0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'It reads a state byte from byte_2011E40 and calls one of three handlers from a table: battle_initReturnSceneGfx,
+    sub_8038B64, or startScreen_update.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the state handler, it calls battle_callAIDispatch_8046818, battleObject_updateSpriteGfxForAll_8046854,
+    entity_runAllUpdateHandlers_80465BC and battle_updateEStructSprites_80465F8. These are all per-frame
+    battle update routines.
+open_questions:
+- The table index is the raw state byte with no scaling by 4, though the table entries are 4 bytes each.
+  Either the state byte is always 0 in practice, or the index is not what it looks like. sub_8038B64 is
+  not described, so its role is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

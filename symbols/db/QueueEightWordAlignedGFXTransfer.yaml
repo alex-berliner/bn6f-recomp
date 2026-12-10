@@ -1,0 +1,27 @@
+name: QueueEightWordAlignedGFXTransfer
+address: '0x08000AC8'
+kind: function
+status: probable
+summary: Queues a GFX copy tagged as copy type 4 (8-word-aligned) into the global GFX transfer queue,
+  used by many sprite and tile upload helpers.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The entry sets r3 to 4 and falls through into loc_8000ACA. That routine checks that fewer than
+    0x60 entries are queued, stores source, destination, and size in a 0x14-byte entry, and writes the
+    copy type at offset 0x10 and a fixed word (0xFFFFFFFF for types 1 to 4) at offset 0xC.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The 109 callers include sprite_QueueAnimFrameGfxUpload_8001C44, which is described as queuing
+    an 8-word-aligned VRAM upload, and several tile, chatbox, number, and chip-preview GFX routines. This
+    fits a common queue for sprite and tile graphics uploads.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'QueueEightWordAlignedGFXTransfer' bn6f | grep
+    -v '// symdb:'
+  result: '173 lines in 15 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_0.s,
+    and 11 more'
+open_questions:
+- Whether the queue drops requests silently when full (the branch to loc_8000AF4 skips the store) is clear
+  from the code, but the context does not show the consumer that drains the queue. The exact DMA behaviour
+  per copy type is not shown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

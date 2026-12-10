@@ -1,0 +1,26 @@
+name: SetScreenFade
+address: '0x08006270'
+kind: function
+status: probable
+summary: Starts a screen fade in a fade slot, chosen by the fade id in r0. It first stops any fade already
+  in that slot, then loads the fade's parameters from a table. If r0 is 0xff, nothing happens.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'Many callers start a fade right before a state change: map entry (EnterMap), the ending sequence,
+    the post-event overworld return, the fade-out before a battle, and the PET menu exit back to state
+    0x28. start_setEventsAndFade calls it with fade id 0xc and parameter 0x10.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetScreenFade' bn6f | grep -v '// symdb:'
+  result: '239 lines in 21 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_0.s,
+    and 17 more'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine first calls screenFade_StopAndFreePalettes_8006330 on the slot base, then copies
+    fade parameters (pointers, timing and flag bytes) from the table at off_8006040, indexed by r0 times
+    4, into the slot. It then sets the ActiveFlag byte to 1 and clears the state byte at offset 2. The
+    r1 value is stored at slot offset 4, with 0xff changed to 0x100.
+open_questions:
+- What the value in r1 means (stored at slot offset 4 after a 0xff adjustment) and what the fade table
+  entries contain are not known from this code.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

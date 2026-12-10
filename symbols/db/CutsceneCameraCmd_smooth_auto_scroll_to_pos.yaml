@@ -1,0 +1,31 @@
+name: CutsceneCameraCmd_smooth_auto_scroll_to_pos
+address: '0x08037196'
+kind: function
+status: probable
+summary: Cutscene camera command that glides the camera from its current position to a fixed X, Y, Z target
+  over a set number of frames.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: RunCutsceneCameraCommand dispatches the camera script opcode to this handler, so it is one of
+    the cutscene camera commands. The header comment in the assembly says it performs a smooth automatic
+    scroll to a given camera position.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_smooth_auto_scroll_to_pos'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first frame it reads signed halfwords at script offsets 1, 3 and 5 as the target X, Y
+    and Z, shifts them into 16.16 fixed point, and reads the scroll time at offset 7. It saves the current
+    camera position with GetCameraXYZ as the start point.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Each frame it subtracts a per-frame delta from the timer and stops when the timer reaches zero
+    or below. While running, it scales the timer into a sine table index and moves the camera by the target
+    offset times that sine value, then writes the result with SetCameraXYZ. This produces an ease-in and
+    ease-out style motion.
+open_questions:
+- The tail of the assembly is cut off, so the exact end-of-scroll handling and the final camera position
+  on completion are not fully visible.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: ai_eventuallyRunsAIAttack_801AF44
+address: '0x0801AF44'
+kind: function
+status: hypothesis
+summary: Per-frame AI step for a battle object that handles hit reactions and then picks an attack from
+  the AI data flags, with time stop and pause checks.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Early on, the code returns through a branch when battle_isPaused is set, then calls a series
+    of hit and collision helpers (hit effect, arm hit effect, crouch slide reset, wind box, damage to
+    player, clear collision on hit) before any attack logic.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Later branches test bits in the AI data flag words with GetAIDataUnk0x48Flag and GetAIData_Unk_44_Flag.
+    When a bit is found, the code sets an attack ID with object_setAttack0 (values 0x2, 0x4c, 0x30) or
+    calls ai_attackRushForward. Other branches set CurAction to 5 and reset the phase and sub state.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from playerObject_update_80EA484 and from sub_80F2354, which dispatches four AI
+    tables for battle objects. That fits a per-frame AI tick for battle objects.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ai_eventuallyRunsAIAttack_801AF44' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+open_questions:
+- The assembly is cut off partway through, so the rest of the branches are unread. It is not clear what
+  each attack ID is, or which AI flag bit is the eventual attack trigger.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

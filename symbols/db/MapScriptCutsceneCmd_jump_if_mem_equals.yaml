@@ -1,0 +1,28 @@
+name: MapScriptCutsceneCmd_jump_if_mem_equals
+address: '0x08035A1A'
+kind: function
+status: probable
+summary: Script command that compares a value at a pointer against an immediate of byte, halfword or word
+  size, and jumps to a destination script when they are equal.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The first word is read and stored as a pointer in r0. The destination word is read into r1.
+    A type byte then selects the path: 1 reads a halfword, 2 reads a word, and anything else reads a byte.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The value at the pointer (ldrb, ldrh or ldr from r0) is compared with the immediate read from
+    the script. On equality the cursor r7 is set to the destination in r1. Otherwise the cursor advances
+    by 11, 12 or 14 bytes, which matches the size of each operand form.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The header comments list three variants (0x00, 0x01, 0x02 type bytes) with 'jump if [word2]
+    == value'. The only caller is ReadCutsceneCameraScriptWord, the cutscene dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_jump_if_mem_equals' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- What memory region the pointer usually refers to in the game is not stated in the context. The 'end
+  of variable size command' lengths are taken from the code and not checked against other scripts.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

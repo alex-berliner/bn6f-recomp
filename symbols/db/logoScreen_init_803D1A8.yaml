@@ -1,0 +1,29 @@
+name: logoScreen_init_803D1A8
+address: '0x0803D1A8'
+kind: function
+status: probable
+summary: Sets up the logo screen state with a value taken from the entry point, clears the 8-byte state
+  block, and moves the main loop to the logo screen dispatch step.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The entry at 0x0803D1A8 loads 1 into r0 and the entry at 0x0803D1AC loads 0. Both then run the
+    shared body at loc_803D1AE, which clears eLogoScreenState with ZeroFillByWord and stores the r0 value
+    in oLogoScreenState_State.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function writes 0x10 into the byte pointed to by oToolkit_MainJumptableIndexPtr. The source
+    comment says this starts logoScreen_dispatch_803D1CA, so the function hands control to the logo screen
+    step.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: main_ and main_initToolkitAndOtherSubsystems both call this function, which fits a one-time
+    setup that starts the logo screen from the main loop or from startup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'logoScreen_init_803D1A8' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s, bn6f/include/structs/LogoScreenState.inc'
+open_questions:
+- The meaning of the 0 or 1 value stored in oLogoScreenState_State is not known. The dispatch routine
+  that reads it has not been checked.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

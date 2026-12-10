@@ -1,0 +1,24 @@
+name: rfu_REQ_recvData
+address: '0x0814B694'
+kind: function
+status: probable
+summary: 'Arms a wireless data receive: stores a combined status value, registers rfu_CB_recvData as the
+  STWI callback, and sends a data receive request to the wireless library.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads a slot pointer, checks its first byte is not 0xff, ORs three bytes at offsets
+    4 to 6 into a value written to a second state struct, and clears a byte at offset 4. It then calls
+    STWI_set_Callback_M with rfu_CB_recvData+1 and finally calls STWI_send_DataRxREQ.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_recvData is a tail-call wrapper that only forwards to this function, and three other functions
+    call it. The callee STWI_set_Callback_M is described as registering the callback for incoming messages,
+    which matches the receive setup seen here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_recvData' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The meaning of the 0xff check on the first byte and of the three OR'd bytes is not known. The exact
+  contents of the two state structs at dword_2010CC0 and dword_2010CC4 are also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

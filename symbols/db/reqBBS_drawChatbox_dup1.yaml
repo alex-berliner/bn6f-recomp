@@ -1,0 +1,29 @@
+name: reqBBS_drawChatbox_dup1
+address: '0x081404A0'
+kind: function
+status: probable
+summary: Copies the chat box tile IDs (2018A04 set) into background tile block 1 at column 2, row 5, 26
+  by 10 tiles. It draws the chat box frame on the Request BBS screen.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the tile ID table eTileIds2018A04 into r3, sets j=2, i=5, tile block 1, size
+    0x1A by 0xA, and calls CopyBackgroundTiles. It saves and restores r4-r7 around nothing else, so it
+    is a thin wrapper around one copy.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Two callers, reqBBS_813F5EC and reqBBS_813FB24, both run in the Request BBS screen code. The
+    fixed size and the named chat box table fit a screen-setup step that draws the message window.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_drawChatbox_dup1' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- The name suffix _dup1 suggests a duplicate of another routine. The exact on-screen frame it draws is
+  not confirmed by the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

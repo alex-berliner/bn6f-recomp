@@ -1,0 +1,23 @@
+name: riskyHoneyAttack_update_80EDDE0
+address: '0x080EDDE0'
+kind: function
+status: hypothesis
+summary: Runs the main step of the attack once. It calls a helper when the timer field is zero, otherwise
+  it clears a sub-state byte, then sets charge cycles to 3 and moves the state on to exit.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If TimerOrCycles is zero, the code calls riskyHoneyAttack_update_sub_80EDE4A. Otherwise it clears
+    oBattleObject_MoveSubState. Both paths then set ChargeCycles to 3 and HitElement to 8.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The dispatcher calls this routine when HitElement is 4, and the routine sets HitElement to 8,
+    so it runs once and then hands over to the exit state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyAttack_update_80EDDE0' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The purpose of riskyHoneyAttack_update_sub_80EDE4A is not given, so the actual attack effect during
+  the update step is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

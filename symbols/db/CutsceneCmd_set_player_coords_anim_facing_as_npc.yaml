@@ -1,0 +1,29 @@
+name: CutsceneCmd_set_player_coords_anim_facing_as_npc
+address: '0x08037DE0'
+kind: function
+status: probable
+summary: Cutscene command that moves the overworld player to the position and animation of a chosen NPC,
+  then sets the player's facing direction.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first byte is an NPC index. The code finds that NPC's object in eOverworldNPCObjects, then
+    reads its X, Y and Z fields and its AnimationSelect byte.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The X, Y and Z values go to owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, and the animation
+    goes to owPlayer_setS200ace0_fixedAnimationSelect_809e13c. The second script byte is then passed to
+    SetOWPlayerFacingDirection. The header comment confirms byte1 is the NPC index and byte2 is the facing
+    direction.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is ReadCutsceneCameraScriptWord. The callee names match the overworld
+    player position and animation setters, which supports the reading.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_set_player_coords_anim_facing_as_npc'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- The numeric animation ids and facing direction values are not in the context, so the exact visual results
+  are unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

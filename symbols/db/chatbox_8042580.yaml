@@ -1,0 +1,23 @@
+name: chatbox_8042580
+address: '0x08042580'
+kind: function
+status: probable
+summary: 'Runs once from a chatbox text script: sets a chatbox flag, then opens the BBS using the request
+  byte at offset 2 of the script command, and marks itself as done so it does not repeat.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine sets FLAGS_3E_UNK_0001 through chatbox_setflags_3e. It then reads TextScriptState_04.
+    If that byte is 0, it reads the byte at offset 2 of the command, passes it to subsystem_launchBBS,
+    and sets TextScriptState_04 to 1. It always returns 0.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is chatbox_FB_special, the 0xFB script dispatcher. That fits a script command
+    that triggers an action once per script run.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042580' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+open_questions:
+- The exact meaning of the BBS target and of FLAGS_3E_UNK_0001 is not in the context. The name is only
+  an address label, so it says nothing about purpose.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

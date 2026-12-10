@@ -1,0 +1,36 @@
+name: dword_81581AC
+address: '0x081581AC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: libInfoTextSingleEntry_81581AC. Three-word entry in the LibInfoText block: a
+  0x3C00 value, a pointer to byte_816CD6C, and a 0xFF00FF mask.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_81566B1 uses dword_81581AC as its single pointer record, which places it in the LibInfoText
+    table as a one-pointer entry.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81581AC|libInfoTextSingleEntry_81581AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81566B1, dword_81BD0A8; line 1
+    is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81BD0A8 references dword_81581AC under a 0x800002 header, next to byte_81BD038 and byte_81BD06F,
+    so it is an entry in a lookup table.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The three words are 0x3C00, a pointer to byte_816CD6C, and 0xFF00FF, a layout that matches a
+    pointer plus parameters.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81581AC|libInfoTextSingleEntry_81581AC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81581AC:: / .word 0x3C00 / .word byte_816CD6C / .word 0xFF00FF
+    / byte_81581B8::'
+open_questions:
+- What byte_816CD6C holds, and what the 0x3C00 and 0xFF00FF words mean.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

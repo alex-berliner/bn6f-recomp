@@ -1,0 +1,24 @@
+name: STWI_send_ResumeRetransmitAndChangeREQ
+address: '0x0814C7D4'
+kind: function
+status: probable
+summary: Sends a request (command 0x37) with a zero flag, used to resume retransmission and apply a change,
+  when STWI_init reports success.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is rfu_REQ_PARENT_resumeRetransmitAndChange, which has a name that matches this
+    function's name. This supports the reading that the request is part of resuming a retransmit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_ResumeRetransmitAndChangeREQ' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls STWI_init with 0x37. If that succeeds, it clears the byte at pSTWIWork+4
+    to zero and calls STWI_start_Command. It has no other arguments, so the request carries only the command
+    code and that flag.
+open_questions:
+- The meaning of the zero flag at pSTWIWork+4 is not known. The code is the same as the disconnect request
+  except that this flag is 0, not 1.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

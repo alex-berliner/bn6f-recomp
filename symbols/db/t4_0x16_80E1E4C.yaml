@@ -1,0 +1,24 @@
+name: t4_0x16_80E1E4C
+address: '0x080E1E4C'
+kind: function
+status: probable
+summary: 'Panel effect dispatcher: picks one of four panel routines (blink then set all, an unnamed routine,
+  convert with blinking, or blink then set) using Param2.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine multiplies Param2 by 4 and uses it as a word index into a four-entry table of function
+    pointers, then calls the selected entry.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: All of the known callees work on battle panels. They blink panels, change panel types, or do
+    both, so the routine is a panel-effect selector.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 refers to this routine, in the same way as the two state dispatchers above.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x16_80E1E4C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E1EC6 does, and which panel effect each Param2 value is meant to select in game.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

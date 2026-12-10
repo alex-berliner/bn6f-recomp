@@ -1,0 +1,31 @@
+name: reqBBS_draw_813E4AC
+address: '0x0813E4AC'
+kind: function
+status: probable
+summary: 'Finishes the BBS text display: it finishes the slide-in, then when a chatbox flag is set it
+  starts a screen fade and moves the screen to its closing state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_cb_draw_813E0A4 calls this function as a draw step, and it uses SetScreenFade and state
+    changes like the other BBS draw steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E4AC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: While the offset 6 counter is below 0x40, it adds 8 to it, updates offset 4, and sets oToolkit_Unk200f3a0
+    offset 9 to 0x1b. Once the counter reaches 0x40, that step is skipped.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls chatbox_mask_eFlags2009F38 with mask 8. When the bit is set, the code calls chatbox_8040818,
+    writes 0x24 to the state byte at [r5], sets offset 9 to 0x1f, sets [r5,#8] to 5, and calls SetScreenFade
+    with arguments 0x10 and 8. When the bit is clear, it jumps straight to the common end.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The state move from 0x1c or 0x20 to 0x24 and the fade call together suggest a close or exit
+    transition after the text is done.
+open_questions:
+- Which chatbox event bit 8 means, what chatbox_8040818 does, and whether state 0x24 is the BBS exit or
+  a later screen.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

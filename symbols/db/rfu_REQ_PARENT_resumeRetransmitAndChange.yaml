@@ -1,0 +1,24 @@
+name: rfu_REQ_PARENT_resumeRetransmitAndChange
+address: '0x081493E4'
+kind: function
+status: probable
+summary: 'Parent side of the wireless link: arms the incoming request callback, then sends a Resume Retransmit
+  And Change request to the other device.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the address of rfu_STC_REQ_callback (with the Thumb bit set), passes it to
+    STWI_set_Callback_M, then calls STWI_send_ResumeRetransmitAndChangeREQ. The name matches the send
+    call directly.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is sub_8148884, which is undescribed, so the game-level reason for the
+    request is not known from this context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_PARENT_resumeRetransmitAndChange' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- What triggers the resume request during play (a link error, a state change, or a sync step), and what
+  sub_8148884 does around it.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

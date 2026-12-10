@@ -1,0 +1,25 @@
+name: t3_0x75_80D34CC
+address: '0x080D34CC'
+kind: function
+status: hypothesis
+summary: 'State dispatcher for object type 0x75: picks init, per-frame update, or destroy from the object''s
+  current state and runs it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads CurState from the object, uses it to index a three-entry pointer table at off_80D34E0,
+    and calls the chosen handler through a register. The handlers are battle_initEnemyVariant (state 0),
+    battle_objectUpdateSetFlag2 (state 1), and battle_stepSignalRelatedThenDestroy (state 2).
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, but its description is about
+    recording a palette count, which does not match a per-object state dispatcher. This link is weak and
+    may come from a table reference, so it does not confirm the purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x75_80D34CC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The caller link does not clearly match. It is unclear which object type 0x75 is in game, and the placeholder
+  name only records the type ID. The three handlers suggest an enemy that spawns, updates, and then removes
+  itself, but this is not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

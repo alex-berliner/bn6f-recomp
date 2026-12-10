@@ -1,0 +1,28 @@
+name: chatbox_80409E0
+address: '0x080409E0'
+kind: function
+status: probable
+summary: 'Draws the animated choice cursor for a chatbox selection menu: it uploads the current cursor
+  frame''s tiles and places two cursor sprites beside the highlighted choice.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads oChatbox_SelectCursorFrame, steps through the byte table byte_8040A80 (zeros,
+    then ones, ending in 0xFF which wraps back to 1), and queues a 0x80-byte tile upload from chatboxTileGraphics_86A4A40
+    to VRAM 0x6017F80. This is a cursor animation.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It places two OAM entries from ChoiceCursorPos and the byte at chatbox offset 0x80 (used as
+    a count, compared with count minus 1). The right-hand sprite moves further right when the cursor sits
+    on the last choice, which points to a list of choices.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_80434E0 is documented as starting a script, and chatbox_ED_select refers to this function.
+    Both fit a choice prompt in the chatbox.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80409E0' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/chatbox.s'
+open_questions:
+- The exact artwork of the two sprites (for example left and right pointers) is not confirmed by the code
+  alone. It is also unclear whether the byte at offset 0x80 is always the number of choices.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

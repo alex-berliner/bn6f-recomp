@@ -1,0 +1,25 @@
+name: object_crackPanelDup1
+address: '0x0800C998'
+kind: function
+status: probable
+summary: 'A copy of object_crackPanel. It damages the battle panel at the given coordinates in the same
+  way: a solid panel cracks, and a cracked panel with nothing on it breaks. It plays the crack sound and
+  returns 1 when the panel changed.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The instruction sequence matches object_crackPanel line for line. The same masks (0x10, 0x40,
+    0x3F0F, 0x0F880080, 0x3F5F), the same types (3 and 1), and the same sound ID 0x97 are used. Only the
+    local label addresses differ.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers include naviAi_changePanel_8013CC4, which cracks or breaks the panel under a Navi, and
+    object_crackPanelsWithOffsetPattern, which cracks a pattern of tiles. Both fit a panel-damage routine.
+    battle_updateSlideAttackObject also uses it when a slide attack ends on a panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_crackPanelDup1' bn6f | grep -v '// symdb:'
+  result: '9 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
+open_questions:
+- The name Dup1 only marks it as a duplicate. The reason two identical copies exist, and whether they
+  are used in different code paths, is not known from this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

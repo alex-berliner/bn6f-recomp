@@ -1,0 +1,21 @@
+name: STWI_send_StopModeREQ
+address: '0x0814C8E4'
+kind: function
+status: probable
+summary: Sends a wireless stop-mode request with command ID 0x3d and starts it if the setup call succeeds.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code is the same pattern as STWI_send_CPR_EndREQ, with 0x3d as the command ID. It calls
+    STWI_init, checks the returned status, stores it at pSTWIWork+4, and calls STWI_start_Command when
+    the status is zero.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller rfu_REQ_stopMode is named as a stop-mode request, which matches the function name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_StopModeREQ' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The exact meaning of command 0x3d and what the stop mode does on the game side are not shown in this
+  context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

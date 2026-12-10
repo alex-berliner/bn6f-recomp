@@ -1,0 +1,31 @@
+name: IsScreenFadeActive
+address: '0x080062F8'
+kind: function
+status: probable
+summary: Checks whether the first screen fade slot is still running. It returns the slot's active flag
+  and compares it with 1.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Per-frame scene and battle code calls it to decide if a transition is still in progress. scene_nextOrUpdate
+    and gamestate_runOverworldSceneStep do a full scene reset while a fade is active. scenario_finalizeFrameOrRestart
+    tears the scenario down once the fade is no longer active. battle_init waits for a fade that is still
+    active before starting the battle.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'IsScreenFadeActive' bn6f | grep -v '// symdb:'
+  result: '231 lines in 22 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_0.s,
+    and 18 more'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It sets r3 to 0 so the base of the first fade slot is used, reads the ActiveFlag byte, and compares
+    it with 1. The comparison sets the flags for the caller. The sibling isScreenFadeActive_80062FC does
+    the same check on the second slot.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/asm00_1_8005C04.c
+open_questions:
+- The exact meaning of the 1 comparison value is taken from the callers, not confirmed. The caller list
+  for the first slot is partly truncated in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

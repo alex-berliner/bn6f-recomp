@@ -1,0 +1,22 @@
+name: battleSettings_getUnkOptSettings
+address: '0x0802D2A0'
+kind: function
+status: hypothesis
+summary: Returns the unknown optional settings word stored in the shared battle settings block at offset
+  0x8.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads the address of BattleSettings_200AF60 from a literal pool, reads the word at offset 0x8
+    into r0, and returns. It is a plain getter with no logic of its own.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is battleSettings_802D2B2, whose purpose is not documented, so the game-level
+    role of the field cannot be confirmed from the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battleSettings_getUnkOptSettings' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- What the optional settings value controls in battle, and what battleSettings_802D2B2 does with it.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

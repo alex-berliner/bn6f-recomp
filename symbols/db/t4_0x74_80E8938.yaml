@@ -1,0 +1,24 @@
+name: t4_0x74_80E8938
+address: '0x080E8938'
+kind: function
+status: hypothesis
+summary: Makes a battle object copy the sprite of its related object, runs one more state, and then frees
+  the object. It also steps the sprite in paused mode.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The code dispatches on CurState through a three-entry table: object_copySpriteFromRelated,
+    sub_80E89BA and object_freeMemory. It then calls object_updateSpritePaused after the handler returns.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: object_copySpriteFromRelated is described as overwriting this object's sprite fields with copies
+    from RelatedObject1, reloading the sprite and palette, and applying noShadow. This makes the object
+    a visual copy of another object. The purpose of sub_80E89BA is not described.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x74_80E8938' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E89BA does during the middle state, and how long the copied sprite stays on screen before
+  the free state runs. The caller sub_80042A6 has no description, so the trigger and the object type are
+  not known.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

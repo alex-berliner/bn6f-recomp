@@ -1,0 +1,38 @@
+name: ExpoSite_EnterMapGroup
+address: '0x08062AB0'
+kind: function
+status: probable
+summary: 'Sets up everything needed when the player enters an Expo Site map: warp data, map tiles, camera,
+  sprites, text archives and map objects.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It looks up a warp data pointer in off_8062728 by map number and stores it in the toolkit warp
+    block. It then calls the map tile, coordinate event, camera and tile copy routines in order, using
+    the current map group and map number and the player position from the game state.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads an uncompressed sprite list from off_8062B1C by map number, then calls the chatbox
+    text archive loader and ExpoSite_SpawnMapObjectsForMap. Finally it stores a per-map value from off_8063008
+    into the game state at Unk_64.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee list covers the whole map load sequence, which fits a routine that runs once on map
+    entry. The listed caller copyTilemapLayerRowsToWindow_8030892 only shows a refers-to link, so it does
+    not confirm when this runs.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ExpoSite_EnterMapGroup' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/ExpoSite/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- Which code calls this routine and when. The only listed caller is a refers-to link to a tilemap copy
+  routine, and the trigger for a map change is not visible here. The meaning of the Unk_64 field and the
+  per-map table at off_8063008 is also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

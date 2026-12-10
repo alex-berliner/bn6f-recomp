@@ -1,0 +1,26 @@
+name: t3_0xa3_80D984C
+address: '0x080D984C'
+kind: function
+status: hypothesis
+summary: Per-frame state dispatcher for a second kind of battle object. It runs one of two unnamed state
+  handlers or the generic destructor, then ticks the object's sprite animation.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code matches t3_0xa1_80D96A4 almost exactly. It indexes a three-entry table with oBattleObject_CurState,
+    calls the chosen handler, then calls object_updateSprite.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The third entry is object_genericDestroy, so the last state is likely removal. The first two
+    handlers are unnamed, which limits what can be said about their roles.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa3_80D984C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as palette
+    bookkeeping. It does not show what this object does.
+open_questions:
+- The purposes of sub_80D9870 and sub_80D98E8 are unknown. It is also unclear how this dispatcher differs
+  from t3_0xa1_80D96A4 beyond the handlers it calls.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

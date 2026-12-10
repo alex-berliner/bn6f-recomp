@@ -1,0 +1,38 @@
+name: getPalleteAndTransition_80023E0
+address: '0x080023E0'
+kind: function
+status: probable
+summary: Copies two 512-byte palette buffers, then runs the effect routine of every active palette slot,
+  picking each routine by the slot's priority.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: main_ runs this once per frame in its main loop, so it is part of the regular screen update.
+    The name fits the work it does, though the spelling Pallete is a typo for Palette.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getPalleteAndTransition_80023E0' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/main.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls CopyByEightWords twice with 0x200 bytes each, then walks the ePalette20097a0 slot array
+    of 0x108 bytes. For each slot with a nonzero active flag it reads a source address, a priority byte
+    and a palette index. Indices below 6 select a first and last colour from the unk_200F388 table. Larger
+    indices are used directly as a destination, with a count from the colour-count byte. The count is
+    shifted left by 5, which means 32 bytes per row.
+  refs:
+  - cport/src/game/asm00_0.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine is read from byte_8002450 by priority. Entries 0 and 1 point to palette_addOrSubtractColor
+    and entries 2 and 3 point to palette_fadeTowardWhiteOrBlack, so the slots are fade and colour-shift
+    effects.
+  refs:
+  - cport/src/game/asm00_0.c
+readable_c: cport/src/game/asm00_0.c
+open_questions:
+- What the individual palette slots belong to (fades for screens, sprites or text), and what the table
+  at unk_200F388 holds, is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

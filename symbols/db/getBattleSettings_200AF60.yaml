@@ -1,0 +1,26 @@
+name: getBattleSettings_200AF60
+address: '0x0802D27C'
+kind: function
+status: probable
+summary: Returns the address of the BattleSettings_200AF60 data block, so callers can read battle settings.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function is a two-instruction getter. It loads the address of BattleSettings_200AF60 into
+    r0 from a literal pool and returns with mov pc, lr, with no other work.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettings_802D2B2 calls it, which fits the name and the role of reading the settings table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getBattleSettings_200AF60' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ow_postBattleResetState is listed as a caller in the post-battle reset, so the settings block
+    may be read again when transient battle state is cleared. This is only a sign of use, not proof of
+    what it is reset to.
+open_questions:
+- What fields the BattleSettings_200AF60 block holds and whether ow_postBattleResetState reads or writes
+  it.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

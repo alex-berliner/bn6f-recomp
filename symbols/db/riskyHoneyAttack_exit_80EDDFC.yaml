@@ -1,0 +1,32 @@
+name: riskyHoneyAttack_exit_80EDDFC
+address: '0x080EDDFC'
+kind: function
+status: hypothesis
+summary: Per-frame state handler for the risky honey attack. It runs a short state cycle, spawns the honey
+  object when the scratch flag is set, and clears the attack state once the charge cycles run out.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: AttackElement acts as a small state value. State 0 moves to state 1 with StepTimer set to 10
+    and ScratchVar cleared. State 1 calls riskyHoneyAttack_update_sub_80EDE4A when ScratchVar is nonzero,
+    then moves to state 2.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When StepTimer goes below zero, ChargeCycles is decremented. If cycles remain, the state resets
+    to 0 and the attack repeats. When cycles run out, the temp attack object pointer is cleared, ClearAIDataUnk0x48Flag
+    runs with mask 0x200000, and object_exitAttackState ends the attack.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller riskyHoneyAttack_80EDD80 refers to this routine. The update helper also calls riskyHoneyAttack_update_sub_80EDE4A,
+    so the honey spawn is driven from this per-frame logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyAttack_exit_80EDDFC' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- 'The name may be wrong: The name suggests a pure exit routine. The code does much more: it sets up the
+  state, spawns the honey object through the update helper, loops the charge cycles, and only at the end
+  clears the flags and calls object_exitAttackState.'
+- What the charge cycles represent in game terms, and whether state 2 does anything beyond waiting. The
+  state 2 path has no code of its own here, so it may be handled elsewhere.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

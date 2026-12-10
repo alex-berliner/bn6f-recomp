@@ -1,0 +1,25 @@
+name: spawnBassChipObject_80C3B30
+address: '0x080C3B30'
+kind: function
+status: probable
+summary: Spawns a type 0x4f battle object at a given panel and copies the panel position, element, alliance
+  and direction, damage disabler and velocity from the spawning object.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls object_spawnType1 with object type 0x4f, then, if the spawn succeeded, writes
+    panel X, panel Y and element bytes into the new object. It also copies the alliance and direction
+    flags from the object held in r5, which is the parent object restored from the stack.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is sub_802CCAE, which refers to it. The context does not say what that
+    caller does, so the game-level role of the spawned object rests on the name and the copied fields.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnBassChipObject_80C3B30' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_802CCAE does, and what the 0x4f object looks like in game. The final write of 1 to the byte
+  at r7 is unclear, since r7 is also stored as the velocity pointer. It may be a flag or a counter, and
+  the context does not say which.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

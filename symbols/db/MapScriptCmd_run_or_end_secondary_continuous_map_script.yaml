@@ -1,0 +1,36 @@
+name: MapScriptCmd_run_or_end_secondary_continuous_map_script
+address: '0x08035FBA'
+kind: function
+status: probable
+summary: Runs one map script command that either sets or clears the secondary continuous map script pointer.
+  Opcode 1 clears it, and any other value is stored as a new script pointer.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first byte is read with ReadMapScriptByte. If it equals 1, the secondary continuous script
+    pointer at the map script state is set to zero and the read position advances by 2. Otherwise a 32-bit
+    word is read with ReadMapScriptWord, stored into that same pointer slot, and the read position advances
+    by 6.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The header comments give the two command forms: 0x3a 0x0 with a pointer argument sets the secondary
+    continuous script, and 0x3a 0x1 ends it. The code matches both forms.'
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: No callers or referrers are listed, so the dispatch context is not known from the neighbours.
+    The purpose rests on the code and the two callee descriptions.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_run_or_end_secondary_continuous_map_script'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+readable_c: cport/src/game/map_script_cutscene.c
+open_questions:
+- Nothing in the context calls this function, so the exact table or trigger that dispatches the 0x3a command
+  is not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

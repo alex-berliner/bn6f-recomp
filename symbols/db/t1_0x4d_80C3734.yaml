@@ -1,0 +1,27 @@
+name: t1_0x4d_80C3734
+address: '0x080C3734'
+kind: function
+status: hypothesis
+summary: 'Per-frame state dispatcher for a battle object: it runs one of three handlers chosen by CurState
+  (an init-style routine, the phase handler, or a routine that frees the linked object), then updates
+  the object sprite.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function loads a jump table indexed by oBattleObject_CurState and calls one of three entries:
+    sub_80C3758, battle_objectRunCurPhaseHandler, or battle_freeRelatedObject1. It then tail-calls object_updateSprite
+    after the handler returns.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The shape is the same as bassChipObject_80C3970, which uses init, run, and despawn handlers
+    in the same three slots. This suggests a common battle object state machine.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is sub_8003C7A, which has no description, so the context does not say which
+    object type or game event calls this dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x4d_80C3734' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80C3758 does, what object type this dispatcher serves, and what sub_8003C7A does to call it.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

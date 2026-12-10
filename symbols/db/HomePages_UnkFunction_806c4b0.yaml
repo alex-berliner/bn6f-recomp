@@ -1,0 +1,39 @@
+name: HomePages_UnkFunction_806c4b0
+address: '0x0806C4B0'
+kind: function
+status: probable
+summary: 'Home page map step: sets event flag 0x8E, clears event flag 0x8F, then calls the handler for
+  the current map number from a jump table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function sets flag 0x8E and clears flag 0x8F. It then reads the game state from the toolkit,
+    indexes an 8-entry handler table by map number times 4, and calls that handler with lr set.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Table entries 2 and 4 are NULL. If the dispatcher reached those maps, it would call a null pointer.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_80343B0, a world-map animation routine. That does not clearly
+    show why this home page step runs there.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HomePages_UnkFunction_806c4b0' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/HomePages/loader.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees sub_806C532, sub_806C55A and sub_806C578 are described as routines that do the same
+    8E and 8F flag work, which matches the flag step done here.
+  refs:
+  - cport/src/game/loader.c
+readable_c: cport/src/game/loader.c
+open_questions:
+- Why the world-map animation code calls this home page step, and what the other map handlers do beyond
+  the flag work. The NULL entries at index 2 and 4 are unexplained.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

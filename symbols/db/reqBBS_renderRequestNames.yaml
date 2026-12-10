@@ -1,0 +1,29 @@
+name: reqBBS_renderRequestNames
+address: '0x0813FEEC'
+kind: function
+status: probable
+summary: Renders the eight request names for a given entry index into the decomp buffer and into VRAM
+  at 0x6004000, one name every 0x800 bytes.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop runs eight times over the bytes at entry_index plus reqBBS_eRequestEntriesIDs. Each
+    pass calls renderTextGfx_8045F8C with the request ID, style 0x17, flag 1 and the font glyph tiles,
+    then advances the destination pointers by 0x800.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: OpenReqBBSMenu813F474 is documented as rendering request names during screen open, and reqBBS_813F8F0
+    also calls this function. Both fit a routine that fills the name slots of the request list.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_renderRequestNames' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- How the entry index is chosen by the callers, and which names belong to which page of the request list.
+  The callers were not read in detail here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

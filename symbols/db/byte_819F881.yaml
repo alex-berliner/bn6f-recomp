@@ -1,0 +1,40 @@
+name: byte_819F881
+address: '0x0819F880'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicTrackLoopSequence_819F881. Long music track stream that contains a word
+  pointing back to its own start, so it loops within the track.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The stream contains a .word entry that points to byte_819F881 itself, which is typical of a
+    jump back to the start of a repeating section.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_819F881|musicTrackLoopSequence_819F881)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819F881:: / .byte 0xD2, 0x2A, 0x3C, 0x86, 0x2A, 0x28, 0x86,
+    0xD5, 0x25 / .byte 0x3C, 0xD5, 0x2E, 0x48, 0x8C, 0x25, 0x3C, 0xD2, 0x2A / .byte 0x86, 0x2A, 0x28,
+    0x86, 0xD5, 0x2E, 0x48, 0xD5, 0x32 / .byte 0x3C, 0x8C, 0x25, 0xD2, 0x2A, 0x86, 0x2A, 0x28, 0x86'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is about 792 bytes of the same note and duration pattern, consistent with a long looping
+    music track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_819F881|musicTrackLoopSequence_819F881)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819F881:: / .byte 0xD2, 0x2A, 0x3C, 0x86, 0x2A, 0x28, 0x86,
+    0xD5, 0x25 / .byte 0x3C, 0xD5, 0x2E, 0x48, 0x8C, 0x25, 0x3C, 0xD2, 0x2A / .byte 0x86, 0x2A, 0x28,
+    0x86, 0xD5, 0x2E, 0x48, 0xD5, 0x32 / .byte 0x3C, 0x8C, 0x25, 0xD2, 0x2A, 0x86, 0x2A, 0x28, 0x86'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Uses of byte_819F881 in byte_819F881.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819F881|musicTrackLoopSequence_819F881'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819F881; line 1 is the definition'
+open_questions:
+- Which song uses this track and whether the loop is a full song loop or a repeated section is not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

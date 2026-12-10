@@ -1,0 +1,31 @@
+name: byte_815031D
+address: '0x0815031C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: libInfoTextShortEntry_815031D. Short encoded text entry, pointed to from the
+  LibInfoText_aSramV113_0 table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The label is a .word pointer in LibInfoText_aSramV113_0, sitting between the pointers to 0x814FD61
+    and byte_8150331, which places it in the same text table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815031D|libInfoTextShortEntry_815031D'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_0; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: At about 20 bytes it is much shorter than its neighbours, with mixed values and control-like
+    bytes, which suits a short encoded label or message.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_815031D|libInfoTextShortEntry_815031D)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815031D:: / .byte 0x0, 0xF2, 0xFB, 0x10, 0x23, 0x2A, 0xF,
+    0x4D, 0x53, 0x / .byte 0xFE, 0xC1, 0xB6, 0xE0, 0xD8, 0xE2, 0xFA, 0x4, 0x5, 0x / byte_8150331:: / .byte
+    0xFB, 0x11, 0xAA, 0xAA, 0x9, 0x1D, 0x13, 0x1, 0xF3, 0x'
+open_questions:
+- The encoding and the meaning of the short message are not visible in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

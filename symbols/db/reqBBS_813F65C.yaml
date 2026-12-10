@@ -1,0 +1,45 @@
+name: reqBBS_813F65C
+address: '0x0813F65C'
+kind: function
+status: probable
+summary: Per-frame BBS request step. When chatbox flag bit 8 is set, it checks and clears the request's
+  event flag, runs a chatbox text script, and sets the request state to 0x40. It then runs the common
+  tail of helper calls.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls chatbox_mask_eFlags2009F38 with mask 8 first. If that bit is clear, it jumps straight
+    to the tail. If the bit is set, it tests the event flag at the index built from the request words
+    at +0x20 and +0x24, and clears that flag when it is set. It then calls chatbox_8040818, which is the
+    only other step before the text script call.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the flag step it calls reqBBS_8140868 and picks script index 2 when the result is nonzero,
+    otherwise 0x11. It passes the reqBBS_eTextScript archive and the reqBBS_textualShades tiles to chatbox_reqBBS_80404C0,
+    then writes 0x40 to the state byte at +0. The tail calls reqBBS_813F8F0 and two more helpers.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Before the bit test, it advances the animation byte at +6 of the toolkit block by 8 while the
+    value is below 0x40. When it does, it also writes 0x1b to byte +9 of the second toolkit block. The
+    text describes the chatbox state, so this is most likely the opening animation of the chatbox.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_subsystemCotnrol refers to this function, and the three sibling handlers 813F80C, 813F8B0
+    use the same toolkit and entry layout, so this is probably one of several per-state BBS handlers.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813F65C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- What chatbox flag bit 8 means and what reqBBS_8140868 checks. The meaning of 0x1b and of the 0x11 and
+  2 script indices is unknown. The clear path writes back the same byte (add 0), which may be a leftover.
+  The code after the first pop is unreachable.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

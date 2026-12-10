@@ -1,0 +1,25 @@
+name: Underground_UnkFunction_8079468
+address: '0x08079468'
+kind: function
+status: hypothesis
+summary: 'Per-map hook: picks a routine from a table by the current map number and calls it. Both table
+  entries here are empty null stubs, so this map set does nothing when the hook runs.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads oGameState_MapNumber, multiplies it by 4, indexes the pointer table off_8079480, and calls
+    the chosen target with mov lr, pc and bx r7. The table has only two entries, so this is a dispatch
+    by map number.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_80343B0, a world-map animation routine, which is an odd place
+    for an Underground hook. Both callees are named nullsub_79 and nullsub_80 with no description, which
+    points to empty stubs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_UnkFunction_8079468' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Underground/loader.s'
+open_questions:
+- Which map numbers index this table, and why the only listed caller is a world-map animation function.
+  Whether the hook ever runs real code is also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

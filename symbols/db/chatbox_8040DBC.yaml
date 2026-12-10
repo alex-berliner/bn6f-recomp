@@ -1,0 +1,33 @@
+name: chatbox_8040DBC
+address: '0x08040DBC'
+kind: function
+status: probable
+summary: Clears the 14 rows of the chatbox text buffer at unk_200BEA0 by zero-filling 0x40 bytes per row,
+  with rows 0x60 bytes apart, and leaves all registers unchanged.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Four chatbox functions (chatbox_8042D68, chatbox_8043164, chatbox_804330C and chatbox_80438EC)
+    call this routine, which suggests a shared text-buffer reset step.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040DBC' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The loop runs from row 0 to 13 (cmp r2, #0xd and ble), calls ZeroFillByWord with r0 set to
+    the row address and r1 set to 0x40, and adds 0x60 to the row address each pass.'
+  refs:
+  - cport/src/game/chatbox.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine pushes r0 through r5 and lr on entry and pops them on return, so the caller sees
+    the same register values it passed in.
+  refs:
+  - cport/src/game/chatbox.c
+readable_c: cport/src/game/chatbox.c
+open_questions:
+- The context does not show what each of the four callers does before or after the clear, so the exact
+  reason for the reset in each case is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

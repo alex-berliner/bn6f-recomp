@@ -1,0 +1,27 @@
+name: chatbox_8042EC8
+address: '0x08042EC8'
+kind: function
+status: hypothesis
+summary: Adds two chatbox text parameters together, saves the sum back into the first one, and returns
+  1 only when the sum is exactly 7.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads oChatbox_TextParam1 and oChatbox_TextParam2, adds them into r4, and stores
+    the total back to oChatbox_TextParam1. It then compares the total with 7 and returns 1 on equality,
+    0 otherwise. The loads into r1 are overwritten before use and do nothing.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Three callers in the chatbox code (chatbox_8042D68, chatbox_804330C, chatbox_80436E8) use the
+    same pattern. Since the sum is stored in the shared text parameter and checked against a fixed value,
+    it likely tracks a step or length in the chat box text flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042EC8' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Each call adds to the stored total, so the value accumulates between calls. The check for 7
+    is a completion or threshold test, but the exact game meaning of 7 is not shown in the context.
+open_questions:
+- What the value 7 stands for in the chat box flow, and which text parameters the callers set before calling.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

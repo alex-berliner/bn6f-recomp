@@ -1,0 +1,29 @@
+name: reqBBS_81402CC
+address: '0x081402CC'
+kind: function
+status: probable
+summary: Draws a column of background tile rows on the BBS board. The row count comes from a lookup table
+  keyed by the e-Request ID of the selected entry.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls reqBBS_81408C8, uses its r0 result to index byte_813F380, adds 1, and loops
+    that many times calling CopyBackgroundTiles with a row index that counts down from 0x1A and fixed
+    tile arguments.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee reqBBS_81408C8 is described as returning the e-Request ID of the selected BBS entry,
+    so the table index depends on the selected entry. Callers reqBBS_813F65C and reqBBS_813FC8C are BBS
+    screen routines that use this drawing step.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_81402CC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- What the table byte_813F380 stores and what the drawn rows show on screen are not known from this code
+  alone.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: spawnType1Object_0x24_80BF6AE
+address: '0x080BF6AE'
+kind: function
+status: probable
+summary: Spawns a type 1 child object (index 0x24) linked to the calling object. It stores panel X, panel
+  Y and element from its arguments, links the child back to the caller, and copies the caller's alliance
+  and direction flags.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls object_spawnType1 with index 0x24, then writes the new object's PanelX, PanelY
+    and Element from the saved r0 to r2 values. It sets RelatedObject1Ptr to the original owner in r5
+    and copies the owner's AllianceAndDirectionFlip halfword. It then sets bit 0x10 in the new object's
+    Flags.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_spawnRelatedThenDelete calls this function on its first run to spawn the related type
+    1 object, which matches the spawn-and-link role seen in the code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnType1Object_0x24_80BF6AE' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- The caller description says the panel and element come from the owner, but this function only stores
+  whatever r0 to r2 hold. The caller sets those registers, and that code was not provided. The meaning
+  of the r6 and r7 inputs (damage disabler and extra vars pointer) is also not shown here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

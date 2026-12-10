@@ -1,0 +1,23 @@
+name: t4_0x50_80E6480
+address: '0x080E6480'
+kind: function
+status: probable
+summary: 'State dispatcher for a time freeze battle object: it picks a handler from the object''s current
+  state (begin, a middle handler, or end) and runs it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads a table indexed by oBattleObject_CurState from r5 and calls the selected entry.
+    The table holds object_timefreezeBegin at state 0, sub_80E64A0 at state 1, and object_timefreezeEnd
+    at state 2.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'sub_80042A6 refers to this routine. The callees'' descriptions match a freeze lifecycle: begin
+    starts the freeze and end releases the object and resets animations and counters.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x50_80E6480' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E64A0 does during the frozen state, and what sets the object's state value to move between
+  begin, middle, and end.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

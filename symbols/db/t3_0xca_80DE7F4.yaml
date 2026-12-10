@@ -1,0 +1,29 @@
+name: t3_0xca_80DE7F4
+address: '0x080DE7F4'
+kind: function
+status: probable
+summary: 'Per-frame state handler for a battle object: runs the routine for its current state, then ticks
+  its sprite. State 2 hands off to the generic destroy routine.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads the object's CurState byte, loads a handler pointer from a three-entry table at off_80DE80C,
+    calls it, then calls object_updateSprite. The third table entry is object_genericDestroy, so the states
+    are a run, a run, and a destroy.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The per-frame scene routine scene_perFrame_paletteGroupRecordInit_8003E98 refers to this function,
+    so it runs every frame. The caller's own description concerns palette counts, so it only shows the
+    call site, not the object's role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xca_80DE7F4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The shape matches the sibling sandwormObject_80DEA7C, which uses the same pattern with a paused
+    sprite update and a destroy state.
+open_questions:
+- Which enemy or object this is, and what its two active states do. The state index appears to be used
+  unscaled as a byte offset into a word table, which is unusual. Either the lifted code is off or the
+  table is indexed differently, so the state mapping should be checked against the original source.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,33 @@
+name: NPCCommand_face_player_when_interacted
+address: '0x0809EE9C'
+kind: function
+status: hypothesis
+summary: Script command that stops this NPC from turning toward the player when the player talks to it.
+  It clears the flag that enables that turn.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads the inverted FACE_PLAYER_WHEN_INTERACTED mask, ANDs it into the NPC flags
+    word at oOverworldNPCObject_UnkFlags_60, and stores the result. It then advances the script pointer
+    by 1. That clears the bit rather than setting it.
+  refs:
+  - cport/src/game/npc.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is dispatched from npc_decrementSecondaryTimer_809ec1c with the other NPC script commands,
+    which suggests a script can switch this behavior off for a given NPC.
+  refs:
+  - cport/src/game/npc.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_face_player_when_interacted' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+readable_c: cport/src/game/npc.c
+open_questions:
+- 'The name may be wrong: The name says the NPC faces the player when interacted with, but the code clears
+  OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED. The effect is that the NPC stops facing the player.
+  The inline assembly comment and the C comment disagree on this point. The name reads as the enabling
+  action, but the code does the opposite.'
+- Whether the face-player flag is also set elsewhere, for example by a companion command, is not shown
+  in this context. The exact wording of the in-game behavior is not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,24 @@
+name: CutsceneCmd_give_or_take_bugfrags
+address: '0x08038386'
+kind: function
+status: probable
+summary: Cutscene script command that gives or takes a set amount of BugFrags, based on an operation byte,
+  then moves the script cursor forward by 4 bytes.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ReadCutsceneCameraScriptWord is listed as its caller, which places it among the cutscene script
+    commands and in the same group as the Zenny command.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_give_or_take_bugfrags' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'It has the same structure as the Zenny command: it reads a halfword amount and a byte operation
+    type, branches to TakeBugfrags when the type equals 1 and to GiveBugfrags otherwise, then adds 4 to
+    the cursor. The header comment gives the same reading.'
+open_questions:
+- What TakeBugfrags does in detail, since it has no description, and whether it also saturates or clamps
+  the counter like GiveBugfrags.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

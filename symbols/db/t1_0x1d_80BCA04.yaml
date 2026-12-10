@@ -1,0 +1,25 @@
+name: t1_0x1d_80BCA04
+address: '0x080BCA04'
+kind: function
+status: probable
+summary: 'State dispatcher for a battle object that attaches to a related object: it initializes it, syncs
+  its sprite state from the related object, or frees it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code reads the object's current state byte (oBattleObject_CurState), uses it to index a
+    three-entry pointer table, and calls the selected handler. The table holds battle_initAttachedEffect,
+    battle_syncSpriteStateFromRelated and object_freeMemory in that order.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The three handlers form a common init, update and free lifecycle. The sync handler copies visual
+    state from a related object, which matches the attached-to-related-object role described by battle_initAttachedEffect.
+    sub_8003C7A only refers to this routine, so its role as a caller is not clear.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x1d_80BCA04' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The state byte is used directly as a byte offset into a table of 4-byte pointers, so the mapping of
+  state values to handlers is inferred from table order, not confirmed. The real state values are not
+  visible here. The caller sub_8003C7A only refers to this routine, so how it is reached is still unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

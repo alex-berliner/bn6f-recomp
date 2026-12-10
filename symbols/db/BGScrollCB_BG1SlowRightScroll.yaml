@@ -1,0 +1,30 @@
+name: BGScrollCB_BG1SlowRightScroll
+address: '0x08001A34'
+kind: function
+status: probable
+summary: Scrolls the battle background (BG1) slowly to the right, about one pixel every 16 frames, by
+  increasing a shared counter each call.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine adds 1 to the 32-bit counter at eBGScrollCBCounters, stores it back, shifts it right
+    by 4 and writes the result as the BG1 X scroll offset in the render info. Adding 1 per call and dividing
+    by 16 gives a slow rightward drift.
+  refs:
+  - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets installs the BG scroll callbacks while loading the battle background
+    for the current battle-background id, so this routine is one of the per-frame background behaviours
+    chosen for a battle background.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG1SlowRightScroll' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm21.s'
+readable_c: cport/src/game/asm00_0.c
+open_questions:
+- The context does not show how often the callback runs per frame, so the one-pixel-every-16-frames timing
+  is taken from the source comment. It is also unclear which battle backgrounds use this callback.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

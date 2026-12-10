@@ -1,0 +1,27 @@
+name: GetGroundmanMinigameProgGridCoordsAndTextScriptIndex
+address: '0x08143B88'
+kind: function
+status: hypothesis
+summary: For the current Groundman minigame map and the entry in r0, looks up a text script index from
+  a per-map table and computes a grid coordinate index from the entry's offset against the EVENT_D98 base
+  plus 0x14. Returns r0 unchanged.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls GetGroundmanMinigameMapIndex and uses the result, shifted by 2, to pick a
+    base flag word and a table pointer. It subtracts the base from the input value r4 and uses that difference
+    as a halfword index into the table at off_814380C, giving r1. It also computes r2 as r4 minus EVENT_D98
+    plus 0x14.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is NPCCommand_init_groundman_minigame_prog, which is an NPC command setup
+    routine. That suggests the outputs r1 and r2 are used to place the progress grid and pick the text
+    script for an NPC, but the caller's code is not in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetGroundmanMinigameProgGridCoordsAndTextScriptIndex'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/asm/npc.s'
+open_questions:
+- What NPCCommand_init_groundman_minigame_prog does with r1 and r2 is not shown. The label groundmanMinigameMapActiveFlags_8143bf0
+  is used both as a per-map table base and as the EVENT_D98 constant, so that label may be mixed up.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

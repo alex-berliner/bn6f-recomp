@@ -1,0 +1,22 @@
+name: t4_0x5f_80E7624
+address: '0x080E7624'
+kind: function
+status: probable
+summary: 'Runs one step of a time-freeze sequence for the battle object in R5, picked by its current state:
+  start the freeze, run the chip name screen step, then end the freeze.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState from the object in R5 and indexes a three-entry jump
+    table. Entry 0 is object_timefreezeBegin, entry 1 is object_chipNameScreenStep, and entry 2 is object_timefreezeEnd.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 is the only known caller and refers to this routine. The callee descriptions say
+    the middle step shows a chip name on a dimmed screen, which fits a time-freeze chip display.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x5f_80E7624' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The caller's purpose is not described, so it is unclear which chip use or event triggers this sequence.
+  The chip name step is described only by its callee summary.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

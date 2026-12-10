@@ -1,0 +1,23 @@
+name: WriteOWPlayerLayerIndexOverride
+address: '0x0809E260'
+kind: function
+status: probable
+summary: Sets the layer index override on the overworld player sprite object, using the byte passed in
+  r0.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the game state pointer, then the overworld player object pointer, and stores
+    the byte in r0 at the LayerIndexOverride offset of that object.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneCmd_ow_player_sprite_special_with_arg is a map-script command that sets player sprite
+    properties, including the layer index, from a literal byte. That matches this function writing a single
+    byte in r0 to the layer field.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'WriteOWPlayerLayerIndexOverride' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
+open_questions:
+- Which layer values the game uses, and what the override does when rendering, are not shown here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

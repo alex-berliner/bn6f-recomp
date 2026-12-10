@@ -1,0 +1,22 @@
+name: libSIOControlStart
+address: '0x0814474C'
+kind: function
+status: probable
+summary: Sets bit 7 of the SIO control register, which starts a link-cable transfer.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the SIOControlRegister address, reads it as a halfword, ORs in 0x80 and writes
+    it back. It touches only that bit and returns.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: libSIOControlPoll_81445F8 is the link-cable SIO control tick polled each frame, and libSIO814469C
+    calls this function right after reloading the timer. Both callers point to the function being the
+    start step of the link transfer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'libSIOControlStart' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The meaning of bit 7 is taken from general GBA hardware knowledge and is not shown in this context.
+  The exact transfer mode it starts is not confirmed here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

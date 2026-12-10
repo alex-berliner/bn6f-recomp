@@ -1,0 +1,22 @@
+name: navicust_NCP_FlotShoe
+address: '0x0813C8E8'
+kind: function
+status: probable
+summary: While this NaviCust program is active, it sets the float shoes flag to 1 in the selected navi's
+  NaviStats, so that navi gets the float shoes effect.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function passes the named constant oNaviStats_FloatShoes as the offset and 1 as the value
+    to SetCurPETNaviStatsByte. This is a plain on flag for the float shoes stat.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called by applyNavicustPrograms_813C684 like the other handlers, and also by navicust_NCP_BodyPack,
+    which suggests the Body Pack program also grants float shoes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_FlotShoe' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
+open_questions:
+- The exact in-game behaviour of float shoes, such as whether it affects movement over holes or lava,
+  is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

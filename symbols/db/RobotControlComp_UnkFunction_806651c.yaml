@@ -1,0 +1,35 @@
+name: RobotControlComp_UnkFunction_806651c
+address: '0x0806651C'
+kind: function
+status: hypothesis
+summary: Per-map hook for the robot control computer. It looks up a handler by the current map number
+  and calls it. The handlers it reaches are empty stubs, so it does nothing visible.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the game state from the toolkit and takes the map number. It shifts that number left
+    by 2 to index a table of handler pointers, then branches to the chosen pointer with lr set. The table
+    at off_8066534 holds nullsub_29 and nullsub_30.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Both table entries point to nullsub functions, so the dispatch does no real work for the map
+    numbers that have entries.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is sub_80343B0, which is proposed as a world-map animation function.
+    That does not match the robot control module, so the caller link does not confirm the purpose.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_UnkFunction_806651c' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/RobotControlComp/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- Which map numbers the table is meant to cover beyond the two words shown, and whether any real handler
+  is ever installed there. The index is taken from the map number with no bounds check.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

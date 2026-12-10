@@ -1,0 +1,23 @@
+name: rfu_UNI_clearRecvNewDataFlag
+address: '0x0814B094'
+kind: function
+status: probable
+summary: Clears the new-data flag (byte at offset 0x12) of one of four UNI slots, using the same slot
+  table as the ready routine.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine takes a slot index from 0 to 3, looks up the slot pointer in off_2010CA0, and writes
+    0 to the byte at offset 0x12 of that slot. The name matches this write.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_uniProcessRecvChunk handles each incoming UNI data chunk and flushes the buffer when the
+    chunk count is reached, and rfu_uniPollPeerValueChanges runs a per-slot watchdog. Clearing the flag
+    after data is consumed fits both callers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_UNI_clearRecvNewDataFlag' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The exact meaning of the 0x12 flag and whether it is set by the receive code are not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

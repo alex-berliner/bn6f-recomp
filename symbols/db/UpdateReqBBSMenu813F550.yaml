@@ -1,0 +1,36 @@
+name: UpdateReqBBSMenu813F550
+address: '0x0813F550'
+kind: function
+status: probable
+summary: Per-frame update for the Request BBS menu. It sets the LCD mode, counts down an animation timer,
+  copies two HUD positions, runs the menu logic and animates the cursor.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_subsystemCotnrol calls this through jump table index 1, the update slot, so it runs every
+    frame while the menu is open.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'UpdateReqBBSMenu813F550' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls SetRenderInfoLCDControl with 0x1F40, subtracts 8 from the timer at toolkit+Unk2009740+6
+    while it is above zero, and copies the timer's shifted value to offset 4. It also copies the halfwords
+    at menu+0x20 and menu+0x24 to menu+0x22 and menu+0x26.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Unless the fade check branch is taken, it calls reqBBS_8140358 with argument 0. It then always
+    calls reqBBS_813F8F0 and reqBBS_animateCursor, and returns the r10 and r11 values from the last sub-update.
+  refs:
+  - cport/src/game/reqBBS.c
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- The C comment says the menu logic runs unless a screen fade is running, but the branch sense depends
+  on the zero flag returned by IsScreenFadeActive, which is not fully clear. It is not certain whether
+  the zero flag means a fade is active or idle. Also unclear is what the timer at +6 and +4 controls.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

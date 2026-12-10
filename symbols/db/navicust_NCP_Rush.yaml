@@ -1,0 +1,26 @@
+name: navicust_NCP_Rush
+address: '0x0813CA88'
+kind: function
+status: probable
+summary: Sets bit 0 (value 1) in byte 0x0D of the current navi's NaviStats record, flagging the Rush support
+  effect as active.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads byte 0x0D of the current navi's stats, ORs 1 into it, and writes it back.
+    This is a read-modify-write that only sets one bit and leaves the other bits alone.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: applyNavicustPrograms_813C684 dispatches to this handler once for each active NaviCust program,
+    so the bit is set only while the Rush program is installed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Rush' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The sibling handlers navicust_NCP_Beat and navicust_NCP_Tango use the same offset and the same
+    pattern with masks 2 and 4, so the three handlers form one family of flag setters.
+open_questions:
+- The in-game effect of bit 0 at offset 0x0D is not shown in this context. The link between the bit and
+  the Rush name is inferred from the handler name, not from the bit's reader.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

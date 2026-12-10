@@ -1,0 +1,39 @@
+name: spawn_t1_0x47_probablyGeneric_80C468C
+address: '0x080C468C'
+kind: function
+status: hypothesis
+summary: Spawns a child battle object (type 1, index 0x57) and links it to the calling parent object,
+  copies the parent's alliance, stores two extra values and sets a header flag bit.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads 0x57 into r0 and calls object_spawnType1. If a object comes back, it stores
+    the parent in RelatedObject1Ptr, copies the parent's Alliance byte, writes the x and y arguments into
+    ExtraVars and ExtraVars+4, and ORs 0x04 into the header flags.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'Five callers spawn companion or related objects: battle_spawnRelatedObject2, battle_objInitSpriteAndSpawn,
+    battle_initObjectSpriteAndSpawnCompanion, battle_objectInitStateLoadAndSpawn and spawn_allyWithRandomDir_810B30C.
+    This fits a helper that creates a linked child object for a parent.'
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawn_t1_0x47_probablyGeneric_80C468C' bn6f
+    | grep -v '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The only callee is object_spawnType1, which spawns the object and runs its type-specific initialiser.
+    The function does nothing when the spawn fails and returns 0 in r0.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- 'The name may be wrong: The name says 0x47, but the code passes the constant 0x57 to object_spawnType1.
+  The caller notes that describe the spawn as kind 0x47 also disagree with the code. The name should refer
+  to the 0x57 object or be renamed to describe the child spawn.'
+- What object 0x57 is in game, and whether the 0x47 in the name refers to a different object or to the
+  caller side.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,24 @@
+name: Is_eStruct200a6a0_Initialized
+address: '0x080024C0'
+kind: function
+status: probable
+summary: Reads the first byte of the eStruct200a6a0 structure and sets the flags from it, so callers can
+  test whether it is nonzero.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the address of eStruct200a6a0, reads one byte from it, and runs tst on that
+    byte. The zero flag is left for the caller, and the function returns with mov pc, lr.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Two script command handlers call it. One is a map script jump-if command and the other is a
+    cutscene wait-if command, and both are named after the initialized check. This fits a test of a state
+    byte that decides whether a script jumps or waits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Is_eStruct200a6a0_Initialized' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/map_script_cutscene.s'
+open_questions:
+- What eStruct200a6a0 stores, and whether a nonzero byte really means initialized, is not shown in the
+  context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

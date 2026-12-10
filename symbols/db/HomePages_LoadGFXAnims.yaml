@@ -1,0 +1,34 @@
+name: HomePages_LoadGFXAnims
+address: '0x0806C2E2'
+kind: function
+status: probable
+summary: Starts the background tile animations for one home page by looking up its list of animation scripts
+  and loading them.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function takes the home page index in r1, shifts it left by 2 to make a word offset, and
+    loads a pointer from a table. It passes that pointer to LoadGFXAnims in r0 and returns.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The table holds one script list per home page. Each list has the same shape: entries of GFX
+    animation script pointers ending in 0xFFFFFFFF, with one null entry for a page that has none.'
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only callee is LoadGFXAnims, which loads every script from a terminated array. That matches
+    a per-page animation load.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HomePages_LoadGFXAnims' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/HomePages/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- The listed caller, copyTilemapLayerRowsToWindow_8030892, is a tilemap copy routine and does not obviously
+  call this. The true caller that passes the home page index is not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

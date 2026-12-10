@@ -4,6 +4,8 @@
   tools/name_data.py pick [--limit N] [--skip N]          list the labels to name, most referenced first
   tools/name_data.py context LABEL                        print what the model is shown for one label
   tools/name_data.py run [--limit N] [--skip N] [--per-call 6] [-j 4] [--model haiku] [--dry]
+  tools/name_data.py document [NAME ...] [--limit N] [--per-call 3] [-j 6]
+                                                          entries for named functions that have none (name kept)
   tools/name_data.py functions [NAME ...] [--all-readable] [--limit N] [--per-call 3] [-j 6] [--dry]
                                                           names functions that have readable C but a placeholder name
 
@@ -508,8 +510,13 @@ def cmd_context(a) -> None:
 
 def cmd_run(a) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    a.retry = a.retry or bool(a.from_dropped)
     run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     ranked, cand, refs, elf, summ, total = pick(a.retry)
+    if a.from_dropped:   # only labels an earlier run dropped for these reasons (model skipped, call failed)
+        want = {l.split("\t")[0] for l in (OUT / "dropped.tsv").read_text().splitlines()
+                if l.split("\t")[-1].startswith(tuple(a.from_dropped.split(",")))}
+        ranked = [l for l in ranked if l in want]
     chosen = ranked[a.skip:a.skip + a.limit]
     print(f"picked {len(chosen)} of {len(ranked)} referenced candidates (top reference counts {[len(refs[l]) for l in chosen[:5]]})")
     if a.dry:
@@ -722,8 +729,10 @@ def function_context(old, path, graph, summ, ccom, elf) -> tuple[str, set[str]]:
             cl.append((c, kind))
     ce = list(dict.fromkeys(callees.get(old, [])))
     cited = {c for c, _ in cl} | set(ce)
-    out = [f"### {old}", f"address 0x{elf[old]:08X}; readable C in {rel(Path(path))}; assembly in {rel(f)}:{a + 1}",
-           existing_text(old) or "no symbols/db entry", "readable C:", readable_text(old, path), "assembly:", asm,
+    rc = (f"readable C in {rel(Path(path))}", "readable C:", readable_text(old, path)) if path else \
+        ("no readable C yet (lifted only)", "readable C:", "(none)")
+    out = [f"### {old}", f"address 0x{elf[old]:08X}; {rc[0]}; assembly in {rel(f)}:{a + 1}",
+           existing_text(old) or "no symbols/db entry", rc[1], rc[2], "assembly:", asm,
            f"callers and referrers ({len(cl)}):"]
     out += [f"- {describe(c, summ, ccom)} [{k}]" for c, k in cl[:8]] or ["- none found"]
     out.append(f"callees ({len(ce)}):")
@@ -802,6 +811,158 @@ def write_function_entry(old, new, addr, p, path, run_id, funcs) -> None:
         entry["open_questions"] = [clean(p["open_question"])]
     entry["sources"] = [f"tools/name_data.py functions {run_id} (claude {p.get('_model', 'haiku')}; nothing run, so at most probable)"]
     ep.write_text(yaml.safe_dump(entry, sort_keys=False, width=100, allow_unicode=True))
+
+
+DSYSTEM = """You document functions of a disassembly of Mega Man Battle Network 6 Falzar (GBA, ARM/Thumb assembly).
+Each function already has a name. You get its assembly, its readable C when there is some, and the functions that
+call it and that it calls (with their known meanings). Say what the function does, in game terms, from the code.
+Never invent facts that are not in the context.
+
+Status: "probable" when the code, the callers and the callees agree on the purpose; "hypothesis" for a guess or
+when the name looks wrong for what the code does. Never "confirmed".
+Set name_fits to false when the existing name clearly says something else than the code does, and say why in
+name_problem. Use "skip" when the context shows nothing about the purpose.
+
+Reply with one JSON array and nothing else, one object per function:
+{"label": "sub_name", "decision": "describe" | "skip", "meaning": "one line, plain words, no dashes",
+ "status": "probable" | "hypothesis", "name_fits": true, "name_problem": "",
+ "cited_functions": ["callers or callees from the context that show this"],
+ "evidence": [{"kind": "caller-analysis" | "assembly-reading", "detail": "what in the code or the neighbours shows it, in one or two sentences"}],
+ "open_question": "what is still unknown, or empty"}
+Rules: cited_functions are names listed as callers or callees in the context (at least one when any are listed).
+No em-dashes or en-dashes anywhere. Plain, short sentences. Escape double quotes inside strings."""
+
+
+def write_document_entry(name, addr, p, path, run_id) -> str:
+    grep = f"grep -rnwE --include='*.s' --include='*.inc' '{name}' bn6f | grep -v '// symdb:'"
+    out = sh(grep).splitlines()
+    files = sorted({l.split(":", 1)[0] for l in out})
+    result = f"{len(out)} lines in {len(files)} files: " + ", ".join(files[:4]) + (f", and {len(files) - 4} more" if len(files) > 4 else "")
+    where = rel(Path(path)) if path else None
+    ev = []
+    for e in p["evidence"]:
+        if isinstance(e, dict) and clean(e.get("detail")):
+            kind = e.get("kind") if e.get("kind") in ("caller-analysis", "assembly-reading") else "assembly-reading"
+            ev.append({"method": kind, "date": TODAY, "detail": clean(e["detail"]), **({"refs": [where]} if where else {})})
+    first = next((e for e in ev if e["method"] == "caller-analysis"), None)
+    if first is None:
+        first = {"method": "caller-analysis", "date": TODAY, "detail": f"Uses of {name} in bn6f."}
+        ev.append(first)
+    first["reproduce"], first["result"] = grep, result
+    status = p["status"]
+    oq = [clean(p["open_question"])] if clean(p.get("open_question")) else []
+    if p.get("name_fits") is False:
+        status = "hypothesis"
+        oq.insert(0, f"The name may be wrong: {clean(p.get('name_problem')) or 'it does not match the code'}")
+    entry = {"name": name, "address": f"0x{addr:08X}", "kind": "function", "status": status, "summary": clean(p["meaning"]),
+             "evidence": ev}
+    if where:
+        entry["readable_c"] = where
+    if oq:
+        entry["open_questions"] = oq
+    entry["sources"] = [f"tools/name_data.py document {run_id} (claude {p.get('_model', 'haiku')}; nothing run, so at most probable)"]
+    (DB / f"{name}.yaml").write_text(yaml.safe_dump(entry, sort_keys=False, width=100, allow_unicode=True))
+    return status
+
+
+def cmd_document(a) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import funcindex
+    readable = funcindex.readable_functions()
+    elf = elf_symbols()
+    units = funcindex.unit_ranges(funcindex.LIFTED_DIR)
+    processed = set() if a.retry else load_set(OUT / "processed.tsv")
+    names, addrs, summ = db_index()
+    skipped = collections.Counter()
+    cand = []
+    for n in sorted(units, key=lambda n: units[n][0]):
+        if re.match(r"^(sub|loc|nullsub|thumb)_", n) or n in names:
+            continue
+        if n not in elf:
+            skipped["not a symbol of the ELF"] += 1
+        elif n in processed:
+            skipped["already processed"] += 1
+        else:
+            cand.append(n)
+    chosen = (a.names or cand)[:a.limit]
+    print(f"{len(cand)} named functions without an entry, skipped {dict(skipped)}; running {len(chosen)}")
+    if a.dry:
+        return
+    graph = asm_graph()
+    ccom = c_function_comments()
+    ctx = {}
+    for n in chosen:
+        try:
+            ctx[n] = function_context(n, readable.get(n), graph, summ, ccom, elf)
+        except Exception as e:  # noqa: BLE001
+            with open(OUT / "dropped.tsv", "a") as f:
+                f.write(f"{n}\tno context: {e!r}\n")
+            with open(OUT / "processed.tsv", "a") as f:
+                f.write(f"{n}\tdocument-{run_id}\n")
+    chosen = [n for n in chosen if n in ctx]
+    counts, dropped = collections.Counter(), []
+    lock = threading.Lock()
+
+    def work(batch: list[str]) -> None:
+        prompt = "Document these functions. Context follows.\n\n" + "\n\n".join(ctx[n][0] for n in batch)
+        props, err = None, ""
+        for attempt in (1, 2):
+            try:
+                text, _ = ask(a.model, prompt, DSYSTEM)
+                props = {str(x.get("label")): x for x in parse_reply(text)}
+                break
+            except Exception as e:  # noqa: BLE001
+                err = str(e)[:120]
+        for n in batch:
+            with lock:
+                reason = None
+                p = props.get(n) if props is not None else None
+                if props is None:
+                    reason = f"call failed: {err}"
+                elif p is None:
+                    reason = "no proposal in reply"
+                elif p.get("decision") != "describe":
+                    reason = "model skipped"
+                elif p.get("status") not in ("probable", "hypothesis"):
+                    reason = "bad status"
+                elif not clean(p.get("meaning")):
+                    reason = "no meaning"
+                else:
+                    cited = [c for c in (p.get("cited_functions") or []) if isinstance(c, str)]
+                    bad = [c for c in cited if c not in ctx[n][1]]
+                    if bad:
+                        reason = f"cited functions that do not call or get called: {bad}"
+                    elif ctx[n][1] and not cited:
+                        reason = "no cited function"
+                    elif not [e for e in (p.get("evidence") or []) if isinstance(e, dict) and clean(e.get("detail"))]:
+                        reason = "no evidence"
+                if reason:
+                    counts[reason.split(":")[0]] += 1
+                    dropped.append((n, reason))
+                else:
+                    p["_model"] = a.model
+                    try:
+                        st = write_document_entry(n, elf[n], p, readable.get(n), run_id)
+                    except Exception as e:  # noqa: BLE001
+                        counts["entry not written"] += 1
+                        dropped.append((n, f"entry not written: {str(e)[:100]}"))
+                    else:
+                        counts[st] += 1
+                        print(f"{st[:4]} {n}: {clean(p['meaning'])[:110]}", flush=True)
+                with open(OUT / "processed.tsv", "a") as f:
+                    f.write(f"{n}\tdocument-{run_id}\n")
+
+    batches = [chosen[i:i + a.per_call] for i in range(0, len(chosen), a.per_call)]
+    t0 = time.monotonic()
+    with futures.ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(work, batches))
+    with open(OUT / "dropped.tsv", "a") as f:
+        for l, r in dropped:
+            f.write(f"{l}\t{r}\n")
+    print(f"document {run_id}: ran {len(chosen)}; probable {counts['probable']}, hypothesis {counts['hypothesis']}; "
+          f"dropped {dict((k, v) for k, v in counts.items() if k not in ('probable', 'hypothesis'))}; {time.monotonic() - t0:.0f}s wall")
 
 
 def cmd_functions(a) -> None:
@@ -932,6 +1093,7 @@ def main() -> None:
             s.add_argument("-j", type=int, default=4)
             s.add_argument("--model", default="haiku")
             s.add_argument("--dry", action="store_true")
+            s.add_argument("--from-dropped", help="comma list of drop reasons to retry, e.g. 'model skipped,call failed' (implies --retry)")
     f = sub.add_parser("functions")
     f.add_argument("names", nargs="*")
     f.add_argument("--all-readable", action="store_true")
@@ -941,10 +1103,18 @@ def main() -> None:
     f.add_argument("--model", default="haiku")
     f.add_argument("--dry", action="store_true")
     f.add_argument("--retry", action="store_true")
+    d = sub.add_parser("document")
+    d.add_argument("names", nargs="*")
+    d.add_argument("--limit", type=int, default=10**6)
+    d.add_argument("--per-call", type=int, default=3)
+    d.add_argument("-j", type=int, default=6)
+    d.add_argument("--model", default="haiku")
+    d.add_argument("--dry", action="store_true")
+    d.add_argument("--retry", action="store_true")
     c = sub.add_parser("context")
     c.add_argument("label")
     a = ap.parse_args()
-    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions}[a.cmd](a)
+    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,37 @@
+name: HandleEmailMenu81279F8
+address: '0x081279F8'
+kind: function
+status: hypothesis
+summary: Dispatcher for the email submenu. It reads a byte from sSubmenu+1 and calls the matching screen
+  handler from a three-entry table.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads sSubmenu into r5, reads the byte at sSubmenu+1, and uses it to index the
+    off_8127A10 table. It then calls the selected handler with mov lr, pc and bx r0, and restores r5 and
+    the return address on the way out.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: SubMenuControl, the per-frame pause menu dispatcher, is listed as a caller, so this function
+    is one of the sub-screen handlers that the pause menu runs each frame.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandleEmailMenu81279F8' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/main.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The table entries are battle_sceneReset_8127A1C, sub_8127ACC and scene_updateClosing_8127C64.
+    Only sub_8127ACC carries an email menu label. The other two look like a battle scene reset and a closing
+    cutscene, which do not fit an email menu.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/asm33_81263D0.c
+open_questions:
+- The table targets do not all look like email screens, so either the menu state is misread or the table
+  is shared with other screens. The lifter also does not set r1 to the index, which the handler may need.
+  Check how sSubmenu+1 is written and what the other table entries do.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

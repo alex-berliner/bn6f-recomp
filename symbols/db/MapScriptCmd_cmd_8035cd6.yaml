@@ -1,0 +1,28 @@
+name: MapScriptCmd_cmd_8035cd6
+address: '0x08035CD6'
+kind: function
+status: probable
+summary: 'Script command 0x18: jumps to a destination script when the byte in the stream equals the current
+  time tier, otherwise skips past the command.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls getTimeTierFromSum, reads one script byte with ReadMapScriptByte, and compares it with
+    the result in r4. On a match it reads a 4-byte destination with ReadMapScriptWord and sets r7 to it,
+    which is a jump. Otherwise it adds 6 to r7 and falls through to loc_8035CF2.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The skip distance of 6 bytes matches the command layout: one opcode byte, one comparison byte,
+    and a 4-byte destination word. The header comment describes the same behaviour.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: No callers or referrers are listed, so the dispatch context cannot confirm this from the call
+    side. The meaning rests on the command comment and the callee description of getTimeTierFromSum.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_cmd_8035cd6' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- What the 12 halfwords at word_2000FA0 count in game terms, and what the tier means to the player. The
+  context only gives the thresholds (10800 and 7200).
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: rfu_REQ_changeMasterSlave
+address: '0x0814A7C4'
+kind: function
+status: probable
+summary: Asks the wireless link to switch master and slave roles, but only when the link status read is
+  1. Otherwise it reports an error through the request callback.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a status with STWI_read_status(1). If the result is 1, it installs rfu_STC_REQ_callback+1
+    with STWI_set_Callback_M and then calls STWI_send_MS_ChangeREQ. The name of that last call matches
+    the function name.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If the status is not 1, it calls rfu_STC_REQ_callback with command 0x27 and argument 0, which
+    is an error path. The request is not sent in that case.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_81453F0 calls this function. rfu_initializeAPI refers to it, which fits a setup or init-time
+    role. The callers do not say when a role change is wanted.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_changeMasterSlave' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The meaning of command 0x27 and what the callback does with it are not in the context. It is also unclear
+  which higher-level action triggers sub_81453F0.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,26 @@
+name: snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E
+address: '0x08114D8E'
+kind: function
+status: probable
+summary: Picks a panel two columns away from the snake arm, moving toward the target. It returns that
+  panel's column in r0 and its row in r1.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It subtracts the object's own panel X from the target's panel X (read through the AI vars target
+    pointer). If the result is negative, the target is to the left, so it returns the object's panel X
+    minus 2. Otherwise it returns panel X plus 2.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The row (r1) is always the object's own PanelY, so only the column shifts.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8114AF0 calls this routine and uses the returned column and row as a target position, so
+    the result is a position for the attack or movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Which attack or movement uses this two-panel offset, and why exactly two panels, is not shown here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

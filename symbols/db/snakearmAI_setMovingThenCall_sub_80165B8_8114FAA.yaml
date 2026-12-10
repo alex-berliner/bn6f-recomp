@@ -1,0 +1,28 @@
+name: snakearmAI_setMovingThenCall_sub_80165B8_8114FAA
+address: '0x08114FAA'
+kind: function
+status: hypothesis
+summary: Sets the cannot-slide flag on the snake arm battle object and then resets its action state, which
+  sets the current action to 8 and clears the phase.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function pushes the OBJECT_FLAGS_CANNOT_SLIDE constant, calls object_setFlag1, then calls
+    battle_ResetObjectActionState_80165B8 and returns. It is a short setup routine.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC, which
+    sets collision region data for the snake arm. The callee descriptions confirm the flag and action
+    reset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setMovingThenCall_sub_80165B8_8114FAA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- 'The name may be wrong: The name suggests the function starts a move and then calls something next.
+  The code only sets the OBJECT_FLAGS_CANNOT_SLIDE flag and resets the action state to 8 with the phase
+  cleared. Nothing is started or called afterwards in a movement sense. The sub_80165B8 part is also a
+  leftover address, not a meaning.'
+- Which state in the snake arm AI calls this to block sliding and reset the action, and whether the name
+  should be changed to something like a reset or no-slide setup.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

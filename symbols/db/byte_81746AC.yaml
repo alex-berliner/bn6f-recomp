@@ -1,0 +1,31 @@
+name: byte_81746AC
+address: '0x081746AC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpriteMotionData_81746AC. Block of small signed byte values, likely per-frame
+  offsets or motion steps for battle sprites. Referenced by sprite list records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Two records in the sprite list (dword_815727C and dword_8157330) point at this block with the
+    same 0xFF00FF mask, so it is data attached to sprite list entries rather than a graphics block.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81746AC|battleSpriteMotionData_81746AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_815727C, dword_8157330; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are small signed values that rise and fall gradually (0xFE, 0xFA, 0xF4, 0x0, 0x8,
+    0xD), which fits a stream of movement or offset steps.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81746AC|battleSpriteMotionData_81746AC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81746AC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0xFE, 0x0, 0x1, 0x3, 0x3, 0x3, 0x5 / .byte 0x0, 0xFA, 0xF4,
+    0xF4, 0xF7, 0x0, 0x2, 0x4, 0x4, 0x1,  / .byte 0x5, 0x7, 0x7, 0x4, 0x6, 0x5, 0x6, 0x1, 0xFD, 0x0, 0x0'
+open_questions:
+- Whether these values are offsets, velocities or animation keyframes, and which sprite each record drives.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

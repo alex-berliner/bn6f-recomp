@@ -1,0 +1,31 @@
+name: byte_80B28B5
+address: '0x080B28B4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsSubBlock_80B28B5. Second small 17-byte battle setup sub-block,
+  nearly identical in layout to its neighbours, referenced from the battle settings list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B24EC uses this label as a .word pointer after a battle settings record, so it is a sub-block
+    of that record list.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B28B5|battleSettingsSubBlock_80B28B5'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B24EC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its bytes match the same 0x11-group and 0xF0 end pattern as the neighbouring sub-blocks, with
+    only a few values changed, which suggests a shared format.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B28B5|battleSettingsSubBlock_80B28B5)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B28B5:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0xA3, 0x0,
+    0x11, 0x15 / .byte 0x0, 0x11, 0x26, 0xA7, 0x0, 0xF0 / byte_80B28C6:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x24, 0xA3, 0x0, 0x11, 0x35'
+open_questions:
+- The meaning of the changed values (0xA3, 0xA7) and what distinguishes this sub-block from the others
+  is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

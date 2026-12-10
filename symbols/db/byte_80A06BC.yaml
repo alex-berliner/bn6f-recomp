@@ -1,0 +1,29 @@
+name: byte_80A06BC
+address: '0x080A06BC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: internetMysteryMapLayerOffsetA_80A06BC. 12-byte setup record for one map layer,
+  holding a flag and signed 16-bit offset values.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A0688 points to this record as the first pointer of its first entry, so it is one of
+    the per-entry records of the mystery map table.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A06BC|internetMysteryMapLayerOffsetA_80A06BC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0688; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes 01 20 C0 FF D0 00 look like a flag byte, a second byte, then signed 16-bit values
+    (0xFFC0 is -64, 0x00D0 is 208), which fits a position or scroll offset record.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A06BC|internetMysteryMapLayerOffsetA_80A06BC)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A06BC:: / .byte 0x1, 0x20, 0xC0, 0xFF, 0xD0, 0x0, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A06C8:: / .byte 0x1, 0x20, 0x60, 0x0, 0xF0, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A06D4::'
+open_questions:
+- Whether the values are scroll, position or size fields, and which layer or screen they apply to.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

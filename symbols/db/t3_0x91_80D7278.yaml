@@ -1,0 +1,28 @@
+name: t3_0x91_80D7278
+address: '0x080D7278'
+kind: function
+status: probable
+summary: Per-frame state handler for a battle object that reacts to hits. It runs a main routine, a destroy-on-hit
+  update or destruction, based on the current state, then advances the sprite. Unlike the other two, the
+  sprite stops while a time stop is active.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The state dispatch matches the other two handlers. The table entries are sub_80D729C, object_updateDestroyOnHit
+    and object_genericDestroy. The sprite step is object_updateSpriteTimestop instead of the paused variant.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: object_updateDestroyOnHit spawns a hit effect, plays a sound and clears the object on a hit,
+    so state 1 is a hit-triggered removal path. object_updateSpriteTimestop skips animation while a time
+    stop is active, so this object freezes under time stop, unlike the other two.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It shares the caller scene_perFrame_paletteGroupRecordInit_8003E98 with the other two handlers,
+    which suggests it is part of the same per-frame object loop. The caller description does not directly
+    confirm this.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x91_80D7278' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D729C does, and which object types use this handler. The name t3_0x91 is only a tag.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

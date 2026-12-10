@@ -1,0 +1,25 @@
+name: chatbox_8041ABC
+address: '0x08041ABC'
+kind: function
+status: probable
+summary: 'Script branch: reads the player''s request-BBS rank and starts the text script stored for that
+  rank, or skips the command if none is set.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The handler calls reqBBS_getRequestBBSRank, adds 2 to the result, and loads a byte from the
+    script at that offset. The offset is therefore a per-rank slot starting at script offset 2.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If the loaded byte is not 0xff, the handler calls chatbox_config_80408D0 to start that text
+    script and returns 1. If it is 0xff, the handler advances the script pointer by 7 and returns 1.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_EF_checkflag dispatches this handler as a chatbox script opcode, and the callee reqBBS_getRequestBBSRank
+    supplies the rank, so the handler is a rank-based script branch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041ABC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+open_questions:
+- Whether the rank is the full 0 to 4 range, and what the unused byte at script offset 1 is for.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

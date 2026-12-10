@@ -1,0 +1,36 @@
+name: GreenArea_EnterMapGroup
+address: '0x08077D00'
+kind: function
+status: probable
+summary: 'Runs the full setup when the player enters a Green Area map: sets the warp data, loads the map
+  tiles, camera, sprites, text archives and map objects, then checks for the after jack in cutscene.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function stores a per-map warp data pointer into the toolkit warp block, then calls a fixed
+    sequence of loaders in order: BG animation, map tile state, coordinate event data, camera init from
+    the player position, map tile decompression, sprite state and sprite load, and chatbox text archives.'
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It ends by calling GreenArea_SpawnMapObjectsForMap and cutscene_TryStartOnMapEnterAfterJackIn_8034FB8,
+    which are the last steps of a map entry.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees all describe map loading, camera, sprite, text or cutscene work, which agrees with
+    a map entry routine. The only listed caller, copyTilemapLayerRowsToWindow_8030892, is a tilemap copy
+    routine, so the caller link is weak.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenArea_EnterMapGroup' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/GreenArea/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- The warp data table at off_8077618 is not described, so the exact warp meaning is unknown. The direct
+  callers of this function are not clearly listed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

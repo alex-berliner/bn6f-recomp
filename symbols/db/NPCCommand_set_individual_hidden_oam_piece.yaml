@@ -1,0 +1,24 @@
+name: NPCCommand_set_individual_hidden_oam_piece
+address: '0x0809EF6E'
+kind: function
+status: probable
+summary: Script command that hides one OAM piece of the NPC sprite by setting its bit in the hidden OAM
+  pieces bitfield.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads one argument byte from the script at r6+1, builds the bit 0x80000000 shifted
+    right by that value, ORs it into oOverworldNPCObject_HiddenOAMPieces, and advances r6 by 2. So the
+    argument selects a single bit in the bitfield.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed referrer npc_decrementSecondaryTimer_809ec1c is the only known connection. It touches
+    the same NPC object and script stream, consistent with this being a sprite-state script command.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_individual_hidden_oam_piece'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+open_questions:
+- Which OAM piece index maps to which part of the sprite, and what happens when the argument is 32 or
+  higher (the register shift then gives 0, so nothing is hidden).
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

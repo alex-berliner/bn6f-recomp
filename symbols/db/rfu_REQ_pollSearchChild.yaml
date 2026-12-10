@@ -1,0 +1,24 @@
+name: rfu_REQ_pollSearchChild
+address: '0x081499F8'
+kind: function
+status: probable
+summary: Sends a polling request to the wireless library during a child-side search. It sets rfu_CB_pollAndEndSearchChild
+  as the callback for the reply.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the address of rfu_CB_pollAndEndSearchChild, registers it with STWI_set_Callback_M,
+    then calls STWI_send_SC_PollingREQ. The SC prefix and the polling request name point to a search child
+    request.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller is sub_81453F0, which also calls rfu_REQ_endSearchChild. The two requests appear
+    to belong to the same search sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_pollSearchChild' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The exact content of the polling request and what the callback does with the reply are not shown in
+  this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

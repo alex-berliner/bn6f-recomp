@@ -1,0 +1,31 @@
+name: t3_0xa9_80DA80C
+address: '0x080DA80C'
+kind: function
+status: probable
+summary: 'State dispatcher for a battle object: runs its init, hit-destruct or destroy handler, and animates
+  its sprite only when time is not stopped.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The state byte selects one of three handlers: battle_initObject_80DA834, battle_objectDestructOnHitPhase_80DA886
+    and object_genericDestroy. The handler always runs first.'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the handler, battle_isTimeStop is called and object_updateSprite is skipped when it returns
+    nonzero. This makes the sprite animation depend on time stop, unlike the paused variant used by the
+    other two dispatchers.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The hit-phase handler (battle_objectDestructOnHitPhase_80DA886) is described as the moment a
+    killing hit lands, which matches the destroy path of the table.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller scene_perFrame_paletteGroupRecordInit_8003E98 is shared with the other two dispatchers.
+    It runs each frame, but its description does not directly tie it to these objects.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa9_80DA80C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- Which battle object uses this table. The init handler and the hit-phase handler suggest a damageable
+  object that can be destroyed by a hit, but the specific object is not identified in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

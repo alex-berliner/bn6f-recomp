@@ -1,0 +1,29 @@
+name: snakearmRelatedObject_t1_0x22_update_0x8_80BE6BC
+address: '0x080BE6BC'
+kind: function
+status: probable
+summary: Runs one frame of a snakearm part's countdown. It keeps the part's sprite updated, counts its
+  timer down, and when the timer reaches zero it notifies the spawner and switches the part to its destroy
+  state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine first calls the sub_80BE73E gate, then decrements a halfword timer at oBattleObject_Timer.
+    When the timer hits zero, it reads the spawned source object from AIData and passes it to sub_80E1A86,
+    then writes CUR_STATE_DESTROY to the state field.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is reached from snakearmRelatedObject_t1_0x22_update_80BE55C, which fits a per-state dispatcher
+    where 0x8 is one of the update steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_update_0x8_80BE6BC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee sub_80E1A86 is described as setting a field at offset 8 to 8 on a non-NULL object.
+    That matches a notification to the spawner before the part is removed.
+open_questions:
+- The exact meaning of the timer value and what the spawner does with the notification are not shown in
+  this context. The 0x8 in the name is inferred from the dispatcher and is not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,26 @@
+name: CutsceneCameraCmd_play_music
+address: '0x0803741C'
+kind: function
+status: probable
+summary: Starts a music track from a cutscene camera script. It reads a 16-bit song id after the opcode
+  and passes it to PlayMusic, then moves the script past the 3-byte command.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: RunCutsceneCameraCommand dispatches to this handler as one of the camera script opcodes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_play_music' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a halfword at offset 1 with ReadCutsceneCameraScriptHalfword and passes it directly
+    to PlayMusic, whose callee note says it switches background music to the given song id.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It returns r0 = 1 and advances the script position by 3, which fits an opcode followed by one
+    16-bit argument.
+open_questions:
+- Whether the command has side effects beyond PlayMusic, such as fading out the current track, is not
+  visible here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

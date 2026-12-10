@@ -1,0 +1,30 @@
+name: byte_81B5908
+address: '0x081B5908'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSceneTileGraphics_81B5908. Compressed graphics block that a table of asset
+  records points to, likely scene tile graphics.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8156711 holds this block's address as .word entries, each preceded by an 8-byte record
+    with flags and a size field, so the block is one asset in a table of graphics loads.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B5908|battleSceneTileGraphics_81B5908'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are dense and irregular, with many 0x7F and 0x80 values, which suggests compressed
+    tile or pixel data rather than plain code or text.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B5908|battleSceneTileGraphics_81B5908)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B5908:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x33, 0x7A, 0x7F, 0x7F, 0x22, 0xE2, 0xEA, 0x / .byte 0x23, 0x2F, 0x48,
+    0x49, 0xE2, 0xA1, 0x89, 0x4, 0x7F, 0 / .byte 0x7F, 0x2A, 0x80, 0x80, 0xFF, 0x10, 0xEB, 0xEF, 0xB6, '
+open_questions:
+- Which scene uses this block, and whether it is tiles, a sprite sheet, or an effect.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

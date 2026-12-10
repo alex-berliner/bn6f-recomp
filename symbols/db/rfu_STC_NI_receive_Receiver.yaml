@@ -1,0 +1,30 @@
+name: rfu_STC_NI_receive_Receiver
+address: '0x0814BD94'
+kind: function
+status: probable
+summary: Handles an incoming wireless packet on the receiving side of a link. For packet type 3 it marks
+  a shared flag bit. For types 1 and 2 it sets up a receive slot, passes the packet to a callback, and
+  updates the byte count and the slot state.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_STC_analyzeLLSF is the only caller. The callees include rfu_STC_NI_initSlot_asRecvDataEntity
+    and rfu_STC_NI_initSlot_asRecvControllData, which both set up receive slots, so the function is on
+    the receive path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_receive_Receiver' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: For packet type 2 it calls rfu_STC_NI_initSlot_asRecvDataEntity when the state is 0x8041. For
+    type 1 it calls rfu_STC_NI_initSlot_asRecvControllData. It then calls rfu_dispatchCallFromCallback_814DA6C
+    through a pointer loaded from dword_2010CC8, and it subtracts the packet length from the slot counter.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It clears InterruptMasterEnableRegister while it updates the shared flag byte in dword_2010CC4,
+    then restores the previous value. This suggests a short critical section around shared state.
+open_questions:
+- The exact content of the packet header fields and of the callback are not known from the context. The
+  meaning of state codes 0x8042 and 0x8043 is inferred only from their use here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

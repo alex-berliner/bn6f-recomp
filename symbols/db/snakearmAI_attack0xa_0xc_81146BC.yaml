@@ -1,0 +1,24 @@
+name: snakearmAI_attack0xa_0xc_81146BC
+address: '0x081146BC'
+kind: function
+status: probable
+summary: Ends the snake arm attack state by clearing the attack-active flag and then leaving the attack
+  state after a delay.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function clears bit 0x2 in oObjectHeader_Flags, then tail-calls genericAI_exitAttackStateAfterDelay_81097BA.
+    Clearing the flag and exiting the state after a delay is the usual end-of-attack pattern.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: snakearmAI_attack0xa_81144B4 refers to this function, which fits it being one of the sub-steps
+    of attack 0xa rather than a separate attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0xc_81146BC' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The 0xc in the name probably marks a sub-step number, but the context does not confirm that. The attack
+  table lists a different function for 0xc (snakearmAI_attack0xc_8114E44), so the naming scheme needs
+  checking.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

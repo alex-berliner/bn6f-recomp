@@ -1,0 +1,31 @@
+name: PavilionComp_EnterMapGroup
+address: '0x0806AA00'
+kind: function
+status: probable
+summary: 'Map-enter loader for Pavilion maps: sets the warp data, loads the map''s background, tiles,
+  events, camera, sprites, text and objects, and then checks for the after-jack-in cutscene.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function writes a per-map pointer from table off_806A7AC into the warp data of the toolkit,
+    then calls a long chain of setup routines in order. These include map tile state, coordinate events,
+    camera init at the player position, tile decompression and sprite loading.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The sprite load list is picked from off_806AA64 using the map number, and each list is a short
+    byte sequence ending in 0xFF 0xFF. The text archives and map objects are set up afterwards in the
+    same flow.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'The listed callees match a map-enter sequence: the last callee starts an after-jack-in cutscene
+    when the map has just changed. The listed caller copyTilemapLayerRowsToWindow_8030892 is a tilemap
+    row copy, which does not obviously explain why it would call this loader.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'PavilionComp_EnterMapGroup' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/PavilionComp/loader.s'
+open_questions:
+- The caller copyTilemapLayerRowsToWindow_8030892 looks like an odd link for a map-enter loader, so the
+  real entry path is unclear. It is also unknown whether the table index is always the map number or sometimes
+  the map group.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

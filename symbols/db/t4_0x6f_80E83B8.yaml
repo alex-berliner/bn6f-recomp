@@ -1,0 +1,23 @@
+name: t4_0x6f_80E83B8
+address: '0x080E83B8'
+kind: function
+status: probable
+summary: 'Per-state handler for a time-freeze battle object: it starts the freeze, runs a middle step,
+  then ends the freeze, depending on the object''s current state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState from the object in r5 and uses it to index a three-entry
+    table of handlers. The entries are object_timefreezeBegin, sub_80E83D8 and object_timefreezeEnd, which
+    form a begin, middle and end sequence.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 refers to this routine. The callee names describe a time-freeze lifecycle, so the
+    dispatch and the callee meanings agree.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x6f_80E83B8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E83D8 does, and whether the state values are really 0, 4 and 8. The index is used as a raw
+  byte offset into word-sized table entries, which implies those values.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

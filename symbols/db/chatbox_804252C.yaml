@@ -1,0 +1,27 @@
+name: chatbox_804252C
+address: '0x0804252C'
+kind: function
+status: hypothesis
+summary: Plays a sound effect, then raises the current PET navi's HP by an amount taken from the script
+  bytes, capped at the navi's max HP.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Only caller is chatbox_FB_special, so this is one action in the 0xFB script command set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804252C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Plays sound effect 0x8A first, then builds a 16-bit amount from script bytes 2 and 3 and gets
+    the current PET navi with GetCurPETNavi.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads the navi's max and current HP with GetMaxAndCurHPForCurPETNavi_80010D4, adds the script
+    amount to one of those values, and passes the result to sub_80010EC. That callee clamps a value to
+    the cap stored in a second stat, which fits a heal that cannot exceed max HP.
+open_questions:
+- The order of the pair returned by GetMaxAndCurHPForCurPETNavi_80010D4 is not confirmed from the context,
+  so it is not certain which value is added to. The sub_80010EC callee is only proposed as a clamp, and
+  its stat 0x40 is assumed here to be current HP.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

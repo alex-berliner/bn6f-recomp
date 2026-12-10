@@ -1,0 +1,23 @@
+name: STWI_send_SP_EndREQ
+address: '0x0814C5D0'
+kind: function
+status: probable
+summary: Sends the end request for the parent search. It issues command 0x1e through STWI_init and, if
+  that succeeds, clears the request flag in the STWI work block and starts the command.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_REQ_endSearchParent calls this function, which fits a request that ends the parent search.
+    The name matches that caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_send_SP_EndREQ' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function passes 0x1e to STWI_init. If the returned halfword is zero, it writes zero to byte
+    offset 4 of pSTWIWork and then calls STWI_start_Command. The SP prefix and the EndREQ suffix both
+    fit this flow.
+open_questions:
+- What STWI_init returns, and what command 0x1e means on the link hardware. The expansion of SP as search
+  parent is a guess from the caller name.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

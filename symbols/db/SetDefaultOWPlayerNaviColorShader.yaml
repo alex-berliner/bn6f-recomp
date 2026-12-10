@@ -1,0 +1,30 @@
+name: SetDefaultOWPlayerNaviColorShader
+address: '0x0809E2F4'
+kind: function
+status: probable
+summary: Resets the overworld player navi color shader to its default id 0 and returns the eStruct2000aa0
+  address in r3.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The entry sets r0 to 0 and then falls through into SetOWPlayerNaviColorShader, which stores
+    r0 as a halfword at OWPlayerNaviColorShader in eStruct2000aa0 and leaves that struct address in r3.
+    So this is a default-value wrapper around the setter.
+  refs:
+  - cport/src/game/ow_player.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: initNewGameData_8004DF0 resets game state to a fresh-save baseline, which fits restoring a default
+    shader. CutsceneCmd_set_ow_player_navi_color_shader is a cutscene command that sets the shader, so
+    this default entry is likely used when a cutscene or new game clears it.
+  refs:
+  - cport/src/game/ow_player.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetDefaultOWPlayerNaviColorShader' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
+readable_c: cport/src/game/ow_player.c
+open_questions:
+- It is not shown whether the default 0 is the normal unpainted navi look. The exact callers that use
+  this default path, as opposed to the explicit setter, are not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

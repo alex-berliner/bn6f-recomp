@@ -1,0 +1,33 @@
+name: RunSpawnAnimationMaybe_8016380
+address: '0x08016380'
+kind: function
+status: hypothesis
+summary: Per-object step that reads the AI disable-counter-decrement byte. When that byte is zero it runs
+  the generic phase handler. When it is set it runs the spawn-animation phase dispatcher.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads the AI data pointer from the battle object in R5 and reads the DisableCounterDecrement
+    byte. A zero value calls battle_object_runPhaseHandler_8016396. A nonzero value calls object_spawnAnimPhaseDispatch.
+    Both paths return the same register set.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers include AI routines such as ai_spawnIllusionOfSelf, ai_attackSpawnPanelLine and
+    battle_spawnBlockerIfPanelAheadSolid, and playerObject_update_80EA484. So it is a shared per-object
+    update step used across battle objects, not only a spawn helper.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunSpawnAnimationMaybe_8016380' bn6f | grep
+    -v '// symdb:'
+  result: '68 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+readable_c: cport/src/game/asm00_2_8012BA2.c
+open_questions:
+- 'The name may be wrong: The name says it runs the spawn animation. The code only does that when the
+  disable-counter byte is nonzero. The usual path runs the generic phase handler, so spawn animation is
+  the less common branch.'
+- The context does not say why the disable-counter byte selects the spawn-animation path. The 'Maybe'
+  in the name may reflect that uncertainty.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

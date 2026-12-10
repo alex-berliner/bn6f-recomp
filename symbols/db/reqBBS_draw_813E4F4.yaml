@@ -1,0 +1,28 @@
+name: reqBBS_draw_813E4F4
+address: '0x0813E4F4'
+kind: function
+status: hypothesis
+summary: Per-frame step of the request BBS screen that slides a panel by 8 units, counts down a timer,
+  and then either starts a screen fade or moves the screen to another state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Each call adds 8 to the toolkit byte at offset 7 and subtracts 8 from the byte at offset 6,
+    which looks like a scroll or slide of an on-screen element. It then decrements a countdown byte at
+    [r5,#8] and branches when it runs out.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the countdown ends and the halfword at [r5,#0x1e] is zero, it calls SetScreenFade with
+    (12, 16) and sets the state byte to 8. Otherwise it sets the state byte to 4 and calls reqBBS_813E890.
+    It always ends by calling reqBBS_813E534 to draw the frame.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is reqBBS_cb_draw_813E0A4, so this is a draw-callback step of the same
+    screen. The fade call suggests a transition out of the screen, but the callees have no descriptions
+    to confirm it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E4F4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+open_questions:
+- What the states 4 and 8 mean, what reqBBS_813E890 does, and which on-screen element is being slid.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

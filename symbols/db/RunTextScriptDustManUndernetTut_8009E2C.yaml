@@ -1,0 +1,34 @@
+name: RunTextScriptDustManUndernetTut_8009E2C
+address: '0x08009E2C'
+kind: function
+status: probable
+summary: Starts Dust Man's Undernet tutorial dialogue in battle, then moves the battle state to phase
+  4.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a pointer from the battle state at offset 0x90, then reads a script index byte at offset
+    4 of that record. It passes the TextScriptDustManUndernetTut archive and that index to chatbox_runScript.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the script call, it writes 4 as a halfword to oBattleState_StatePhaseAndInitFlag in the
+    battle state. The C wrapper labels this as TUTORIAL_NEXT_PHASE.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_dispatchPhaseHandler reads the current phase byte and calls the matching handler from
+    a table. This function is one such phase handler, and its name matches the text archive it loads.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunTextScriptDustManUndernetTut_8009E2C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+readable_c: cport/src/game/asm00_1_800801C.c
+open_questions:
+- The contents of the TextScriptDustManUndernetTut archive and which script entry is used are not in the
+  context. It is also unclear what the phase after 4 does.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

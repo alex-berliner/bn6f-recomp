@@ -1,0 +1,24 @@
+name: STWI_poll_CommandEnd
+address: '0x0814C384'
+kind: function
+status: probable
+summary: Waits until the current wireless command is finished, then returns the 16-bit status from the
+  STWI work block at offset 0x12. It spins while the flag byte at offset 0x2c stays 1.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code reads the byte at work+0x2c and, if it is 1, loops on that byte until it is no longer
+    1. After the loop it loads and returns the halfword at work+0x12, the same status field that STWI_read_status
+    reads with selector 0.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It has eight callers, including rfu_waitREQComplete, rfu_getRFUStatus and several REQ functions
+    such as startSearchChild, disconnect and watchLink. The names of these callers suggest a shared step
+    that waits for a request to finish before reading its result.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_poll_CommandEnd' bn6f | grep -v '// symdb:'
+  result: '15 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The code that clears the busy flag at offset 0x2c is not in the context. It is probably an interrupt
+  or transfer handler, which would confirm the wait-for-completion reading.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,23 @@
+name: t1_0x28_80C0178
+address: '0x080C0178'
+kind: function
+status: probable
+summary: 'Per-state dispatcher for a battle object that mirrors a related object: sets up its sprite on
+  entry, keeps its look copied from the related object, then frees it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'Same dispatch shape as the other handlers: the CurState byte indexes a three-entry handler
+    table, and the selected handler is called.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupObjectSpriteEnterUpdate copies a palette from a related object on entry, and battleObject_mirrorRelatedSpriteState_80C01D8
+    copies visibility, shader, palette and related sprite fields every update. Together with object_freeMemory
+    they describe an object that follows a related object's appearance and is removed at the end.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x28_80C0178' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- Which battle object uses this dispatcher, and what the related object is in game terms. The state byte
+  is used as a raw byte offset, so the valid state values are probably 0, 4 and 8.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

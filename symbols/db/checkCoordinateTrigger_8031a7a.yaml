@@ -1,0 +1,37 @@
+name: checkCoordinateTrigger_8031a7a
+address: '0x08031A7A'
+kind: function
+status: probable
+summary: Finds the coordinate trigger under an overworld position and runs its shape test. It returns
+  the hit result, its type, and the trigger value when the event flag check passes.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers are warp, door, jack-in/out, ghost Navi and tornado checks, all of which ask whether
+    the player or an object is on a special spot. This fits a coordinate trigger lookup.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'checkCoordinateTrigger_8031a7a' bn6f | grep
+    -v '// symdb:'
+  result: '37 lines in 11 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm28_0.s,
+    and 7 more'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It finds the grid cell and the matching entries, then range-checks the signed value at offset
+    0xA against each record's start and width. It then calls the shape test from the jump table at jt_8031B10
+    for the record's type byte.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the test returns nonzero and the result is 0xE or lower, it requires event flag 0x16EF
+    plus the result. If that flag is clear, the returned id is 0. The function returns the result, the
+    type and the id.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/asm03_0_802F2C8.c
+open_questions:
+- The shape test table mixes battle AI and textbox handlers with trigger handlers. Each caller's use of
+  the returned id and type is not fully traced here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

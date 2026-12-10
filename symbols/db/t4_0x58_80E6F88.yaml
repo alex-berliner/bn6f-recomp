@@ -1,0 +1,23 @@
+name: t4_0x58_80E6F88
+address: '0x080E6F88'
+kind: function
+status: probable
+summary: 'State dispatcher for a time-freeze battle object: starts the freeze, runs an unnamed middle
+  state, and ends the freeze, based on the object''s current state byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry table with CurState from r5. State 0 calls object_timefreezeBegin,
+    state 1 calls sub_80E6FA8, and state 2 calls object_timefreezeEnd. The layout matches t4_0x56_80E6BDC,
+    with the dim handler replaced by sub_80E6FA8.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 is the only listed caller. The begin and end handlers are the same time-freeze pair
+    used by t4_0x56_80E6BDC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x58_80E6F88' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E6FA8 does during the middle state, and how this variant differs from t4_0x56_80E6BDC in
+  use.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

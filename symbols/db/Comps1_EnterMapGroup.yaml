@@ -1,0 +1,46 @@
+name: Comps1_EnterMapGroup
+address: '0x0806D8F8'
+kind: function
+status: probable
+summary: 'Map-enter setup for the Comps1 map group: loads warp data, map tiles, camera, sprites and text,
+  spawns map objects, then tries the after-jack-in cutscene.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function stores a per-map warp data pointer into the toolkit's warp object, then calls the
+    BG animation load, map tile state init, coordinate event decompression, and camera init using the
+    player position and map group and number from the game state.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It then decompresses and copies the map tiles, sets up the uncompressed sprite state, loads
+    a per-map sprite from a table indexed by map number, and decompresses the chatbox text archives.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It finishes by calling Comps1_SpawnMapObjectsForMap and cutscene_TryStartOnMapEnterAfterJackIn_8034FB8.
+    This is the usual order for entering a map.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The cutscene callee is named as a map-enter trigger, which agrees with the map enter purpose
+    of this function.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps1_EnterMapGroup' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Comps1/loader.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is copyTilemapLayerRowsToWindow_8030892, a tilemap copy routine. That
+    link is weak and does not show how this function is reached.
+  refs:
+  - cport/src/game/loader.c
+readable_c: cport/src/game/loader.c
+open_questions:
+- How this function is reached. The only listed caller is a tilemap copy routine, which does not seem
+  to be the real trigger. The readable C for this function was cut off, so the assembly was the main source.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

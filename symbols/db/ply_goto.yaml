@@ -1,0 +1,22 @@
+name: ply_goto
+address: '0x0814E0DC'
+kind: function
+status: hypothesis
+summary: Jumps a track to a new read position in its music data, using a 24-bit address stored in the
+  stream.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ply_patt says it yields via ply_goto after advancing a step, which fits a jump to the next stream
+    position.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ply_goto' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads three bytes from the stream pointer at track+0x40, assembles them into a shifted address,
+    passes the result through sub_814E0B4, and stores the combined value back into track+0x40.
+open_questions:
+- The behavior of sub_814E0B4 is unclear from this context, so the exact address calculation and whether
+  this is a true jump or a yield are not certain.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

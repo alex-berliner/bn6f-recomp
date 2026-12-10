@@ -1,0 +1,23 @@
+name: t4_0x34_80E4188
+address: '0x080E4188'
+kind: function
+status: probable
+summary: State dispatcher for a second time-freeze battle object type, using the same begin and end handlers
+  as the 0x33 type but a different middle handler.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The code is the same as t4_0x33_80E40EC: it reads CurState from R5 and calls the handler at
+    that index from a three-entry table. Entries 0 and 2 are object_timefreezeBegin and object_timefreezeEnd,
+    and entry 1 is sub_80E41A8.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 refers to this routine, the same caller as the 0x33 dispatcher, which suggests the
+    two types are handled in the same place.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x34_80E4188' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The middle handler sub_80E41A8 is not described here, so it is not known how this type differs from
+  the 0x33 type during the freeze.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

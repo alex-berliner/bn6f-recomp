@@ -1,0 +1,28 @@
+name: rfu_CB_pollAndEndSearchChild
+address: '0x08149A20'
+kind: function
+status: probable
+summary: Polls the wireless link while the unit searches for child units, reads the child list when the
+  search ends, then forwards the request to the RFU request handler.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both rfu_REQ_pollSearchChild and rfu_REQ_endSearchChild call this function, so it serves the
+    poll and end steps of the child search.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_pollAndEndSearchChild' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the command byte is 0x1a, it sets the default callback, sends a SystemStatusREQ and polls
+    for completion, then copies a halfword from the child data into a state field. When the command is
+    0x1b, it clears that field and a flag byte. If the parameter is zero, it first calls rfu_STC_readChildList.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It always ends by calling rfu_STC_REQ_callback with the command and parameter, which matches
+    the dispatch role described for that callee.
+open_questions:
+- The exact meaning of the 0x1a and 0x1b command codes and of the state fields at offsets 0x94 and 0x09
+  is not known from this code alone.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

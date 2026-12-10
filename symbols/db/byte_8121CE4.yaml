@@ -1,0 +1,31 @@
+name: byte_8121CE4
+address: '0x08121CE4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTimedSeqEntry_8121CE4. One timed battle sequence entry: a start time word
+  (0x15E), a few small value and count pairs, then an FFFFFFFF end marker.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8121C44 lists this block as one of its entries, and that table is described as pointers
+    to short timed or scripted battle sequences.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121CE4|battleTimedSeqEntry_8121CE4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121C44; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 36 bytes decode to words 0, 0x15E, 0x10, 1, 0x14, 1, 8, 1, then 0xFFFFFFFF as an end marker.
+    The second word looks like a time value.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(byte_8121CE4|battleTimedSeqEntry_8121CE4)::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8121CE4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x5E, 0x1, 0x0, 0x0,
+    0x10, 0x0, 0x / .byte 0x0, 0x14, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0 / .byte 0x0, 0x0, 0xFF,
+    0xFF, 0xFF, 0xFF / byte_8121D08::'
+open_questions:
+- Which word is the time and which are the action IDs or counts. The meaning of the pairs is not visible
+  from the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

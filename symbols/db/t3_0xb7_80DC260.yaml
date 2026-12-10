@@ -1,0 +1,22 @@
+name: t3_0xb7_80DC260
+address: '0x080DC260'
+kind: function
+status: probable
+summary: State dispatcher for battle object 0xB7. It runs the placement, collision step or destroy routine
+  based on the object's current state byte.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'Structurally identical to t3_0xb6_80DC0E8. It loads oBattleObject_CurState from r5 and indexes
+    a three-entry table: battle_setFourPanelOffsetPosition, battle_objectStepCollision, and object_genericDestroy.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees show placement four panels ahead of a related object, then per frame collision handling,
+    then destruction. This is a lifecycle pattern for a 0xB7 battle object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb7_80DC260' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- As with t3_0xb6_80DC0E8, the listed caller is a palette recording routine, so the true per frame caller
+  is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

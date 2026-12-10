@@ -1,0 +1,22 @@
+name: t3_0x93_80D75FC
+address: '0x080D75FC'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for a static actor battle object. It runs the init, update, or destroy
+  routine that matches the object's current state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a 3-entry pointer table with oBattleObject_CurState and calls the chosen
+    handler. The entries are battleObject_initStaticActor_80D761C, battle_updateStaticActor, and object_genericDestroy.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee names say the object is a static actor that is initialized, updated each frame (including
+    HP handling), and then destroyed. This matches the three-state pattern in the code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x93_80D75FC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The caller's description (palette count into group slot 1) does not obviously match this dispatch. The
+  specific kind of static actor is not stated.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

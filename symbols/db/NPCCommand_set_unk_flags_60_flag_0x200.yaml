@@ -1,0 +1,30 @@
+name: NPCCommand_set_unk_flags_60_flag_0x200
+address: '0x0809F2FC'
+kind: function
+status: hypothesis
+summary: NPC script command that clears flag 0x200 in the overworld NPC's UnkFlags_60 field, then moves
+  the script pointer past the one-byte command.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads UnkFlags_60, clears bit 0x200 with bic, stores the result back, and adds 1
+    to the script pointer r6. It takes no arguments.
+  refs:
+  - cport/src/game/npc.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: npc_decrementSecondaryTimer_809ec1c runs the secondary script of an NPC object, and this command
+    is one of the script commands it can dispatch.
+  refs:
+  - cport/src/game/npc.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_unk_flags_60_flag_0x200' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+readable_c: cport/src/game/npc.c
+open_questions:
+- 'The name may be wrong: The name says "set", but the code clears the bit (bic with the mask, or flags
+  & ~mask in the C version). The name should say clear.'
+- The meaning of flag 0x200 in UnkFlags_60 is not known from this context. The assembly comment also says
+  "set", which conflicts with the code.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

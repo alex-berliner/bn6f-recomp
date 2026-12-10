@@ -1,0 +1,34 @@
+name: startScreen_init_802F530
+address: '0x0802F530'
+kind: function
+status: probable
+summary: Resets the start screen state block to zero and sets the toolkit's main jump-table index to 0,
+  so the start screen render step runs next.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'Three callers use it during screen setup: init_videoSystemsReset, logoScreen_finish_803D2A6,
+    and maybeResetStartScreen_803FBC2. This points to a start screen reset that runs when the video system
+    or screens are reset.'
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'startScreen_init_802F530' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls ZeroFillByWord on eStartScreen with size 0x20, which matches the start screen state
+    block size noted in the code.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes 0 to the byte that the toolkit's main jump-table index pointer points to. The C comment
+    says this selects startscreen_render_802F544 as the next render step.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/asm03_0_802F2C8.c
+open_questions:
+- Whether the jump-table index value 0 always maps to startscreen_render_802F544 in every caller's context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

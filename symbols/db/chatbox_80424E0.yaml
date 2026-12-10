@@ -1,0 +1,27 @@
+name: chatbox_80424E0
+address: '0x080424E0'
+kind: function
+status: hypothesis
+summary: Runs a chatbox script action that either starts a chip trade, or plays a text script chosen by
+  the script bytes, depending on a Protected BugFrags check.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Only caller is chatbox_FB_special, so this is another action in the 0xFB script command set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80424E0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the script byte at offset 2 is not 1, it calls subsystem_launchChipTrader. If that call
+    returns zero, it sets the state byte, sets a chatbox flag, and returns 0. Otherwise it goes on to
+    load the script ID from byte 3 and plays it.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the byte at offset 2 is 1, it reads gameState_getProtectedBugfrags_803D0F4. If the count
+    is 10 or more, the script ID is set to 0xFF, which skips the entry by advancing the script pointer
+    by 4. Otherwise byte 3 is played through chatbox_config_80408D0.
+open_questions:
+- The threshold of 10 Protected BugFrags and the meaning of the 0xFF skip are inferred from the code only.
+  The meaning of the return values 0 and 1 to the dispatcher is not known.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

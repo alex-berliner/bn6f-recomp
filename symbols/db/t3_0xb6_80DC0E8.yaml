@@ -1,0 +1,23 @@
+name: t3_0xb6_80DC0E8
+address: '0x080DC0E8'
+kind: function
+status: probable
+summary: State dispatcher for battle object 0xB6. It runs the init, update or destroy routine based on
+  the object's current state byte.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads oBattleObject_CurState from r5 and uses it as an index into a three-entry pointer table.
+    Entry 0 is battle_initObjectInFrontOfOwner, entry 1 is battle_updateObjectByAction, and entry 2 is
+    object_genericDestroy. This is a plain init, update, destroy pattern.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'The callee set matches a standard battle object lifecycle: place the object, run its action
+    each frame, then free it. The 0xB6 part of the name matches the object type spawned by spawnType3_0xb6_80DC22C.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb6_80DC0E8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The listed caller is a palette recording routine, which does not obviously drive this object. The real
+  per frame caller of this dispatcher is not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

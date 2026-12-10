@@ -1,0 +1,28 @@
+name: t3_0x96_80D807C
+address: '0x080D807C'
+kind: function
+status: probable
+summary: Per-frame driver for a spawned attack object. It starts from a table definition, runs its main
+  state, and can copy an animation flag from a related parent object before ticking its sprite.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The state table dispatches to battle_initMoveObjectFromTable (state 0), sub_80D8172 (state 1),
+    or object_genericDestroy (state 2). Afterward the routine reads a related object pointer, checks its
+    Param4 byte, and if that is nonzero reads the frame parameters through sprite_getFrameParameters.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When bit 0x80 of the frame parameters is set, the routine writes 0xFF into oBattleObject_CurAnimCopy
+    before calling object_updateSprite. This suggests the object's animation is being overridden by the
+    related object's frame data.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The init callee is described as setting up a spawned attack or projectile from a static definition
+    table, which fits the object role. The caller entry is the same unrelated palette bookkeeping description,
+    so it adds little.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x96_80D807C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The meaning of bit 0x80 and the purpose of sub_80D8172 (state 1) are not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

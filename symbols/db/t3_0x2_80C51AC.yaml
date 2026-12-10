@@ -1,0 +1,28 @@
+name: t3_0x2_80C51AC
+address: '0x080C51AC'
+kind: function
+status: probable
+summary: 'Per-state dispatcher: calls the handler picked from a three-entry table by the object''s current
+  state byte. The handlers are a state 0 routine (sub_80C51CC), an advance-and-cull routine, and a destroy
+  routine.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads oBattleObject_CurState from r5, indexes a three-word table with it, and calls the handler
+    with blx-style lr setup. Nothing else happens, so the function is pure dispatch.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its one listed caller is a per-frame scene function, so this dispatch most likely runs once
+    per frame for each battle object of this kind. The caller's own description is about palette bookkeeping,
+    so the dispatch role comes from the code here, not from that caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x2_80C51AC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The table holds object_advanceXAndCull (movement and culling) and object_genericDestroy (destruction).
+    Those names are the generic battle object handlers, which fits a per-frame state machine for a battle
+    object.
+open_questions:
+- What the state 0 handler sub_80C51CC does, and which object type owns this table, are not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

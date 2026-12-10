@@ -1,0 +1,30 @@
+name: byte_80A0384
+address: '0x080A0384'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSequenceRecord_80A0384. Battle sequence record data pointed to by the 0x15120005
+  tag entry in the third battle sequence sub-table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A0338 stores byte_80A0384 as a data pointer right after the tag 0x15120005 and before
+    the tag 0x15130005, so it is one of the sequential records in that sub-table.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0384|battleSequenceRecord_80A0384'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0338; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes begin 01 20 B0 FF 10 and continue with zeros, the same record layout as byte_80A0378
+    but with different parameter values.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A0384|battleSequenceRecord_80A0384)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A0384:: / .byte 0x1, 0x20, 0xB0, 0xFF, 0x10, 0x0, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A0390:: / .byte 0x1, 0x20, 0x12, 0xFF, 0xF0, 0xFE, 0x0, 0x0, 0x0, 0x0, / byte_80A039C::'
+open_questions:
+- The B0 and 10 parameter bytes are not explained by the context, so the exact battle effect of this record
+  is unknown.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

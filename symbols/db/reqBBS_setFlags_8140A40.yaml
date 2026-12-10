@@ -1,0 +1,30 @@
+name: reqBBS_setFlags_8140A40
+address: '0x08140A40'
+kind: function
+status: hypothesis
+summary: Sets two blocks of story event flags used by the request BBS, then returns 0.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code calls SetEventFlagRangeFromImmediate twice. The first call sets 13 flags starting at
+    entry 0x16 with byte index 0xF3, and the second sets 16 flags starting at entry 0x16 with byte index
+    0xC0.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function returns 0 in r0 and does nothing else, which fits a one-time setup step that marks
+    flags.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Uses of reqBBS_setFlags_8140A40 in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_setFlags_8140A40' bn6f | grep -v '//
+    symdb:'
+  result: '12 lines in 4 files: bn6f/asm/reqBBS.s, bn6f/maps/Comps1/data.s, bn6f/maps/Comps2/data.s, bn6f/maps/HomePages/data.s'
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- No caller is found, so it is unknown when this setup runs and what game state these flag ranges represent.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

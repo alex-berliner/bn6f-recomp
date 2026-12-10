@@ -1,0 +1,28 @@
+name: CutsceneCmd_wait_if_flag_set
+address: '0x08037880'
+kind: function
+status: probable
+summary: Cutscene script command that holds the script until the given event flag is clear. It moves on
+  once the flag is clear.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads a 16-bit flag operand with ReadMapScriptHalfword, then tests it with TestEventFlag. When
+    the flag is set, the branch goes to .flagSet, which returns 0 and keeps the script waiting. When the
+    flag is clear, it adds 3 to r7 and returns 1.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: This is the mirror of CutsceneCmd_wait_if_flag_clear, with the same operand handling and the
+    same 3-byte skip. The branch sense is reversed.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ReadCutsceneCameraScriptWord is the only referrer, which points to a dispatch from the cutscene
+    camera script reader. The header comment gives the opcode as 0x0e.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_wait_if_flag_set' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- The return value convention is inferred from the code path, since the caller's handling of it is not
+  in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

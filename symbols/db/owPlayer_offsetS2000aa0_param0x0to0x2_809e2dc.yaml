@@ -1,0 +1,24 @@
+name: owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc
+address: '0x0809E2DC'
+kind: function
+status: probable
+summary: Adds three signed-by-byte offsets (r0, r1, r2) to the overworld player navi's horizontal compression,
+  vertical compression and rotation values in eStruct2000aa0.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function loads eStruct2000aa0 and does three read-modify-write byte adds: r0 into OWPlayerNaviHorizontalCompress,
+    r1 into OWPlayerNaviVerticalCompress, and r2 into OWPlayerNaviRotation. Nothing else is touched.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is CutsceneCmd_transform_player_navi_sprite, a cutscene command whose
+    name suggests it changes the player's navi sprite shape. That fits the three fields being sprite transform
+    values, applied as deltas by a cutscene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
+open_questions:
+- The units and value ranges of the compress and rotation fields are not shown. The caller's exact arguments
+  and how the cutscene uses these values are also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

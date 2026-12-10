@@ -1,0 +1,23 @@
+name: t3_0x8d_80D6BD4
+address: '0x080D6BD4'
+kind: function
+status: probable
+summary: Per-frame update for a battle object. It runs the handler for the current state, then advances
+  its sprite, skipping time stop when Param1 is zero.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The state dispatch table holds battle_initBehindFacingSprite, battle_objectTickSingleAction
+    and sub_80D6D10. After the handler returns, Param1 chooses between object_updateSpritePaused (Param1
+    equal to 0) and object_updateSpriteTimestop (any other value).
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees show an init state, a normal action tick and a third state. The sprite update split
+    matches the pattern of time-stop immune objects versus objects frozen by time stop. The caller scene_perFrame_paletteGroupRecordInit_8003E98
+    is a per-frame function, but its described purpose does not directly explain this call.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x8d_80D6BD4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D6D10 does, and what Param1 values mean for this object type.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

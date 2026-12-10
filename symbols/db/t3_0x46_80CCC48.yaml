@@ -1,0 +1,27 @@
+name: t3_0x46_80CCC48
+address: '0x080CCC48'
+kind: function
+status: probable
+summary: State dispatcher for a falling battle object. It runs the drop setup at state 0, the falling
+  update at state 1, and frees the object at state 2.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry pointer table by oBattleObject_CurState. Entry 0 is object_initDrop,
+    entry 1 is battle_fallingObjectUpdate, and entry 2 is object_free, which gives a spawn, fall and remove
+    sequence.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: object_initDrop places the object high above its panel with downward velocity, and battle_fallingObjectUpdate
+    handles the per-frame fall. Both match the state labels they are paired with.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its described purpose is palette
+    bookkeeping, so the caller does not explain why this dispatcher runs there.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x46_80CCC48' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- It is not clear what triggers the drop, or whether state 2 is reached only after landing or also on
+  timeout.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

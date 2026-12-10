@@ -1,0 +1,30 @@
+name: MapScriptCmd_call_native_function
+address: '0x08035E74'
+kind: function
+status: hypothesis
+summary: Reads a 32-bit argument and a function address from the map script, then calls that native function
+  with the argument in r0.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads a word at offset 5 into r0, then reads a word at offset 1 into r4, then branches
+    to r4 with lr set to return. This matches a call to a function pointer with one argument.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It advances the script cursor by 9 bytes (opcode plus two 32-bit words) and returns 1, which
+    matches the two words read.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The header comment describes the same layout: a native function pointer followed by a parameter
+    word.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Uses of MapScriptCmd_call_native_function in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_call_native_function' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- No callers are known, so it is unclear which native functions the map scripts invoke or what they do
+  in game. The name fits the mechanism but the game-level purpose is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

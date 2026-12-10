@@ -1,0 +1,34 @@
+name: CentralArea_LoadGFXAnims
+address: '0x08071BE4'
+kind: function
+status: probable
+summary: Starts the background tile animations for one Central Area map by looking up that map's list
+  of animation scripts and passing it to the generic animation loader.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The map index in r1 is multiplied by 4 and used to index a pointer table (off_8071BF8). The
+    entry found is passed in r0 to LoadGFXAnims, which takes a list of GFX animation scripts.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The table has three entries, one per Central Area map variant. Each entry is a -1 terminated
+    list of script pointers, which matches the LoadGFXAnims callee description.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed referrer is copyTilemapLayerRowsToWindow_8030892, and its description does not
+    match this function. No caller in the context clearly shows the map index being passed in.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralArea_LoadGFXAnims' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/CentralArea/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- Which function passes the map index in r1, and what the animation scripts in each list actually animate
+  on screen.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

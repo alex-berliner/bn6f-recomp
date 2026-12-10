@@ -1,0 +1,28 @@
+name: t3_0x84_80D5ABC
+address: '0x080D5ABC'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for battle object type 0x84, a moving projectile that runs its init,
+  collision check or destroy routine by state, then steps its sprite.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The state table starts with battle_spawnMovingProjectile_80D5AE0 as the init routine. The next
+    entry is object_collisionUpdate, which handles the collision phase, followed by object_genericDestroy.
+    Sprite stepping always follows.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee battle_spawnMovingProjectile_80D5AE0 is described as seeding a horizontal velocity,
+    and object_collisionUpdate handles hit checks. Together they point to a projectile that moves and
+    can hit targets.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x84_80D5ABC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, which does not clearly relate
+    to projectiles. Its link is weak and does not confirm the object's identity.
+open_questions:
+- It is not confirmed whether this projectile is the Doll Thunder or a different attack. The relationship
+  to the type 0x82 object spawned by spawnDollThunderObject_80D5890 is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

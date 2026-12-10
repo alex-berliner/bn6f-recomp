@@ -1,0 +1,39 @@
+name: object_exitAttackState
+address: '0x08011714'
+kind: function
+status: probable
+summary: 'Ends a battle object''s current AI attack: sets its animation to 0, clears the invincibility
+  and hit-element data, copies chip-use delay into the lockout timers for certain attack modes, clears
+  AI flags and power-attack state, and resets the object''s action to 8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The entry point zeroes CurAnim at the object and then falls into the teardown at loc_801171E,
+    which clears IsInvincible, applies the Unk_1c mode checks, clears the AIData scratch byte and the
+    0x1000003F flags, calls battleObject_clearPwrAtkState_8012EA8, clears bit 0x400000 with object_clearFlag,
+    and finally writes CurAction = 8 and HitElement = 0.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Several AI step functions (ai_attackStateTimeout, ai_attackTimerFinishStep, ai_attackDelayedTrigger,
+    ai_bossAttemptChipSteal, object_aiAttackVarsExitState_8014F04) each clear their flags and then leave
+    the attack state, which matches a shared teardown that runs when an attack ends.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_exitAttackState' bn6f | grep -v '//
+    symdb:'
+  result: '304 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The existing symdb note says the scratch byte is in the attack vars, but the code writes it
+    to AIData (AttackTeardownScratch), and it names Unk_15 where the code uses Unk_1c. The name still
+    fits the overall behaviour.
+  refs:
+  - cport/src/game/asm00_2.c
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- The exact meaning of the Unk_1c modes (2, 3 and 4) and of the 0x400000 flag is not stated in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

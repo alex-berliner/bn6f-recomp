@@ -1,0 +1,25 @@
+name: chatbox_interpreteAndDrawDialogChar_1
+address: '0x0804005C'
+kind: function
+status: probable
+summary: A variant of the dialog drawer that runs the script in a loop, drawing glyphs and commands until
+  a stop condition, then redraws the box and text grid.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is chatbox_onUpdate, the same caller as the sibling chatbox_interpreteAndDrawDialogChar,
+    so both are branches of the chatbox update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_interpreteAndDrawDialogChar_1' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It draws glyphs at the text cursor like the sibling, but sets flags with chatbox_setflags_3e
+    and uses a different threshold (0xE5) for bytecode commands. It loops until a script or flag condition
+    is met, then draws the custom box tiles row by row up to the box load state, and emits the text grid.
+open_questions:
+- Why there are two drawing paths, and what the condition for choosing this variant is, cannot be read
+  from this context alone. The function also relies on r5 already holding the chatbox pointer from its
+  caller.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

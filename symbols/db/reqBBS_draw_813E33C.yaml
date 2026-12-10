@@ -1,0 +1,27 @@
+name: reqBBS_draw_813E33C
+address: '0x0813E33C'
+kind: function
+status: probable
+summary: Runs a closing animation for the BBS request window. It slides the window and shrinks its offsets
+  each frame, and when the timer runs out it resets the window and moves to the next state.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Only reqBBS_cb_draw_813E0A4 calls it. That fits a state-driven draw step in the request screen's
+    draw callback.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E33C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Each frame the code subtracts 8 from a fade or offset value, adds 8 to another window position,
+    and decrements the AnimationTimer0 field. While the timer stays positive it skips to loc_813E38E.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the timer reaches zero it sets the state byte to 4, calls reqBBS_813E890, and resets the
+    window and palette-style fields to fixed values. This is the end of the animation and the handoff
+    to the next state.
+open_questions:
+- The context does not say what reqBBS_813E890 does, so the next state is not named. It is not clear whether
+  this animation is always a close or whether it can also be used to open the window.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

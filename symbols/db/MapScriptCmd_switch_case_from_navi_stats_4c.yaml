@@ -1,0 +1,28 @@
+name: MapScriptCmd_switch_case_from_navi_stats_4c
+address: '0x08035CA0'
+kind: function
+status: hypothesis
+summary: 'Map script command: picks one of three scripts based on the navi script state byte of the first
+  navi, jumping to a case for value 1, value 2, or a default.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The command calls GetNaviStatsByte with record 0 and field oNaviStats_NaviScriptState. It compares
+    the byte with 1 and 2. A match of 1 reads the word at operand slot 5, a match of 2 reads the word
+    at slot 9, and any other value reads the default at slot 1.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The header comment names the field as eNaviStats + 0x4c, which matches the field label used
+    in the call. The record index 0 is the first navi stats record, so this reads the navi script state
+    of the primary navi.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Uses of MapScriptCmd_switch_case_from_navi_stats_4c in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_switch_case_from_navi_stats_4c'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- No callers are known, so the scripts that use this switch are unidentified. The meaning of the state
+  values 1 and 2 is not given in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

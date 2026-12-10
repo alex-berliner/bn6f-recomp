@@ -1,0 +1,23 @@
+name: NPCCommand_set_z_reach
+address: '0x0809EE2A'
+kind: function
+status: probable
+summary: Script command that sets how far apart in height (z) an NPC and the player can be and still interact,
+  so NPCs on slopes can be talked to.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads byte 1 of the script stream and stores it into the NPC object's ZReach field,
+    then advances the script pointer by 2 (command byte plus one argument byte). The inline comment describes
+    the value as the maximum z difference for interaction.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is run from the NPC script processing in npc_decrementSecondaryTimer_809ec1c, which is the
+    dispatcher for these script commands, so it is one opcode in the overworld NPC script set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_z_reach' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+open_questions:
+- Where the ZReach field is read during the interaction check is not shown here.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

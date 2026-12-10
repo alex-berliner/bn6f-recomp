@@ -1,0 +1,27 @@
+name: snakearmRelated_80DEB1C
+address: '0x080DEB1C'
+kind: function
+status: probable
+summary: 'Per-frame update for a snake arm: clears old collision, spawns hit effects, ends the object
+  when the battle is over, runs the current action handler, and refreshes its panel highlight.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called by the setup function snakearmRelated_80DEAA8 and is also linked to sandwormObject_80DEA7C.
+    This matches it being the recurring update step of a sandworm-owned arm.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_80DEB1C' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If battle_isBattleOver reports the battle has ended, the object's state is set to DESTROY. Otherwise
+    it continues with the update.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It dispatches on the current action byte through a table holding the handlers for actions 0,
+    4 and 8. Skipping the dispatch during time stop matches the time stop check in the code.
+open_questions:
+- What the collision flag mask 0xFF800000 represents is not stated. The exact game events behind actions
+  0, 4 and 8 are only partly known from the handler names.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

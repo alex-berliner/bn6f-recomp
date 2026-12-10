@@ -1,0 +1,22 @@
+name: PavilionComp_SpawnMapObjectsForMap
+address: '0x0806AD00'
+kind: function
+status: probable
+summary: Spawns the map objects for the current pavilion map. It selects that map's object spawn list
+  and passes it to the generic spawner.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The map number is scaled by 4 and used to index a table of five pointers to spawn lists. The
+    selected list is passed to SpawnObjectsFromList, and the routine returns its result.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: PavilionComp_EnterMapGroup calls this routine, which matches a one-time spawn step when a map
+    is entered. SpawnObjectsFromList is described as spawning a list of object spawn records, which matches.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'PavilionComp_SpawnMapObjectsForMap' bn6f |
+    grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/PavilionComp/loader.s'
+open_questions:
+- The contents of the five spawn lists and the kinds of objects they create are not known from this code.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

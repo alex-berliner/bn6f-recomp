@@ -1,0 +1,26 @@
+name: dispatch_8089140
+address: '0x08089140'
+kind: function
+status: hypothesis
+summary: Looks up a handler in a jump table using the state byte at offset 0 of the object in r5, calls
+  it, and returns the handler's result as flags.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The function loads off_8089154, indexes it with the byte at [r5, #0], calls the handler with
+    mov lr, pc and bx r0, then tests r0. This is the same pattern as dispatch_8089E90 and dispatch_808A028.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8088CA0 is the only listed caller and only shows that it refers to this function. Its role
+    is not described, so the context does not show what kind of object is being dispatched.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_8089140' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Three callees are listed (sub_8089160, sub_808917C, sub_8089234), but they are not described.
+    The jump table entries are probably these or similar handlers, but the context does not confirm it.
+open_questions:
+- What object type r5 points to, what game system sub_8088CA0 belongs to, and what the table entries do.
+  The jump table at off_8089154 is not named or read.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,23 @@
+name: t3_0xbf_80DCEF4
+address: '0x080DCEF4'
+kind: function
+status: hypothesis
+summary: 'Three-state battle object routine: two unnamed handlers run in sequence for its active phases,
+  then the object is destroyed. The sprite is updated every frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The same dispatch shape as the neighbouring routines: CurState selects a handler from a three-entry
+    table, then object_updateSpritePaused runs. State 2 is object_genericDestroy, which is the usual exit
+    for these objects.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The per-frame caller scene_perFrame_paletteGroupRecordInit_8003E98 is listed, but its description
+    does not explain the link. The two handlers in states 0 and 1 are unnamed, so the object's purpose
+    cannot be pinned down.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xbf_80DCEF4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80DCF18 and sub_80DCF88 do. The object's real role depends on those two handlers.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: MapScriptCmd_jump_if_fade_active
+address: '0x08035D1A'
+kind: function
+status: probable
+summary: 'Script command 0x1a: jumps to a destination script when the screen fade is active, otherwise
+  skips past the command.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a 4-byte destination with ReadMapScriptWord, then calls IsScreenFadeActive and branches
+    on beq. On a zero flag it sets r7 to the destination, which is a jump. Otherwise it adds 5 to r7 to
+    skip the command.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The skip of 5 bytes matches one opcode byte plus one 4-byte word, so the layout is consistent.
+    The header comment says it jumps if the screen is fading.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The IsScreenFadeActive description says it returns an active flag compared against 1 with CMP.
+    beq is taken when the flag equals 1, so beq means fade active. This agrees with the name and the comment.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Uses of MapScriptCmd_jump_if_fade_active in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_jump_if_fade_active' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+open_questions:
+- The IsScreenFadeActive description is cut off, so the second fade entry it mentions is not confirmed.
+  Also unknown is whether any other fade entries affect this check.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

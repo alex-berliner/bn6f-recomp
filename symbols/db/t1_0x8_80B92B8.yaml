@@ -1,0 +1,24 @@
+name: t1_0x8_80B92B8
+address: '0x080B92B8'
+kind: function
+status: probable
+summary: 'Per-frame state dispatcher for a battle object: runs the handler chosen by its current state
+  (sprite reload, a second handler, or free the object), then advances its sprite animation.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads a three-entry handler table, indexes it with the object's CurState byte, calls the selected
+    handler, then always calls object_updateSpriteTimestop. The third entry is object_freeMemory, which
+    suggests a cleanup or release state.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8003C7A refers to this function, which suggests it is called from a per-object update loop.
+    That caller's code is not in the context, so the loop itself is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x8_80B92B8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What the states 0 and 1 mean in game terms, and what sub_80B931A does. The table index is a raw byte
+  offset with no shift, so the real CurState values are probably multiples of 4 or the lifted code is
+  off.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

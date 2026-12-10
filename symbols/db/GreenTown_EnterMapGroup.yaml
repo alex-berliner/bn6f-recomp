@@ -1,0 +1,37 @@
+name: GreenTown_EnterMapGroup
+address: '0x0805DF08'
+kind: function
+status: probable
+summary: 'Sets up everything for the Green Town map the player just entered: warp data, map tiles, event
+  data, camera, tile graphics, sprites, text archives and map objects.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It indexes a per-map table by GameState MapNumber and stores the entry into the warp object's
+    data pointer. It then calls the map-tile, event-data, camera, tile-decompress, sprite and text-archive
+    setup routines in order, all using the current MapGroup and MapNumber.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: At the end it indexes another per-map table and stores the result in GameState Unk_64. The sprite
+    load uses a per-map pointer table, and the function finishes by calling GreenTown_SpawnMapObjectsForMap.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The context lists copyTilemapLayerRowsToWindow_8030892 as a referrer, but its description does
+    not explain the link. The only callee-side evidence is the call list above, so the caller side is
+    weak.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenTown_EnterMapGroup' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/GreenTown/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- The listed referrer copyTilemapLayerRowsToWindow_8030892 is a tilemap copy routine, which does not obviously
+  fit a map entry routine. It is not clear what triggers this function or whether the group entry is reached
+  through a table. The meaning of GameState Unk_64 is also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

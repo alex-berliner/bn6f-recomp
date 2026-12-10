@@ -1,0 +1,28 @@
+name: decomp_802B060
+address: '0x0802B060'
+kind: function
+status: probable
+summary: Loads a batch of compressed and plain game assets from ROM into RAM and graphics buffers during
+  setup.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function does nothing but pass a pointer to a 12-entry table to decompAndCopyData. The table
+    holds ROM sources, RAM or VRAM destinations, and a size or buffer word, with compressed entries flagged
+    by COMPRESSED_PTR_FLAG.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The table covers several kinds of data: compressed graphics sets targeting VRAM addresses such
+    as 0x6008020, 0x6016C80 and 0x6016E00, a text script to eTextScript2030860, and small plain copies
+    to iGfxTransferBuffer and gfxIWRAMTransferBuffer.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is sub_802A8A4, which is not described, so the exact moment this load runs is
+    only known from its position in that routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'decomp_802B060' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- What the caller sub_802A8A4 does and which game scene these assets belong to. The exact meaning of the
+  third table word (buffer size or decompression target) is not clear from this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,23 @@
+name: object_setPanelAllianceTimerShort
+address: '0x0800CC44'
+kind: function
+status: probable
+summary: Sets a short alliance timer on one panel by writing 1 into a halfword in a per-panel table.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The input r0 is multiplied by 8 and added to the base address unk_2034010, so r0 selects an
+    8-byte entry. The value 1 is stored as a halfword at offset 6 of that entry, which fits a short timer
+    slot.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_claimTypedPanelForAlliance reassigns a panel's alliance with a short timer when the panel
+    has a matching special terrain type, which matches writing a short timer into a panel entry.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setPanelAllianceTimerShort' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
+open_questions:
+- The table at unk_2034010 has no name, so it is not confirmed that r0 is a panel index, or what unit
+  the timer value of 1 counts in.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

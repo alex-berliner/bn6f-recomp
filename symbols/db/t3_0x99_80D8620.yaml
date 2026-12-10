@@ -1,0 +1,24 @@
+name: t3_0x99_80D8620
+address: '0x080D8620'
+kind: function
+status: hypothesis
+summary: Per-frame state dispatcher for a battle object. It picks one of three handlers by CurState (two
+  state handlers, then a generic destroy), then advances the sprite animation unless time is stopped.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads CurState from the battle object in r5 and jumps through a three-entry table
+    to sub_80D8644, sub_80D868E, or object_genericDestroy. Afterward it always calls object_updateSpriteTimestop.
+    This is the usual init or update or destroy shape for a battle object.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description is
+    about recording a palette count, which does not match a per-object dispatcher. The caller link is
+    therefore weak and does not confirm which object type this is.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x99_80D8620' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- Which battle object type uses this table, and what do sub_80D8644 and sub_80D868E do? The caller description
+  does not explain how this tick is reached.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

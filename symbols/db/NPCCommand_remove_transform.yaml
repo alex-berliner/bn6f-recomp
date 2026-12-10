@@ -1,0 +1,34 @@
+name: NPCCommand_remove_transform
+address: '0x0809F150'
+kind: function
+status: probable
+summary: Script command that returns the current NPC's sprite to normal unscaled drawing and moves the
+  script past its one-byte opcode.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls sprite_makeUnscalable and then adds 1 to the script pointer r6. It takes
+    no operand bytes, so it is a one-byte opcode.
+  refs:
+  - cport/src/game/npc.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee sprite_makeUnscalable is described as clearing the scale bits and the scalable flag
+    bit of the sprite, which is the reverse of a transform.
+  refs:
+  - cport/src/game/npc.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller npc_decrementSecondaryTimer_809ec1c runs secondary NPC scripts, which is where this
+    opcode is read.
+  refs:
+  - cport/src/game/npc.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_remove_transform' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+readable_c: cport/src/game/npc.c
+open_questions:
+- The context does not say which earlier command sets the scale, so the transform being removed is inferred
+  from the name and the callee.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

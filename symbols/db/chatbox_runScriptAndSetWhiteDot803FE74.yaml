@@ -1,0 +1,27 @@
+name: chatbox_runScriptAndSetWhiteDot803FE74
+address: '0x0803FE74'
+kind: function
+status: probable
+summary: Runs a chatbox script by index, then also loads the white dot sprite graphics into VRAM and its
+  tile buffer.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_803BB2C is described as selecting and displaying a network-related text script based on
+    the current phase. This function is used as one of the script display paths.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_runScriptAndSetWhiteDot803FE74' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls chatbox_runScript, then queues a 0x6F8 byte transfer of spriteWhiteDot to VRAM 0x600dc80,
+    and copies 0x20 bytes of the same sprite data to unk_3001B40.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The name says it sets a white dot, and the code loads the spriteWhiteDot asset, which fits a
+    small white dot indicator.
+open_questions:
+- It is not shown what the white dot marks on screen, such as a cursor or a prompt. The caller context
+  does not say whether the dot is tied to the network phase.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

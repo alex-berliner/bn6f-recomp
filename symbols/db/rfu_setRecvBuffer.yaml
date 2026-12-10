@@ -1,0 +1,30 @@
+name: rfu_setRecvBuffer
+address: '0x0814AAF0'
+kind: function
+status: probable
+summary: Sets the receive buffer pointer and size for one wireless link slot (0 to 3). It returns 0 on
+  success and an error code for a bad slot or a bad mode flag.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The slot index in r1 must be 3 or lower, or the function returns 0x800. If flag 0x20 is set,
+    it stores the two values r2 and r3 at offsets 0x68 and 0x6C of the slot struct from rfuConnectionSlots.
+    If flag 0x10 is set, it stores them at offsets 0x14 and 0x18 of the entry from off_2010CA0. Neither
+    flag set returns 0xC00.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers include rfu_initWirelessSession, which the context describes as setting the recv buffer
+    and slot before starting a periodic send. rfu_initCommState and rfu_startLinkTransfer are also callers,
+    which fits setup of link buffers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_setRecvBuffer' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The two-slot-table layout is visible, but the code does not say directly which table holds receive
+    data and which holds send data. The name comes from the function name and the caller descriptions,
+    not from the code alone.
+open_questions:
+- The meaning of flag 0x10 versus 0x20 is not fully confirmed. The name says receive buffer, but the code
+  only shows two separate per-slot tables being written.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

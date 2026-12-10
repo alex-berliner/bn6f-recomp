@@ -1,0 +1,31 @@
+name: somethingWriteChipParams_80126E4
+address: '0x080126E4'
+kind: function
+status: probable
+summary: Copies a battle chip's stats into the attacker's attack variables, starts the chip's use effect,
+  and when the entry point allows it, bumps the chip's use counter. It returns a byte from the chip data.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function looks up the chip record with getChip8021DA8, then writes the chip ID, AttackBoost2
+    (record offset 0x10), Damage (record byte 0x0A shifted and added to the effect result), ChipUseDelay
+    (record byte 0x14), AiDifficultyTier (record byte 0x0C), and InitFlag (record bytes 4 and 6, merged
+    with a lookup table), and clears ChargeReadyFlag.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The entry at 80126E4 sets r4 to 1 and the entry at loc_80126EA sets it to 0. Only when r4 is
+    nonzero does the code call incrementRecordCounterByte_8021D14 for the alliance and chip ID, so the
+    two entries differ in whether the chip use is counted.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Fourteen callers, including the selected-chip use paths such as battle_tryUseSelectedChip and
+    ai_tryUseSelectedChip, all run this when a chip is about to be used, which fits its role as the chip
+    setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'somethingWriteChipParams_80126E4' bn6f | grep
+    -v '// symdb:'
+  result: '18 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+open_questions:
+- What the caller-supplied r7 base is, since the block after loc_80126EA loads r7 from r5+0x58 and is
+  never reached directly. Also what the returned byte from chip record offset 0x0B controls.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

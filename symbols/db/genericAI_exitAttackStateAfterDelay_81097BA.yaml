@@ -1,0 +1,27 @@
+name: genericAI_exitAttackStateAfterDelay_81097BA
+address: '0x081097BA'
+kind: function
+status: probable
+summary: Counts down the attack step timer of an AI attack. When the timer goes below zero, it ends the
+  attack state using the standard object_exitAttackState cleanup.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The entry sets r6 to 0 and falls into the shared timer code at loc_81097BE. That code decrements
+    the StepTimer at r7 and returns while the value is 0 or more. When the timer runs out, r6 is zero,
+    so it calls object_exitAttackState. It only uses object_exitAttackState_801171C when r6 is nonzero,
+    which is the sibling entry 81097B4.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: genericAI_movementRelated_8109952 is described as having an exit-after-delay phase, and genericAI_exitAttackStateOnStepTimer
+    does a similar step-timer exit. Both support the reading that this is a timed exit path for generic
+    AI attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'genericAI_exitAttackStateAfterDelay_81097BA'
+    bn6f | grep -v '// symdb:'
+  result: '34 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+open_questions:
+- The reason some callers use the 81097B4 variant with object_exitAttackState_801171C and others use this
+  one is not confirmed. The lifted callee list also includes 81097B4 even though it is a sibling entry
+  sharing loc_81097BE, so that link is structural, not a call.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: SeasideArea_SpawnMapObjectsForMap
+address: '0x080755EE'
+kind: function
+status: probable
+summary: Spawns the map objects for the current Seaside map by looking up that map's spawn list and passing
+  it to the object spawner.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code reads the game state pointer from the toolkit (r10), takes the map number byte from
+    the game state, and scales it by 4 to index a pointer table at off_8075608. It then calls SpawnObjectsFromList
+    with the selected list pointer in r0.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: SeasideArea_EnterMapGroup calls this function, which fits a per-map setup step run when the
+    player enters a Seaside map group. The callee SpawnObjectsFromList spawns each entry of a spawn list,
+    so the purpose is spawning map objects.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideArea_SpawnMapObjectsForMap' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/SeasideArea/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- The table is indexed by the raw map number with no bounds check, so it is unclear which map numbers
+  the table covers. The listed reference from sub_80343B0 is a world-map animation function, which looks
+  unrelated and may be a mislabeled reference.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

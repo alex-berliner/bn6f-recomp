@@ -1,0 +1,25 @@
+name: t1_0x3c_80C26F0
+address: '0x080C26F0'
+kind: function
+status: probable
+summary: Per-frame router that picks one of three handlers by the object's current state. The state 1
+  handler is object_updateByAction, which runs the generic action update and advances the sprite.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: A three-entry jump table is indexed by oBattleObject_CurState, and the function does no sprite
+    work itself.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: object_updateByAction is described as dispatching by current action and then advancing the sprite,
+    so the sprite update is handled inside that callee.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8003C7A refers to this function, the same caller as the other per-object routers in this
+    group, which suggests a shared per-frame dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x3c_80C26F0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What the state 0 and state 2 handlers (sub_80C2710 and sub_80C2A2C) do.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

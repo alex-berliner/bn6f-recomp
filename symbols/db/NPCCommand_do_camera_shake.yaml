@@ -1,0 +1,32 @@
+name: NPCCommand_do_camera_shake
+address: '0x0809F392'
+kind: function
+status: probable
+summary: Script command 0x4a. Starts a camera shake. The first operand byte picks the shake type and the
+  following halfword sets the timer. The cursor advances by 4 bytes.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads a halfword at offset 2 from the script cursor using ReadNPCScriptHalfword.
+    It loads a byte at offset 1 as the shake type. It then calls camera_initShakeEffect_80302a8 with the
+    type in r0 and the halfword in r1.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The cursor advances by 4 (one opcode byte, one type byte, one halfword). This matches the layout
+    in the source comment, which describes byte1 as the shake type and hword2 as the shake timer.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: ReadNPCScriptHalfword returns the value without advancing the cursor, so the explicit add of
+    4 is what moves past the operands.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: npc_decrementSecondaryTimer_809ec1c runs this command from the NPC secondary script. The callee
+    camera_initShakeEffect_80302a8 writes magnitude and duration into the camera struct, which fits a
+    visual effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_do_camera_shake' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+open_questions:
+- The meaning of each shake type value is not in the context. The units of the timer are also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: TakeNaviCustPrograms
+address: '0x0803D128'
+kind: function
+status: hypothesis
+summary: Removes a number of NaviCust programs, given in r2, from the key-item array by passing a computed
+  slot index and the count to TakeItem.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function saves r2 in r4, calls sub_803D148, then copies r4 into r1 and calls TakeItem. So
+    r2 is the count and the value returned by sub_803D148 becomes the slot index.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneCmd_give_or_take_navicust_programs and chatbox_8043A5C are the NaviCust-program cutscene
+    and script paths, so the function is used to remove NaviCust programs during those events.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TakeNaviCustPrograms' bn6f | grep -v '// symdb:'
+  result: '6 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s,
+    bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The description of sub_803D148 says it searches battle object slots by alliance. That does not
+    match a key-item slot lookup, which makes the name for that callee doubtful.
+open_questions:
+- It is unclear whether sub_803D148 really returns a key-item slot for NaviCust programs. Its proposed
+  name points to battle objects, so the index it returns may be something else, or the callee may be misnamed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

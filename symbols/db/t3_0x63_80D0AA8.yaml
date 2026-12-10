@@ -1,0 +1,26 @@
+name: t3_0x63_80D0AA8
+address: '0x080D0AA8'
+kind: function
+status: hypothesis
+summary: Per-frame state driver for a battle object that spawns onto a panel. It runs the handler for
+  its current state from a three-entry table, and does not update the sprite itself.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code indexes a three-entry jump table by CurState and calls the chosen handler. Unlike the
+    other two drivers, it has no call to a sprite update function.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first entry is spawn_initObjectFromPanel, which places the object on its panel and allocates
+    collision data, so state 0 looks like the spawn phase.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: scene_perFrame_paletteGroupRecordInit_8003E98 refers to this function as part of the per-frame
+    update. Its own summary mentions palette counts, which does not match these handlers, so the caller
+    may be a broader dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x63_80D0AA8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D0B0E and sub_80D0C1C do, and whether the object gets its sprite updated somewhere else.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: t3_0x37_80CAD28
+address: '0x080CAD28'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for a battle projectile or object. It runs the init handler (rising
+  shot setup), then the collision and state update, then the destroy handler, and finally steps the sprite
+  while the object is paused.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine indexes a three-entry state table by oBattleObject_CurState and calls the chosen
+    handler. The entries are battleObject_initRisingShot_80CAD4C, battleObject_updateCollisionAndState_80CADE0
+    and sub_80CAEC0. It then calls object_updateSpritePaused.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleObject_initRisingShot_80CAD4C is described as the init handler of a forward-flying, slowly
+    rising projectile, which fits state 0 being setup. battleObject_updateCollisionAndState_80CADE0 is
+    the per-frame update with collision refresh, and sub_80CAEC0 tail-calls the generic destructor, which
+    fits a final destroy state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x37_80CAD28' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- sub_80CAEC0 is only proposed as battleObject_destroyObject_80CAEC0 and is not confirmed. Whether the
+  state table fully covers the projectile's lifecycle, and what the paused sprite step means for time-stop,
+  is not shown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

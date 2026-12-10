@@ -1,0 +1,37 @@
+name: CyberAcademy_EnterMapGroup
+address: '0x08052688'
+kind: function
+status: probable
+summary: 'Loads the current Cyber Academy map on entry: sets the warp data pointer, then sets up tiles,
+  coordinate events, camera, sprites, chatbox text and map objects for the map number.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads MapGroup and MapNumber from the game state, then calls initMapTilesState, decompressCoordEventData,
+    camera_init, decompAndCopyMapTiles and initUncompSpriteState in turn. Each call uses the same map
+    data, so this is one map-load sequence.
+  refs:
+  - cport/src/game/loader.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The map number indexes a table that sets the warp data pointer, another table that picks the
+    sprite load data, and a third table that sets the Unk_64 field at the end.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callees are all map-loading steps (tiles, events, camera, sprites, text, objects), which
+    supports a map entry routine. The only listed referrer, copyTilemapLayerRowsToWindow_8030892, is described
+    as a tilemap row copy, so that link does not clearly fit.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CyberAcademy_EnterMapGroup' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/CyberAcademy/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- Which routine calls this on a real map change is not confirmed. The listed referrer copyTilemapLayerRowsToWindow_8030892
+  looks unrelated, so the caller chain needs checking. The meaning of the warp data pointer and the Unk_64
+  field is not known from this code.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

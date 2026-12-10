@@ -1,0 +1,24 @@
+name: t1_0x24_80BF260
+address: '0x080BF260'
+kind: function
+status: probable
+summary: 'Per-frame state dispatcher for a type 0x24 battle object: it runs the handler for the current
+  state, then updates the sprite. State 2 clears the extra flag and frees the object.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code uses CurState as an index into a three-entry pointer table (off_80BF278), calls the
+    selected handler, then calls object_updateSprite. The handlers are sub_80BF284, battle_dispatchObjectActionUpdate,
+    and object_clearExtraFlagAndFree.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8003C7A refers to this function, the same way it refers to the type 0x23 routine. The layout
+    is the same as t1_0x23_80BE798, with a final state that frees the object. The last handler, object_clearExtraFlagAndFree,
+    also clears the ExtraVars flag before freeing, which fits a removal state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x24_80BF260' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The role of sub_80BF284, the state 0 handler, is not described in the context. The game meaning of the
+  type 0x24 object is unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

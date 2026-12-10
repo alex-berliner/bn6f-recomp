@@ -1,0 +1,30 @@
+name: byte_80B4A7D
+address: '0x080B4A7C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateFollowupData_80B4A7D. Follow-up data block of about 13 bytes,
+  pointed to from a battle terminate state table entry in the second table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B4660 uses this label as a .word pointer after its config bytes, so it is the follow-up
+    block for that entry of the terminate state table.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4A7D|battleTerminateFollowupData_80B4A7D'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4660; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes follow the same 0x22, 0x11 and 0xF0 control pattern as the other follow-up blocks,
+    so it is probably the same kind of record.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B4A7D|battleTerminateFollowupData_80B4A7D)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B4A7D:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0xA9, 0x0,
+    0x11, 0x36 / .byte 0x0, 0xF0 / byte_80B4A8A:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0xA9, 0x0,
+    0x11, 0x36'
+open_questions:
+- What the entry does with this block is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

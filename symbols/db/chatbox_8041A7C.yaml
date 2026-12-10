@@ -1,0 +1,29 @@
+name: chatbox_8041A7C
+address: '0x08041A7C'
+kind: function
+status: probable
+summary: 'Script branch: counts chips in a category and runs one of two text scripts depending on whether
+  the count falls within a min and max range.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The handler reads a category byte at offset 1 (minus 0x34), indexes a small lookup table with
+    it, and passes the result to countEventFlagChips_81207F8. It then compares the count with the bytes
+    at offsets 2 and 3. Inside the range it picks the script at offset 4, otherwise the one at offset
+    5.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If the chosen script byte is not 0xff, the handler calls chatbox_config_80408D0 to start that
+    text script and returns 1. If the byte is 0xff, it skips the 6-byte command and returns 1.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_EF_checkflag dispatches this handler from the chatbox script opcode table, and the callee
+    countEventFlagChips_81207F8 is described as counting event-flagged chips by category, which matches
+    the count-and-compare logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041A7C' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/chatbox.s'
+open_questions:
+- Which table values map to which chip category (support, element, MegaMan, general), and what the exact
+  meaning of the 0xff skip marker is in the script format.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

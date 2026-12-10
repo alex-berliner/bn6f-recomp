@@ -1,0 +1,32 @@
+name: dword_812DFA4
+address: '0x0812DFA4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: compareLimitWordValue_812DFA4. Constant 0x814C that a halfword at offset 0xA
+  of a record is compared against, with a branch when the record value is greater.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both loc_812DD82 and loc_812DF5C load the same 16-bit field from [r0,#0xa], load this word as
+    a constant, then branch away when the field is greater than it. The two uses are identical in shape,
+    so the word is a shared upper limit.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812DFA4|compareLimitWordValue_812DFA4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812DD82, loc_812DF5C; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word holds the single value 0x814C and sits between other small data words in dat34, so
+    it is a plain constant rather than a pointer or table.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -A8 -E '^(dword_812DFA4|compareLimitWordValue_812DFA4)::' bn6f/data/dat34.s
+  result: 'definition and first lines: dword_812DFA4:: / .word 0x814C / off_812DFA8:: / .word 0x14C /
+    thumb_func_end sub_812DF00'
+open_questions:
+- What the field at offset 0xA represents and what the limit means in game terms, since neither caller's
+  purpose is given in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

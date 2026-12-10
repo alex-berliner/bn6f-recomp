@@ -1,0 +1,23 @@
+name: reqBBS_813E07C
+address: '0x0813E07C'
+kind: function
+status: probable
+summary: Resets the BBS request screen state block to zero, stores the argument in its fourth byte, and
+  points its frame counter at one 0x24-byte entry of a table chosen by that argument.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is subsystem_launchBBS, which fits a one-time setup step when the BBS
+    screen opens. Its callee ZeroFillByWord is a plain zero-fill.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813E07C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It clears the eReqBBS2001150 block (size oReqBBS2001150_Size), stores the incoming r0 byte at
+    offset Unk_04, and writes to FrameCounter the address off_813DF74 plus r0 times 0x24. The table is
+    indexed by the argument in 0x24-byte steps.
+open_questions:
+- What the argument means (a screen or request index is likely) and what the table at off_813DF74 holds
+  are not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

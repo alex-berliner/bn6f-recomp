@@ -1,0 +1,25 @@
+name: spawnSunMoonObject_80E8ADC
+address: '0x080E8ADC'
+kind: function
+status: hypothesis
+summary: Spawns a type 4 sun/moon battle object (ID 0x75) on a given panel and links it to the object
+  that spawned it, copying that object's alliance.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function passes 0x75 to object_spawnType4. It then stores the caller's r0, r1 and r2 as
+    panel X, panel Y and element. It also sets the related object pointer to r5 and copies r5's alliance,
+    so the new object is tied to the caller.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller sub_802CCAE is not described, so the exact situation that triggers the spawn is unknown.
+    Only object_spawnType4 is listed as a callee, and its description says it spawns a type 4 object from
+    five parameters.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSunMoonObject_80E8ADC' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- Which battle event causes sub_802CCAE to spawn this object, and what the r6 and r7 values mean for the
+  new object (damage counter disabler and chip ID) are not in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

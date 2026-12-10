@@ -1,0 +1,25 @@
+name: validateChipCode_8006EE8
+address: '0x08006EE8'
+kind: function
+status: probable
+summary: Checks whether a chip code byte is valid for a given chip slot. Returns 0 if valid and 1 if not.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function first calls encryption_testPack_8006e84 and returns 1 on a mismatch. It then accepts
+    a code of 0xFF as valid. Otherwise it loads the chip record from getChip8021DA8 and compares the code
+    against the four bytes at offsets 0 to 3. A match returns 0, and no match returns 1.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: someChipHandValidationHappensHere_800B090 is described as a battle-start check that blanks unusable
+    chip entries in the Custom Gauge hand. That fits a function returning nonzero for an invalid entry.
+    tooManyGigasMegasAntiCheatHappensHere_800B022 also calls it, which points to an anti-cheat role as
+    well.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'validateChipCode_8006EE8' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- The exact meaning of the 0xFF code and of the chip data bytes at offsets 0 to 3 is not in the context.
+  It is also unclear what the integrity check in encryption_testPack_8006e84 guards.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

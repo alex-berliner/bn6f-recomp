@@ -1,0 +1,23 @@
+name: t4_0x8a_80E9C88
+address: '0x080E9C88'
+kind: function
+status: hypothesis
+summary: 'Object state dispatcher: first clears its future panel position and sets a timer from its parameter,
+  then runs an update state, then frees itself.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'Dispatches on oBattleObject_CurState through a three-entry table: object_clearFuturePanelAndSetTimer,
+    sub_80E9CBA, and the free wrapper.'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee description of object_clearFuturePanelAndSetTimer says it clears the future panel
+    coordinates, reloads a timer from Param1, and moves to the update state. The middle state sub_80E9CBA
+    has no description, so the overall behavior is only partly supported.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x8a_80E9C88' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E9CBA does is unknown. The game meaning of the future panel fields and the timer length is
+  also not confirmed by the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

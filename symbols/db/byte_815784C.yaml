@@ -1,0 +1,33 @@
+name: byte_815784C
+address: '0x0815784C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: libInfoGlyphRecord_815784C. One 12-byte indexed record in a long run of similar
+  records, probably a glyph or info entry used by the library info table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this label as one of its consecutive .word entries, and the context proposes
+    that table as libInfoGlyphTableC_8155E8D. The record is also pointed to from dword_81BAAA4 after a
+    0x800001 header word, which suggests a small descriptor pairing.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815784C|libInfoGlyphRecord_815784C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BAAA4; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes start with 0x9, 0x3C and end with 0xF. The same shape repeats in neighbouring records,
+    so this looks like a fixed-size record format.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_815784C|libInfoGlyphRecord_815784C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815784C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157858:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte
+    0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, 0x9, 0x3C'
+open_questions:
+- The exact role of the 0x800001 header and the second pointer in dword_81BAAA4 is unknown, so the glyph
+  meaning is only a guess.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

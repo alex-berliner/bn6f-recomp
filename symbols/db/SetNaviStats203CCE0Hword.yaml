@@ -1,0 +1,23 @@
+name: SetNaviStats203CCE0Hword
+address: '0x08013874'
+kind: function
+status: probable
+summary: Writes a 16-bit value at a given offset into the navi stats block at 0x203CCE0. The PET HP setter
+  uses it.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Same layout as the byte setter, but the store is strh, so it writes a halfword. This matches
+    a 16-bit field such as HP.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: pet_setCurNaviHp writes the values 800, 1000 or 1200 into the max and current HP fields through
+    this helper, which fits a 16-bit store.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetNaviStats203CCE0Hword' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm36.s'
+open_questions:
+- The exact offsets for max HP and current HP are not given. That these are the fields written is inferred
+  from the caller's description only.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

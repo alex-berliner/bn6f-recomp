@@ -1,0 +1,30 @@
+name: object_getEnemyPlayerPanelY
+address: '0x0800D048'
+kind: function
+status: hypothesis
+summary: Returns the panel row of the opposing alliance's player. If no such player exists, it returns
+  this object's own row.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads the alliance byte at [r5 + 0x16], flips it with eor 1 to get the opposing side, and
+    calls battle_findPlayer. If the result is null, it returns [r5 + 0x13], which is this object's own
+    value.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If a player is found, it reads [player + 0x13]. A value from 1 to 3 is returned directly. Any
+    other value makes it return [player + 0x15] instead. The two fields are probably row-related, but
+    their exact meaning is not shown.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: No callers are listed, so the way the result is used cannot be checked. The only known link
+    is the call to battle_findPlayer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyPlayerPanelY' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/object.s'
+open_questions:
+- No callers are listed, so it is unknown where the returned row is used. The meanings of fields 0x13
+  and 0x15 on the battle object, and why the value is returned from 0x13 only when it is in the range
+  1 to 3, are not established.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

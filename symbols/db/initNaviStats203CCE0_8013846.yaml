@@ -1,0 +1,27 @@
+name: initNaviStats203CCE0_8013846
+address: '0x08013846'
+kind: function
+status: probable
+summary: Resets the first navi stats record in the 203CCE0 buffer to its default values. It is used when
+  the PET navi stats are rebuilt.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function sets r0 to 0, gets the record address with GetNaviStats203CCE0Addr, then passes
+    that pointer to initNaviStats_WithDefaultStatsMaybe_8013438. This resets record 0 of the 203CCE0 table.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: pet_applyStatModsToCurNavi calls this function first, and its description says it re-initializes
+    the current PET navi stat block at 203CCE0 before applying stat overrides. That matches a reset step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initNaviStats203CCE0_8013846' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee description says it initializes a 0x64 byte navi battle stats structure to default
+    values, which matches the record being reset.
+open_questions:
+- Why index 0 is always used, and whether the name should mention PET navi. The name only says 203CCE0,
+  and the PET link comes from the caller.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

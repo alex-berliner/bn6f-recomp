@@ -1,0 +1,26 @@
+name: NPCCommand_init_vertical_movement
+address: '0x0809F418'
+kind: function
+status: hypothesis
+summary: Script command that starts a timed vertical move for an overworld NPC by setting its movement
+  state and suspending its primary script.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Copies three script bytes into the NPC's MovementSpeed, MovementDistance and Undetected_06 fields.
+    It then sets CurAction to MOVEMENT_FLAG_DEFAULT_MOVING, sets the movement counter to 8, calls npc_disableScript0x19_809f51e,
+    and advances the script by 4 bytes. The code never sets a z-specific value.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Called from npc_decrementSecondaryTimer_809ec1c, the secondary-script timer. Its neighbour NPCCommand_init_leap
+    uses the same structure, so this is an NPC script opcode for a timed movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_init_vertical_movement' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+open_questions:
+- The 'vertical' part of the name comes only from the header comment. The code uses the generic MOVEMENT_FLAG_DEFAULT_MOVING,
+  and the comment maps byte1 to frames and byte2 to direction, while the field names suggest byte1 is
+  a speed and byte2 a distance. The field mapping and the z handling need checking against the movement
+  routine.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

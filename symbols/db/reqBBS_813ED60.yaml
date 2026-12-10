@@ -1,0 +1,23 @@
+name: reqBBS_813ED60
+address: '0x0813ED60'
+kind: function
+status: probable
+summary: When the request entry at the given index has its event flag set, moves the board cursor to that
+  entry and scrolls the list so it is visible in an eight-row window.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function tests an event flag built from r3 plus a table value. If the flag is clear it returns.
+    If set, the index is clamped to 7 for the cursor position, and the page position is index minus 7
+    or 0, stored to CursorPos, PagePos and PagePosUpdate.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller reqBBS_813E834 is the only known caller, and TestEventFlag is the only function it
+    calls, so the flag check is the gate for the cursor move.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813ED60' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+open_questions:
+- The exact meaning of the tested flag and why r7 is reduced by the table address is not clear from the
+  context. The eight-row window is inferred from the constant 7.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

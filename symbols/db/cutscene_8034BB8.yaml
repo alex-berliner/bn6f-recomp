@@ -1,0 +1,34 @@
+name: cutscene_8034BB8
+address: '0x08034BB8'
+kind: function
+status: probable
+summary: Per-frame overworld step that either runs the active cutscene script or checks the overworld
+  triggers that could start a new one.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'If a cutscene script is already set, the function skips straight to the secondary continuous
+    map script. Otherwise it runs about a dozen overworld trigger checks: coordinate interaction, doors,
+    NPCs, jack-in or jack-out, the L-button message, ghost Navi, notifications and the BBS GUI.'
+  refs:
+  - cport/src/game/asm03_1_0.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If a script is set after that, it calls RunCutscene and clears event flags 742, 743, 962 and
+    963. The function then restores r2, r8, r9 and r12 from the stack.
+  refs:
+  - cport/src/game/asm03_1_0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: gamestate_OnMapUpdate_8005268 is the per-frame overworld tick and is described as advancing
+    cutscenes. That matches this function's role as the cutscene driver.
+  refs:
+  - cport/src/game/asm03_1_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscene_8034BB8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s'
+readable_c: cport/src/game/asm03_1_0.c
+open_questions:
+- The readable C calls a cutscene_frame helper that is not in the callee list and does not appear in the
+  assembly. The assembly was used here as the authority.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

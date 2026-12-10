@@ -1,0 +1,36 @@
+name: object_getPanelRegion
+address: '0x0800D3FE'
+kind: function
+status: probable
+summary: Collects the panels of a shape around a point that pass a flag check, mirrored for the alliance's
+  facing, and writes them as packed bytes to an output list. It returns how many were written.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads a shape from PanelOffsetListsPointerTable, indexed by r4. It gets a facing
+    multiplier from object_getAllianceDirection and walks (dx, dy) byte pairs until the 0x7F end marker.
+    Each panel is (x + dx * direction, y + dy).
+  refs:
+  - cport/src/game/object.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Each candidate panel goes through object_checkPanelParameters with the required and forbidden
+    flag masks. Accepted panels are stored as one byte each, x | (y << 4), at out list + count, and the
+    count is returned in r0.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_applyElementToPanelRegion is listed as fetching the panels of a region and applying a
+    per-panel effect. That fits this routine supplying the panel list. Several other callers are also
+    listed without descriptions.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getPanelRegion' bn6f | grep -v '// symdb:'
+  result: '16 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
+readable_c: cport/src/game/object.c
+open_questions:
+- Which shape indices exist, what the required and forbidden flags mean in game terms, and how the packed
+  output list is consumed by each caller.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

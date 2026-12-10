@@ -1,0 +1,29 @@
+name: sandwormAttack_80DEDE0
+address: '0x080DEDE0'
+kind: function
+status: probable
+summary: Checks up to four opposing-side battle actors and spawns a sandworm for each one standing on
+  a panel that passes a panel-flag test.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The alive-actor list is read at the battle state offset, using the object's alliance XOR 1,
+    so it walks the other side's list. It loops four times with a stride of 4 bytes, skipping empty entries.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: For each actor, it takes the actor's panel coordinates (offsets 0x12 and 0x13), offsets X by
+    the front direction, and calls object_checkPanelParameters with the parameters from byte_80DEE44.
+    When the check returns nonzero, it calls spawnSandwormObject_80DEC84 with the saved arguments.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller sub_80EC39C is an AI attack step that runs an attack handler once per frame. That
+    fits this function being one attack that is launched from the AI, though the context does not show
+    which attack index calls it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sandwormAttack_80DEDE0' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the panel flags in byte_80DEE44 and the reason the 0x12/0x13 offsets are treated
+  as panel coordinates are not shown in the context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,23 @@
+name: t3_0x92_80D7400
+address: '0x080D7400'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for a battle attack projectile object. It runs the init, update, or
+  destroy routine that matches the object's current state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState from the object in r5, uses it as an index into a 3-entry
+    pointer table, and calls the selected handler. The table holds battle_initProjectileAttack, object_updateWithHitShake,
+    and object_genericDestroy, which is the usual init, update, destroy pattern.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees are a projectile initializer, a hit-reaction update, and a generic destructor. Together
+    they describe an attack object that is set up, flies and reacts to hits, then is removed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x92_80D7400' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The caller's description (palette count into group slot 1) does not obviously match this dispatch, so
+  the caller summary may be wrong or incomplete. The exact attack type this object represents is not stated.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

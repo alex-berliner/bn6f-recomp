@@ -1,0 +1,22 @@
+name: t4_0x36_80E440C
+address: '0x080E440C'
+kind: function
+status: probable
+summary: 'Runs one step of a time freeze for the battle object, picking the handler from its current state:
+  begin the freeze, run a middle handler, or end the freeze.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine loads oBattleObject_CurState from R5 and uses it as an index into a three-entry
+    jump table. Entry 0 is object_timefreezeBegin, entry 1 is sub_80E442C, and entry 2 is object_timefreezeEnd,
+    then it calls the chosen entry with bx r1.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 refers to this routine. The callees named object_timefreezeBegin and object_timefreezeEnd
+    match the start and end of the freeze, so the dispatch is a freeze state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x36_80E440C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E442C does in the middle state, and how the battle object moves from one state to the next.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: spawnBattleTrapMaybe_80E353E
+address: '0x080E353E'
+kind: function
+status: probable
+summary: Spawns a type 4 battle object with id 0x2A and fills in its panel X, panel Y, element, alliance,
+  and linked parent object. It also stores two extra caller values in its damage counter disabler and
+  chip ID fields.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine pushes r0 to r2 and r5, calls object_spawnType4 with 0x2A, then restores registers
+    and stores the panel X, panel Y, and element from r1 to r3. It stores r5 as the related object pointer
+    and copies the alliance from r5. It also stores r6 and r7 into the damage counter disabler and chip
+    ID fields.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from sub_802CCAE. Its name fits a routine that places a trap on a battle panel
+    for the caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnBattleTrapMaybe_80E353E' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- The code sets r0 to r5 with mov r0, r5 after the spawn call, before the stores. Those stores then write
+  to the spawning object, not the new one, unless the lifted assembly is misread. The returned object
+  pointer is also not kept. This needs checking against the original source.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

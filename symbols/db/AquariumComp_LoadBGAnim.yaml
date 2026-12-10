@@ -1,0 +1,37 @@
+name: AquariumComp_LoadBGAnim
+address: '0x08067C88'
+kind: function
+status: probable
+summary: 'Sets up the background for the current Aquarium Comp map: installs its three scroll callbacks,
+  ORs in its extra LCD control bits, and loads its BG animation data.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the map number from the game state, uses it to index a 16-byte entry holding
+    three callbacks and an LCD bit value, and passes the callbacks to SetBGScrollCallbacks. It ORs the
+    LCD bits into the current DISPCNT value. It then loads BG animation data chosen by the same map number.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees match this purpose. SetBGScrollCallbacks installs scroll and HBlank callbacks, and
+    the Get and Set LCD control pair handles display control. BGScrollCB_BG3FastLeftScroll is a scroll
+    callback. AquariumComp_EnterMapGroup calls this function, which fits map setup on entry.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_LoadBGAnim' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/AquariumComp/loader.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The BG data list points to names such as battleBgTilemapB, battleBgPaletteB and an unnamed tile
+    set, which suggests the background uses tile graphics, a tilemap and a palette. This comes from the
+    names only.
+  refs:
+  - cport/src/game/loader.c
+readable_c: cport/src/game/loader.c
+open_questions:
+- The three map entries are identical in the scroll data, so the per-map difference is not visible here.
+  The BG animation data for each map is not decoded.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

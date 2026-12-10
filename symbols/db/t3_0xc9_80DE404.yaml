@@ -1,0 +1,23 @@
+name: t3_0xc9_80DE404
+address: '0x080DE404'
+kind: function
+status: probable
+summary: Per-frame state machine for a battle object that spawns a variant object, then processes its
+  collisions, and then runs an unnamed final handler. It also keeps the sprite moving while paused.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The code picks one of three handlers by CurState, calls it, and then calls object_updateSpritePaused,
+    the same paused sprite tick used by t3_0xc8_80DE13C.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: spawn_battleObjectVariant creates the object, and object_updateCollisions handles hit processing
+    and dispatches actions, so states 0 and 1 are spawn and collision. The collision routine can also
+    destroy the object, which fits a third state that ends it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc9_80DE404' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The purpose of sub_80DE428 (state 2) is not in the context. The shared caller's description concerns
+  a palette count and does not match this dispatch, so it is weak evidence.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

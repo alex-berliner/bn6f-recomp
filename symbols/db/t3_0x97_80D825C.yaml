@@ -1,0 +1,24 @@
+name: t3_0x97_80D825C
+address: '0x080D825C'
+kind: function
+status: probable
+summary: Per-frame driver for a battle object that can be hit. It runs a pre-hit state, a hit-reaction
+  state, or destroy, and keeps its sprite animating even while the battle is paused or time is stopped.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The state table dispatches to sub_80D8280 (state 0), object_hitStateHandler (state 1), or object_genericDestroy
+    (state 2). The routine then calls object_updateSpritePaused instead of object_updateSprite.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: object_hitStateHandler is described as spawning the hit effect and tearing down collision data
+    after a hit, and object_updateSpritePaused is described as stepping the sprite of an object whose
+    logic is paused and time-stop immune. Together they fit a hit-reactive object that keeps animating
+    during time-stop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x97_80D825C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D8280 (state 0) does is not shown in the context, and the specific kind of battle object
+  this is remains unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

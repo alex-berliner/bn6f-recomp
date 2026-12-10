@@ -1,0 +1,22 @@
+name: navicust_NCP_OilBody
+address: '0x0813C948'
+kind: function
+status: probable
+summary: When this NaviCust program is active, it sets one NaviStats byte (offset 0x27) of the selected
+  navi to 2.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads r0=0, r1=0x27 and r2 from a literal pool word equal to 2, then calls SetCurPETNaviStatsByte.
+    Unlike the other two handlers, the value is 2, not 1.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: applyNavicustPrograms_813C684 calls this handler through navicust_jt_NCPs for each active NaviCust
+    program, so the write happens only while the program is active.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_OilBody' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+open_questions:
+- The meaning of the value 2 at offset 0x27 and the in-game effect of this program are not shown in the
+  context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

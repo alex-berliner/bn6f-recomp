@@ -1,0 +1,32 @@
+name: rfu_STC_readParentCandidateList
+address: '0x08149C68'
+kind: function
+status: probable
+summary: Copies a block of received search data into the parent candidate table, keeping up to four entries
+  whose byte checksum matches.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function copies a buffer with SWI_CpuSet into the table at dword_2010CC0 + 0x14, then reads
+    a count byte from the received data and loops over that many entries.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'For each entry it sums 8 bytes and compares the result against the bitwise inverse of a following
+    byte. A match means the entry is kept. It stores the entry at a stride of 0x20 and increments a count
+    at offset 8, stopping after four entries (the cmp with #3 and bhi).'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Each stored entry holds a halfword id, a flag byte taken from bit 0x8000 of a halfword, a 0x7FFF-masked
+    halfword, and copied text or name bytes. This fits a list of up to four advertised games or hosts.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: rfu_CB_pollSearchParent calls this function while the parent-side search is polling, which fits
+    reading candidates that arrive during a search.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_readParentCandidateList' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The meaning of the individual entry fields (the id, the flag bit, and the copied name bytes) is inferred
+  from the layout and not confirmed. The exact meaning of the 8-byte checksum is also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

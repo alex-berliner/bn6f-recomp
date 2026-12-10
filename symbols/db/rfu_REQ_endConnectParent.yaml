@@ -1,0 +1,26 @@
+name: rfu_REQ_endConnectParent
+address: '0x08149F48'
+kind: function
+status: probable
+summary: 'Ends a connect-to-parent session: swaps in the poll callback, sends the end request to the STWI
+  layer, and clears one per-slot byte in the link table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function registers rfu_CB_pollConnectParent+1 as the STWI callback and then calls STWI_send_CP_EndREQ,
+    which matches an end-of-connect-parent request.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads a byte at the current request struct plus 6. If that index is 3 or lower, it writes
+    0 to the link table byte at link+0xA+index, which clears one slot's state.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is sub_81453F0, which has no description, so the wider context of the
+    connect flow is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_endConnectParent' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- What sub_81453F0 does, and what the index at request+6 stands for (a player slot or a parent slot).
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

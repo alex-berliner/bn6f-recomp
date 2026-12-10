@@ -1,0 +1,30 @@
+name: byte_80B4823
+address: '0x080B4822'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateScriptA_80B4823. Short command stream pointed to by a terminate
+  record in the battle data, ending with 0xF0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B43BC uses this label as the data pointer of the first terminate record, and the records
+    are grouped as a list of four with matching layout.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4823|battleTerminateScriptA_80B4823'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B43BC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes form a command-like stream of 0x11 and 0x73 groups and end with 0xF0, which is consistent
+    with a script rather than tile or palette data.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B4823|battleTerminateScriptA_80B4823)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B4823:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x73, 0x0,
+    0x11, 0x25 / .byte 0x0, 0x11, 0x36, 0x73, 0x0, 0x30, 0x31, 0x0, 0x0, 0x30 / .byte 0x0, 0x0, 0xF0 /
+    byte_80B483C::'
+open_questions:
+- The meaning of the opcodes (0x11, 0x73, 0x30) and whether 0xF0 is an end marker are not established.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

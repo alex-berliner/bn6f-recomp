@@ -1,0 +1,22 @@
+name: t4_0x49_80E5D44
+address: '0x080E5D44'
+kind: function
+status: probable
+summary: State dispatcher for an attached battle object. State 0 runs an unnamed routine, state 1 follows
+  a related object, state 2 frees the object. Every frame it also advances the sprite while logic is paused.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the state handler returns, the routine always calls object_updateSpritePaused. The handler
+    table holds sub_80E5D68, object_followRelatedObject and object_freeMemory.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80042A6 refers to this routine together with the two sibling dispatchers. The callee object_followRelatedObject
+    deletes the object when its related object is gone, which fits the free state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x49_80E5D44' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The role of sub_80E5D68 is unknown. The index scaling question from the first dispatcher applies here
+  too.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

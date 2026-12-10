@@ -1,0 +1,23 @@
+name: rfu_REQ_startSearchParent
+address: '0x08149BE4'
+kind: function
+status: probable
+summary: Starts the parent side of a wireless link by registering a callback and sending the parent-start
+  command.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function only loads the address of rfu_CB_startSearchParent, registers it with STWI_set_Callback_M,
+    and sends an SP_StartREQ. The name matches these steps.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller is sub_81453F0, which is not yet named, so the game context that triggers it
+    is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_REQ_startSearchParent' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- What sub_81453F0 does before calling this, and which game screen or menu triggers the parent-side search,
+  is not known.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

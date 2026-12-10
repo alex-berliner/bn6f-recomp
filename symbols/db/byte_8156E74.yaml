@@ -1,0 +1,37 @@
+name: byte_8156E74
+address: '0x08156E74'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundTrack7EInstrument_8156E74. Instrument data block used by the music track
+  header for sound ID 0x7E, the first pointer after the 0x700001 marker.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B8668 is the track header for sound/music ID 0x7E. Its first pointer after the 0x700001
+    marker is byte_8156E74, which the header comment describes as pointing to instrument data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E74|soundTrack7EInstrument_8156E74'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8668; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record is nearly identical to byte_8156E68 (0x01, 0x3C, ..., 0x01 in place of 0x02, 0x0F),
+    so it is the same kind of sound record with one differing field.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8156E74|soundTrack7EInstrument_8156E74)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8156E74:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_8156E80:: / .word 0x3C08 / .word byte_815F2C0'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists byte_8156E74 in the same indexed run as the other records, so the sequence
+    may be shared with the libInfo table.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which field differs between this record and byte_8156E68, and whether the shared run is a sound table
+  or a glyph table.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

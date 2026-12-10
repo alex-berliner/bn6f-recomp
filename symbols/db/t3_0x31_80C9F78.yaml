@@ -1,0 +1,27 @@
+name: t3_0x31_80C9F78
+address: '0x080C9F78'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for a battle trap object. It runs the handler for the current state
+  (trap init, generic per frame update or destroy) and does not update a sprite itself.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function indexes a three entry jump table with oBattleObject_CurState. The entries are battle_initTrapObject,
+    object_perFrameUpdate and object_genericDestroy. Unlike the two sibling dispatchers, it makes no separate
+    sprite update call after the handler.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callee battle_initTrapObject is described as a spawn and init handler for a battle field
+    trap object. That matches the init state of this table.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, the same per frame
+    caller used by the two sibling dispatchers at 0x080C9BC4 and 0x080C9D00.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x31_80C9F78' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The meaning of state 1 (object_perFrameUpdate) for traps is only known from the generic callee description.
+  The caller's role is also unexplained.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

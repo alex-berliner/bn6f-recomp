@@ -1,0 +1,29 @@
+name: snakearmAI_main_update_81147F4
+address: '0x081147F4'
+kind: function
+status: probable
+summary: Per-frame state dispatcher for the snakearm enemy. It clears a flag bit when a counter byte is
+  set, then calls the handler for the current AI script state.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the AI state id at r6 plus oAIState_ScriptId and uses it to index a jump
+    table. The table holds three handlers, for states 0, 4 and 8. The function then calls the selected
+    handler with a blx-style call.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Before dispatching, it reads a byte at offset 0x61 of the battle object. If that byte is nonzero,
+    it clears bit 2 of the object flags.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC. The
+    three handlers in the table are the only listed callees besides the local branch target, which fits
+    a state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_main_update_81147F4' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The meaning of the flag bit cleared before dispatch, and of the byte at offset 0x61, is not known from
+  this context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,32 @@
+name: dword_815724C
+address: '0x0815724C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: libInfoGlyphRecordA_815724C. Table entry of the indexed record run in byte_8155E8D,
+  holding a pointer to byte_8171390 and a 0xFF00FF value. Its exact game role is not clear.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this word between byte_8157234 and byte_8157258 as one entry of a long run
+    of indexed records. dword_81B91F4 pairs it with the 0x600001 header word, so it is referenced as a
+    data block rather than code.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815724C|libInfoGlyphRecordA_815724C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B91F4; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The entry is three words: 0x3C08, a pointer to byte_8171390, and 0xFF00FF. The 0xFF00FF value
+    looks like a colour or mask constant, but no use in the context confirms this.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_815724C|libInfoGlyphRecordA_815724C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_815724C:: / .word 0x3C08 / .word byte_8171390 / .word 0xFF00FF
+    / byte_8157258::'
+open_questions:
+- What byte_8171390 contains, what the 0x3C08 word means, and whether the 0xFF00FF value is a colour key
+  or a mask. The proposed libInfoGlyphTable name in the context is not backed by any use shown here.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

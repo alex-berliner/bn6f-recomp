@@ -1,0 +1,27 @@
+name: t3_0x4b_80CD8EC
+address: '0x080CD8EC'
+kind: function
+status: probable
+summary: 'Per-frame state dispatcher for a custom battle object: it runs a setup routine, a custom frame
+  tick, or a destroy routine that also unlinks a related object, based on the current state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads CurState from the object in r5 and uses it as a byte offset into a three-entry function
+    pointer table, the same pattern as the other two dispatchers in this group.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The second entry, battle_customObjectFrameTick, is a per-frame tick for one battle object that
+    handles palette, HP, hit reactions and sprite or collision updates. The third entry, object_destroyRelatedLink,
+    also clears the header pointer of a linked object, so this dispatcher covers a linked object pair.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, the same caller as the other
+    two dispatchers. Its stated purpose does not clearly match, so this is weak support.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x4b_80CD8EC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+open_questions:
+- The purpose of sub_80CD91E is unknown. The object type that uses this dispatcher, and the meaning of
+  the linked object, are not yet established.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

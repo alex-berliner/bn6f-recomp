@@ -1,0 +1,35 @@
+name: useChipRelated_80127C0
+address: '0x080127C0'
+kind: function
+status: probable
+summary: Runs when a battle object uses a chip. It picks the chip's parameters, looks up the chip data,
+  stores the chip ID, damage and charge flag into the AI attack variables, plays sound effects, and applies
+  damage or healing to the target.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'All four callers are chip-use paths: the player AI attack trigger, the AI chip attack routine,
+    the AI attack result handler, and the AI chip-use battle action. This points to a shared chip-use
+    step.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'useChipRelated_80127C0' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the chip record through getChip8021DA8 and runs a handler through dispatchHandlerById_8010D58.
+    It then writes chip ID, damage, charge flag and attack boost into the AI attack variables. Sound effects
+    are played when navi-type or category bonuses apply.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: For enemy objects, a flag from GetAIData_Unk_44_Flag selects a path that sets the invincible
+    flag and uses battle_getEnemyChipAttackParams. Other objects take the path through getBattleObjectStateInfo_800EDD0.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Near the end, the function checks a navi-stat value, possibly a heal path (the code comment
+    says spoutcross chip heal), and then calls battleObject_applyHPAndHandleSpecial_800E2FC to change
+    HP.
+open_questions:
+- What the 0x10000 flag in the AI data means, what dispatchHandlerById_8010D58 returns, and which chips
+  take the heal path. The meaning of the comment about spoutcross is not confirmed.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,33 @@
+name: reqBBS_8140588
+address: '0x08140588'
+kind: function
+status: hypothesis
+summary: Queues a block of BBS background tile data from the toolkit tile table to be copied into video
+  memory.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads iBGTileIdBlocks from the toolkit pointer in r10, adds 0x180, and passes that
+    address with source byte_813F22C and size 0x80 to QueueEightWordAlignedGFXTransfer.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function only queues one transfer and saves and restores r4 to r7 and lr, so it has no other
+    effect.
+  refs:
+  - cport/src/game/reqBBS.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Three callers, reqBBS_813F65C, reqBBS_813FBC0 and reqBBS_813FC8C, use it, but none has a described
+    purpose, so the screen or event that needs the tiles is unknown.
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140588' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/reqBBS.s'
+readable_c: cport/src/game/reqBBS.c
+open_questions:
+- Which BBS screen or state needs this tile block, and what the data at byte_813F22C contains. The current
+  name is only an address label, so it does not describe the function.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

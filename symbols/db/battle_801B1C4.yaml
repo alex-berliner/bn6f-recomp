@@ -1,0 +1,43 @@
+name: battle_801B1C4
+address: '0x0801B1C4'
+kind: function
+status: probable
+summary: Per-frame update for one battle object (virus or enemy). It handles the pause state, applies
+  collision damage and HP loss, and handles death, invulnerability and action changes.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_8108F74 is the per-frame update for viruses and enemies. It indexes the AI tables and
+    passes the action table (off_8109050) to this function, so it runs once per enemy each frame.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battle_801B1C4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When battle_isPaused returns zero, the code takes the main path. It spawns the arm hit effect,
+    handles crouch and slide resets, and subtracts HP from the collision final damage and panel damage
+    fields. If HP reaches zero it sets a flag. It then calls the death and collision handlers.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When paused, it only syncs collision panels if the update flag is set, then may change CurAction.
+    Flag 0x800 (OBJECT_FLAGS_2_UNK_BIT_15) sets the dead or unk_30 flags and switches the action to 2.
+    Flag bit 0 sets the invulnerable flag and switches the action to 2.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Action 5 is entered from the flag bit 0x08 path, which clears several hit flags and resets the
+    phase bytes. Immobilized status is checked after that.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+readable_c: cport/src/game/asm00_2_801728E.c
+open_questions:
+- The readable C shows a short wrapper that calls battle_object_update, but the assembly is much longer.
+  The exact meaning of each CurAction value and what the AI attack jump table holds are not in the context.
+  The HP subtraction helper (object_subtractHP) and the death handler are used in the code but are not
+  listed as callees.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

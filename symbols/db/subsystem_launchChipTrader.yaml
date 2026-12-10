@@ -1,0 +1,28 @@
+name: subsystem_launchChipTrader
+address: '0x08005D48'
+kind: function
+status: probable
+summary: Opens the chip trader if a value from sub_8120A38 plus two other values reaches the requested
+  threshold; otherwise it returns 1 and does nothing. When it launches, it saves the player position and
+  facing and fades the screen.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It compares the sum of sub_8120A38's result, r1 and r3 with the argument in r4. If the sum is
+    lower, it returns 1 without launching anything.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the check passes, it calls submenu_initSceneChipTrader with the argument, saves the player
+    X, Y, Z and facing direction, sets SubsystemIndex to 0x24, and starts a screen fade.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_80424E0 is the caller, and submenu_initSceneChipTrader is the callee that sets up the
+    trader scene, so the chip trader purpose is supported by both.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'subsystem_launchChipTrader' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/chatbox.s'
+open_questions:
+- What sub_8120A38 counts, and what the r1 and r3 inputs are, is not known from this context. The threshold
+  meaning is also unclear. The branch's return value of 1 is not explained by the callers.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

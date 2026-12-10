@@ -1,0 +1,31 @@
+name: byte_813906C
+address: '0x0813906C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: owNpcGroupScriptEntry_813906C. One NPC entry of an overworld NPC group, holding
+  its script and placement bytes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8138F10 lists this label as one of its .word entries, and the caller note calls that table
+    a set of NPC script pointers for one overworld NPC group, so this blob is one record of that group.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813906C|owNpcGroupScriptEntry_813906C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s; referenced from off_8138F10; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 26 bytes hold small per-NPC values (0x9, 0x1F, 0x27, 0x25, 0x10, 0x55, 0x2E and so on) with
+    no pointer, which fits a fixed-size NPC record rather than code.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_813906C|owNpcGroupScriptEntry_813906C)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_813906C:: / .byte 0x9, 0x1F, 0x27, 0x25, 0x0, 0x1C, 0x14,
+    0x0, 0x0, 0x28 / .byte 0x0, 0x0, 0x16, 0x0, 0x10, 0xFF, 0x10, 0x55, 0x2E, 0x0 / .byte 0x78, 0xF8,
+    0x9, 0x8 / byte_8139086::'
+open_questions:
+- The meaning of each byte is unknown. The caller note says ten entries but only five are visible in the
+  context, so the full group size is unconfirmed.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

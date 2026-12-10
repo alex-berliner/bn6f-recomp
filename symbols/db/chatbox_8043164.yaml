@@ -1,0 +1,34 @@
+name: chatbox_8043164
+address: '0x08043164'
+kind: function
+status: probable
+summary: Runs one frame of a number entry menu. Held Up or Down changes the selected digit, the cursor
+  moves between rows, and confirming the last row closes the menu and advances the script pointer.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_FE_numberinput dispatches to this routine by chatbox state, so it is one of the number-input
+    states.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8043164' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The held bits 0x80 and 0x40 decrement and increment a digit between 0 and 9 stored at offset
+    0x4C plus the cursor position. Cursor value 8 is a special row. Pressing A on that row clears the
+    flags, sets the state, and adds 2 to r4.
+  refs:
+  - cport/src/game/chatbox.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine calls PlaySoundEffect on cursor moves and digit changes, and loops over 8 entries
+    calling chatbox_renderLineSubtitleGfx to redraw the lines.
+  refs:
+  - cport/src/game/chatbox.c
+readable_c: cport/src/game/chatbox.c
+open_questions:
+- What the 8 rendered entries hold, and what the value at offset 0x154 represents, is not shown in this
+  context.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

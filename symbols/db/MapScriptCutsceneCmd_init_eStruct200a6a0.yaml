@@ -1,0 +1,30 @@
+name: MapScriptCutsceneCmd_init_eStruct200a6a0
+address: '0x080381FA'
+kind: function
+status: probable
+summary: Cutscene script command that reads three script words and passes them to the initializer for
+  the 0x200A6A0 scratch struct, then moves the script cursor past the 13-byte command.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads three script words at offsets 1, 5 and 9, then calls Initialize_eStruct200a6a0
+    with them as r0, r1 and r2. It then adds 0xD to the cursor in r7. Offsets 1, 5 and 9 with a final
+    advance of 13 bytes fit one opcode byte followed by three 32-bit words.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ReadCutsceneCameraScriptWord is the listed caller, so this command sits in the cutscene camera
+    script dispatch. The callee Initialize_eStruct200a6a0 zeroes the 0x50-byte struct at 0x200A6A0 and
+    stores the three parameters in it, which matches the name's init and eStruct parts.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_init_eStruct200a6a0' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+readable_c: cport/src/game/map_script_cutscene.c
+open_questions:
+- What the 0x200A6A0 struct controls during the cutscene (camera, actor or event state) is not shown in
+  this context. The meaning of the three parameters is also unknown.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

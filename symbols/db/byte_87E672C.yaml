@@ -1,0 +1,36 @@
+name: byte_87E672C
+address: '0x087E672C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: t3ScenePaletteSource_87E672C. Start of a 32-byte palette block that the t3 scene
+  copies into palette RAM at unk_3001AE0, and that its palette animation script also points to.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_803A25C loads byte_87E672C as the source and unk_3001AE0 as the destination of a 0x20-byte
+    copy, which is a palette-sized transfer.
+  refs:
+  - bn6f/data/dat38_90.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87E672C|t3ScenePaletteSource_87E672C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_90.s; referenced from sub_803A25C,
+    t3_decrementRenderInfo14; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: t3_decrementRenderInfo14 uses byte_87E672C as a gfx_anim_data_ptr in the t3 animation script,
+    alongside a gfx_anim_pal_copy into unk_3001AE0 of size 0x20.
+  refs:
+  - bn6f/data/dat38_90.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label is only two zero bytes in its own definition, so the palette data must run into word_87E672E,
+    which the neighbouring label suggests.
+  refs:
+  - bn6f/data/dat38_90.s
+  reproduce: grep -n -A8 -E '^(byte_87E672C|t3ScenePaletteSource_87E672C)::' bn6f/data/dat38_90.s
+  result: 'definition and first lines: byte_87E672C:: / .byte 0x0, 0x0 / word_87E672E:: / .hword 0x2886
+    / .word 0x28867FDE, 0x28862886, 0x28862886, 0x28862886, 0x2886'
+open_questions:
+- Whether the 32 bytes are palette colours or animation keyframes, and what the t3 scene is showing.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

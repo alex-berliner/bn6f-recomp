@@ -1,0 +1,41 @@
+name: CutsceneCmd_change_navi_maybe_80382fe
+address: '0x080382FE'
+kind: function
+status: probable
+summary: Cutscene command that switches the player's PET navi to the navi index in the script, reloads
+  its base stats and stat boosts, refills its HP, and advances the cursor by 2.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads one script byte with ReadMapScriptByte and passes it to SetCurPETNavi, which
+    stores the selected navi index. The comment in the code says byte1 is the navi to switch to.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: After the switch, it calls reloadCurNaviBaseStats_8120df0, reloadCurNaviStatBoosts_813c3ac,
+    and SetCurNaviHPToFull, which reload stats and fill HP to the maximum. The callees' descriptions match
+    a navi swap followed by a full heal.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first call, writeCurPETNaviToS2001c04_Unk07_80010c6, writes the current navi ID into the
+    toolkit struct before the switch. The function adds 2 to r7 for the opcode and one operand byte.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ReadCutsceneCameraScriptWord is the only listed caller and only shows that this is a cutscene
+    command handler.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_change_navi_maybe_80382fe' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+readable_c: cport/src/game/map_script_cutscene.c
+open_questions:
+- The name says maybe, but the code does what the name says. It is not known from the context which story
+  moments use this command.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

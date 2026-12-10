@@ -1,0 +1,24 @@
+name: chatbox_8041964
+address: '0x08041964'
+kind: function
+status: hypothesis
+summary: Checks a run of event flags and uses the result to choose one of two work-area script slots,
+  then starts that text script if it is set.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_EF_checkflag dispatches to this handler as one of the script opcode handlers, so it
+    is a flag-driven text chooser.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041964' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls TestEventFlagRange with a count of 6. If the result is nonzero, it uses slot
+    offset 2. Otherwise it uses slot offset 3. If the byte at that slot is not 0xff, it calls chatbox_config_80408D0
+    and returns 1. If the byte is 0xff, it advances the pointer by 4 and returns 1.
+open_questions:
+- The first argument to TestEventFlagRange is not set in this snippet (the instruction is a no-op move),
+  so the starting flag and its meaning are unknown. The polarity of the branch is also only inferred from
+  the bne instruction.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

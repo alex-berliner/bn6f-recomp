@@ -1,0 +1,27 @@
+name: reqBBS_813FA54
+address: '0x0813FA54'
+kind: function
+status: hypothesis
+summary: A step of the request BBS menu state machine. It sets up the display values in two toolkit structs.
+  If no screen fade is running, it also sets the state byte at r5 to 0x30. It then calls the shared helper
+  reqBBS_813F8F0.
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller is reqBBS_subsystemCotnrol, which dispatches the subsystem states. This suggests
+    the function is one state handler, and the r5 state byte it writes is probably owned by that dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FA54' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It writes fixed values into the struct at oToolkit_Unk200f3a0_Ptr, then calls IsScreenFadeActive.
+    When the fade is active, the branch skips the block that writes oToolkit_Unk2009740_Ptr fields and
+    sets [r5] to 0x30. The same struct writes are repeated inside that block. Both paths end at reqBBS_813F8F0.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function never loads r5, so the state pointer must be set by the caller before the call.
+open_questions:
+- What the fields at offsets 0 to 9 of the two toolkit structs control on screen, and which state value
+  0x30 leads to, are not known from this code alone.
+sources:
+- tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
