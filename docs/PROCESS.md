@@ -768,6 +768,11 @@ Each function's evidence is in symbols/db; the State section below has the lates
 
 ### Discovery batches
 
+Meaning score (how well the records say what each symbol is): `python3 tools/sig/rank_meaning.py`
+rewrites `symbols/meaning_scores.tsv` (Claude Haiku via `claude -p`, 0 to 5 per symbol; 50 per call, 8 calls
+in parallel; cached in `build-rank/cache.jsonl`, so unchanged symbols cost nothing). Haiku scores lower than
+the October glm scores; check the offset with `--offset-check`.
+
 Naming route-run placeholders goes in batches of about 25, and every batch runs
 the same seven stages in order (the tally and per-batch notes are in
 `symbols/discovery-progress.md`):
