@@ -1,0 +1,41 @@
+name: byte_816005C
+address: '0x0816005C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Twelve-byte binary blob in dat37, referenced by a pointer record in byte_81C3DA4.
+  Its contents look high-entropy, so it is probably compressed or encoded data.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_816005C sits at 0x0816005C in bn6f/data/dat37.s, 12 bytes up to byte_8160068; 2 x .byte.
+    Neighbours: byte_8160038 before, byte_8160068 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_816005C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_816005C:: / .byte 0x1D, 0xAD, 0x4E, 0x3F, 0xE4, 0x9, 0xE,
+    0x47, 0xD2, 0x / .byte 0x1E, 0x5 / byte_8160068:: / .byte 0xDE, 0xA8, 0xE8, 0x4C, 0xCA, 0xC7, 0xE2,
+    0x28, 0x6'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3DA4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816005C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only reference is a .word pointer inside the data block byte_81C3DA4, which sits in a series
+    of similar pointer records. The using label is data, not a function, so the record's purpose is unclear.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 10 bytes shown are irregular with no repeating pattern, which suggests compressed or encrypted
+    content rather than a fixed table.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the blob encodes, and how the pointer records in byte_81C3DA4 use it. The loader that reads these
+  records is not in the context.
+- What byte_81C3DA4 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

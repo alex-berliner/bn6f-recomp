@@ -2,20 +2,20 @@ name: byte_815733C
 address: '0x0815733C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: One 12-byte indexed record in the same run as the table at byte_8155E8D.
-  It is referenced by the 0x800001 record at dword_81B951C.'
+summary: 'Unidentified data: One 12-byte indexed record in the same run as the table at byte_8155E8D. It is referenced
+  by the 0x800001 record at dword_81B951C.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815733C sits at 0x0815733C in bn6f/data/dat37.s, 12 bytes up to dword_8157348; 1 x .byte.
-    Neighbours: dword_8157330 before, dword_8157348 (Proposed name: libInfoGlyphRecord_8157348. One 12-byte
-    indexed record ) after.'
+  detail: 'byte_815733C sits at 0x0815733C in bn6f/data/dat37.s, 12 bytes up to dword_8157348; 1 x .byte. Neighbours:
+    dword_8157330 before, dword_8157348 (Proposed name: libInfoGlyphRecord_8157348. One 12-byte indexed record )
+    after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815733C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815733C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / // symdb: Proposed name: libInfoGlyphRecord_8157348. One 12- / // symdb: hypothesis;
-    evidence and how to reproduce it: reco / dword_8157348::'
+  result: 'definition and first lines: byte_815733C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / // symdb: Proposed name: libInfoGlyphRecord_8157348. One 12- / // symdb: hypothesis; evidence and how
+    to reproduce it: reco / dword_8157348::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from byte_8155E8D, dword_81B951C.
@@ -23,8 +23,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8155E8D lists this label between dword_8157330 and dword_8157348 as one of its consecutive
-    entries. dword_81B951C uses it as the second word of a 0x800001-tagged record.
+  detail: byte_8155E8D lists this label between dword_8157330 and dword_8157348 as one of its consecutive entries.
+    dword_81B951C uses it as the second word of a 0x800001-tagged record.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -35,7 +35,12 @@ evidence:
 open_questions:
 - The inline symdb note proposes the name libInfoGlyphRecord_8157348, but that name belongs to the neighbouring
   label dword_8157348. This label's own role is not confirmed, and the note is not evidence for it.
-- What byte_8155E8D, dword_81B951C do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What byte_8155E8D, dword_81B951C do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

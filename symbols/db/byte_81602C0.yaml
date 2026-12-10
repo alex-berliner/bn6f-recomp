@@ -1,0 +1,44 @@
+name: byte_81602C0
+address: '0x081602C0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte high-entropy blob in dat37 that looks like compressed or encoded
+  data. It is read only through a pointer pair in the data table at byte_81C459C, so its content type
+  is not clear.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81602C0 sits at 0x081602C0 in bn6f/data/dat37.s, 12 bytes up to byte_81602CC; 2 x .byte.
+    Neighbours: byte_81602B4 before, byte_81602CC after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81602C0::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81602C0:: / .byte 0xB, 0xB4, 0xE4, 0xD5, 0xDE, 0x10, 0xB,
+    0xEF, 0xC7 / .byte 0xE7, 0xF9, 0xFC / byte_81602CC:: / .byte 0x1F, 0x1C, 0xF6, 0x1E, 0xC9, 0xA, 0x53,
+    0x29, 0xCB'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C459C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81602C0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word pointer to byte_81602C0 inside the data block byte_81C459C, which
+    is paired with a second word pointing to that block itself. There is no calling function, so the use
+    is a data-table entry rather than code.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes (0x0B, 0xB4, 0xE4, 0xD5, ...) have no obvious structure or repeating pattern, which
+    suggests compressed or encrypted data. It may be a short graphics or script chunk, but this is not
+    confirmed.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the chunk decodes to, whether it is compressed, and which game data it belongs to are unknown.
+  The pointer pair that references it may be a size or load descriptor that has not been checked.
+- What byte_81C459C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,40 @@
+name: byte_815FBD0
+address: '0x0815FBD0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Twelve bytes of unidentified binary data, referenced once as a pointer inside
+  a record of the byte_81C2A1C block. The contents look like opaque binary rather than text or code.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FBD0 sits at 0x0815FBD0 in bn6f/data/dat37.s, 12 bytes up to byte_815FBDC; 2 x .byte.
+    Neighbours: byte_815FBC4 before, byte_815FBDC after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FBD0::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FBD0:: / .byte 0x22, 0xBE, 0x1B, 0x14, 0xE4, 0x2A, 0xEB,
+    0xD9, 0xCD / .byte 0xBE, 0xE0, 0xD5 / byte_815FBDC:: / .byte 0xE2, 0xD8, 0xF7, 0xED, 0x23, 0x1E, 0x66,
+    0x29, 0x19'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2A1C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FBD0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only use is a .word pointer in the record that starts at byte_81C2A1C, next to a 0xB1 header
+    byte and a following .word for byte_81C2A1C itself. The record is one of a run of similar records
+    in dat37.s.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes (0x22, 0xBE, 0x1B, ...) show no readable text or obvious structure at this size.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which code reads this record and what the 12 bytes encode.
+- What byte_81C2A1C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

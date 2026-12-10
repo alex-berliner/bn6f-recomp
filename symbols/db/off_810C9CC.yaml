@@ -2,26 +2,31 @@ name: off_810C9CC
 address: '0x0810C9CC'
 kind: data
 status: hypothesis
-summary: Unidentified 40-byte data block (10 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
-  read by off_810C9C8
+summary: Unidentified 40-byte data block (10 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
+  by off_810C9C8
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_810C9CC sits at 0x0810C9CC in bn6f/data/dat31.s, 40 bytes up to sub_810C9F4; 10 x .word,
-    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810C9C8 (Proposed name: battleHitElementTablePtr_810C9C8.
+  detail: 'off_810C9CC sits at 0x0810C9CC in bn6f/data/dat31.s, 40 bytes up to sub_810C9F4; 10 x .word, 1 x macro
+    thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810C9C8 (Proposed name: battleHitElementTablePtr_810C9C8.
     Pointer to a table of) before, sub_810C9F4 after.'
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^off_810C9CC::' bn6f/data/dat31.s
-  result: 'definition and first lines: off_810C9CC:: / .word sub_810C9F4+1 / .word ai_stepTargetPanelChoose+1
-    / .word sub_810CA8E+1 / .word sub_810CB14+1'
+  result: 'definition and first lines: off_810C9CC:: / .word sub_810C9F4+1 / .word ai_stepTargetPanelChoose+1 /
+    .word sub_810CA8E+1 / .word sub_810CB14+1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from off_810C9C8.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C9CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
-- What off_810C9C8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_810C9C8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

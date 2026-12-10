@@ -1,0 +1,41 @@
+name: byte_816044C
+address: '0x0816044C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte binary blob of unknown type. It is only pointed to by a data table
+  entry at byte_81C4C44, not by code, so its contents and purpose are not yet clear.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_816044C sits at 0x0816044C in bn6f/data/dat37.s, 12 bytes up to byte_8160458; 2 x .byte.
+    Neighbours: byte_8160440 before, byte_8160458 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_816044C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_816044C:: / .byte 0x24, 0xED, 0xF0, 0xCD, 0xE9, 0xBF, 0x14,
+    0xCD, 0x37 / .byte 0xED, 0xE1, 0x1A / byte_8160458:: / .byte 0xD4, 0xF8, 0xC4, 0xC6, 0xDC, 0xE, 0xE8,
+    0xF, 0xCF'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4C44.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816044C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word in the data block at byte_81C4C44, paired with a second pointer
+    and the next table address. This matches the layout of the entry before it, so it is probably one
+    item in a sequence of pointer records.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes look like packed or compressed binary with no clear fixed fields or readable strings,
+    so the data type cannot be determined from the bytes.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which code consumes the table at byte_81C4C44 and what this blob holds once decoded.
+- What byte_81C4C44 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

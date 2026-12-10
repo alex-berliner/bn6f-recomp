@@ -1,0 +1,40 @@
+name: byte_816035C
+address: '0x0816035C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte opaque block of high-entropy data, pointed to by one 20-byte record
+  in the table at byte_81C486C. Its contents are not readable as a known format from this context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_816035C sits at 0x0816035C in bn6f/data/dat37.s, 12 bytes up to byte_8160368; 2 x .byte.
+    Neighbours: byte_8160350 before, byte_8160368 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_816035C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_816035C:: / .byte 0xC, 0xFF, 0xFA, 0x32, 0x52, 0xCD, 0x17,
+    0xC1, 0x0, 0x / .byte 0xCC, 0xD9 / byte_8160368:: / .byte 0xD6, 0xD2, 0xA3, 0xE7, 0xDC, 0x1E, 0xCF,
+    0xF8, 0xC0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C486C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816035C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes look random with no readable text or obvious structure. The reference sits in a
+    record with the same header layout as the neighbouring records (0xBC, 0xBB, 0xBD, 0xBE, 0xBF values).
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only use is a .word pointer in the record at byte_81C486C (bn6f/data/dat37.s:50462). No
+    reading function is shown in the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the 12 bytes encode and which code consumes the record at byte_81C486C.
+- What byte_81C486C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

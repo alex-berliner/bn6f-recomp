@@ -1,0 +1,42 @@
+name: byte_815FB4C
+address: '0x0815FB4C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Twelve bytes with a mixed spread of values, including some large ones, referenced
+  through a pointer record inside byte_81C27D0. It is probably a data block read by that record, but its
+  purpose is unclear.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FB4C sits at 0x0815FB4C in bn6f/data/dat37.s, 12 bytes up to byte_815FB58; 2 x .byte.
+    Neighbours: byte_815FB40 before, byte_815FB58 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FB4C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FB4C:: / .byte 0x33, 0xD8, 0xF, 0x0, 0xEC, 0xD6, 0xD0,
+    0xC1, 0xC7, 0x / .byte 0xD5, 0xF5 / byte_815FB58:: / .byte 0xDE, 0xC3, 0xC1, 0xCF, 0xC3, 0x1A, 0xF1,
+    0xEA, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C27D0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FB4C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is the .word byte_815FB4C entry in the pointer record at byte_81C27D0, which
+    is chained to byte_81C27EC. The uses match the other records in this series.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes are 0x33, 0xD8, 0xF, 0x0, 0xEC, 0xD6, 0xD0, 0xC1, 0xC7, 0xC3, 0xD5, 0xF5. The high
+    values and the zero byte differ from the two neighbours, so this block may hold a different kind of
+    data.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What kind of data this is, and which routine reads the pointer record at byte_81C27D0.
+- What byte_81C27D0 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

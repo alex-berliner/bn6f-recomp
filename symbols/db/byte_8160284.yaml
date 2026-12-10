@@ -1,0 +1,41 @@
+name: byte_8160284
+address: '0x08160284'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte block of data that is pointed to by a word in the record table
+  at byte_81C44C8. The bytes look high-entropy, so it may be a compressed or encrypted payload, but the
+  exact content is not known.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8160284 sits at 0x08160284 in bn6f/data/dat37.s, 12 bytes up to byte_8160290; 2 x .byte.
+    Neighbours: byte_8160278 before, byte_8160290 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8160284::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160284:: / .byte 0xAE, 0x2, 0x30, 0x1F, 0x3E, 0xD0, 0x0,
+    0x4, 0x14, 0x2 / .byte 0xD6, 0xB6 / byte_8160290:: / .byte 0x41, 0x4D, 0xDC, 0xFA, 0x29, 0x1C, 0xFE,
+    0x21, 0xDA'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C44C8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160284' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only reference is a .word pointer inside the record at byte_81C44C8, which is followed by
+    the same 0x0 0x1 0x0 0x80 0x0 header pattern and a .word back to the record start, so it is a data
+    field in the same record table as byte_8160278.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes (AE 02 30 1F 3E D0 00 04 14 2B D6 B6) show no readable text or clear structure.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Whether this block is compressed, encrypted, or raw data, and what the record table is for.
+- What byte_81C44C8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

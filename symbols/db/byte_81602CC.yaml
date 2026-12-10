@@ -1,0 +1,41 @@
+name: byte_81602CC
+address: '0x081602CC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte high-entropy blob in dat37 that looks like compressed or encoded
+  data. It is read only through a pointer pair in the data table at byte_81C4600, so its content type
+  is not clear.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81602CC sits at 0x081602CC in bn6f/data/dat37.s, 12 bytes up to byte_81602D8; 2 x .byte.
+    Neighbours: byte_81602C0 before, byte_81602D8 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81602CC::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81602CC:: / .byte 0x1F, 0x1C, 0xF6, 0x1E, 0xC9, 0xA, 0x53,
+    0x29, 0xCB / .byte 0xD4, 0x9, 0x51 / byte_81602D8:: / .byte 0x32, 0xB2, 0xF0, 0xCC, 0xDF, 0xF0, 0xF4,
+    0x2E, 0xD3'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4600.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81602CC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word pointer to byte_81602CC inside the data block byte_81C4600, paired
+    with a second word pointing to that block. There is no calling function, so this is a data-table entry.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes (0x1F, 0x1C, 0xF6, 0x1E, ...) show no clear pattern and match the style of its neighbouring
+    chunks, which suggests compressed or encoded data.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The decoded content, compression scheme, and owning subsystem are unknown.
+- What byte_81C4600 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

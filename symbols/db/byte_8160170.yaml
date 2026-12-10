@@ -1,0 +1,40 @@
+name: byte_8160170
+address: '0x08160170'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 24-byte high-entropy blob, likely compressed or encrypted payload. Its
+  address is listed as a source pointer in a descriptor block inside byte_81C418B.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8160170 sits at 0x08160170 in bn6f/data/dat37.s, 24 bytes up to byte_8160188; 3 x .byte.
+    Neighbours: byte_8160164 before, byte_8160188 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8160170::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160170:: / .byte 0x8, 0xCB, 0xF9, 0x1A, 0x17, 0x38, 0xF8,
+    0x9D, 0x2B / .byte 0x3A, 0x25, 0x47, 0xAC, 0xD3, 0x2F, 0xFB, 0xE7, 0x38 / .byte 0xE9, 0x9F, 0x29,
+    0x4A, 0x4, 0x9D / byte_8160188::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C418B.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160170' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C418B holds a .word reference to this address alongside a second pointer and a 0x80 0x0
+    field, which suggests a source-plus-size style descriptor for a data block.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 24 bytes show no repeating pattern or readable text, which is typical of compressed graphics
+    or script data.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the decoded payload is, and which routine consumes the descriptor, is not visible in the context.
+- What byte_81C418B do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

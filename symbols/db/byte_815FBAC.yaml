@@ -1,0 +1,39 @@
+name: byte_815FBAC
+address: '0x0815FBAC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte block of raw data. It is only reached through a pointer stored
+  in a record at byte_81C2990, and the bytes do not show what they encode.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FBAC sits at 0x0815FBAC in bn6f/data/dat37.s, 12 bytes up to byte_815FBB8; 2 x .byte.
+    Neighbours: byte_815FBA0 before, byte_815FBB8 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FBAC::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FBAC:: / .byte 0x18, 0xFC, 0xF0, 0x15, 0x1E, 0x5, 0x34,
+    0x35, 0x1E / .byte 0x54, 0x2E, 0x21 / byte_815FBB8:: / .byte 0x58, 0x3A, 0x20, 0x63, 0x3F, 0x23, 0x4C,
+    0x2E, 0x20'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2990.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FBAC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word pointer in the record at byte_81C2990, followed by the next record
+    byte_81C29B8, so it looks like one entry in a chain of per-entry records.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes (starting 0x18, 0xFC, 0xF0, 0x15) show no obvious text, pointer, or repeating pattern.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the record at byte_81C2990 is for, and what this 12-byte block encodes.
+- What byte_81C2990 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,42 @@
+name: byte_815FE28
+address: '0x0815FE28'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte opaque data block in the dat37 data bank. It is referenced only
+  by one record (byte_81C3460) that holds a word pointer to it, so it is probably a payload block read
+  through a pointer table. Its contents do not show what kind of data it is.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FE28 sits at 0x0815FE28 in bn6f/data/dat37.s, 12 bytes up to byte_815FE34; 2 x .byte.
+    Neighbours: byte_815FE1C before, byte_815FE34 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FE28::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FE28:: / .byte 0x5A, 0x3E, 0x29, 0x79, 0x60, 0x2E, 0x5C,
+    0x61, 0x21 / .byte 0x71, 0x68, 0x32 / byte_815FE34:: / .byte 0x0, 0x48, 0x56, 0xCE, 0xA, 0x2D, 0xDA,
+    0x8, 0x2B, 0xE'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3460.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FE28' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word inside the record byte_81C3460, the next link after byte_81C3430
+    in the chain that ends at byte_81C34A8. The record pairs the payload pointer with a back pointer to
+    itself, but no reading function is shown in the context.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes (0x5A, 0x3E, 0x29, 0x79, and so on) show no text or clear structure, so the element
+    type is unknown.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which code reads this block, and what format it uses.
+- What byte_81C3460 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

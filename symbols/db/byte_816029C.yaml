@@ -1,0 +1,40 @@
+name: byte_816029C
+address: '0x0816029C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short 12-byte data block that is pointed to by a word in a larger data table
+  (byte_81C4500). Its contents and purpose are not clear from the context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_816029C sits at 0x0816029C in bn6f/data/dat37.s, 12 bytes up to byte_81602A8; 2 x .byte.
+    Neighbours: byte_8160290 before, byte_81602A8 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_816029C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_816029C:: / .byte 0xFF, 0x0, 0x23, 0xF1, 0x14, 0x3E, 0x23,
+    0x6, 0x1B, 0x / .byte 0xFC, 0xEC / byte_81602A8:: / .byte 0x27, 0x3A, 0xA, 0xF4, 0x10, 0xDA, 0xDA,
+    0x19, 0x4D'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4500.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816029C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Only referenced from the data table byte_81C4500 as a word pointer. No reading function is shown
+    in the context, so the use is unknown.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Twelve bytes with no clear repeating structure or readable text, so the block type cannot be
+    identified from its bytes alone.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which code or table reads this block, and what the bytes encode.
+- What byte_81C4500 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

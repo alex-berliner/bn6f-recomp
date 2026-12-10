@@ -1,0 +1,41 @@
+name: byte_815FA80
+address: '0x0815FA80'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: 24-byte data block referenced by a word pointer in the data record at byte_81C2503.
+  It is one of a run of small byte blobs, and its game purpose is unknown.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FA80 sits at 0x0815FA80 in bn6f/data/dat37.s, 24 bytes up to byte_815FA98; 3 x .byte.
+    Neighbours: byte_815FA74 before, byte_815FA98 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FA80::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FA80:: / .byte 0xD6, 0x0, 0xB7, 0xFF, 0x2A, 0xE3, 0x18,
+    0x45, 0x16 / .byte 0x34, 0x37, 0x22, 0x13, 0x4C, 0x10, 0x7E, 0x3F, 0xF9 / .byte 0x4D, 0x24, 0xAE,
+    0x0, 0x37, 0xBE / byte_815FA98::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2503.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FA80' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only reference is a .word pointer in byte_81C2503, which also points to byte_81C24B0. This
+    means it is one of several sub-data entries used by that record.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 24 bytes (0xD6, 0x00, 0xB7, 0xFF and so on) show no clear pattern. The neighbouring labels
+    are of similar size, so this looks like a set of data entries of the same kind.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What byte_81C2503 represents in the game, and whether the 24 bytes are a fixed record, a path, or a
+  script, is not shown.
+- What byte_81C2503 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

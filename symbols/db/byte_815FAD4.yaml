@@ -1,0 +1,42 @@
+name: byte_815FAD4
+address: '0x0815FAD4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte block of unreadable bytes that is pointed to from a small record
+  at byte_81C2640. Like its neighbours in this data area, it is probably packed data, but its purpose
+  is not known from this context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FAD4 sits at 0x0815FAD4 in bn6f/data/dat37.s, 12 bytes up to byte_815FAE0; 2 x .byte.
+    Neighbours: byte_815FAC8 before, byte_815FAE0 (Proposed name: compressedGfxBlock_815FAE0. Small binary
+    block with no ) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FAD4::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FAD4:: / .byte 0xF9, 0x7E, 0x15, 0x23, 0x2E, 0x45, 0x42,
+    0x59, 0x49 / .byte 0x6A, 0x29, 0x60 / // symdb: Proposed name: compressedGfxBlock_815FAE0. Small b
+    / // symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2640.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FAD4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C2640 holds a .word pointer to byte_815FAD4 followed by a .word pointing back at the
+    record address, the same pattern as the other records in this area.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes have no readable layout, so the content can only be guessed at as packed or compressed
+    data.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What reads the record at byte_81C2640 and what format the 12 bytes use once decoded.
+- What byte_81C2640 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

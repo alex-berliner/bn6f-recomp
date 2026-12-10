@@ -1,0 +1,41 @@
+name: byte_815FCD8
+address: '0x0815FCD8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Blob of 12 bytes with high-entropy contents, likely an encoded data payload.
+  It is pointed to by the record at byte_81C2DBC, which also holds a self-referencing .word to byte_81C2DBC.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FCD8 sits at 0x0815FCD8 in bn6f/data/dat37.s, 12 bytes up to byte_815FCE4; 2 x .byte.
+    Neighbours: byte_815FCC0 before, byte_815FCE4 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FCD8::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FCD8:: / .byte 0x86, 0xB0, 0x85, 0xB4, 0x9A, 0xF2, 0xD5,
+    0x8F, 0xDA / .byte 0xBD, 0xA9, 0x29 / byte_815FCE4:: / .byte 0xE0, 0xB9, 0xEA, 0xF6, 0xA1, 0xDA, 0x2,
+    0xE8, 0x3E'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2DBC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FCD8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C2DBC contains .word byte_815FCD8 together with a second pointer to its own table start,
+    so this blob is one entry of a small pointer record.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes show no readable structure, similar to the neighbouring blobs, which suggests compressed
+    or packed data.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The purpose of the data and its decoder are not visible in the context. The record at byte_81C2DBC is
+  only partly shown.
+- What byte_81C2DBC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

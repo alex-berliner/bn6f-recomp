@@ -1,0 +1,39 @@
+name: byte_8160164
+address: '0x08160164'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Twelve bytes of undecoded data, referenced once from a pointer table at byte_81C4154
+  that pairs each entry with its own address. It is the third block in this run of 12-byte records.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8160164 sits at 0x08160164 in bn6f/data/dat37.s, 12 bytes up to byte_8160170; 2 x .byte.
+    Neighbours: byte_8160158 before, byte_8160170 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8160164::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160164:: / .byte 0xFE, 0xB1, 0xCB, 0xE6, 0xDF, 0x1E, 0xEB,
+    0xDF, 0xC0 / .byte 0xD1, 0x2D, 0xB / byte_8160170:: / .byte 0x8, 0xCB, 0xF9, 0x1A, 0x17, 0x38, 0xF8,
+    0x9D, 0x2B'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4154.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160164' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only reference is a .word in byte_81C4154, which stores the label's address beside the table
+    entry's address. The pattern matches the neighbouring blocks.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes are binary and do not show a recognisable format on their own.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The record format, whether the data is compressed or encrypted, and what reads the table at byte_81C4154.
+- What byte_81C4154 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

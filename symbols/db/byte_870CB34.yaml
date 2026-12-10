@@ -2,31 +2,35 @@ name: byte_870CB34
 address: '0x0870CB34'
 kind: data
 status: probable
-summary: 'Proposed name: chipImageGfx_870CB34. 4bpp tile pixel data for a battle chip icon image, about
-  1344 bytes, shared by two chip records.'
+summary: 'Proposed name: chipImageGfx_870CB34. 4bpp tile pixel data for a battle chip icon image, about 1344 bytes,
+  shared by two chip records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_image_ptr in two separate chip entries at ChipDataArr.s
-    lines 4495 and 6231, and both entries have dark_chip_id 0xFF, so it is an image shared by those chips.
+  detail: ChipDataArr_8021DA8 uses this label as chip_image_ptr in two separate chip entries at ChipDataArr.s lines
+    4495 and 6231, and both entries have dark_chip_id 0xFF, so it is an image shared by those chips.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_870CB34|chipImageGfx_870CB34' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_870CB34|chipImageGfx_870CB34' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are packed nibble pairs such as 0xCC, 0xEC, 0xDE, which is the layout of 4bpp pixel
-    tile graphics.
+  detail: The bytes are packed nibble pairs such as 0xCC, 0xEC, 0xDE, which is the layout of 4bpp pixel tile graphics.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_870CB34|chipImageGfx_870CB34)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_870CB34:: / .byte 0xCC, 0xEC, 0xCE, 0xCC, 0xCC, 0xCC, 0xEE,
-    0xCC, 0xCC / .byte 0xCC, 0xEC, 0xCD, 0xCC, 0xCC, 0xCC, 0xDE, 0xCC, 0xCC / .byte 0xCD, 0xED, 0xCC,
-    0xCC, 0xCC, 0xDC, 0xCC, 0xDC, 0xDC / .byte 0xDC, 0xCC, 0xCD, 0xDD, 0xCD, 0xDD, 0xCC, 0xCD, 0xDD'
+  result: 'definition and first lines: byte_870CB34:: / .byte 0xCC, 0xEC, 0xCE, 0xCC, 0xCC, 0xCC, 0xEE, 0xCC, 0xCC
+    / .byte 0xCC, 0xEC, 0xCD, 0xCC, 0xCC, 0xCC, 0xDE, 0xCC, 0xCC / .byte 0xCD, 0xED, 0xCC, 0xCC, 0xCC, 0xDC, 0xCC,
+    0xDC, 0xDC / .byte 0xDC, 0xCC, 0xCD, 0xDD, 0xCD, 0xDD, 0xCC, 0xCD, 0xDD'
 open_questions:
-- Which chip or chips own this image, and whether the two references are the same chip in two versions,
-  is not shown in the context.
+- Which chip or chips own this image, and whether the two references are the same chip in two versions, is not shown
+  in the context.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

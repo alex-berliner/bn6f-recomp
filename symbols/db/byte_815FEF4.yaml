@@ -1,0 +1,41 @@
+name: byte_815FEF4
+address: '0x0815FEF4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Small 36-byte data blob with no readable structure, referenced by word pointer
+  from a record at byte_81C36D8. Probably compressed or packed game data, but the format is not clear.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FEF4 sits at 0x0815FEF4 in bn6f/data/dat37.s, 36 bytes up to byte_815FF18; 4 x .byte.
+    Neighbours: byte_815FEE8 before, byte_815FF18 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FEF4::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FEF4:: / .byte 0x8, 0x36, 0xF9, 0xD6, 0x5E, 0x1C, 0x6,
+    0xDD, 0x2B, 0x / .byte 0xDD, 0xE3, 0xD7, 0xCA, 0xDE, 0xAC, 0x87, 0xDA, 0x2, 0 / .byte 0x84, 0xF2,
+    0xE9, 0xDA, 0xE0, 0xD2, 0xD6, 0xEE, 0x11,  / .byte 0xD5, 0x24, 0x5D, 0x1C, 0x10, 0x6F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C36D8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FEF4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only use is a .word pointer inside the record at byte_81C36D8, which also holds a self-referencing
+    word and a sibling record header (0xB1 with 0x80 flags). This suggests a table of packed blobs loaded
+    by pointer.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 36 bytes look random with no ASCII text, no obvious pointer or table structure, and no repeated
+    pattern, which fits a compressed stream.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which decompressor or loader reads this blob, and what it decodes to (graphics, text, or map data).
+- What byte_81C36D8 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

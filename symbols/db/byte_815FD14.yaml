@@ -1,0 +1,40 @@
+name: byte_815FD14
+address: '0x0815FD14'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte raw data block. The record at byte_81C2EF0 points to it, and the
+  bytes look like an opaque stream rather than a table of fixed-size entries. Its content type is unknown.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FD14 sits at 0x0815FD14 in bn6f/data/dat37.s, 12 bytes up to byte_815FD20; 2 x .byte.
+    Neighbours: byte_815FD08 before, byte_815FD20 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FD14::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FD14:: / .byte 0x1F, 0xF0, 0xD4, 0xDB, 0xBE, 0xA6, 0xA2,
+    0xA4, 0xB7 / .byte 0x93, 0x9E, 0x8C / byte_815FD20:: / .byte 0x96, 0xB2, 0xE8, 0xCC, 0xD7, 0xDD, 0xF3,
+    0xF9, 0xB7'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2EF0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FD14' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C2EF0 stores .word byte_815FD14 as its first pointer, followed by a self pointer and
+    the same fixed header pattern as the neighbouring records. Its neighbours byte_815FD08 and byte_815FCF0
+    follow the same layout.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes (0x1F, 0xF0, 0xD4, 0xDB, 0xBE, 0xA6, ...) have no visible text or repeating structure.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What consumes byte_81C2EF0, and whether these bytes are compressed graphics, sound, or script data.
+- What byte_81C2EF0 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

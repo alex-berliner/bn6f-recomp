@@ -1,0 +1,42 @@
+name: byte_81603BC
+address: '0x081603BC'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Opaque 24-byte blob with high-entropy contents, most likely a compressed
+  or encoded data stream. Its address is stored as a pointer in a record inside byte_81C49EE, so something
+  reads it through that record.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81603BC sits at 0x081603BC in bn6f/data/dat37.s, 24 bytes up to byte_81603D4; 3 x .byte.
+    Neighbours: byte_81603B0 before, byte_81603D4 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81603BC::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81603BC:: / .byte 0xE2, 0x17, 0x51, 0x63, 0xE8, 0xB, 0xDE,
+    0x5, 0x27, 0x / .byte 0x13, 0xDB, 0xE3, 0xF2, 0x16, 0xF2, 0xF6, 0x2, 0xE7, 0 / .byte 0xDC, 0xFA, 0xFF,
+    0x16 / byte_81603D4::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C49EE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81603BC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 24 bytes look random (0xE2, 0x17, 0x51, 0x63 and so on with no repeated structure), which
+    points to compressed or encrypted content rather than a plain table of values.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C49EE holds a .word byte_81603BC pointer alongside .word byte_81C49C8 and a self reference,
+    in a record that is a small fixed-size header of pointers and flags. The blob is reached through this
+    record, not through code in the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the blob decodes to (graphics, text, or sound), and which code reads the record in byte_81C49EE.
+- What byte_81C49EE do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

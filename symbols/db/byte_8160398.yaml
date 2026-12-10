@@ -1,0 +1,41 @@
+name: byte_8160398
+address: '0x08160398'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte blob that a record inside byte_81C4918 points to through a .word
+  field. The bytes do not reveal their purpose from this context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8160398 sits at 0x08160398 in bn6f/data/dat37.s, 12 bytes up to byte_81603A4; 2 x .byte.
+    Neighbours: byte_816038C before, byte_81603A4 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8160398::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160398:: / .byte 0x0, 0x38, 0x1D, 0xF, 0xDE, 0xCF, 0x1F,
+    0x3B, 0x1D, 0x / .byte 0xE5, 0xD8 / byte_81603A4:: / .byte 0xF0, 0xE, 0x33, 0x47, 0xE2, 0xA4, 0xFC,
+    0x0, 0x2C, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C4918.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160398' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C4918 holds a .word byte_8160398 pointer followed by its own address, so this blob is
+    a pointer payload of that record.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes (0x00, 0x38, 0x1D, 0x0F, ...) do not show a clear text, tile or table pattern in
+    the listing.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the record at byte_81C4918 does with this blob, and what the blob encodes, is not shown in the
+  context.
+- What byte_81C4918 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

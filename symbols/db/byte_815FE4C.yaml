@@ -1,0 +1,41 @@
+name: byte_815FE4C
+address: '0x0815FE4C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: 24-byte binary blob with irregular contents, likely a packed or encoded payload.
+  It is referenced by one record inside byte_81C34EC.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FE4C sits at 0x0815FE4C in bn6f/data/dat37.s, 24 bytes up to byte_815FE64; 3 x .byte.
+    Neighbours: byte_815FE40 before, byte_815FE64 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FE4C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FE4C:: / .byte 0x28, 0xFA, 0xD0, 0x22, 0x36, 0xCF, 0x6,
+    0x1E, 0xDB / .byte 0xD4, 0x24, 0xF8, 0x82, 0x0, 0xF, 0xCA, 0xDB, 0xFE / .byte 0xDE, 0xD6, 0x2A, 0x5,
+    0xBC, 0x6 / byte_815FE64::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C34EC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FE4C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 24 bytes have no clear structure or text, so they look like compressed or encoded data,
+    possibly a larger payload than the two neighbours.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The one reference is a .word pointer in byte_81C34EC, followed by the 0xB1 header pattern, so
+    it is an entry in the same kind of record list as its neighbours. No consuming function appears in
+    the context.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the 24-byte payload holds and which routine loads it.
+- What byte_81C34EC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

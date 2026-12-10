@@ -1,0 +1,42 @@
+name: byte_815FB40
+address: '0x0815FB40'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Twelve byte-sized values in a similar range to its neighbours, referenced
+  through a pointer record inside byte_81C27B4. It is probably a per-entry lookup list read by that record.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FB40 sits at 0x0815FB40 in bn6f/data/dat37.s, 12 bytes up to byte_815FB4C; 2 x .byte.
+    Neighbours: byte_815FB34 before, byte_815FB4C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FB40::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FB40:: / .byte 0x5E, 0x68, 0x50, 0x4D, 0x5E, 0x57, 0x75,
+    0x61, 0x58 / .byte 0x3A, 0x29, 0x40 / byte_815FB4C:: / .byte 0x33, 0xD8, 0xF, 0x0, 0xEC, 0xD6, 0xD0,
+    0xC1, 0xC7, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C27B4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FB40' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is the .word byte_815FB40 entry in the pointer record at byte_81C27B4. The
+    record is chained to byte_81C27D0 the same way the neighbouring records are, so this is part of a
+    series of similar blocks.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes are 0x5E, 0x68, 0x50, 0x4D, 0x5E, 0x57, 0x75, 0x61, 0x58, 0x3A, 0x29, 0x40. They
+    sit in the same value range as byte_815FB34, which hints at a shared kind of index, but this is not
+    confirmed.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the values index, and which routine reads the pointer record at byte_81C27B4.
+- What byte_81C27B4 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

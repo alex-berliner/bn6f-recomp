@@ -1,0 +1,40 @@
+name: byte_815FF18
+address: '0x0815FF18'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short 12-byte data blob referenced by word pointer from a record at byte_81C378C.
+  Likely a small packed entry in the same style as its neighbours.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FF18 sits at 0x0815FF18 in bn6f/data/dat37.s, 12 bytes up to byte_815FF24; 2 x .byte.
+    Neighbours: byte_815FEF4 before, byte_815FF24 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FF18::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FF18:: / .byte 0x36, 0xF1, 0x2F, 0x11, 0x5, 0x11, 0xE8,
+    0x1, 0xE0, 0x / .byte 0xFD, 0x82 / byte_815FF24:: / .byte 0xD8, 0xFE, 0xC5, 0xD8, 0xDC, 0xC1, 0xC0,
+    0x1, 0x1F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C378C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FF18' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only use is a .word pointer in the record at byte_81C378C, next to a self-referencing word
+    and a 0xB1 header, matching the pattern of the other blob records in this table.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes are not text or a recognisable table, so the content type cannot be told from the
+    bytes alone.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the 12 bytes encode and which code consumes the record that points to them.
+- What byte_81C378C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

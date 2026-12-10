@@ -1,0 +1,40 @@
+name: byte_8160218
+address: '0x08160218'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Short binary blob of about 24 bytes with no readable text, likely compressed
+  or encoded data. Its address sits in a small pointer record in dat37 with two other data addresses.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8160218 sits at 0x08160218 in bn6f/data/dat37.s, 24 bytes up to byte_8160230; 3 x .byte.
+    Neighbours: byte_81601E8 before, byte_8160230 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8160218::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160218:: / .byte 0xD8, 0x9, 0x29, 0x12, 0x13, 0xD0, 0xED,
+    0x28, 0x8, 0x / .byte 0xD4, 0xA7, 0xB0, 0xFF, 0x3F, 0xDE, 0xB5, 0xF4, 0xF9,  / .byte 0xE, 0xE5, 0x9E,
+    0x0 / byte_8160230::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C42ED.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160218' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes look irregular and do not form text or a clear table, so the content is probably compressed
+    or packed.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word in the data block byte_81C42ED, placed next to .word byte_81C42BC.
+    No function in the context reads it.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What reads this blob and what it contains once decoded.
+- What byte_81C42ED do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

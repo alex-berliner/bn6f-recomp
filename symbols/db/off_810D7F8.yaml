@@ -2,8 +2,8 @@ name: off_810D7F8
 address: '0x0810D7F8'
 kind: data
 status: hypothesis
-summary: Unidentified 16-byte data block (4 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start)
-  read by aiHitElementHandlerTablePtr_810D7F4, run_attack_step_sub_810D7E4
+summary: Unidentified 16-byte data block (4 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
+  by aiHitElementHandlerTablePtr_810D7F4, run_attack_step_sub_810D7E4
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -14,15 +14,20 @@ evidence:
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^off_810D7F8::' bn6f/data/dat31.s
-  result: 'definition and first lines: off_810D7F8:: / .word ai_attackVars_stepChargeAndShoot_810D808+1
-    / .word battleAiAttackTick+1 / .word sub_810D8EA+1 / .word genericAI_exitAttackStateAfterDelay_81097BA+1'
+  result: 'definition and first lines: off_810D7F8:: / .word ai_attackVars_stepChargeAndShoot_810D808+1 / .word
+    battleAiAttackTick+1 / .word sub_810D8EA+1 / .word genericAI_exitAttackStateAfterDelay_81097BA+1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from aiHitElementHandlerTablePtr_810D7F4, run_attack_step_sub_810D7E4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D7F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
-- What aiHitElementHandlerTablePtr_810D7F4, run_attack_step_sub_810D7E4 do with it (element size and count,
-  what each field means); reading their loops would settle it.
+- What aiHitElementHandlerTablePtr_810D7F4, run_attack_step_sub_810D7E4 do with it (element size and count, what
+  each field means); reading their loops would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py

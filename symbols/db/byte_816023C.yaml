@@ -1,0 +1,41 @@
+name: byte_816023C
+address: '0x0816023C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Raw 12-byte data blob with no known consumer. It is pointed to by a pointer
+  pair inside the record at byte_81C43B0, so it is probably one entry in a table of small data blocks.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_816023C sits at 0x0816023C in bn6f/data/dat37.s, 12 bytes up to byte_8160248; 2 x .byte.
+    Neighbours: byte_8160230 before, byte_8160248 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_816023C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_816023C:: / .byte 0xED, 0xDE, 0x20, 0xF6, 0xB1, 0x10, 0xF5,
+    0xBC, 0xE8 / .byte 0x19, 0x11, 0xAC / byte_8160248:: / .byte 0xB5, 0xCE, 0x2A, 0xE, 0xCA, 0xE5, 0xDC,
+    0xC, 0xC9'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C43B0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816023C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only reference is a .word pointer inside the data label byte_81C43B0, which is followed
+    by a pointer to byte_81C43B0 itself and a pointer to byte_81C4424. The referencing block is data,
+    not a function, so no reader function is visible.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes (0xED, 0xDE, 0x20, ...) look like opaque or encoded values. Nothing in the bytes
+    identifies the format.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What reads this block, and what format its 12 bytes use. The referencing context gives no user function.
+- What byte_81C43B0 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

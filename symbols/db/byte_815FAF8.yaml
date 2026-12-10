@@ -1,0 +1,42 @@
+name: byte_815FAF8
+address: '0x0815FAF8'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte block of unreadable bytes that is pointed to from a small record
+  at byte_81C26B0. It is probably packed data of the same kind as the nearby blocks, but its exact use
+  is unknown.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FAF8 sits at 0x0815FAF8 in bn6f/data/dat37.s, 12 bytes up to byte_815FB04; 2 x .byte.
+    Neighbours: byte_815FAEC (Proposed name: compressedGfxBlock_815FAEC. Twelve-byte binary block wi)
+    before, byte_815FB04 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FAF8::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FAF8:: / .byte 0xD0, 0xC9, 0xD2, 0xC0, 0xB1, 0xD5, 0xEE,
+    0x12, 0xE5 / .byte 0xEC, 0x12, 0xEB / byte_815FB04:: / .byte 0xDE, 0xD, 0x6, 0x35, 0xDD, 0xF5, 0x18,
+    0xFE, 0x26, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C26B0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FAF8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C26B0 holds a .word pointer to byte_815FAF8 next to a .word pointing back at the record
+    address, the same record layout as the other references in this data area.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes show no readable structure, which suggests packed or compressed data rather than
+    plain values.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which routine reads the record at byte_81C26B0 and how the block is decoded or used.
+- What byte_81C26B0 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

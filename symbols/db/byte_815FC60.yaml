@@ -1,0 +1,39 @@
+name: byte_815FC60
+address: '0x0815FC60'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Opaque 12-byte block of high-entropy data, likely packed or compressed content.
+  Its address is stored as a pointer in a small record inside byte_81C2BDC.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FC60 sits at 0x0815FC60 in bn6f/data/dat37.s, 12 bytes up to byte_815FC6C; 2 x .byte.
+    Neighbours: byte_815FC48 before, byte_815FC6C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FC60::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FC60:: / .byte 0xC0, 0xC4, 0xF9, 0x93, 0xBA, 0xA6, 0xD4,
+    0xD4, 0xA9 / .byte 0x3, 0x90, 0xDE / byte_815FC6C:: / .byte 0xD0, 0xC4, 0x5, 0xDB, 0xEA, 0xE0, 0xEE,
+    0xCA, 0xAE'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2BDC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FC60' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes have no readable text or obvious code pattern and look encoded.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C2BDC contains a .word byte_815FC60 entry followed by a 0x80 0x00 marker, so this block
+    is referenced from a record table.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the encoded bytes represent and which routine decodes them.
+- What byte_81C2BDC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

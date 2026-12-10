@@ -1,0 +1,40 @@
+name: byte_8160134
+address: '0x08160134'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte data block in dat37, read only through a pointer in the table at
+  byte_81C40BC. Its contents are not clear from this context.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8160134 sits at 0x08160134 in bn6f/data/dat37.s, 12 bytes up to byte_8160140; 2 x .byte.
+    Neighbours: byte_816011C before, byte_8160140 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8160134::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160134:: / .byte 0x3B, 0x31, 0xDD, 0x16, 0x34, 0x3E, 0xF5,
+    0xCC, 0x2E / .byte 0x3F, 0x63, 0xD7 / byte_8160140:: / .byte 0xE7, 0x47, 0x2A, 0x7D, 0x5, 0x14, 0x2A,
+    0x35, 0x25'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C40BC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160134' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81C40BC stores .word byte_8160134 with .word byte_81C40BC and a reference to byte_81C40EC,
+    in a block ending with a 0x1, 0x0, 0x80, 0x0 header, so it is one entry of a pointer table.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes (0x3B, 0x31, 0xDD, 0x16, 0x34, 0xF5, 0xCC, 0x63, 0xD7) carry no obvious text or
+    pixel pattern, so the content type is unknown.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What consumes the entry at byte_81C40BC, and what format these 12 bytes use.
+- What byte_81C40BC do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

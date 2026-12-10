@@ -1,0 +1,40 @@
+name: byte_8160110
+address: '0x08160110'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte raw data block referenced by a pointer record in byte_81C402C.
+  That record is followed by byte_81C4070, so it is probably one small data entry in a chain of similar
+  records.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8160110 sits at 0x08160110 in bn6f/data/dat37.s, 12 bytes up to byte_816011C; 2 x .byte.
+    Neighbours: byte_8160104 before, byte_816011C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8160110::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160110:: / .byte 0x3, 0x25, 0xB9, 0xD5, 0xEC, 0x1C, 0x25,
+    0xE0, 0xD1 / .byte 0xEB, 0x2C, 0xEF / byte_816011C:: / .byte 0x6, 0xEC, 0x8, 0xF7, 0x18, 0x15, 0x4,
+    0x1A, 0x36, 0x2'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C402C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160110' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word in the data block byte_81C402C, next to .word byte_81C402C (self
+    reference). The record is followed by byte_81C4070, the same chain pattern as byte_8160104.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 12 bytes of raw values with no visible text or pointer pattern in its definition.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- Which function reads the record in byte_81C402C, and what the 12 bytes hold.
+- What byte_81C402C do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

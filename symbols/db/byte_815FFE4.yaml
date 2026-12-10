@@ -1,0 +1,39 @@
+name: byte_815FFE4
+address: '0x0815FFE4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 12-byte binary blob of packed bytes. It is pointed to by a record in byte_81C3C10,
+  so it is probably one data entry in a series of similar records.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815FFE4 sits at 0x0815FFE4 in bn6f/data/dat37.s, 12 bytes up to byte_815FFF0; 2 x .byte.
+    Neighbours: byte_815FFD8 before, byte_815FFF0 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815FFE4::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815FFE4:: / .byte 0x94, 0x1D, 0x8, 0xA4, 0xFB, 0x13, 0x30,
+    0xB1, 0x10 / .byte 0xF4, 0xFB, 0xAB / byte_815FFF0:: / .byte 0xA2, 0xFF, 0x7, 0x8E, 0xB5, 0x20, 0xD3,
+    0x8E, 0xD1'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3C10.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FFE4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced once as a .word pointer in the record block at byte_81C3C10, in the same record layout
+    as byte_81C3BEC that points to byte_815FFD8.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are non-textual and have the same size and style as the neighbouring blob byte_815FFD8.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The meaning of the blob and the reader of the record are not shown in the context.
+- What byte_81C3C10 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
