@@ -1,0 +1,51 @@
+name: JumptableIndex_09
+address: '0x9'
+kind: struct-field
+status: probable
+summary: Index of the overworld player's current movement state handler. It selects a handler from a jumptable
+  each frame, and it is reset to 0 when a step ends.
+struct: OWPlayerObject
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWPlayerObject_JumptableIndex_09 is a 1-byte field at offset 0x9 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JumptableIndex_09[[:space:]].*loc=0x9$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "11:\tu8 JumptableIndex_09 // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from owPlayerObject_clearStateUnk10_809D7D8, owPlayer_checkJumpLandingAccumulateFacing,
+    owPlayer_checkJumpLandingAccumulateFacing_809DFC0, owPlayer_isJumptableIndex09At0x10_0809DF28, owPlayer_setJumptableIndex09AndOthers_809e004,
+    owPlayer_update_809D348, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_JumptableIndex_09' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_update_809D348 loads the byte and uses it as the index into the jumptable at off_809D450
+    to call the current movement state handler.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayerObject_clearStateUnk10_809D7D8 and ow_playerAdvanceForwardStep both store 0 into this
+    byte, so both return the player to the base state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_setJumptableIndex09AndOthers_809e004 writes a new value into this byte only when its
+    current value is not 0x10.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_isJumptableIndex09At0x10_0809DF28 compares the byte to 0x10 and returns 0 when it matches,
+    otherwise it passes control to another handler.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_checkJumpLandingAccumulateFacing_809DFC0 compares the byte to 4 and skips its landing
+    accumulation step when it matches.
+open_questions:
+- What the state values 0x10 and 4 mean in game terms, and what each entry in the jumptable at off_809D450
+  does.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_JumptableIndex_09 in bn6f and cport/src/game;
+  claude haiku description)

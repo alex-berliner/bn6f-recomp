@@ -1,0 +1,48 @@
+name: SpriteFlags3
+address: '0x13'
+kind: struct-field
+status: hypothesis
+summary: A byte holding the scale or affine index in bits 1-5 (mask 0x3E) and flip bits in bits 4-5 (mask
+  0x30). The name is not very descriptive.
+struct: ObjectSprite
+offset: '0x13'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_SpriteFlags3 is a 1-byte field at offset 0x13 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpriteFlags3[[:space:]].*loc=0x13$' bn6f/include/structs/ObjectSprite.inc
+  result: "24:\tu8 SpriteFlags3 // loc=0x13"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from battle_assignActorSlotToSprite, set_scale_parameters,
+    sprite_makeUnscalable, sprite_makeUnscalable_body, sprite_setFlip, sprite_setScaleParameters.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_SpriteFlags3' bn6f | grep -v
+    '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: set_scale_parameters and sprite_setScaleParameters mask the byte with 0x3E and shift right by
+    1 to get the affine index used for scaling.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_assignActorSlotToSprite clears the 0x3E bits and then ORs in the actor slot value shifted
+    left by 1, so the same bits hold the slot index.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_makeUnscalable and sprite_makeUnscalable_body clear the 0x3E index bits to strip the
+    scalable state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_setFlip clears and sets the 0x30 bits from r0 to store the mirror state, which overlaps
+    the scale index mask.
+open_questions:
+- 'The name may be wrong: The name SpriteFlags3 is a numbered generic name. The byte holds an affine or
+  scale index and flip bits rather than plain flags, and the flip mask overlaps the index mask.'
+- Bit 0 is not used by any function in the context. The overlap of bits 4-5 between the 0x3E index mask
+  and the 0x30 flip mask needs checking, since both cannot be independent fields.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_SpriteFlags3 in bn6f and cport/src/game;
+  claude haiku description)

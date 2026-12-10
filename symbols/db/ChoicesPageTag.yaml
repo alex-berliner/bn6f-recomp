@@ -1,0 +1,44 @@
+name: ChoicesPageTag
+address: '0x12'
+kind: struct-field
+status: hypothesis
+summary: Holds the number of options in the current multiple-choice menu, and is cleared when the message
+  box is reset.
+struct: Chatbox
+offset: '0x12'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_ChoicesPageTag is a 1-byte field at offset 0x12 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChoicesPageTag[[:space:]].*loc=0x12$' bn6f/include/structs/Chatbox.inc
+  result: "40:\tu8 ChoicesPageTag // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from Description, chatbox_ED_select, chatbox_F2_clearmsgbox,
+    chatbox_config, chatbox_config_80408D0, chatbox_eb_option_run, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_ChoicesPageTag' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_eb_option_run stores a count into this byte when it sets up a choice menu, which suggests
+    the byte records how many options were presented.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_ED_select loads a value from offset 0x80, stores its low byte here, and sets the cursor
+    to that value minus 1, so the menu's option count is copied in and the cursor starts at the last entry.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: clear_msgbox, chatbox_F2_clearmsgbox, and chatbox_config_80408D0 all write 0 here when the message
+    box is cleared or reset, so the value only lasts while a choice menu is active.
+open_questions:
+- 'The name may be wrong: The name suggests a page index, but the code stores a count of options and sets
+  the cursor from it.'
+- What exactly offset 0x80 holds (it is described as a row count), and whether this byte is ever used
+  as a page index.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_ChoicesPageTag in bn6f and cport/src/game;
+  claude haiku description)

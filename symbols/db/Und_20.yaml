@@ -1,0 +1,26 @@
+name: Und_20
+address: '0x20'
+kind: struct-field
+status: hypothesis
+summary: Field Und_20 of struct Chatbox (2 byte(s) at 0x20); meaning not yet established.
+struct: Chatbox
+offset: '0x20'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_Und_20 is a 2-byte field at offset 0x20 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Und_20[[:space:]].*loc=0x20$' bn6f/include/structs/Chatbox.inc
+  result: "55:\tu16 Und_20 // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_Und_20' bn6f | grep -v '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_Und_20 in bn6f and cport/src/game; claude
+  haiku description)

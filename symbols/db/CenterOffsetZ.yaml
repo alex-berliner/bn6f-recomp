@@ -1,0 +1,44 @@
+name: CenterOffsetZ
+address: '0x13'
+kind: struct-field
+status: probable
+summary: Signed byte giving the NPC's center offset on the Z axis, added to its Z position when its interaction
+  area is built.
+struct: OverworldNPCObject
+offset: '0x13'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_CenterOffsetZ is a 1-byte field at offset 0x13 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CenterOffsetZ[[:space:]].*loc=0x13$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "58:\tu8 CenterOffsetZ // loc=0x13"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from NPCCommand_shift_center, npc_createInteractionAreas_809F526,
+    npc_init_809E590, npc_rebuildInteractionArea_809F5B0, refresh_npc_interaction_area.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CenterOffsetZ' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_rebuildInteractionArea_809F5B0 loads the NPC's next Z position and this byte with a sign-extending
+    load, shifts the byte left by 16, and combines the two.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_createInteractionAreas_809F526 reads this byte with the same sign-extend and shift, placing
+    the interaction area on the Z axis.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_shift_center writes this byte from the third byte of the script's 3-byte payload.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_init_809E590 clears the byte to 0 when an NPC is first set up.
+open_questions:
+- The context does not show how Z is interpreted in the game world or the unit of the byte, and the mystery-data
+  setup does not touch this field.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CenterOffsetZ in bn6f and cport/src/game;
+  claude haiku description)

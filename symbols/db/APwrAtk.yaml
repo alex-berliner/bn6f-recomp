@@ -1,0 +1,37 @@
+name: APwrAtk
+address: '0x5'
+kind: struct-field
+status: probable
+summary: The attack chip or power attack ID that the battle object fires with its A button, with 0xff
+  meaning none is set.
+struct: AIData
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_APwrAtk is a 1-byte field at offset 0x5 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+APwrAtk[[:space:]].*loc=0x5$' bn6f/include/structs/AIData.inc
+  result: "13:\tu8 APwrAtk // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 13 lines use it, from DeterminePowerAttackChargeTime, aiTrySelectChipFromHand_801336C, ai_init_from_navi_stats,
+    ai_init_from_table_row, ai_refreshNaviAiDataFromStats_800FF5E, battleObject_initAIData_800FEEC, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_APwrAtk' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: playerAI_tryExecuteAttackChip_800FB54 loads the byte and compares it against 0x18 before firing
+    the queued attack chip for the controlled battle object. try_execute_attack_chip reads the same byte
+    as attack_id.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aiTrySelectChipFromHand_801336C treats the value 0xff as no attack-power hint set. battleObject_initAIData_800FEEC
+    and ai_refreshNaviAiDataFromStats_800FF5E fill it from navi stats byte 0x39, chosen by alliance.
+open_questions:
+- The context does not say what the 0x18 threshold means or whether the value is always a chip index.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_APwrAtk in bn6f and cport/src/game; claude
+  haiku description)

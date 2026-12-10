@@ -1,0 +1,33 @@
+name: SpriteIndex
+address: '0x3'
+kind: struct-field
+status: hypothesis
+summary: A sprite index byte that the title screen resets to 0 during its initialisation.
+struct: StartScreen
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oStartScreen_SpriteIndex is a 1-byte field at offset 0x3 of struct StartScreen.
+  refs:
+  - bn6f/include/structs/StartScreen.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpriteIndex[[:space:]].*loc=0x3$' bn6f/include/structs/StartScreen.inc
+  result: "10:\tu8 SpriteIndex // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from startScreen_initGfx_802F574.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oStartScreen_SpriteIndex' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'startScreen_initGfx_802F574 clears this byte with mov r0, #0 and strb r0, [r5,#oStartScreen_SpriteIndex]
+    near the end of the init, after the main-menu cursor is built. Only this one using function is in
+    the context, so the purpose of the index is not confirmed.'
+open_questions:
+- Which sprite table or animation list this index refers to, and whether it points at the menu cursor
+  or another title screen sprite, is not shown in the context. Only one using function is available.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oStartScreen_SpriteIndex in bn6f and cport/src/game;
+  claude haiku description)

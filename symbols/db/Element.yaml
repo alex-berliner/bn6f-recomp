@@ -1,0 +1,43 @@
+name: Element
+address: '0xe'
+kind: struct-field
+status: probable
+summary: Packed element byte for the object. The low nibble is its primary element, used for hit effects
+  and collision, and the high nibble holds a second element, likely a secondary weakness.
+struct: BattleObject
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_Element is a 1-byte field at offset 0xe of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Element[[:space:]].*loc=0xe$' bn6f/include/structs/BattleObject.inc
+  result: "52:\tu8 Element // loc=0xe"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 570 lines in bn6f and cport/src/game use it, from BasicBattleObjectInitialize, ai_attackDiagonalPanelSweep,
+    ai_attackHitFrontPanel, ai_attackStepSpawnFrontHitbox, ai_fire3RandomOffsetShots, ai_phaseSpawnFrontPanelElement,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Element' bn6f | grep -v '// symdb:'
+  result: '433 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_setElement_8019F8C writes a packed byte here and splits its low and high nibbles
+    into the collision data primary and secondary element fields. battle_setCollisionHitEffectFromElement
+    and object_setupCollisionData mask the same field with 0xF to get the low nibble.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_updatePoisonPanelStatus_801A186 masks the low nibble and checks it along with the panel
+    type, so the element decides how the object reacts on a Holy panel. battleObject_initNaviObject_8016F56
+    ORs the enemy record's element into this byte, and BasicBattleObjectInitialize and battle_spawnEnemyObject
+    store the initial value at spawn.
+open_questions:
+- Whether the high nibble is exactly a secondary weakness, as the summary says, is not directly confirmed.
+  battle_spawnEnemyObject derives the stored value by shifting right 12 bits, so its source format is
+  not clear.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_Element in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,44 @@
+name: OWPlayerBusyOrCutscene
+address: '0x10'
+kind: struct-field
+status: probable
+summary: A busy flag for the overworld player. Nonzero means the player is busy or a cutscene is running,
+  so other actions should not interrupt.
+struct: GameState
+offset: '0x10'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_OWPlayerBusyOrCutscene is a 1-byte field at offset 0x10 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OWPlayerBusyOrCutscene[[:space:]].*loc=0x10$' bn6f/include/structs/GameState.inc
+  result: "41:\tu8 OWPlayerBusyOrCutscene // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 15 lines in bn6f and cport/src/game use it, from npc_inChatbox_curAction_waitClose_809EBBC,
+    npc_wait_close, owPlayerObject_clearStateUnk10_809D7D8, owPlayer_isBusyOrCutsceneActive_809E462, owPlayer_main,
+    owPlayer_queryBusy, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_OWPlayerBusyOrCutscene' bn6f | grep
+    -v '// symdb:'
+  result: '8 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/npc.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_isBusyOrCutsceneActive_809E462 returns nonzero when the byte is not zero, and the context
+    describes it as a do not interrupt guard.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_main and npc_inChatbox_curAction_waitClose_809EBBC test the byte and return early when
+    it is nonzero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_spawnInit, ow_player_processAction_809D75E, owPlayerObject_clearStateUnk10_809D7D8
+    and scenario_prepareEnterMap_8004D48 clear the byte to zero, while ow_tryTileInteraction_809DF00 sets
+    it when interaction is blocked.
+open_questions:
+- The specific nonzero values written by ow_tryTileInteraction_809DF00 are not shown, so it is unclear
+  whether different values mean different kinds of busy state.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_OWPlayerBusyOrCutscene in bn6f and cport/src/game;
+  claude haiku description)

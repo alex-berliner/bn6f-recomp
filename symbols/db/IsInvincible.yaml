@@ -1,0 +1,43 @@
+name: IsInvincible
+address: '0x1b'
+kind: struct-field
+status: probable
+summary: A flag set while an object is using a chip attack. Other code reads it to treat that object as
+  invincible during the attack.
+struct: AIAttackVars
+offset: '0x1b'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_IsInvincible is a 1-byte field at offset 0x1b of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+IsInvincible[[:space:]].*loc=0x1b$' bn6f/include/structs/AIData.inc
+  result: "136:\tu8 IsInvincible // loc=0x1b"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 13 lines in bn6f and cport/src/game use it, from aiAttackVars_updateIllusionSpawnState_80EB79C,
+    ai_pickAttackChip, ai_selectNaviChip, battle_homingPanelBoostChip, battle_onHit, object_exitAttackState_801171C,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_IsInvincible' bn6f | grep -v
+    '// symdb:'
+  result: '11 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: useChipRelated_80127C0 sets IsInvincible to 1 when a battle object uses a chip, and object_exitAttackState_801171C
+    clears it to 0 when the attack ends.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_onHit checks IsInvincible and, when it is set, accumulates damage into a per-alliance
+    tally, which matches the code comment saying the target is invincible.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_homingPanelBoostChip, playerAI_tryExecuteAttackChip_800FB54, ai_pickAttackChip, and ai_selectNaviChip
+    each branch on the flag, skipping their normal path when it is nonzero.
+open_questions:
+- The invincible meaning comes mainly from one comment in battle_onHit. The context does not show how
+  a hit is blocked or how the damage tally is used afterward, so the exact effect is still unconfirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_IsInvincible in bn6f and cport/src/game;
+  claude haiku description)

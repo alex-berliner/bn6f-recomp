@@ -1,0 +1,37 @@
+name: ActionRerollFrameCounter
+address: '0x3a'
+kind: struct-field
+status: hypothesis
+summary: Frame counter for a battle navi that counts up each frame until it is time to choose a new AI
+  action.
+struct: AIData
+offset: '0x3a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_ActionRerollFrameCounter is a 2-byte field at offset 0x3a of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ActionRerollFrameCounter[[:space:]].*loc=0x3a$' bn6f/include/structs/AIData.inc
+  result: "54:\tu16 ActionRerollFrameCounter // loc=0x3a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from ai_navi_update, battle_naviAI_tick_8013DA0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_ActionRerollFrameCounter' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_naviAI_tick_8013DA0 loads this halfword, adds 1, stores it back, and compares it against
+    0x3c (60) before deciding whether to pick a new state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_navi_update reads this halfword, adds 1, and writes it back, matching the same per-frame
+    increment in the assembly.
+open_questions:
+- The C port of ai_navi_update shows only the increment. Its comparison against 60 and the reset value
+  after a reroll are not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_ActionRerollFrameCounter in bn6f and cport/src/game;
+  claude haiku description)

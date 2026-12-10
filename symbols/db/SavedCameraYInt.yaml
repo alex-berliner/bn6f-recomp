@@ -1,0 +1,42 @@
+name: SavedCameraYInt
+address: '0xa'
+kind: struct-field
+status: probable
+summary: Holds the camera Y position from the last save, used as the reference for the vertical scroll
+  change each frame.
+struct: Camera
+offset: '0xa'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_SavedCameraYInt is a 2-byte field at offset 0xa of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedCameraYInt[[:space:]].*loc=0xa$' bn6f/include/structs/Camera.inc
+  result: "13:\tu16 SavedCameraYInt // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from camera_SavePosition_803011A, camera_applyDeltaToRenderInfoScroll_8030136,
+    camera_applyScrollDeltaToBgScroll, camera_applyScrollToBgLayers_8030158, camera_apply_delta_to_render_info_scroll.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_SavedCameraYInt' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_SavePosition_803011A loads CameraYInt and stores it into SavedCameraYInt, so the saved
+    field always holds the previous Y position.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_applyDeltaToRenderInfoScroll_8030136 loads SavedCameraYInt and subtracts it from CameraYInt
+    to get the Y delta applied to the render scroll registers.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_applyScrollDeltaToBgScroll and camera_applyScrollToBgLayers_8030158 both repeat the same
+    subtraction to move the background scroll offsets by the Y delta.
+open_questions:
+- The unit of the stored value is not shown in the context, and it is not clear exactly where the save
+  call sits in the frame loop.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_SavedCameraYInt in bn6f and cport/src/game;
+  claude haiku description)

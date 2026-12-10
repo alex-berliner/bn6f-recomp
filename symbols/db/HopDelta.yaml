@@ -1,0 +1,38 @@
+name: HopDelta
+address: '0x44'
+kind: struct-field
+status: probable
+summary: Signed per-frame vertical velocity of an NPC hop or leap arc, stored as a 20.12 fixed-point value
+  that is added to HopDeltaCompounded each frame.
+struct: OverworldNPCObject
+offset: '0x44'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_HopDelta is a 4-byte field at offset 0x44 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HopDelta[[:space:]].*loc=0x44$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "90:\t\tu32 HopDelta // loc=0x44"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from hop_advance, npc_initHopMovement_809e8fc, npc_initLeapMovement_809e944,
+    npc_init_hop_movement, npc_updateDiagonalLeapMovement_809e9da, npc_updateHopMovement_809e916, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_HopDelta' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_initHopMovement_809e8fc and npc_initLeapMovement_809e944 load a signed byte from the movement
+    table, shift it left by 12, and store it in HopDelta as the starting hop velocity.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_updateHopMovement_809e916, npc_updateLeapMovement_809e95e, and npc_updateDiagonalLeapMovement_809e9da
+    each add HopDelta to HopDeltaCompounded every frame, so the compounded value tracks the arc height.
+open_questions:
+- The context does not show how HopDelta changes over the arc, such as whether it is reduced each frame,
+  so the full arc shape is not confirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_HopDelta in bn6f and cport/src/game;
+  claude haiku description)

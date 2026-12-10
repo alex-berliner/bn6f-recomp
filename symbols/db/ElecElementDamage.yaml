@@ -1,0 +1,38 @@
+name: ElecElementDamage
+address: '0x9a'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit value on a collision that holds electric element damage. It only matters when the barrier
+  type is 8, and a nonzero value means there is electric damage to apply.
+struct: CollisionData
+offset: '0x9a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_ElecElementDamage is a 2-byte field at offset 0x9a of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ElecElementDamage[[:space:]].*loc=0x9a$' bn6f/include/structs/CollisionData.inc
+  result: "195:\tu16 ElecElementDamage // loc=0x9a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from apply_barrier_damage, battleObject_updateBarrierStatus_801A802.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_ElecElementDamage' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battleObject_updateBarrierStatus_801A802, after comparing the barrier value in r6 with 8,
+    the code loads this halfword from the collision data and tests it for zero. The branch depends on
+    that result.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In apply_barrier_damage, the code reads the same halfword only when barrier equals 8, and it
+    proceeds only when the value is not zero. This matches the check in the barrier status update.
+open_questions:
+- The exact damage units and what the branch does when the value is nonzero are not shown in the context.
+  It is also unclear from the context why barrier type 8 is the only one that uses this field.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_ElecElementDamage in bn6f and cport/src/game;
+  claude haiku description)

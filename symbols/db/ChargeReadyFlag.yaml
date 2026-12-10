@@ -1,0 +1,43 @@
+name: ChargeReadyFlag
+address: '0x4'
+kind: struct-field
+status: probable
+summary: Marks that the queued chip attack is ready to fire. The chip-use state machine sets it to 1,
+  and it is cleared to 0 when the player AI fires the chip and when the attack vars are reset.
+struct: AIAttackVars
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_ChargeReadyFlag is a 1-byte field at offset 0x4 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChargeReadyFlag[[:space:]].*loc=0x4$' bn6f/include/structs/AIData.inc
+  result: "120:\tu8 ChargeReadyFlag // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 52 lines in bn6f and cport/src/game use it, from ai_attackProcUseChipResult, ai_beastSpAtkInit,
+    ai_clearAttackVars, ai_initBeastPowerAtkVars, ai_initBeastPwrAttackVars, ai_megamanChargeShotBPrepAttack,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ChargeReadyFlag' bn6f | grep
+    -v '// symdb:'
+  result: '41 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackProcUseChipResult sets the byte to 1 on one result path (loc_8011CC4) after querying
+    the use-chip state machine. This marks the chip as ready.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: playerAI_tryExecuteAttackChip_800FB54 stores 0 to the byte when the attack is triggered, right
+    before it calls battle_dispatchBPwrAtkHandler. This clears the ready state once the attack goes out.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_clearAttackVars, battle_setupAIAttackVars_8011AF2, ai_initBeastPwrAttackVars, and battle_beastPwrAtkInitVars
+    all store 0 to the byte during setup or reset. This clears any stale ready state.
+open_questions:
+- The exact result code that sets the flag is not identified here. The meaning of the value 0 while a
+  charge is in progress is also unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_ChargeReadyFlag in bn6f and cport/src/game;
+  claude haiku description)

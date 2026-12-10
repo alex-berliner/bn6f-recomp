@@ -1,0 +1,38 @@
+name: TilesetPtr
+address: '0x14'
+kind: struct-field
+status: probable
+summary: Pointer to the tileset graphics data for the current overworld map, loaded into VRAM for the
+  two background layers.
+struct: MapTilesState200be70
+offset: '0x14'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_TilesetPtr is a 4-byte field at offset 0x14 of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TilesetPtr[[:space:]].*loc=0x14$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "15:\tu32 TilesetPtr // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from decompAndCopyMapTiles_8030472, decomp_and_copy_map_tiles,
+    initMapTilesState_803037c, init_map_tiles_state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_TilesetPtr' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initMapTilesState_803037c copies the tileset pointer from the BG descriptor into this field,
+    and decompAndCopyMapTiles_8030472 loads it into r7 and r6 and passes it to the loadOneTileset routine
+    for both BG1 and BG2.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: decomp_and_copy_map_tiles reads this field and uses the value directly as the tileset base address.
+open_questions:
+- The context does not say whether this pointer targets compressed or raw tileset data, or how loadOneTileset
+  handles it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_TilesetPtr in bn6f and cport/src/game;
+  claude haiku description)

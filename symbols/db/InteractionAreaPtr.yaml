@@ -1,0 +1,40 @@
+name: InteractionAreaPtr
+address: '0x54'
+kind: struct-field
+status: hypothesis
+summary: State word for an NPC's interaction area. It is cleared when the NPC is set up or its area is
+  rebuilt, and it is tested against the 0x50000 bit pair as a set of state flags, not as a pointer.
+struct: OverworldNPCObject
+offset: '0x54'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_InteractionAreaPtr is a 4-byte field at offset 0x54 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+InteractionAreaPtr[[:space:]].*loc=0x54$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "95:\tu32 InteractionAreaPtr // loc=0x54"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from npc_init_809E590, npc_overworld_CheckStateFlags50000_809F638,
+    npc_rebuildInteractionArea_809F5B0, refresh_npc_interaction_area.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_InteractionAreaPtr' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_init_809E590 and npc_rebuildInteractionArea_809F5B0 both write zero to this field, the first
+    on NPC setup and the second on the rebuild's exit path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_overworld_CheckStateFlags50000_809F638 loads this field and tests it with the 0x50000 mask,
+    returning 1 if either bit is set. This treats the value as a bit field, not an address.
+open_questions:
+- 'The name may be wrong: The name says Ptr, but the check function reads the value as a flag word with
+  a bit mask. The field is probably not a pointer.'
+- The meaning of bits 0x10000 and 0x40000 is not given in the context, and the rebuild function's full
+  logic is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_InteractionAreaPtr in bn6f and
+  cport/src/game; claude haiku description)

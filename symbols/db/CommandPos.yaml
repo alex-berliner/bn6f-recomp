@@ -1,0 +1,42 @@
+name: CommandPos
+address: '0x8'
+kind: struct-field
+status: probable
+summary: Current read position in the animation script's command stream. It moves forward as each command
+  is processed.
+struct: GFXAnimState
+offset: '0x8'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGFXAnimState_CommandPos is a 4-byte field at offset 0x8 of struct GFXAnimState.
+  refs:
+  - bn6f/include/structs/GFXAnimState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CommandPos[[:space:]].*loc=0x8$' bn6f/include/structs/GFXAnimState.inc
+  result: "10:\tu32 CommandPos // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from LoadGFXAnim, ProcessGFXAnims, load_gfx_anim,
+    step_gfx_anim.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGFXAnimState_CommandPos' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: LoadGFXAnim and load_gfx_anim set CommandPos to the start of the script when an animation is
+    loaded.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ProcessGFXAnims reads CommandPos, uses it as the extended data start pointer, and stores a new
+    position after handling each command. It also reads the command type from the state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: step_gfx_anim computes the next position by adding a per-command offset from a table to the
+    current CommandPos, then stores the result back.
+open_questions:
+- The layout of the command table that step_gfx_anim indexes is not shown, so the size of each command
+  entry is not confirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGFXAnimState_CommandPos in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,42 @@
+name: ProtectedZenny
+address: '0x5c'
+kind: struct-field
+status: probable
+summary: Holds the player's Zenny wallet amount in protected, encrypted form, guarded by an anti-tamper
+  mirror.
+struct: GameState
+offset: '0x5c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_ProtectedZenny is a 4-byte field at offset 0x5c of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ProtectedZenny[[:space:]].*loc=0x5c$' bn6f/include/structs/GameState.inc
+  result: "70:\tu32 ProtectedZenny // loc=0x5c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 18 lines in bn6f and cport/src/game use it, from GiveZenny, TakeZenny, check_zenny_encryption,
+    encryption_zenny_8006f54, encryption_zenny_8006f78, initNewGameData_8004DF0, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_ProtectedZenny' bn6f | grep -v '//
+    symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: encryption_zenny_8006f54 reads this field and re-encrypts it together with the anti-tamper flags
+    field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: GiveZenny adds to the field, capping the total at 999999, and TakeZenny subtracts from it, then
+    both call the re-encryption routine.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: protectedZennyOrZero_803D06C returns the field's value, or 0 if the encryption check fails,
+    so the value is read back as the player's Zenny total.
+open_questions:
+- The excerpts do not show the encryption scheme itself or whether the cap is applied before the value
+  is stored.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_ProtectedZenny in bn6f and cport/src/game;
+  claude haiku description)

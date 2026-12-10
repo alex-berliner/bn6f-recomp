@@ -1,0 +1,39 @@
+name: TextScriptDepth
+address: '0x5'
+kind: struct-field
+status: probable
+summary: Count of text entries opened in the chatbox that are still waiting to be shown or closed. Each
+  new text slot or nested text level increments it, and the E6 opcode checks it to decide whether another
+  queued entry is waiting.
+struct: Chatbox
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_TextScriptDepth is a 1-byte field at offset 0x5 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextScriptDepth[[:space:]].*loc=0x5$' bn6f/include/structs/Chatbox.inc
+  result: "18:\tu8 TextScriptDepth // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 35 lines in bn6f and cport/src/game use it, from chatbox_8041FB4, chatbox_8042184, chatbox_80421D8,
+    chatbox_804222C, chatbox_80430A0, chatbox_E6_end, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextScriptDepth' bn6f | grep -v '//
+    symdb:'
+  result: '26 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_8041FB4, chatbox_loadNaviTextLine_80420BC, chatbox_pushTextLevel_8042128 and chatbox_8042184
+    each load the byte, add 1, and store it back before filling a new text slot.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_E6_end loads the byte and tests it for zero. When it is nonzero, it dequeues the next
+    pending entry and writes the byte back.
+open_questions:
+- The decrement step in chatbox_E6_end is not shown in the excerpt, so it is not confirmed where the count
+  goes back down. It is also unclear whether the count tracks queued entries or nesting levels, or both.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_TextScriptDepth in bn6f and cport/src/game;
+  claude haiku description)

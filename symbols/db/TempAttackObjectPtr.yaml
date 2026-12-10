@@ -1,0 +1,41 @@
+name: TempAttackObjectPtr
+address: '0x68'
+kind: struct-field
+status: probable
+summary: A pointer in the AI data for the attack in progress. It is set to zero when an attack is set
+  up and when a move lands on its panel, in the same places where RelatedObject1Ptr is cleared.
+struct: AIData
+offset: '0x68'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_TempAttackObjectPtr is a 4-byte field at offset 0x68 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TempAttackObjectPtr[[:space:]].*loc=0x68$' bn6f/include/structs/AIData.inc
+  result: "69:\tu32 TempAttackObjectPtr // loc=0x68"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 155 lines in bn6f and cport/src/game use it, from aiAttack_bouncePanelTick_80ECF8E, aiAttack_endAttackState,
+    aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502, aiAttack_spawnRandomElementFrontShotStep,
+    aiAttack_waitTimerThenExit_80ECAA4, aiAttack_walkForwardThenAttack_80ED7A2, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_TempAttackObjectPtr' bn6f | grep -v
+    '// symdb:'
+  result: '116 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_useChipAttack and ai_beginAttack store 0 into this field at the start of an attack, next
+    to a store of 0 into RelatedObject1Ptr. battle_setupAIAttackVars_8011AF2 and sub_8011B4A also zero
+    it as part of setting up the attack variables.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_commitMoveLanding_8014B18, ai_relocateToFuturePanel, ai_attackStepLandAtTargetPanel,
+    and battle_naviAttackIntroStep write to this field together with RelatedObject1Ptr. This matches a
+    reset when a move or attack step finishes.
+open_questions:
+- The context shows only a sample of the 155 uses. It does not say what kind of object the pointer refers
+  to, or whether any non-zero value is ever read as a live attack object.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_TempAttackObjectPtr in bn6f and cport/src/game;
+  claude haiku description)

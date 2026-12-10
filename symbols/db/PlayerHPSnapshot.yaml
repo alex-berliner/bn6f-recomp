@@ -1,0 +1,42 @@
+name: PlayerHPSnapshot
+address: '0x34'
+kind: struct-field
+status: probable
+summary: A copy of the player's HP kept in the battle state, taken at set points so later code can compare
+  it with the current HP.
+struct: BattleState
+offset: '0x34'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_PlayerHPSnapshot is a 2-byte field at offset 0x34 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PlayerHPSnapshot[[:space:]].*loc=0x34$' bn6f/include/structs/BattleState.inc
+  result: "69:\tu16 PlayerHPSnapshot // loc=0x34"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from battle_SpawnObjectOnFrontPanel_800FAAC, battle_snapshotPlayerHP_800FAE0,
+    battle_state_tick, battle_state_tick_8007CA0, battle_updateHealEffect, update_heal_effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PlayerHPSnapshot' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_snapshotPlayerHP_800FAE0 loads oBattleObject_HP from the player object and stores it
+    into this field, which the context describes as keeping a snapshot for later comparison.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateHealEffect copies the player's current HP into this field after the heal is applied,
+    so the snapshot tracks the HP after healing.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_state_tick_8007CA0 loads this field and compares it with 0 before its Navi HP bookkeeping,
+    and battle_state_tick reads it as a 16-bit HP value.
+open_questions:
+- The exact comparison logic in battle_state_tick_8007CA0 and how the Navi emotion code uses the difference
+  is not fully shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_PlayerHPSnapshot in bn6f and cport/src/game;
+  claude haiku description)

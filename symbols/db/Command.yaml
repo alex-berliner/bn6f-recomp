@@ -1,0 +1,40 @@
+name: Command
+address: '0x14'
+kind: struct-field
+status: probable
+summary: Command type byte of the GFX animation state. It selects which handler runs and how far the animation
+  data pointer advances.
+struct: GFXAnimState
+offset: '0x14'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGFXAnimState_Command is a 1-byte field at offset 0x14 of struct GFXAnimState.
+  refs:
+  - bn6f/include/structs/GFXAnimState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Command[[:space:]].*loc=0x14$' bn6f/include/structs/GFXAnimState.inc
+  result: "14:\tu8 Command // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from LoadGFXAnim, ProcessGFXAnims, load_gfx_anim,
+    step_gfx_anim.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGFXAnimState_Command' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: LoadGFXAnim and ProcessGFXAnims both load this byte and use it as an index into a jump table
+    (off_8001C24) to pick the handler to call.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ProcessGFXAnims also uses the byte as an index into a second table (byte_8001C08) and adds the
+    result to the extended data pointer, so the command controls how far the animation data is read.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: load_gfx_anim and step_gfx_anim in the C port read the same byte as command_byte and command,
+    treating it as the command value.
+open_questions:
+- The meaning of each command value and what each jump table handler does are not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGFXAnimState_Command in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,35 @@
+name: SizeBeforeObjectSprite
+address: '0xa0'
+kind: struct-field
+status: hypothesis
+summary: A zero-size marker at offset 0xA0 that the draw code adds to the object pointer to reach the
+  sprite part of the NPC object.
+struct: OverworldNPCObject
+offset: '0xa0'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_SizeBeforeObjectSprite is a 0-byte field at offset 0xa0 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SizeBeforeObjectSprite[[:space:]].*loc=0xa0$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "139:\tu0 SizeBeforeObjectSprite // loc=0xa0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from npc_drawSprites_800467C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_SizeBeforeObjectSprite'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_drawSprites_800467C adds this offset to the object pointer in r5 and to a copy in r4, so
+    the field is used as an address offset rather than as a stored value.
+open_questions:
+- 'The name may be wrong: The name suggests a stored size, but the field has size 0 and only marks a position
+  inside the struct.'
+- What data sits at offset 0xA0 and whether the sprite data is a separate structure is not shown in the
+  context. Only one using function is in the context, so the usage is not confirmed by a second function.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_SizeBeforeObjectSprite in bn6f
+  and cport/src/game; claude haiku description)

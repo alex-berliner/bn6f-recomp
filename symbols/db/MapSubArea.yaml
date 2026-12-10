@@ -1,0 +1,35 @@
+name: MapSubArea
+address: '0x7'
+kind: struct-field
+status: probable
+summary: A sub-area index within the current map that selects the music track for that part of the map.
+struct: GameState
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_MapSubArea is a 1-byte field at offset 0x7 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MapSubArea[[:space:]].*loc=0x7$' bn6f/include/structs/GameState.inc
+  result: "30:\tu8 MapSubArea // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from initNewGameData_8004DF0, init_new_game_data,
+    playCertainMapMusicBasedOnEventByte_8036e44, start_postFadeSceneJump.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_MapSubArea' bn6f | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initNewGameData_8004DF0 and init_new_game_data both reset it to 0 when a new game starts.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: playCertainMapMusicBasedOnEventByte_8036e44 reads it together with map group and map number
+    and uses it as an index into a per-sub-area music table to pick the track.
+open_questions:
+- The context does not list the sub-areas of each map. start_postFadeSceneJump sets it to 0x62 after a
+  fade, but the meaning of that value is not given.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_MapSubArea in bn6f and cport/src/game;
+  claude haiku description)

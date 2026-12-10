@@ -1,0 +1,44 @@
+name: ChatboxMessageSlot
+address: '0x8'
+kind: struct-field
+status: probable
+summary: A one byte chatbox text slot number that selects which per-map text script the L-button chatbox
+  shows, and it is cleared to 0 on a new game.
+struct: GameState
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_ChatboxMessageSlot is a 1-byte field at offset 0x8 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChatboxMessageSlot[[:space:]].*loc=0x8$' bn6f/include/structs/GameState.inc
+  result: "32:\tu8 ChatboxMessageSlot // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from chatbox_reqBBS_80404C0, chatbox_selectCompTextByMap_8040730,
+    initNewGameData_8004DF0, init_new_game_data, select_comp_text_by_map_chatbox_selectCompTextByMap_8040730.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_ChatboxMessageSlot' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_selectCompTextByMap_8040730 loads the byte from the game state and uses it, together
+    with the current map group and number, to look up a compressed chatbox text script. The C version
+    select_comp_text_by_map_chatbox_selectCompTextByMap_8040730 reads the same byte into a variable named
+    textSlot.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initNewGameData_8004DF0 and init_new_game_data both write 0 to this byte when a new game starts,
+    so the first chatbox text slot is the default.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_reqBBS_80404C0 has a comment saying the field is used as a 4 times offset into a pointer
+    array, which matches its use as an index that picks an entry from a list of text pointers.
+open_questions:
+- The valid range of slot values and the text each slot shows are not in the context. Only the reset and
+  the read paths are visible, so it is not known what triggers a slot change.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_ChatboxMessageSlot in bn6f and cport/src/game;
+  claude haiku description)

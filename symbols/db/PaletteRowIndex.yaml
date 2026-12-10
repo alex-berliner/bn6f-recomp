@@ -1,0 +1,42 @@
+name: PaletteRowIndex
+address: '0x5'
+kind: struct-field
+status: probable
+summary: Palette row (0 to 15) the sprite uses in OBJ palette memory, taken from the upper nibble of the
+  current frame's byte 4.
+struct: ObjectSprite
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_PaletteRowIndex is a 1-byte field at offset 0x5 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PaletteRowIndex[[:space:]].*loc=0x5$' bn6f/include/structs/ObjectSprite.inc
+  result: "11:\tu8 PaletteRowIndex // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from _sprite_loadAnimationData, _sprite_update, init_sprite_fields,
+    sprite_initialize.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_PaletteRowIndex' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _sprite_loadAnimationData loads byte 4 of the frame data, shifts it right by 4, and stores the
+    result in this field, so the upper nibble of the frame byte becomes the row.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _sprite_update repeats the same load, shift, and store each time it steps the animation, which
+    keeps the row in step with the current frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize and init_sprite_fields both reset the field to 0, so a sprite starts on palette
+    row 0 until its first frame is loaded.
+open_questions:
+- The frame structure field at byte 4 is not named in this context, and it is not shown whether the row
+  index is used directly as a palette bank number in the OBJ palette.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_PaletteRowIndex in bn6f and cport/src/game;
+  claude haiku description)

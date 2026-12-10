@@ -1,0 +1,40 @@
+name: RegUP
+address: '0x9'
+kind: struct-field
+status: hypothesis
+summary: A navi stat read from the navi's stats block and compared against a remaining spawn budget of
+  60 when checking whether a spawn panel cost fits.
+struct: NaviStats
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_RegUP is a 1-byte field at offset 0x9 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+RegUP[[:space:]].*loc=0x9$' bn6f/include/structs/NaviStats.inc
+  result: "15:\tu8 RegUP // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_checkSpawnCellCost, check_spawn_cell_cost.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_RegUP' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_checkSpawnCellCost gets the navi stats address through GetNaviStatsAddrGivenCurPETNavi,
+    loads RegUP from it (ldrb r1, [r0,#oNaviStats_RegUP]), and compares the result with r4, which holds
+    the remaining value of 60 according to the function description.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: check_spawn_cell_cost in the C source uses oNaviStats_RegUP inside an address expression, but
+    the context gives no description of how it is used there, so it only shows the field is accessed in
+    the same spawn-cost logic.
+open_questions:
+- The name RegUP does not show what the stat means in game terms, and the context does not explain its
+  exact role beyond the spawn cost comparison. The second using function shows only an address offset,
+  so it does not confirm the same treatment. It is also unclear whether the compared value is the stat
+  itself or a cost derived from it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_RegUP in bn6f and cport/src/game; claude
+  haiku description)

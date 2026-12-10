@@ -1,0 +1,40 @@
+name: HeldChipIndex
+address: '0x12'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit value that the battle spawn routine copies from the alive actor and opponent word while
+  it sets up battle objects.
+struct: BattleState
+offset: '0x12'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_HeldChipIndex is a 2-byte field at offset 0x12 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HeldChipIndex[[:space:]].*loc=0x12$' bn6f/include/structs/BattleState.inc
+  result: "48:\tu16 HeldChipIndex // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from SpawnBattleObjectUsingBattleEntityConfig_8007368,
+    spawn_battle_objects_from_config.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_HeldChipIndex' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SpawnBattleObjectUsingBattleEntityConfig_8007368 loads the halfword at oBattleState_AliveActorAndOpponent
+    and stores it into oBattleState_HeldChipIndex, then carries the value forward during the spawn loop.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: spawn_battle_objects_from_config writes the same field with ST16 during the same spawn setup,
+    so the C port matches the assembly.
+open_questions:
+- 'The name may be wrong: The value is copied from the alive actor and opponent word, not from a chip
+  source. Nothing in the context shows chip selection or chip use, so the name ''held chip index'' is
+  not supported by the code shown.'
+- What the copied value represents, and which code later reads this field.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_HeldChipIndex in bn6f and cport/src/game;
+  claude haiku description)

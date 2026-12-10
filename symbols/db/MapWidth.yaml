@@ -1,0 +1,41 @@
+name: MapWidth
+address: '0x0'
+kind: struct-field
+status: probable
+summary: The width of the current map in tiles, used to set camera movement limits and map bounds checks.
+struct: MapTilesState200be70
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_MapWidth is a 1-byte field at offset 0x0 of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MapWidth[[:space:]].*loc=0x0$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "5:\tu8 MapWidth // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from camera_init, camera_init_802FF4C, initMapTilesState_803037c,
+    init_map_tiles_state, mapTiles_ResetDimensionsToDefault_80303E8, sub_80303FC, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_MapWidth' bn6f | grep
+    -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_init_802FF4C loads this byte, subtracts 0x1E, and shifts the result to set the camera
+    x movement limit, and camera_init does the same in C.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initMapTilesState_803037c copies the width from the BG tilemap header into this byte when the
+    map is set up.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80303FC reads this byte, halves it, and compares the result against a tile coordinate for
+    bounds checks. The reset functions write the default 0x20 and the 64 tile size 0x40.
+open_questions:
+- The 0x1E subtraction suggests a visible screen about 30 tiles wide, but the context does not state this
+  directly.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_MapWidth in bn6f and cport/src/game;
+  claude haiku description)

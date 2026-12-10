@@ -1,0 +1,41 @@
+name: ChipSelectScrollTimer
+address: '0x10'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit value that holds the last input halfword popped from the custom menu input queue. The
+  chip picker only acts when its low byte is zero.
+struct: S20364C0
+offset: '0x10'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_ChipSelectScrollTimer is a 2-byte field at offset 0x10 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChipSelectScrollTimer[[:space:]].*loc=0x10$' bn6f/include/structs/S20364C0.inc
+  result: "25:\tu16 ChipSelectScrollTimer // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from custMenuSomeHandler_8028B74, custMenu_handleInputQueuePop_802BED4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_ChipSelectScrollTimer' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenu_handleInputQueuePop_802BED4 pops the next halfword from the input queue and stores
+    it into this field with strh (ST16 in the C version). It then sets the return value to 1.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'custMenuSomeHandler_8028B74 loads the field with ldrb and branches unless it is zero. So the
+    picker only handles button input when this value is zero, which means the two functions use the field
+    differently: one stores input data and the other tests it as a flag.'
+open_questions:
+- 'The name may be wrong: The name says timer, but the writer stores a popped input halfword here, and
+  the reader only checks it for zero. Nothing in the context shows it counting down or scrolling. The
+  writer uses a 16-bit store while the reader loads only a byte.'
+- Which code clears this field back to zero, and whether the reader intentionally looks only at the low
+  byte. It is also unclear why the input value is kept here at all.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_ChipSelectScrollTimer in bn6f and cport/src/game;
+  claude haiku description)

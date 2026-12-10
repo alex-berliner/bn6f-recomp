@@ -1,0 +1,37 @@
+name: SpriteRenderFrameCounter
+address: '0x64'
+kind: struct-field
+status: hypothesis
+summary: A frame counter that the battle frame update increments by one on every battle frame before the
+  sprite render flush.
+struct: BattleState
+offset: '0x64'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_SpriteRenderFrameCounter is a 4-byte field at offset 0x64 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpriteRenderFrameCounter[[:space:]].*loc=0x64$' bn6f/include/structs/BattleState.inc
+  result: "82:\tu32 SpriteRenderFrameCounter // loc=0x64"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battle_run_frame_battle_update_8007A44, battle_update_8007A44.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_SpriteRenderFrameCounter' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_update_8007A44 loads the counter from the battle state, adds 1, and stores it back in
+    the per-frame update, right before it calls sprite_setRenderFlushState_80027B4.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_run_frame_battle_update_8007A44 in the C port writes the counter as its own value plus
+    1, which is the same once-per-frame increment.
+open_questions:
+- No function in the context reads this counter for a purpose other than counting frames, so what uses
+  the value, such as sprite animation timing, is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_SpriteRenderFrameCounter in bn6f and
+  cport/src/game; claude haiku description)

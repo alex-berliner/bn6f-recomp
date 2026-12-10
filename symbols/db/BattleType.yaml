@@ -1,0 +1,36 @@
+name: BattleType
+address: '0xf'
+kind: struct-field
+status: hypothesis
+summary: The kind of battle in progress, copied from the battle settings when the battle starts.
+struct: BattleState
+offset: '0xf'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BattleType is a 1-byte field at offset 0xf of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattleType[[:space:]].*loc=0xf$' bn6f/include/structs/BattleState.inc
+  result: "32:\tu8 BattleType // loc=0xf"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_initTypeAndFieldFromSettings_800A2F8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BattleType' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: At battle start, battle_initTypeAndFieldFromSettings_800A2F8 loads the BattleType byte from
+    the battle settings and stores it into this field, in the same step that copies the battlefield.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C version of the same function reads the settings byte at offset 3 and stores it into the
+    battle state at this field's offset.
+open_questions:
+- The context does not show which numeric values map to which battle types, or any other function that
+  reads this field.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BattleType in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,39 @@
+name: BarrierBreakCooldown
+address: '0x1b'
+kind: struct-field
+status: hypothesis
+summary: A byte timer in collision data that counts frames outside of time stop and is compared with 120
+  to decide when the barrier break cooldown has ended.
+struct: CollisionData
+offset: '0x1b'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_BarrierBreakCooldown is a 1-byte field at offset 0x1b of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BarrierBreakCooldown[[:space:]].*loc=0x1b$' bn6f/include/structs/CollisionData.inc
+  result: "127:\tu8 BarrierBreakCooldown // loc=0x1b"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battleObject_updateBarrierStatus_801A802, update_barrier_status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BarrierBreakCooldown' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 calls battle_isTimeStop and leaves early when time
+    stop is active, so the timer only advances when time is not stopped. It then compares the field with
+    0x78 and skips the following code while it is lower.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: update_barrier_status reads this byte, adds 1, and writes it back, which matches the increment
+    in the assembly.
+open_questions:
+- The assembly shows two increments of this field in the same update path, while the C port shows one.
+  The C port also does not show the time stop check. It is unclear whether the double increment is real
+  or an artifact of the excerpt. The effect of reaching 0x78 is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_BarrierBreakCooldown in bn6f and cport/src/game;
+  claude haiku description)

@@ -1471,7 +1471,7 @@ def cmd_fields(a) -> None:
                "detail": f"{f['sym']} is a {f['size']}-byte field at offset 0x{f['offset']:x} of struct {f['struct']}.",
                "refs": [f["file"]], "reproduce": dgrep, "result": " / ".join(x.strip()[:80] for x in dout[:2]) or "no match"},
               {"method": "caller-analysis", "date": TODAY,
-               "detail": (f"{nsites} lines use it, from " + ", ".join(sorted(funcs)[:6]) + (", ..." if len(funcs) > 6 else "") + ".") if nsites else "No line of bn6f or the readable C uses it by name.",
+               "detail": (f"{nsites} lines in bn6f and cport/src/game use it, from " + ", ".join(sorted(funcs)[:6]) + (", ..." if len(funcs) > 6 else "") + ".") if nsites else "No line of bn6f or the readable C uses it by name.",
                "reproduce": grep, "result": result}]
         status = "hypothesis"
         oq = []

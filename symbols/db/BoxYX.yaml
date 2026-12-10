@@ -1,0 +1,50 @@
+name: BoxYX
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit hold value. The chatbox script pauses while it is nonzero and continues once it reaches
+  zero.
+struct: Chatbox
+offset: '0xc'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_BoxYX is a 2-byte field at offset 0xc of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BoxYX[[:space:]].*loc=0xc$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 41 lines in bn6f and cport/src/game use it, from Description, chatbox_8043164, chatbox_804330C,
+    chatbox_80434E0, chatbox_80436E8, chatbox_80438EC, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_BoxYX' bn6f | grep -v '// symdb:'
+  result: '26 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_E7_buttonhalt stores 5 into the field with a halfword store, then loads it back and
+    branches to continue only when it compares equal to 0, so the button wait holds until the value is
+    cleared.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_EE_pause stores a value built from script bytes with a halfword store, then loads the
+    field and waits for it to reach 0 before releasing the chatbox and advancing the script by 4 bytes.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_ED_select and chatbox_804330C also load the field and compare it against 0 with beq
+    and ble, and the choice setup in Description stores 0xa into it, so menu code reads the same value
+    as a count or position.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript sets it to 1 with a byte store (strb), while the other writers use halfword
+    stores (strh), so the width used for it is not consistent across the code.
+open_questions:
+- 'The name may be wrong: The name BoxYX suggests screen coordinates for the box, but the code uses the
+  field as a 16-bit wait or count value compared against zero, not as a position.'
+- The context does not show what decrements the field or how fast it changes. It is also unclear what
+  the menu functions use it for beyond the zero checks, and why chatbox_runScript writes only one byte
+  of it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_BoxYX in bn6f and cport/src/game; claude
+  haiku description)

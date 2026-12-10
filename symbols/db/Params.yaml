@@ -1,0 +1,50 @@
+name: Params
+address: '0x4'
+kind: struct-field
+status: probable
+summary: A four-byte spawn parameter word given to a battle object when it is created. The object keeps
+  it and copies it into child objects, timers, and time-freeze snapshots.
+struct: BattleObject
+offset: '0x4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_Params is a 4-byte field at offset 0x4 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Params[[:space:]].*loc=0x4$' bn6f/include/structs/BattleObject.inc
+  result: "27:\tu32 Params // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 35 lines in bn6f and cport/src/game use it, from SpawnBattleObjectCommon, ai_waitAndCheckFrontPanelPhase,
+    battleObject_kind0x16SnakearmStep_80C6C6A, battleObject_spawnSibling_80C5590, battle_chipCheckPanelAhead,
+    battle_initSpawnObjectCollision, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Params' bn6f | grep -v '// symdb:'
+  result: '29 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SpawnBattleObjectCommon writes the caller-supplied value into this field when it initializes
+    the new object header.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_spawnSibling_80C5590 loads this field from the parent and reuses it when spawning
+    a sibling, so the child inherits the same parameters.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_initStatusEffect copies the low halfword of this field into Timer2, so the spawn parameter
+    sets the object's timer.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: timefreezeObjectRunFunction_80E1880 saves this field into a freeze snapshot, so the parameter
+    is kept while the object is frozen.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_thrownArcFlightPhase masks the low bits of this field with 3, so those bits are read
+    as a small selector or flag.
+open_questions:
+- The context does not show how the byte fields Param1 to Param4 divide this word, or what the masked
+  low bits select in object_thrownArcFlightPhase.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_Params in bn6f and cport/src/game;
+  claude haiku description)

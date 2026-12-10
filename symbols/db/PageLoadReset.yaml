@@ -1,0 +1,36 @@
+name: PageLoadReset
+address: '0xb'
+kind: struct-field
+status: hypothesis
+summary: Flag set to 0xFF to request a portrait reload before the mugshot is loaded.
+struct: Chatbox
+offset: '0xb'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_PageLoadReset is a 1-byte field at offset 0xb of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PageLoadReset[[:space:]].*loc=0xb$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from chatbox_F5_mugshot, chatbox_process_mugshot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_PageLoadReset' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_F5_mugshot writes 0xFF to this byte and then calls chatbox_loadMugshotPortrait_8040B3A,
+    so the flag is set just before the portrait load.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_process_mugshot also writes 0xFF to this byte, the same value and purpose as the F5
+    path.
+open_questions:
+- The context shows only writes to this byte. It is not shown whether chatbox_loadMugshotPortrait_8040B3A
+  or another function reads it and clears it afterward.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_PageLoadReset in bn6f and cport/src/game;
+  claude haiku description)

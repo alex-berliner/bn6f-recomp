@@ -1,0 +1,41 @@
+name: SpawnedSourceObjectPtr
+address: '0x74'
+kind: struct-field
+status: probable
+summary: Pointer to the battle object that spawned this object. When this object times out, is removed,
+  or fades out, the spawner is notified through sub_80E1A86, and the pointer is cleared on fade out.
+struct: AIData
+offset: '0x74'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_SpawnedSourceObjectPtr is a 4-byte field at offset 0x74 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpawnedSourceObjectPtr[[:space:]].*loc=0x74$' bn6f/include/structs/AIData.inc
+  result: "72:\tu32 SpawnedSourceObjectPtr // loc=0x74"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 16 lines in bn6f and cport/src/game use it, from battleObject_runWindRecoveryState_8017122,
+    battle_countdownNotifySourceAndDestroy, battle_countdownNotifySourceThenDestroy, battle_deleteObjectWithEffect,
+    battle_fadeOutAndDespawnSelfActor_801664E, battle_objectTimerDestroyTick, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_SpawnedSourceObjectPtr' bn6f | grep
+    -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectTimerExpire, battle_objectTimerDestroyTick, battle_countdownNotifySourceThenDestroy,
+    and battle_countdownNotifySourceAndDestroy load this pointer when their timer reaches zero, pass it
+    to sub_80E1A86, and then set the state to destroy.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_deleteObjectWithEffect, battleObject_runWindRecoveryState_8017122, and battle_whiteFlashVanishHandler
+    call sub_80E1A86 on the same pointer during removal. battle_fadeOutAndDespawnSelfActor_801664E and
+    fade_out_and_despawn clear the field to 0 when the actor fades out.
+open_questions:
+- The context does not show what sub_80E1A86 does with the source object. battle_countdownNotifySourceAndDestroy
+  sets a field on the source to 8, but that is the only detail given about the notification.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_SpawnedSourceObjectPtr in bn6f and cport/src/game;
+  claude haiku description)

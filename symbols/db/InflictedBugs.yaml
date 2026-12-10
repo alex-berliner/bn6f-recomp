@@ -1,0 +1,27 @@
+name: InflictedBugs
+address: '0xa4'
+kind: struct-field
+status: hypothesis
+summary: Field InflictedBugs of struct CollisionData (4 byte(s) at 0xa4); meaning not yet established.
+struct: CollisionData
+offset: '0xa4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_InflictedBugs is a 4-byte field at offset 0xa4 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+InflictedBugs[[:space:]].*loc=0xa4$' bn6f/include/structs/CollisionData.inc
+  result: "199:\tu32 InflictedBugs // loc=0xa4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_InflictedBugs' bn6f | grep -v
+    '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_InflictedBugs in bn6f and cport/src/game;
+  claude haiku description)

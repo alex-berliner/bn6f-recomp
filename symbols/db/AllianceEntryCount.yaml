@@ -1,0 +1,39 @@
+name: AllianceEntryCount
+address: '0x8'
+kind: struct-field
+status: probable
+summary: A per side count of how many battle objects are in each alliance entry list, used as the next
+  free slot index when adding a new entry.
+struct: BattleState
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_AllianceEntryCount is a 1-byte field at offset 0x8 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AllianceEntryCount[[:space:]].*loc=0x8$' bn6f/include/structs/BattleState.inc
+  result: "25:\tu8 AllianceEntryCount // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from add_alliance_entry, battle_addObjectToAllianceEntryList_80077D2,
+    sub_802AD84.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_AllianceEntryCount' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_addObjectToAllianceEntryList_80077D2 reads this count at the base offset plus the alliance
+    index to find the next free slot for the name ID.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: add_alliance_entry forms the count address from the battle state base, this offset, and an alliance_flip
+    index, so the count is selected per alliance. sub_802AD84 decrements the count, which fits removing
+    an entry.
+open_questions:
+- Whether there is one counter per alliance side, what the alliance index values are, and why sub_802AD84
+  shows the same decrement twice in the given lines.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_AllianceEntryCount in bn6f and cport/src/game;
+  claude haiku description)

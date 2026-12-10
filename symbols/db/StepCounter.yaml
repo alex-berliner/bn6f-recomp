@@ -1,0 +1,45 @@
+name: StepCounter
+address: '0x6'
+kind: struct-field
+status: probable
+summary: Current step number in an enemy's AI script, moved forward by the AI routines as they work through
+  an attack sequence.
+struct: AIState
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIState_StepCounter is a 1-byte field at offset 0x6 of struct AIState.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StepCounter[[:space:]].*loc=0x6$' bn6f/include/structs/AIData.inc
+  result: "98:\tu8 StepCounter // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 89 lines in bn6f and cport/src/game use it, from ai_advanceAIActionCounters, ai_advanceTurnStateCounters,
+    ai_attackCycleTick, ai_bossTurnThink, ai_chooseActionScript, ai_cycleAttackPatterns, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIState_StepCounter' bn6f | grep -v '// symdb:'
+  result: '89 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80F9000 checks it against 1 and against 0xe, and adds 1 after a roll passes, which moves
+    the TenguMan script to its next step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80FBA24 and battle_enemyAiThink use the same check and increment pattern with their own
+    thresholds, 1 and 0xc.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80F48E8 uses it as an index into a small byte table at byte_80F494C and adds the looked-up
+    value to it, so the step can advance by a table-driven amount.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackCycleTick flips it with an XOR of 1 between two values, so the enemy alternates between
+    two attack patterns.
+open_questions:
+- The context does not say what each step number does. The thresholds differ by routine, so the meaning
+  of the values may differ by enemy.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIState_StepCounter in bn6f and cport/src/game;
+  claude haiku description)

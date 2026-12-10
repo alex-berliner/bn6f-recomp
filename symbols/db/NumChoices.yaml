@@ -1,0 +1,33 @@
+name: NumChoices
+address: '0x9'
+kind: struct-field
+status: hypothesis
+summary: How many main-menu entries the title screen offers, from 1 to 3 depending on save data.
+struct: StartScreen
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oStartScreen_NumChoices is a 1-byte field at offset 0x9 of struct StartScreen.
+  refs:
+  - bn6f/include/structs/StartScreen.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NumChoices[[:space:]].*loc=0x9$' bn6f/include/structs/StartScreen.inc
+  result: "15:\tu8 NumChoices // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from startScreen_initGfx_802F574.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oStartScreen_NumChoices' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: startScreen_initGfx_802F574 stores register r7 into this byte right after the cursor position,
+    at loc_802F5E2. The function's stated purpose is to build 1 to 3 menu choices depending on save state,
+    which matches a menu entry count.
+open_questions:
+- The save-state check that sets r7 is not in the context, so the exact condition for each count (1, 2,
+  or 3) is unknown. Only one using function is available to confirm the field.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oStartScreen_NumChoices in bn6f and cport/src/game;
+  claude haiku description)

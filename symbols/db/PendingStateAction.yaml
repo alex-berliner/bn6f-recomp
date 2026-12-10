@@ -1,0 +1,41 @@
+name: PendingStateAction
+address: '0x5c'
+kind: struct-field
+status: probable
+summary: A queued state value for a battle object. Commit handlers copy it into the current state word
+  and then clear it to zero.
+struct: BattleObject
+offset: '0x5c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_PendingStateAction is a 4-byte field at offset 0x5c of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PendingStateAction[[:space:]].*loc=0x5c$' bn6f/include/structs/BattleObject.inc
+  result: "146:\tu32 PendingStateAction // loc=0x5c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 68 lines in bn6f and cport/src/game use it, from ai_attackEmergeAtTargetPanel, ai_eventuallyRunsAIAttack_801AF44,
+    attack_emerge_at_panel, attack_emerge_at_target_panel, battleObject_dispatchActionHandler_801B394,
+    battleObject_initAndRunAI, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_PendingStateAction' bn6f | grep
+    -v '// symdb:'
+  result: '48 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_initAndRunAI_8016B02, battle_objectStatePendingCommit, battle_hoverBobObjectUpdate
+    and battle_objectCountdownPhaseOrReset_8016E3C each load this word, store it into CurStateActionPhaseAndPhaseInitialized,
+    and then store zero back into this field. This is a commit and clear pattern.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackEmergeAtTargetPanel loads the same word, shifts left by 16 and right by 24 to isolate
+    bits 8 to 15, so one byte of the value is read on its own. It also performs the same commit and clear
+    step later in the function.
+open_questions:
+- The context does not say what the byte in bits 8 to 15 selects, or what the rest of the word encodes
+  beyond being copied into the current state word.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_PendingStateAction in bn6f and cport/src/game;
+  claude haiku description)

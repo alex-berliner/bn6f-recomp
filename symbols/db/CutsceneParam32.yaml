@@ -1,0 +1,40 @@
+name: CutsceneParam32
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: Parameter passed in when a cutscene starts, which the camera slide command reads as a pointer
+  to a record holding target position values.
+struct: CutsceneState
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneState_CutsceneParam32 is a 1-byte field at offset 0x4 of struct CutsceneState.
+  refs:
+  - bn6f/include/structs/CutsceneState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CutsceneParam32[[:space:]].*loc=0x4$' bn6f/include/structs/CutsceneState.inc
+  result: "7:\tu8 CutsceneParam32 // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    StartCutscene, start_cutscene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_CutsceneParam32' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: StartCutscene stores the incoming parameter register r1 into this field, and start_cutscene
+    does the same with ST32, so the field is set once when the cutscene begins.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec loads this field and then reads values at offsets
+    0xc and 0x10 from the loaded address, so the stored parameter is used as a pointer to target coordinates.
+open_questions:
+- 'The name may be wrong: The name suggests a 32-bit value, and both writers store a full word, but the
+  struct header lists the size as 1 byte.'
+- The source of the parameter passed to StartCutscene is not in the context, and the layout of the record
+  it points to beyond offsets 0xc and 0x10 is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_CutsceneParam32 in bn6f and cport/src/game;
+  claude haiku description)

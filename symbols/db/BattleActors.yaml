@@ -1,0 +1,44 @@
+name: BattleActors
+address: '0xd0'
+kind: struct-field
+status: probable
+summary: Holds the actor records for both sides of the battle, with one 16-byte block per alliance, and
+  the player actor is found here.
+struct: BattleState
+offset: '0xd0'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BattleActors is a 0-byte field at offset 0xd0 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattleActors[[:space:]].*loc=0xd0$' bn6f/include/structs/BattleState.inc
+  result: "91:\tu0 BattleActors // loc=0xd0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from SpawnBattleObjectUsingBattleEntityConfig_8007368,
+    battleObject_findClosestEnemyBattleObject_80103F8, battle_findPlayer, find_closest_enemy, find_player_actor,
+    spawn_battle_objects_from_config, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BattleActors' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_findPlayer and find_player_actor compute alliance times 0x10 plus this offset, then scan
+    that block for the first actor whose type is 2, the player.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_findClosestEnemyBattleObject_80103F8 and find_closest_enemy use the same alliance
+    times 0x10 addressing to scan the enemy side for the closest target.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SpawnBattleObjectUsingBattleEntityConfig_8007368 and spawn_battle_objects_from_config copy 0x20
+    bytes at this offset, which matches two 16-byte alliance blocks.
+open_questions:
+- The direction of the 0x20-byte copy in the spawn routine is not clear from the snippet. Whether it loads
+  from or saves to AliveBattleActors is not shown, and the meaning of the starting index (0 or 4) for
+  each side is not clear.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BattleActors in bn6f and cport/src/game;
+  claude haiku description)

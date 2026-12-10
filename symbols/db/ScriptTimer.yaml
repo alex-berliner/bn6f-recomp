@@ -1,0 +1,37 @@
+name: ScriptTimer
+address: '0x18'
+kind: struct-field
+status: probable
+summary: A 32-bit script timer for the overworld player. A nonzero value means a script is controlling
+  the player's animation, and clearing it returns control to the normal direction-based animation.
+struct: S200ace0
+offset: '0x18'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS200ace0_ScriptTimer is a 4-byte field at offset 0x18 of struct S200ace0.
+  refs:
+  - bn6f/include/structs/S200ace0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScriptTimer[[:space:]].*loc=0x18$' bn6f/include/structs/S200ace0.inc
+  result: "19:\tu32 ScriptTimer // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from owPlayer_809E0FC, owPlayer_809E114, ow_setPlayerAnimByDirection,
+    set_player_anim_by_direction.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200ace0_ScriptTimer' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_setPlayerAnimByDirection and set_player_anim_by_direction both read this field and branch
+    when it is nonzero, so a nonzero value changes which animation source is used.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_809E0FC and owPlayer_809E114 both write zero to this field. owPlayer_809E0FC does this
+    when it turns on the special mode, and owPlayer_809E114 does it when the mode ends.
+open_questions:
+- The context has no code that counts this value down, so the name timer may be loose. It is also unclear
+  what unit the value uses and what sets a nonzero value at the start of a script.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS200ace0_ScriptTimer in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,38 @@
+name: OWPlayerNaviPaletteIndex
+address: '0x5'
+kind: struct-field
+status: probable
+summary: The palette index for the navi sprite of the overworld player, passed to the sprite palette routine
+  each frame.
+struct: S2000aa0
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2000aa0_OWPlayerNaviPaletteIndex is a 1-byte field at offset 0x5 of struct S2000aa0.
+  refs:
+  - bn6f/include/structs/S2000aa0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OWPlayerNaviPaletteIndex[[:space:]].*loc=0x5$' bn6f/include/structs/S2000aa0.inc
+  result: "14:\tu8 OWPlayerNaviPaletteIndex // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from SetOWPlayerNaviPaletteIndex, owPlayer_main,
+    store_ow_player_navi_palette_index, zero_ow_player_navi_palette_index.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2000aa0_OWPlayerNaviPaletteIndex' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_main loads this byte and passes it to sprite_setPalette, so the player's navi sprite
+    palette comes from this value each frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SetOWPlayerNaviPaletteIndex and store_ow_player_navi_palette_index both store a chosen palette
+    index into this byte, and zero_ow_player_navi_palette_index resets it to 0, so all of them treat it
+    as a palette index.
+open_questions:
+- The context does not show which palettes the index values map to, or which game events choose each index.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2000aa0_OWPlayerNaviPaletteIndex in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,41 @@
+name: TurnCounter
+address: '0x4'
+kind: struct-field
+status: probable
+summary: Counts the enemy's turns in the current attack phase, and resets to 0 when a threshold is reached
+  so the AI can switch behavior.
+struct: AIState
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIState_TurnCounter is a 1-byte field at offset 0x4 of struct AIState.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TurnCounter[[:space:]].*loc=0x4$' bn6f/include/structs/AIData.inc
+  result: "96:\tu8 TurnCounter // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 184 lines in bn6f and cport/src/game use it, from advance_move_step, aiAttack_beginSlideMove_8113350,
+    aiStepPanelTowardTarget_810DB20, ai_advanceAIActionCounters, ai_advanceTurnStateCounters, ai_attackCycleTick,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIState_TurnCounter' bn6f | grep -v '// symdb:'
+  result: '168 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_selectTurnPhaseAttack, ai_selectAttackBranch and battle_aiTurnHandler compare this byte against
+    thresholds (3, 3 and 5), and when it is at or above the threshold they store 0 back into it and take
+    the alternate branch.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_decideAttackPattern compares it against a value loaded from a table, which is difficulty-scaled
+    according to its description. sub_80F48E8 and battle_aiTurnHandler also compare it against 5. The
+    description of battle_aiTurnHandler says it advances the turn counters, which supports the counting
+    role.
+open_questions:
+- The lines that increment the counter are not in this context. The thresholds differ between functions
+  (3 and 5), so the exact rule for each phase is not confirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIState_TurnCounter in bn6f and cport/src/game;
+  claude haiku description)

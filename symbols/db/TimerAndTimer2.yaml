@@ -1,0 +1,40 @@
+name: TimerAndTimer2
+address: '0x20'
+kind: struct-field
+status: probable
+summary: A 32-bit view over Timer and Timer2 that holds a wait length in frames for the current battle
+  object phase. Writing it with a single store sets the low halfword (Timer) to the wait length and clears
+  Timer2.
+struct: BattleObject
+offset: '0x20'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_TimerAndTimer2 is a 4-byte field at offset 0x20 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TimerAndTimer2[[:space:]].*loc=0x20$' bn6f/include/structs/BattleObject.inc
+  result: "102:\tu32 TimerAndTimer2 // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 73 lines in bn6f and cport/src/game use it, from battleObject_initBriefCollisionObject_80C9BE8,
+    battle_actionWaitFrames, battle_bombObjectUpdate, battle_checkPanelAction, battle_landingPhase, battle_leapForwardPhaseHandler,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_TimerAndTimer2' bn6f | grep -v
+    '// symdb:'
+  result: '48 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectWaitThenNextAction and battle_waitPhaseThenSetCurAction store 0x1e with a single
+    str to start a 30-frame wait before the next action is set.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectTimedSelfDestruct, battle_objectDelayThenDestroyState, and battle_landingPhase
+    store the small values 3, 4, and 6 the same way to start waits of about 3, 4, and 6 frames.
+open_questions:
+- The code does not show how Timer is counted down during these waits. It is also unclear whether Timer
+  at 0x20 is used for anything besides this wait length.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_TimerAndTimer2 in bn6f and cport/src/game;
+  claude haiku description)

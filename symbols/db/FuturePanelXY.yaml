@@ -1,0 +1,43 @@
+name: FuturePanelXY
+address: '0x14'
+kind: struct-field
+status: probable
+summary: The combined destination panel of a battle object, read and written as one halfword. It is copied
+  into PanelXY when the object reaches it, and the sprite position is then recomputed.
+struct: BattleObject
+offset: '0x14'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_FuturePanelXY is a 2-byte field at offset 0x14 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FuturePanelXY[[:space:]].*loc=0x14$' bn6f/include/structs/BattleObject.inc
+  result: "73:\tu16 FuturePanelXY // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 32 lines in bn6f and cport/src/game use it, from ai_beginPanelSlideMove, arrive_at_future_panel,
+    battleAdvanceObjectPhase_8016D08, battleObject_applyVerticalMovement_8017992, battleObject_hpLanternInit_80DA07C,
+    battleObject_initFromHPTableByParam1_80CCFFC, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_FuturePanelXY' bn6f | grep -v
+    '// symdb:'
+  result: '24 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectArriveAtFuturePanel loads FuturePanelXY with ldrh, stores it into PanelXY with
+    strh, and then calls object_setCoordinatesFromPanels to move the sprite.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_continuePanelMoveStep and ai_beginPanelSlideMove use the same ldrh and strh pair to snap
+    the object onto its next panel before starting the next move.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_stepMoveToFuturePanel_8016730 reads FuturePanelY separately for the panel reservation
+    release, then performs the same halfword copy on arrival.
+open_questions:
+- The byte order is not shown directly. Offsets 0x14 for X and 0x15 for Y suggest X is the low byte, which
+  is an inference from the layout.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_FuturePanelXY in bn6f and cport/src/game;
+  claude haiku description)

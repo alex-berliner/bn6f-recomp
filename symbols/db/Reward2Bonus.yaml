@@ -1,0 +1,42 @@
+name: Reward2Bonus
+address: '0x36'
+kind: struct-field
+status: probable
+summary: A 16-bit value copied from a dying battle object's Param1 that the reward and item-drop rolls
+  read as a bonus or flag.
+struct: BattleState
+offset: '0x36'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_Reward2Bonus is a 2-byte field at offset 0x36 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Reward2Bonus[[:space:]].*loc=0x36$' bn6f/include/structs/BattleState.inc
+  result: "70:\tu16 Reward2Bonus // loc=0x36"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from battle_objectLingerThenDestroyPhase_80DA974,
+    battle_rollRandomItemDrops_80AA88C, battle_rollRewardAndBonus_80AA8E0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_Reward2Bonus' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectLingerThenDestroyPhase_80DA974 loads Param1 from the battle object and stores it
+    into this field during the death-linger phase.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_rollRewardAndBonus_80AA8E0 loads this field and stores it on the stack, where the context
+    calls it battleFlag, so the reward roll uses it as a flag.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_rollRandomItemDrops_80AA88C takes the current battle state's copy of this field as an
+    input value, so the drop roll also reads it.
+open_questions:
+- The meaning of the Param1 values written here, and whether the field is always a flag or can hold a
+  larger bonus amount, is not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_Reward2Bonus in bn6f and cport/src/game;
+  claude haiku description)

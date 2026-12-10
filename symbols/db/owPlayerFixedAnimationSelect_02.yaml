@@ -1,0 +1,43 @@
+name: owPlayerFixedAnimationSelect_02
+address: '0x2'
+kind: struct-field
+status: hypothesis
+summary: 'Overworld player animation byte: a fixed animation id when one is requested, and the facing
+  direction (masked to 0 to 7) when the fixed-animation event flag is not set.'
+struct: S200ace0
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS200ace0_owPlayerFixedAnimationSelect_02 is a 1-byte field at offset 0x2 of struct S200ace0.
+  refs:
+  - bn6f/include/structs/S200ace0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+owPlayerFixedAnimationSelect_02[[:space:]].*loc=0x2$'
+    bn6f/include/structs/S200ace0.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from owPlayer_809E0C8, owPlayer_RequestFixedAnimation_809E14C,
+    owPlayer_setS200ace0_fixedAnimationSelect_809e13c, owPlayer_sync_to_shared_struct, ow_player_updateCollisionAndPos_809D800,
+    update_player_collision_and_pos.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200ace0_owPlayerFixedAnimationSelect_02'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The per-frame update loads this byte and copies it into the player object's animation select
+    field, in both the assembly and the C version.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_809E0C8 writes the facing direction into this byte, masked with 7, only before event
+    flag 0x1719 is set, while owPlayer_RequestFixedAnimation_809E14C and owPlayer_setS200ace0_fixedAnimationSelect_809e13c
+    write a requested animation id here and raise that flag.
+open_questions:
+- 'The name may be wrong: The name suggests only a fixed animation id, but the position sync also writes
+  the facing direction into the same byte when the flag is not set.'
+- It is not clear how the animation id and facing value are told apart by the reader, and the context
+  does not say which animation ids exist.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS200ace0_owPlayerFixedAnimationSelect_02 in bn6f
+  and cport/src/game; claude haiku description)

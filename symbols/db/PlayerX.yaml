@@ -1,0 +1,44 @@
+name: PlayerX
+address: '0x24'
+kind: struct-field
+status: probable
+summary: The overworld player's saved X coordinate, used to put the player back at that position when
+  a map is entered.
+struct: GameState
+offset: '0x24'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_PlayerX is a 4-byte field at offset 0x24 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PlayerX[[:space:]].*loc=0x24$' bn6f/include/structs/GameState.inc
+  result: "52:\tu32 PlayerX // loc=0x24"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 56 lines in bn6f and cport/src/game use it, from ACDCTown_EnterMapGroup, AquariumComp_EnterMapGroup,
+    CentralArea_EnterMapGroup, CentralTown_EnterMapGroup, Comps1_EnterMapGroup, Comps2_EnterMapGroup,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_PlayerX' bn6f | grep -v '// symdb:'
+  result: '29 lines in 26 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/ow_player.s,
+    and 22 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: updatePlayerGameState_800107A, subsystem_launchMail and subsystem_launchChipTrader copy the
+    overworld player object's X value into PlayerX, and save_writeAndVerifyEWRAMToSRAM_803F79E copies
+    oOWPlayerObject_X into it as well.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: spawnOWPlayerObjectForEnterMap_809e064 reads PlayerX and stores it into the new overworld player
+    object's X field, so the saved value places the player on entry.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initNewGameData_8004DF0 zeroes PlayerX for a fresh save, and map_triggerEnterMapOnWarp_8005C04
+    stores a warp target X into it.
+open_questions:
+- What units or scale PlayerX uses, and what the map loaders (ACDCTown, AquariumComp, CentralArea) do
+  with the X, Y and Z values they read, since their full bodies are not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_PlayerX in bn6f and cport/src/game; claude
+  haiku description)

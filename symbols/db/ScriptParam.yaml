@@ -1,0 +1,40 @@
+name: ScriptParam
+address: '0x2c'
+kind: struct-field
+status: probable
+summary: A 32-bit word stored per sprite record, set through sprite_setUnk0x2c and read back through sprite_getUnk0x2c,
+  and cleared on reset.
+struct: ObjectSprite
+offset: '0x2c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_ScriptParam is a 4-byte field at offset 0x2c of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScriptParam[[:space:]].*loc=0x2c$' bn6f/include/structs/ObjectSprite.inc
+  result: "33:\tu32 ScriptParam // loc=0x2c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from init_sprite_fields, sprite_getUnk0x2c, sprite_initialize,
+    sprite_noShadow, sprite_setUnk0x2c.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_ScriptParam' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_setUnk0x2c stores a 32-bit value into this field at the record found from the sprite
+    ID in the object header.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_getUnk0x2c loads the same word from the same record, so the setter and getter form a
+    matched pair.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize and init_sprite_fields both zero this field during reset.
+open_questions:
+- Which script or game logic consumes this word, and what values it normally holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_ScriptParam in bn6f and cport/src/game;
+  claude haiku description)

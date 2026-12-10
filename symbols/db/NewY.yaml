@@ -1,0 +1,45 @@
+name: NewY
+address: '0x18'
+kind: struct-field
+status: probable
+summary: Target Y position that the cutscene camera glides toward during a smooth scroll.
+struct: CutsceneCameraInfo
+offset: '0x18'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneCameraInfo_NewY is a 4-byte field at offset 0x18 of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NewY[[:space:]].*loc=0x18$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: "19:\tu32 NewY // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    CutsceneCameraCmd_smooth_auto_scroll_to_pos, CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player,
+    CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor, scroll_to_pos_relative_to_player, smooth_scroll_to_soul_weapon_cursor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_NewY' bn6f | grep -v '//
+    symdb:'
+  result: '8 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos reads a signed halfword from the cutscene script,
+    shifts it left by 16, and stores it in NewY as the fixed Y destination.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player adds the overworld player
+    Y to an offset and stores the sum in NewY.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor stores the Y result of GetSoulWeaponCursorCameraCoords
+    in NewY, and cmd_80372ec writes NewY from the cutscene state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The slide code subtracts OldY from NewY to get the distance, and the cursor and cmd_80372ec
+    paths compare NewY with OldY to decide when the slide is finished.
+open_questions:
+- The context does not state the units or fixed point format of NewY.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneCameraInfo_NewY in bn6f and cport/src/game;
+  claude haiku description)

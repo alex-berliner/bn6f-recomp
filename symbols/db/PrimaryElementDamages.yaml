@@ -1,0 +1,41 @@
+name: PrimaryElementDamages
+address: '0x94'
+kind: struct-field
+status: probable
+summary: An array of 16-bit damage values, one per element type, that the barrier and element damage code
+  reads for the primary element of a collision.
+struct: CollisionData
+offset: '0x94'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_PrimaryElementDamages is a 0-byte field at offset 0x94 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PrimaryElementDamages[[:space:]].*loc=0x94$' bn6f/include/structs/CollisionData.inc
+  result: "191:\tu0 PrimaryElementDamages // loc=0x94"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from apply_barrier_damage, battleObject_updateBarrierStatus_801A802,
+    sub_3007692.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PrimaryElementDamages' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 shifts the element index left by one, adds the field
+    offset, loads a halfword, and compares it to zero. sub_3007692 loads the primary element index, doubles
+    it, and reads the halfword at this offset plus that index.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: apply_barrier_damage reads LD16(coll + oCollisionData_PrimaryElementDamages + index * 2) and
+    tests it for non-zero. sub_3007692 also reads the halfword at this array base directly and adds it
+    to the result of applyHeatOnGrassDamage_300766c.
+open_questions:
+- The element count is not known, and the field has size 0 because it is a trailing array. It is not clear
+  what the value at index 0 means in the direct read in sub_3007692. Where these values are written is
+  not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PrimaryElementDamages in bn6f and
+  cport/src/game; claude haiku description)

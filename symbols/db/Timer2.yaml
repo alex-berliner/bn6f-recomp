@@ -1,0 +1,46 @@
+name: Timer2
+address: '0x22'
+kind: struct-field
+status: probable
+summary: A 16-bit frame counter for the battle object's current action. Some phases count it down to zero
+  to end a wait or effect, and others count it up while the object moves.
+struct: BattleObject
+offset: '0x22'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_Timer2 is a 2-byte field at offset 0x22 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Timer2[[:space:]].*loc=0x22$' bn6f/include/structs/BattleObject.inc
+  result: "100:\tu16 Timer2 // loc=0x22"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 603 lines in bn6f and cport/src/game use it, from ai_fire3RandomOffsetShots, ai_scanTargetsAndBeginChargePhase,
+    ai_spawnAheadRandomHeightPhase, airspinObject_init_80D8908, airspin_activate, bassChipObject_80C3ACA,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Timer2' bn6f | grep -v '// symdb:'
+  result: '452 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_object_tickHitFlashAlpha_801641A and sub_8016520 load Timer2, subtract 1, store it back,
+    and branch when it reaches zero to move to the next step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_joinAlly_80163B4, battle_initBurrowedPhase, and battle_updateDashForwardPhase set
+    Timer2 to a fixed starting value (0x10, 0x1e, and 0) before the timed step begins.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_applyVerticalMovement_8017992 adds 1 to Timer2 each frame while the object travels
+    toward its target panel.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_initMoveStep_80178D4 writes Timer2 from r2 and only commits the step when that
+    value is nonzero, so the value acts as the number of frames for the move.
+open_questions:
+- The code does not show whether the counter ever runs in both directions for the same kind of action.
+  It is also unclear why movement counts up while the timed effects count down.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_Timer2 in bn6f and cport/src/game;
+  claude haiku description)

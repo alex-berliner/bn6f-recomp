@@ -1,0 +1,44 @@
+name: LoserSide
+address: '0x10'
+kind: struct-field
+status: probable
+summary: The side that lost the battle, stored as a side id that the win, lose, and pre-battle paths set
+  and the effect sync code reads.
+struct: BattleState
+offset: '0x10'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_LoserSide is a 1-byte field at offset 0x10 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LoserSide[[:space:]].*loc=0x10$' bn6f/include/structs/BattleState.inc
+  result: "33:\tu8 LoserSide // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 14 lines in bn6f and cport/src/game use it, from battle_runLoserSequence_800825A, battle_runVictorySequence_80081A4,
+    battle_startLoseSequence, battle_stepDefeatSequence, battle_stepLoseSequence, battle_syncEffectSlotBetweenBuffers_802C9EA,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_LoserSide' bn6f | grep -v '//
+    symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The victory, winner announce, pre-battle tick, and defeat handlers all copy the PlayerSide byte
+    into this field, so each one records the player side as the loser on first entry.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The lose handlers (battle_runLoserSequence_800825A, sub_8008764, battle_updateLoseSequence,
+    battle_stepLoseSequence) flip the stored value with an exclusive-or of 1 and then start the lose effect.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_syncEffectSlotBetweenBuffers_802C9EA loads this field and tests it for zero to choose
+    a branch while copying effect data between the two side buffers.
+open_questions:
+- The context does not confirm which value (0 or 1) means which side. It is also unclear why the victory
+  and pre-battle paths copy PlayerSide into this field, and where the value flipped by the lose handlers
+  comes from.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_LoserSide in bn6f and cport/src/game;
+  claude haiku description)

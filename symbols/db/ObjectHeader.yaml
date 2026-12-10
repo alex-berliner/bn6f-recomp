@@ -1,0 +1,27 @@
+name: ObjectHeader
+address: '0x0'
+kind: struct-field
+status: hypothesis
+summary: Field ObjectHeader of struct ObjectHeader (0 byte(s) at 0x0); meaning not yet established.
+struct: ObjectHeader
+offset: '0x0'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectHeader_ObjectHeader is a 0-byte field at offset 0x0 of struct ObjectHeader.
+  refs:
+  - bn6f/include/structs/ObjectHeader.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ObjectHeader[[:space:]].*loc=0x0$' bn6f/include/structs/ObjectHeader.inc
+  result: "6:\tu0 ObjectHeader // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectHeader_ObjectHeader' bn6f | grep -v
+    '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectHeader_ObjectHeader in bn6f and cport/src/game;
+  claude haiku description)

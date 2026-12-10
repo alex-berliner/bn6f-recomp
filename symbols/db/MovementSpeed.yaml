@@ -1,0 +1,47 @@
+name: MovementSpeed
+address: '0x4'
+kind: struct-field
+status: probable
+summary: The speed of the NPC's current walk, hop, leap, or vertical move, which also sets how many frames
+  the move lasts.
+struct: OverworldNPCObject
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_MovementSpeed is a 1-byte field at offset 0x4 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MovementSpeed[[:space:]].*loc=0x4$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "8:\tu8 MovementSpeed // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 21 lines in bn6f and cport/src/game use it, from NPCCommand_change_movement_direction, NPCCommand_init_diagonal_leap,
+    NPCCommand_init_hop, NPCCommand_init_leap, NPCCommand_init_native_callback_with_args, NPCCommand_init_vertical_movement,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_MovementSpeed' bn6f | grep
+    -v '// symdb:'
+  result: '16 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_nonCutsceneMovementInit_809E704 divides a constant by MovementSpeed to compute the step
+    timer, so the speed sets how long one 8 pixel step takes.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_doVerticalMovement_809e84e and npc_doDiagonalMovement_809E878 decrement MovementSpeed each
+    frame and stop when it reaches zero, so it counts down the frames of the move.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_initHopMovement_809e8fc, npc_initLeapMovement_809e944, and npc_initDiagonalLeapMovement_809e9c0
+    shift MovementSpeed left by 12 to build the scaled hop or leap delta values.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_init_hop copies the first script operand into MovementSpeed, so the overworld script
+    sets the speed for the hop or leap command.
+open_questions:
+- The exact unit of the value is unclear. It works as both a speed and a frame count, and the context
+  does not show the full range of values.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MovementSpeed in bn6f and cport/src/game;
+  claude haiku description)

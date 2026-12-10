@@ -1,0 +1,42 @@
+name: BubbleSourceObjectPtr
+address: '0x54'
+kind: struct-field
+status: probable
+summary: Pointer to the related battle object whose BUBBLED flag must be set for the bubble check to kill
+  this object.
+struct: AIData
+offset: '0x54'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_BubbleSourceObjectPtr is a 4-byte field at offset 0x54 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BubbleSourceObjectPtr[[:space:]].*loc=0x54$' bn6f/include/structs/AIData.inc
+  result: "63:\tu32 BubbleSourceObjectPtr // loc=0x54"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battleObject_killIfBubbleFlag, battleObject_killIfBubbleFlag_801B9BC,
+    battle_spawnEnemyObject.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_BubbleSourceObjectPtr' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnEnemyObject stores a value from the stack into this field when the enemy object
+    is created, so it is set at spawn.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_killIfBubbleFlag_801B9BC loads the field and returns early when it is zero, so
+    the check only runs when a related object is present.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_killIfBubbleFlag in the C port reads the field as bubbleSource, which matches the
+    assembly use as a reference to the related object.
+open_questions:
+- The stack value that battle_spawnEnemyObject stores is not identified in the context, so the exact object
+  it points to at spawn is unclear.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_BubbleSourceObjectPtr in bn6f and cport/src/game;
+  claude haiku description)

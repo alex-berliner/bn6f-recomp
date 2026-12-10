@@ -1,0 +1,37 @@
+name: MovementFlagBackup
+address: '0x1e'
+kind: struct-field
+status: hypothesis
+summary: One-byte copy of the NPC's movement flag byte at offset 0x0a, saved on chatbox entry and restored
+  on return to standard state.
+struct: OverworldNPCObject
+offset: '0x1e'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_MovementFlagBackup is a 1-byte field at offset 0x1e of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MovementFlagBackup[[:space:]].*loc=0x1e$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "69:\tu8 MovementFlagBackup // loc=0x1e"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from npc_beginChatboxState_809F5FC, npc_resetToStandardState_809F612.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_MovementFlagBackup' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_beginChatboxState_809F5FC copies MovementFlag_0a into MovementFlagBackup before setting
+    the NPC to the chatbox state, stashing its movement flags.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_resetToStandardState_809F612 copies MovementFlagBackup back into MovementFlag_0a, restoring
+    the stashed movement flags when the NPC goes back to standard state.
+open_questions:
+- The individual bits of the movement flag byte are not described in the context, so their exact meanings
+  are unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MovementFlagBackup in bn6f and
+  cport/src/game; claude haiku description)

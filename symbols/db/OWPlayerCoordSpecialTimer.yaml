@@ -1,0 +1,41 @@
+name: OWPlayerCoordSpecialTimer
+address: '0x10'
+kind: struct-field
+status: probable
+summary: Frames left in a timed overworld player movement step, set from a script parameter and counted
+  down each frame.
+struct: CutsceneState
+offset: '0x10'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneState_OWPlayerCoordSpecialTimer is a 1-byte field at offset 0x10 of struct CutsceneState.
+  refs:
+  - bn6f/include/structs/CutsceneState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OWPlayerCoordSpecialTimer[[:space:]].*loc=0x10$' bn6f/include/structs/CutsceneState.inc
+  result: "17:\tu8 OWPlayerCoordSpecialTimer // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from CutsceneCmd_move_player_in_facing_direction,
+    CutsceneCmd_ow_player_coord_special, coord_special_step, move_player_in_facing_direction.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_OWPlayerCoordSpecialTimer' bn6f
+    | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'CutsceneCmd_ow_player_coord_special reads a script byte with ReadMapScriptByte and stores it
+    into the timer on the first frame. On later frames it loads the byte, subtracts 1, and stores it back.
+    The C version coord_special_step does the same: it stores timer_value, then reads it and subtracts
+    1.'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCmd_move_player_in_facing_direction stores a script parameter into the timer, then decrements
+    it on each frame while calling owPlayer_offsetS200ace0Coords_809e1fa. The C version move_player_in_facing_direction
+    stores duration into the timer and reads it back as framesLeft, decreasing it each frame.
+open_questions:
+- What happens when the timer reaches zero, and what unit the script parameter is measured in, is not
+  shown in the context. The exact role of the 0x41 parameter is also unclear.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_OWPlayerCoordSpecialTimer in bn6f
+  and cport/src/game; claude haiku description)

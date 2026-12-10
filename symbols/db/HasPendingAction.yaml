@@ -1,0 +1,32 @@
+name: HasPendingAction
+address: '0x19'
+kind: struct-field
+status: hypothesis
+summary: A flag that marks an action as queued when OK is pressed, so the menu runs the chosen action
+  when it is nonzero.
+struct: S20364C0
+offset: '0x19'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_HasPendingAction is a 1-byte field at offset 0x19 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HasPendingAction[[:space:]].*loc=0x19$' bn6f/include/structs/S20364C0.inc
+  result: "34:\tu8 HasPendingAction // loc=0x19"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from custMenuPressOK_8028D3A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_HasPendingAction' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenuPressOK_8028D3A calls custom_resetSelectedChipState_80293F8, then loads this byte and
+    skips the action branch when it is zero, so the chosen action runs only when the byte is nonzero.
+open_questions:
+- What sets this byte before OK is pressed, and which kinds of actions it can queue.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_HasPendingAction in bn6f and cport/src/game;
+  claude haiku description)

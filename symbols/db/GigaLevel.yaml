@@ -1,0 +1,32 @@
+name: GigaLevel
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: A per navi byte that holds the navi's default Giga level, copied from the navi's default table
+  when the battle stats are set up.
+struct: NaviStats
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_GigaLevel is a 1-byte field at offset 0xc of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+GigaLevel[[:space:]].*loc=0xc$' bn6f/include/structs/NaviStats.inc
+  result: "18:\tu8 GigaLevel // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from init_8013B64.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_GigaLevel' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_8013B64 copies byte 7 of the 16 byte per navi table into this field, the same way it sets
+    MegaLevel from byte 6.
+open_questions:
+- Which battle code reads this field after setup, since the context only shows it being written with a
+  default value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_GigaLevel in bn6f and cport/src/game;
+  claude haiku description)

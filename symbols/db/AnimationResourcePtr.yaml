@@ -1,0 +1,44 @@
+name: AnimationResourcePtr
+address: '0x18'
+kind: struct-field
+status: probable
+summary: Base address of the sprite's animation resource block. Animation, sub-frame and frame entries
+  are found by adding offsets from the block to this base.
+struct: ObjectSprite
+offset: '0x18'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_AnimationResourcePtr is a 4-byte field at offset 0x18 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AnimationResourcePtr[[:space:]].*loc=0x18$' bn6f/include/structs/ObjectSprite.inc
+  result: "28:\tu32 AnimationResourcePtr // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from _sprite_loadAnimationData, _sprite_update, get_shadow_offset,
+    init_sprite_fields, sprite_getShadowOffsetForFrame_80030BA, sprite_initialize.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_AnimationResourcePtr' bn6f |
+    grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _sprite_loadAnimationData loads this pointer, reads an offset from the block at the base, and
+    adds the base to get the sub-frame address.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _sprite_update loads this pointer and adds a table offset to it to reach the frame data.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize stores this base plus 4 as the starting value of the field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_getShadowOffsetForFrame_80030BA adds a sub-frame offset to this base and then loads the
+    shadow entry by frame index.
+open_questions:
+- The exact layout of the resource block is not shown, and it is unclear why the initial value is the
+  base plus 4.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_AnimationResourcePtr in bn6f and cport/src/game;
+  claude haiku description)

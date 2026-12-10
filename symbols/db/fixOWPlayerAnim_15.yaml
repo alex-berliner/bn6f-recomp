@@ -1,0 +1,39 @@
+name: fixOWPlayerAnim_15
+address: '0x15'
+kind: struct-field
+status: probable
+summary: Flag that locks the overworld player into a fixed animation mode, stopping normal movement and
+  trigger checks while set.
+struct: S200ace0
+offset: '0x15'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS200ace0_fixOWPlayerAnim_15 is a 1-byte field at offset 0x15 of struct S200ace0.
+  refs:
+  - bn6f/include/structs/S200ace0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+fixOWPlayerAnim_15[[:space:]].*loc=0x15$' bn6f/include/structs/S200ace0.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from owMapObject_handlePlayerInteract_809D9E0, owPlayer_809E0FC,
+    owPlayer_809E114, owPlayer_809e218, ow_player_updateCollisionAndPos_809D800, update_player_collision_and_pos.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200ace0_fixOWPlayerAnim_15' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_809E0FC sets this flag to TRUE and clears the script timer, while owPlayer_809E114
+    sets it to FALSE and clears the script timer.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_player_updateCollisionAndPos_809D800 and owMapObject_handlePlayerInteract_809D9E0 both branch
+    away from their normal path when the flag is nonzero, and owPlayer_809e218 only stores the script
+    timer when the flag is set.
+open_questions:
+- The context gives no description for owPlayer_809E114, so its exact role is inferred only from the flag
+  it clears.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS200ace0_fixOWPlayerAnim_15 in bn6f and cport/src/game;
+  claude haiku description)

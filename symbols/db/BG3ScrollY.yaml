@@ -1,0 +1,47 @@
+name: BG3ScrollY
+address: '0x1a'
+kind: struct-field
+status: probable
+summary: Vertical scroll position of the BG3 background layer.
+struct: RenderInfo
+offset: '0x1a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oRenderInfo_BG3ScrollY is a 2-byte field at offset 0x1a of struct RenderInfo.
+  refs:
+  - bn6f/include/structs/RenderInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BG3ScrollY[[:space:]].*loc=0x1a$' bn6f/include/structs/RenderInfo.inc
+  result: "19:\tu16 BG3ScrollY // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 20 lines in bn6f and cport/src/game use it, from BGScrollCB_BG3Diagonal3to2Scroll, BGScrollCB_BG3DownScroll,
+    BGScrollCB_BG3UpScroll, camera_CopyScrollToRenderLayers_80302F8, camera_applyScrollToBgLayers_8030158,
+    clear_render_info, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_BG3ScrollY' bn6f | grep -v '//
+    symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: BGScrollCB_BG3UpScroll and BGScrollCB_BG3DownScroll both store a vertical scroll value into
+    this field each frame, one moving up and one moving down. This shows the field is the BG3 vertical
+    scroll.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: BGScrollCB_BG3Diagonal3to2Scroll stores a separate value into this field alongside the BG2 X
+    scroll, which makes it the Y half of a diagonal BG3 scroll.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_CopyScrollToRenderLayers_80302F8 and camera_applyScrollToBgLayers_8030158 also write
+    this field, using the camera position and its frame-to-frame delta.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: renderInfo_8001788 and render_ClearScrollOffsets_8030336 set this field to zero, which resets
+    it at the start of a frame or when clearing offsets.
+open_questions:
+- The camera functions write this field as well, so it is not only a BG3 effect value. The context does
+  not show which layer the camera is meant to move by this value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oRenderInfo_BG3ScrollY in bn6f and cport/src/game;
+  claude haiku description)

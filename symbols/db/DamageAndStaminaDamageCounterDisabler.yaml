@@ -1,0 +1,46 @@
+name: DamageAndStaminaDamageCounterDisabler
+address: '0x2c'
+kind: struct-field
+status: hypothesis
+summary: A 4-byte value taken from the spawn parameter r6 and kept on the battle object, then passed back
+  out as r6 when the object spawns collision regions and panel objects.
+struct: BattleObject
+offset: '0x2c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_DamageAndStaminaDamageCounterDisabler is a 4-byte field at offset 0x2c of struct
+    BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DamageAndStaminaDamageCounterDisabler[[:space:]].*loc=0x2c$'
+    bn6f/include/structs/BattleObject.inc
+  result: "126:\tu32 DamageAndStaminaDamageCounterDisabler // loc=0x2c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 631 lines in bn6f and cport/src/game use it, from BasicBattleObjectInitialize, abort_attack,
+    ai_abortAttack, ai_attackHoldOnPanel, ai_chargeAttackLaunch, ai_fire3RandomOffsetShots, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_DamageAndStaminaDamageCounterDisabler'
+    bn6f | grep -v '// symdb:'
+  result: '487 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: BasicBattleObjectInitialize stores the incoming r6 value into this field, and sub_80B84EC does
+    the same when it sets up its object.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_initNaviObject_8016F56 clears this field to 0 during its init state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80180EC, sub_8018186, sub_80B8512, sub_80B8564, battle_lobbedProjectileLandPhase and sub_80B8870
+    each load this field into r6 before calling object_spawnCollisionRegion, object_spawnDimmingCollisionRegion,
+    battle_spawnFieldPanelObject or battle_spawnA3SetupObject.
+open_questions:
+- 'The name may be wrong: The visible code only forwards this value as r6 into spawn calls. Nothing in
+  the context shows it disabling damage or stamina counting, so the name is not confirmed.'
+- What the r6 argument means inside object_spawnCollisionRegion and the related spawn helpers is not shown
+  in the context, so the actual effect of this value is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_DamageAndStaminaDamageCounterDisabler
+  in bn6f and cport/src/game; claude haiku description)

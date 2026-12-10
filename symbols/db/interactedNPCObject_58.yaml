@@ -1,0 +1,44 @@
+name: interactedNPCObject_58
+address: '0x58'
+kind: struct-field
+status: probable
+summary: Pointer to the overworld NPC object that the player is currently interacting with, set when a
+  nearby interactable NPC is found.
+struct: OWPlayerObject
+offset: '0x58'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWPlayerObject_interactedNPCObject_58 is a 4-byte field at offset 0x58 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+interactedNPCObject_58[[:space:]].*loc=0x58$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "45:\tu32 interactedNPCObject_58 // loc=0x58"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from owPlayer_triggerNpcChat, ow_findInteractableNPC_809E01C,
+    ow_player_setCounterTalkStateAfterNpcInteract_809D7C8, trigger_npc_chat.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_interactedNPCObject_58' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_findInteractableNPC_809E01C scans the NPC array for the first live NPC whose interaction
+    is not disabled and stores that NPC pointer into this slot of the player object.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_triggerNpcChat loads this slot, then reads the NPC's InteractionLocked byte to decide
+    whether the chat can start. It also copies the player's facing direction onto the NPC side before
+    entering chat.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_player_setCounterTalkStateAfterNpcInteract_809D7C8 loads this slot after the interaction
+    and reads the NPC's MovementFlag_0a byte, comparing it to 4 to choose the follow-up player state.
+open_questions:
+- The context does not show whether the slot is cleared after the interaction ends. In the find function
+  the store happens before a zero is loaded into r0, so it is unclear whether that zero is also written
+  to the slot on the failure path.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_interactedNPCObject_58 in bn6f and
+  cport/src/game; claude haiku description)

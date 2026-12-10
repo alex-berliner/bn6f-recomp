@@ -1,0 +1,27 @@
+name: Undetected_88
+address: '0x88'
+kind: struct-field
+status: hypothesis
+summary: Field Undetected_88 of struct OWPlayerObject (4 byte(s) at 0x88); meaning not yet established.
+struct: OWPlayerObject
+offset: '0x88'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWPlayerObject_Undetected_88 is a 4-byte field at offset 0x88 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Undetected_88[[:space:]].*loc=0x88$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "129:\t\tu32 Undetected_88 // loc=0x88"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_Undetected_88' bn6f | grep
+    -v '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_Undetected_88 in bn6f and cport/src/game;
+  claude haiku description)

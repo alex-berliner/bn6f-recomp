@@ -1,0 +1,33 @@
+name: CurState_CurAction
+address: '0x8'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit combined state value at the start of the battle object, where the high byte overlaps
+  CurAction, used to set a combined current state word.
+struct: BattleObject
+offset: '0x8'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_CurState_CurAction is a 2-byte field at offset 0x8 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurState_CurAction[[:space:]].*loc=0x8$' bn6f/include/structs/BattleObject.inc
+  result: "44:\tu16 CurState_CurAction // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from sub_80C8AC8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_CurState_CurAction' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80C8AC8 stores the constant CUR_STATE_UPDATE into this field as a halfword, which means
+    it writes both bytes at offset 0x8 and 0x9 at once.
+open_questions:
+- The value of CUR_STATE_UPDATE and what the low byte at offset 0x8 holds are not shown. Only one using
+  function is in the context, so the role cannot be confirmed from agreeing uses.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurState_CurAction in bn6f and cport/src/game;
+  claude haiku description)

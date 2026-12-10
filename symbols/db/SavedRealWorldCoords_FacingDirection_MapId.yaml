@@ -1,0 +1,42 @@
+name: SavedRealWorldCoords_FacingDirection_MapId
+address: '0x34'
+kind: struct-field
+status: hypothesis
+summary: A zero-size marker at the start of the saved overworld player block, used as a base offset to
+  reach the saved real-world coordinates, facing direction and map id.
+struct: GameState
+offset: '0x34'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_SavedRealWorldCoords_FacingDirection_MapId is a 0-byte field at offset 0x34 of struct
+    GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedRealWorldCoords_FacingDirection_MapId[[:space:]].*loc=0x34$'
+    bn6f/include/structs/GameState.inc
+  result: "57:\tu0 SavedRealWorldCoords_FacingDirection_MapId // loc=0x34"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from map_triggerEnterMapOnWarp_8005C04, trigger_enter_map_on_warp.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_SavedRealWorldCoords_FacingDirection_MapId'
+    bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: map_triggerEnterMapOnWarp_8005C04 loads this offset into r6 on the warp-to-internet path, then
+    jumps to a label that uses the offset to select the saved player info. This shows it is an address
+    anchor, not a stored value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C port of the same function, trigger_enter_map_on_warp, refers to the same offset, but the
+    context shows it as an unresolved expression. This is the same function, so it does not count as a
+    second independent user.
+open_questions:
+- The context does not show the bytes or fields that follow this offset. It is unclear whether the real-world
+  X, Y, Z, facing and map id fields are contiguous with it, and why the C port only shows it as an unresolved
+  expression.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_SavedRealWorldCoords_FacingDirection_MapId
+  in bn6f and cport/src/game; claude haiku description)

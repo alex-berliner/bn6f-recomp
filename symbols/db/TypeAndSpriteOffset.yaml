@@ -1,0 +1,42 @@
+name: TypeAndSpriteOffset
+address: '0x2'
+kind: struct-field
+status: probable
+summary: The upper nibble of byte 2 of an object header, taken as byte 2 AND 0xF0, is the offset from
+  the header to the object's attached sprite data block.
+struct: ObjectHeader
+offset: '0x2'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectHeader_TypeAndSpriteOffset is a 0-byte field at offset 0x2 of struct ObjectHeader.
+  refs:
+  - bn6f/include/structs/ObjectHeader.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TypeAndSpriteOffset[[:space:]].*loc=0x2$' bn6f/include/structs/ObjectHeader.inc
+  result: "17:\tu0 TypeAndSpriteOffset // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 48 lines in bn6f and cport/src/game use it, from clear_final_palette, disable_sprite_alpha,
+    get_mosaic_scaling_params, get_shadow_offset, load_object_sprite, set_obj_window_mode, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectHeader_TypeAndSpriteOffset' bn6f | grep
+    -v '// symdb:'
+  result: '32 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_update runs its sprite routine on the sprite struct at header plus (byte 2 AND 0xF0).
+    It loads the byte with ldrb, then masks it with lsr 4 and lsl 4.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_loadAnimationData, sprite_load, sprite_setAlpha, and sprite_makeUnscalable use the same
+    ldrb, lsr, lsl sequence to find the attached sprite block before acting on it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_getMosaicScalingParameters applies the same byte read to the object pointer in r0 rather
+    than r5, so the field is handled the same way even though the register differs.
+open_questions:
+- None of these functions read the low nibble, so the Type part of the name is not confirmed. The struct
+  listing gives size 0, but every access is a single byte load at offset 2.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectHeader_TypeAndSpriteOffset in bn6f and cport/src/game;
+  claude haiku description)

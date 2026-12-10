@@ -1,0 +1,42 @@
+name: ChipUseDelayAlt
+address: '0x15'
+kind: struct-field
+status: probable
+summary: Frame countdown that blocks chip use for a battle object after it has used a chip. While it is
+  nonzero, the player input is ignored.
+struct: AIData
+offset: '0x15'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_ChipUseDelayAlt is a 1-byte field at offset 0x15 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChipUseDelayAlt[[:space:]].*loc=0x15$' bn6f/include/structs/AIData.inc
+  result: "29:\tu8 ChipUseDelayAlt // loc=0x15"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines use it, from battle_tickBattleObject_80107D4, object_exitAttackState_801171C, per_frame_ai_update,
+    pwrAtkRelated_readsFromJoypad_8012FC8, update_burst_shot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_ChipUseDelayAlt' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The per-frame tick routine decrements this byte while it is nonzero. per_frame_ai_update calls
+    tick_down_u8 on it, which matches the same countdown.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: When an attack state ends, object_exitAttackState copies the chip use delay from the attack
+    variables into this field, which starts the countdown after a chip use.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The player input routine stops reading chip input when this byte is nonzero. update_burst_shot
+    also checks whether it is nonzero before acting.
+open_questions:
+- The Alt suffix does not say how this copy differs from the plain chip use delay field, and the context
+  does not explain why two copies exist.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_ChipUseDelayAlt in bn6f and cport/src/game;
+  claude haiku description)

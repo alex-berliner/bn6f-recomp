@@ -1,0 +1,41 @@
+name: HitModifierBase
+address: '0xe'
+kind: struct-field
+status: probable
+summary: The base hit modifier value stored for a collision. Hit code combines it with other factors,
+  and self-collision sets it to 1.
+struct: CollisionData
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_HitModifierBase is a 1-byte field at offset 0xe of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitModifierBase[[:space:]].*loc=0xe$' bn6f/include/structs/CollisionData.inc
+  result: "113:\tu8 HitModifierBase // loc=0xe"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from apply_self_collision, battle_SetObjectHitModifier_8019F86,
+    object_applySelfCollision_8019F44, object_setupCollisionData, object_updateCollisionData, setup_collision_data,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitModifierBase' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setupCollisionData and object_updateCollisionData each store an incoming hit modifier
+    value into this byte, and battle_SetObjectHitModifier_8019F86 stores a value into it through a separate
+    call. All three set it from a caller-supplied value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_applySelfCollision_8019F44 and apply_self_collision store 1 into this byte on the self-damage
+    path, alongside the SelfDamage handling. This shows the field holds a modifier value applied to the
+    collision's hit computation.
+open_questions:
+- The exact arithmetic that combines this base value with element multipliers and other modifiers in battle_processCollisionHit
+  is not in the context, so it is unclear whether it multiplies, adds, or selects.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_HitModifierBase in bn6f and cport/src/game;
+  claude haiku description)

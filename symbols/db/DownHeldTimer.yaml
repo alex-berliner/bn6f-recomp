@@ -1,0 +1,26 @@
+name: DownHeldTimer
+address: '0xf'
+kind: struct-field
+status: hypothesis
+summary: Field DownHeldTimer of struct Joypad (1 byte(s) at 0xf); meaning not yet established.
+struct: Joypad
+offset: '0xf'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oJoypad_DownHeldTimer is a 1-byte field at offset 0xf of struct Joypad.
+  refs:
+  - bn6f/include/structs/Joypad.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DownHeldTimer[[:space:]].*loc=0xf$' bn6f/include/structs/Joypad.inc
+  result: "35:\tu8 DownHeldTimer // loc=0xf"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oJoypad_DownHeldTimer' bn6f | grep -v '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oJoypad_DownHeldTimer in bn6f and cport/src/game;
+  claude haiku description)

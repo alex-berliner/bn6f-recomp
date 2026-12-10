@@ -1,0 +1,39 @@
+name: HopDeltaCompounded
+address: '0x48'
+kind: struct-field
+status: probable
+summary: Running vertical velocity of an NPC during a hop or leap. It starts at the movement speed shifted
+  left by 12 and each frame is added to the NPC's Z height.
+struct: OverworldNPCObject
+offset: '0x48'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_HopDeltaCompounded is a 4-byte field at offset 0x48 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HopDeltaCompounded[[:space:]].*loc=0x48$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "91:\t\tu32 HopDeltaCompounded // loc=0x48"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from hop_advance, npc_initHopMovement_809e8fc, npc_initLeapMovement_809e944,
+    npc_init_hop_movement, npc_updateDiagonalLeapMovement_809e9da, npc_updateHopMovement_809e916, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_HopDeltaCompounded' bn6f
+    | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_initHopMovement and npc_initLeapMovement load MovementSpeed, shift it left by 12, and store
+    the result here as the starting value of the jump.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_updateHopMovement, npc_updateLeapMovement, and npc_updateDiagonalLeapMovement each add HopDelta
+    to this field every frame, store it back, and then add it to Z. The diagonal leap also compares it
+    with 0 to decide when the NPC has started to fall.
+open_questions:
+- The exact fixed point scale and the units of HopDelta are not shown in the context, so the scale of
+  the 12 bit shift is not confirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_HopDeltaCompounded in bn6f and
+  cport/src/game; claude haiku description)

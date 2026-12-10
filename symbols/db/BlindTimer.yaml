@@ -1,0 +1,52 @@
+name: BlindTimer
+address: '0x20'
+kind: struct-field
+status: probable
+summary: Remaining frames of the Blind status on a battle object. It counts down each frame and is cleared
+  when the status ends.
+struct: CollisionData
+offset: '0x20'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_BlindTimer is a 2-byte field at offset 0x20 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BlindTimer[[:space:]].*loc=0x20$' bn6f/include/structs/CollisionData.inc
+  result: "134:\tu16 BlindTimer // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from apply_blind_status, battle_applyBlindStatus,
+    battle_applyPanelEventF6Status, battle_clearObjectStatusFlagsAndTimers_801A264, battle_setBlind, object_tickStatusEffectTimers_800E730,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BlindTimer' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_applyBlindStatus sets this timer to 0x12c (300 frames, described as 5 seconds) and sets
+    the 0x20 flag with object_setFlag2.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_setBlind sets this timer to 0x258 (600 frames) and sets the same 0x20 flag.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_applyPanelEventF6Status sets this timer to 0x4b0 (1200 frames) when an object stands
+    on the 0xF6 panel.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_tickStatusEffectTimers_800E730 reads, subtracts 1, and stores the timer each frame, then
+    branches to a path that loads 0x2000 once the timer is no longer positive. The C tick_status_effect_timers
+    function counts this timer down and zeroes it when it ends.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clearObjectStatusFlagsAndTimers_801A264 zeroes this timer, which removes blind when the
+    status is cleared.
+open_questions:
+- The flag cleared at timer end is loaded as 0x2000, but the code shown does not name it, so the exact
+  flag that ends blind is unconfirmed. The 60 frames per second conversion is assumed from the 5 second
+  comment.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_BlindTimer in bn6f and cport/src/game;
+  claude haiku description)

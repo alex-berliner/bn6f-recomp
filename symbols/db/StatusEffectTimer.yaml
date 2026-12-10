@@ -1,0 +1,46 @@
+name: StatusEffectTimer
+address: '0x1e'
+kind: struct-field
+status: probable
+summary: Duration counter for a status effect that is set to 300 or 600 frames by two setter functions
+  and cleared when statuses end.
+struct: CollisionData
+offset: '0x1e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_StatusEffectTimer is a 2-byte field at offset 0x1e of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StatusEffectTimer[[:space:]].*loc=0x1e$' bn6f/include/structs/CollisionData.inc
+  result: "133:\tu16 StatusEffectTimer // loc=0x1e"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 15 lines in bn6f and cport/src/game use it, from battle_clearObjectStatusFlagsAndTimers_801A264,
+    object_tickStatusEffectTimers_800E730, sub_8013EE6, sub_8013F14, tick_status_effect_timers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StatusEffectTimer' bn6f | grep
+    -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_8013EE6 stores 0x12c (300 frames) to this timer, the same value battle_applyBlindStatus
+    uses for the blind duration of 5 seconds.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_8013F14 stores 0x258 (600 frames) to this timer, the same value battle_setBlind uses for
+    its blind duration.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clearObjectStatusFlagsAndTimers_801A264 zeroes this timer as part of clearing all status
+    timers on an object.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_tickStatusEffectTimers_800E730 stores 0 to this timer in two places, which suggests it
+    is zeroed when a status ends. The C tick_status_effect_timers function also zeroes it in two places.
+open_questions:
+- The two setter functions are unnamed, so the status they start is unknown. The shown tick code zeroes
+  this timer but does not show it being counted down, so the countdown may happen elsewhere.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_StatusEffectTimer in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,43 @@
+name: StatusEffectBase
+address: '0x10'
+kind: struct-field
+status: probable
+summary: Status effect ID set on a battle object by a collision before final resolution; zero means no
+  status is set.
+struct: CollisionData
+offset: '0x10'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_StatusEffectBase is a 1-byte field at offset 0x10 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StatusEffectBase[[:space:]].*loc=0x10$' bn6f/include/structs/CollisionData.inc
+  result: "115:\tu8 StatusEffectBase // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from apply_self_collision, battleObject_snakeArmSpawn_80D6A44,
+    object_applySelfCollision_8019F44, object_setCollisionStatusEffect1, set_collision_status_effect,
+    snake_arm_spawn.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StatusEffectBase' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_applySelfCollision_8019F44 and apply_self_collision both write the value 0x10 to this
+    byte under a flag condition, and set HitModifierBase to 1 alongside it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setCollisionStatusEffect1 and set_collision_status_effect store a status value into this
+    byte, so other code can set it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_snakeArmSpawn_80D6A44 and snake_arm_spawn read this byte and branch on whether
+    it is zero, so the SnakeArm spawn path depends on whether a status is set.
+open_questions:
+- The game meaning of status 0x10 is not stated. The context also does not show how StatusEffectFinal
+  is derived from this base value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_StatusEffectBase in bn6f and cport/src/game;
+  claude haiku description)

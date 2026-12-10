@@ -1,0 +1,40 @@
+name: Counter0
+address: '0x0'
+kind: struct-field
+status: hypothesis
+summary: The running horizontal scroll position of a background layer, in subpixel units. Each callback
+  adds or subtracts a step, then divides by 16 before writing the result to the scroll slot.
+struct: BGScrollCBCounters
+offset: '0x0'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBGScrollCBCounters_Counter0 is a 4-byte field at offset 0x0 of struct BGScrollCBCounters.
+  refs:
+  - bn6f/include/structs/BGScrollCallbackCounters.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Counter0[[:space:]].*loc=0x0$' bn6f/include/structs/BGScrollCallbackCounters.inc
+  result: "6:\tu32 Counter0 // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 39 lines in bn6f and cport/src/game use it, from BGScrollCB_BG1AccelToVeryFastDownScroll, BGScrollCB_BG1Diagonal3to2Scroll,
+    BGScrollCB_BG1DownScroll, BGScrollCB_BG1FastLeftScroll, BGScrollCB_BG1SlowRightScroll, BGScrollCB_BG1UpScroll,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBGScrollCBCounters_Counter0' bn6f | grep -v
+    '// symdb:'
+  result: '22 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The diagonal callbacks subtract 8 from this field each call, then shift the value right by 4
+    and send it to the render scroll path. The step is 8 subpixels per frame on the X side.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The up and down callbacks subtract or add 4 to this field each call, then shift it right by
+    4 before writing it to the BG vertical scroll slot.
+open_questions:
+- 'The name may be wrong: Counter0 is a generic name. It does not say that the field is a scroll position.'
+- The context does not show which render slot the shifted value goes to for every layer, or whether the
+  same counter is reused across layers.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBGScrollCBCounters_Counter0 in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,43 @@
+name: JoypadPressed
+address: '0x24'
+kind: struct-field
+status: probable
+summary: Buttons newly pressed this frame on a battle navi's virtual joypad, the press edge of the held
+  state.
+struct: AIData
+offset: '0x24'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_JoypadPressed is a 2-byte field at offset 0x24 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JoypadPressed[[:space:]].*loc=0x24$' bn6f/include/structs/AIData.inc
+  result: "42:\tu16 JoypadPressed // loc=0x24"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 31 lines in bn6f and cport/src/game use it, from battleObject_actionParalyze_80175B8, battleObject_jumpLandStep_8017768,
+    battleObject_playerAIUpdate_8012E74, battle_chargeAttackStep, battle_recoverToPanelPhase, battle_runPwrAtkStep,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_JoypadPressed' bn6f | grep -v '// symdb:'
+  result: '17 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateNaviAIJoypad_8012DFC computes the value with mvn and and from the current and previous
+    held words, then stores it with strh, which is the usual pattern for a newly pressed edge.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: pwrAtkRelated_readsFromJoypad_8012FC8 loads this halfword and tests specific bits (0x4 and 0x300)
+    to decide which player actions to request, such as use chip or L/R.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runPwrAtkStep and battleObject_actionParalyze_80175B8 test the same word for a button
+    bit or for any press at all, and battle_chargeAttackStep passes it to battle_checkKeyComboBuffer to
+    detect a button combo.
+open_questions:
+- The context does not give the full button-to-bit mapping, so the exact meaning of each tested bit is
+  not confirmed here.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_JoypadPressed in bn6f and cport/src/game;
+  claude haiku description)

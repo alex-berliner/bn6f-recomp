@@ -1,0 +1,40 @@
+name: NPCSpriteCategory
+address: '0x78'
+kind: struct-field
+status: probable
+summary: Sprite category value for an overworld NPC. Script commands write it, and the per-frame NPC routine
+  passes it to the sprite loader. The value 0x18 is stored when an NPC gets the current PET Navi sprite
+  or a special sprite.
+struct: OverworldNPCObject
+offset: '0x78'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_NPCSpriteCategory is a 4-byte field at offset 0x78 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NPCSpriteCategory[[:space:]].*loc=0x78$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "119:\tu32 NPCSpriteCategory // loc=0x78"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from NPCCommand_set_sprite, NPCCommand_set_sprite_to_cur_pet_navi,
+    NPCCommand_set_sprite_with_category, npc_standard_809E5E2, set_npc_sprite_to_cur_pet_navi.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_NPCSpriteCategory' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_standard_809E5E2 loads this field into r1 just before calling sprite_load, so the category
+    is passed to the sprite loader on every frame the NPC runs.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_set_sprite_to_cur_pet_navi and the special-case path of NPCCommand_set_sprite both
+    store 0x18 into this field. NPCCommand_set_sprite_with_category instead stores the script byte at
+    offset 2, so the script chooses the category directly.
+open_questions:
+- The meaning of each category value, such as what 0x18 stands for, and how sprite_load uses the category
+  together with its other arguments are not shown in this context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_NPCSpriteCategory in bn6f and
+  cport/src/game; claude haiku description)

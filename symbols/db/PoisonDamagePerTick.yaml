@@ -1,0 +1,44 @@
+name: PoisonDamagePerTick
+address: '0x36'
+kind: struct-field
+status: probable
+summary: Poison damage value for a battle object. A nonzero value means poison is active on that object
+  and the player's navi emotion reflects it.
+struct: AIData
+offset: '0x36'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_PoisonDamagePerTick is a 2-byte field at offset 0x36 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PoisonDamagePerTick[[:space:]].*loc=0x36$' bn6f/include/structs/AIData.inc
+  result: "52:\tu16 PoisonDamagePerTick // loc=0x36"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from battle_checkAIDataUnk36IsNonZero_8014490, battle_getPlayerEmotionPriority,
+    battle_setPoisonDamagePerTick, battle_tickPoisonHpLoss_8014498, get_poison_damage_per_tick, player_emotion_priority,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_PoisonDamagePerTick' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_setPoisonDamagePerTick stores a fixed constant (0x3c0) into this halfword and records
+    a poison flag on that side's player NaviStats.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_tickPoisonHpLoss_8014498 returns early when this halfword is zero, so the HP tick only
+    runs while the value is nonzero. The C port tick_poison_hp_loss reads the value as the poison damage
+    amount.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: possiblyGetBattleEmotion_8015B64 and battle_getPlayerEmotionPriority test this halfword for
+    zero and pick the poison emotion when it is nonzero.
+open_questions:
+- The assembly tick routine only tests for nonzero, and its summary describes a 1 HP tick. It is not confirmed
+  from the assembly that the stored value is used as the damage amount, as the C port assumes.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_PoisonDamagePerTick in bn6f and cport/src/game;
+  claude haiku description)

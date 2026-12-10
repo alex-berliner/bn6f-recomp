@@ -1,0 +1,40 @@
+name: BarrierHP
+address: '0x16'
+kind: struct-field
+status: probable
+summary: The remaining hit points of the active barrier on a battle object. A value of zero means no barrier
+  is active.
+struct: CollisionData
+offset: '0x16'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_BarrierHP is a 1-byte field at offset 0x16 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BarrierHP[[:space:]].*loc=0x16$' bn6f/include/structs/CollisionData.inc
+  result: "120:\tu8 BarrierHP // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 32 lines in bn6f and cport/src/game use it, from apply_barrier_damage, battleObject_updateBarrierStatus_801A802,
+    battle_addBarrierHitAdjust_800F1DC, battle_hitEffectUpdate, battle_installBarrier, battle_processBarrierOnHit,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BarrierHP' bn6f | grep -v '//
+    symdb:'
+  result: '19 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_installBarrier and install_barrier set the field from the barrier's HP parameter, and
+    clear_barrier sets it to 0 to remove the barrier.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_addBarrierHitAdjust_800F1DC, battle_processBarrierOnHit, battle_hitEffectUpdate and sub_80EA1BC
+    all test whether the field is zero to decide whether a barrier is still up, and battleObject_updateBarrierStatus_801A802
+    checks it before its countdown logic.
+open_questions:
+- The real width of this field is unclear. The 16-bit accesses in the barrier update and hit checks may
+  mean the field is 2 bytes wide, or that the code reads past it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_BarrierHP in bn6f and cport/src/game;
+  claude haiku description)

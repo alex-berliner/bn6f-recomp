@@ -1,0 +1,27 @@
+name: WalkingTimerReload
+address: '0x83'
+kind: struct-field
+status: hypothesis
+summary: Field WalkingTimerReload of struct OWPlayerObject (1 byte(s) at 0x83); meaning not yet established.
+struct: OWPlayerObject
+offset: '0x83'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWPlayerObject_WalkingTimerReload is a 1-byte field at offset 0x83 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+WalkingTimerReload[[:space:]].*loc=0x83$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "127:\t\tu8 WalkingTimerReload // loc=0x83"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_WalkingTimerReload' bn6f |
+    grep -v '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_WalkingTimerReload in bn6f and cport/src/game;
+  claude haiku description)

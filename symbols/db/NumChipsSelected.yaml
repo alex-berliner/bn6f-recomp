@@ -1,0 +1,42 @@
+name: NumChipsSelected
+address: '0x8'
+kind: struct-field
+status: probable
+summary: Number of chips the player has picked so far in the custom screen, capped at 5.
+struct: S20364C0
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_NumChipsSelected is a 1-byte field at offset 0x8 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NumChipsSelected[[:space:]].*loc=0x8$' bn6f/include/structs/S20364C0.inc
+  result: "17:\tu8 NumChipsSelected // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from confirm_chip_select, confirm_selected_chips,
+    custMenu_confirmAndProcessSelectedChips_8029110, customScreen_confirmChipSelect, custom_resetSelectedChipState_80293F8,
+    walk_selected_chips.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_NumChipsSelected' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: customScreen_confirmChipSelect compares this byte with 5 and only adds a chip while it is below
+    that limit, then increments the byte to count the new chip.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenu_confirmAndProcessSelectedChips_8029110 reads this byte as the number of selected chips
+    and uses it to build the chip-use command queue, returning early when it is zero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custom_resetSelectedChipState_80293F8 reads this byte as the loop count while it walks the selected-chip
+    list to reset each chip's state.
+open_questions:
+- Whether this byte is reset to zero anywhere outside the functions listed, and where it is cleared between
+  menu sessions, is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_NumChipsSelected in bn6f and cport/src/game;
+  claude haiku description)

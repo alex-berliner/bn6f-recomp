@@ -1,0 +1,37 @@
+name: MovementDirectionReload
+address: '0x81'
+kind: struct-field
+status: hypothesis
+summary: Walking direction for an overworld NPC. The init movement script command stores it, and the turn
+  command reads it back to find the NPC's current heading before turning.
+struct: OverworldNPCObject
+offset: '0x81'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_MovementDirectionReload is a 1-byte field at offset 0x81 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MovementDirectionReload[[:space:]].*loc=0x81$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "123:\t\tu8 MovementDirectionReload // loc=0x81"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from NPCCommand_change_movement_direction, NPCCommand_init_movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_MovementDirectionReload'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_init_movement copies script byte 1 into this field, which sets the direction the
+    NPC will move in.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_change_movement_direction points r4 at this field and reads the current direction
+    the NPC is moving in, then applies the relative turn from the script argument.
+open_questions:
+- The mapping from byte values to compass or facing directions, and whether the walking routine reads
+  this byte directly, is not shown in this context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MovementDirectionReload in bn6f
+  and cport/src/game; claude haiku description)

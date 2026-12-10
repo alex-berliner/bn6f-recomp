@@ -1,0 +1,43 @@
+name: MovementCoordOffset
+address: '0x7'
+kind: struct-field
+status: probable
+summary: A byte set by the leap script commands from script byte 4, read by the leap update routines during
+  a leap, and cleared to zero when the NPC is reset to its standard state.
+struct: OverworldNPCObject
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_MovementCoordOffset is a 1-byte field at offset 0x7 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MovementCoordOffset[[:space:]].*loc=0x7$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "11:\tu8 MovementCoordOffset // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from NPCCommand_init_diagonal_leap, NPCCommand_init_leap,
+    npc_doDiagonalMovement_809E878, npc_inChatbox_curAction_waitClose_809EBBC, npc_init_809E590, npc_updateDiagonalLeapMovement_809e9da,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_MovementCoordOffset' bn6f
+    | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_init_809E590 zeroes this byte when a new NPC is set up. npc_inChatbox_curAction_waitClose_809EBBC
+    clears it to 0 right before it calls npc_resetToStandardState_809F612.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_init_leap and NPCCommand_init_diagonal_leap copy script byte 4 into this field when
+    they start a leap, so the script supplies the value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_updateLeapMovement_809e95e and npc_updateDiagonalLeapMovement_809e9da load this byte during
+    each leap frame and test it, so the leap update depends on the value stored here.
+open_questions:
+- The exact role of the value is not confirmed. The name suggests it is an offset into a coordinate or
+  table, but the context does not show what it indexes or what the nonzero values select.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MovementCoordOffset in bn6f and
+  cport/src/game; claude haiku description)

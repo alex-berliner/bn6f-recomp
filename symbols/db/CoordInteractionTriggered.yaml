@@ -1,0 +1,48 @@
+name: CoordInteractionTriggered
+address: '0x11'
+kind: struct-field
+status: probable
+summary: Flag that the player's coordinate interaction ahead of them has fired this frame. It is set by
+  the interaction handler, cleared each frame by the player update, and gates the overworld input and
+  the Cybercrow lesson cutscene.
+struct: GameState
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_CoordInteractionTriggered is a 1-byte field at offset 0x11 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CoordInteractionTriggered[[:space:]].*loc=0x11$' bn6f/include/structs/GameState.inc
+  result: "42:\tu8 CoordInteractionTriggered // loc=0x11"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from owMapObject_handlePlayerInteract_809D9E0, owPlayerInputTick_809DB60,
+    owPlayer_update_809D348, ow_crowLessonInteraction, ow_player_input_tick, reset_state_for_new_location,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_CoordInteractionTriggered' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm37_1.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owMapObject_handlePlayerInteract_809D9E0 stores 1 into the field when the coordinate trigger
+    check runs for the tile ahead of the player.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_update_809D348 clears the field to 0 on each update, so it only stays set for the frame
+    the interaction fired.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayerInputTick_809DB60 and ow_crowLessonInteraction read the field and skip their work when
+    it is zero. The crow lesson path only starts its cutscene when the value is nonzero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: scenario_prepareEnterMap_8004D48 zeroes the field when the player enters a new map, so a stale
+    trigger cannot carry over.
+open_questions:
+- The exact tile or object conditions that make the coordinate trigger check succeed are not in the context.
+  It is also unclear which event flags the Cybercrow lesson cutscene sets.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_CoordInteractionTriggered in bn6f and
+  cport/src/game; claude haiku description)

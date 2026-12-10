@@ -1,0 +1,38 @@
+name: SpriteExtraBytes
+address: '0xa'
+kind: struct-field
+status: hypothesis
+summary: A 2-byte field that is only zeroed on reset, so its role in the game is unknown.
+struct: ObjectSprite
+offset: '0xa'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_SpriteExtraBytes is a 2-byte field at offset 0xa of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpriteExtraBytes[[:space:]].*loc=0xa$' bn6f/include/structs/ObjectSprite.inc
+  result: "14:\tu16 SpriteExtraBytes // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from init_sprite_fields, sprite_initialize.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_SpriteExtraBytes' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize clears this halfword to 0 when it resets the sprite state, along with the
+    palette index and color shader.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_sprite_fields in the C port also sets this field to 0 during sprite setup, which matches
+    the assembly.
+open_questions:
+- 'The name may be wrong: The name only says the field holds extra bytes. Nothing in this context shows
+  what the data is, so a name tied to a specific role cannot be checked.'
+- No function here reads this field. It is not known what value it holds during play, what writes to it
+  besides reset, or what it means to the sprite or its rendering.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_SpriteExtraBytes in bn6f and cport/src/game;
+  claude haiku description)

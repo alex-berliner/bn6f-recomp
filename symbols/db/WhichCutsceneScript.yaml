@@ -1,0 +1,47 @@
+name: WhichCutsceneScript
+address: '0x12'
+kind: struct-field
+status: probable
+summary: Index of the cutscene script slot that is currently being run, used to pick that slot's pause
+  flag and pause timer.
+struct: CutsceneState
+offset: '0x12'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneState_WhichCutsceneScript is a 1-byte field at offset 0x12 of struct CutsceneState.
+  refs:
+  - bn6f/include/structs/CutsceneState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+WhichCutsceneScript[[:space:]].*loc=0x12$' bn6f/include/structs/CutsceneState.inc
+  result: "19:\tu8 WhichCutsceneScript // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 18 lines in bn6f and cport/src/game use it, from CutsceneCmd_long_pause, CutsceneCmd_move_player_in_facing_direction,
+    CutsceneCmd_ow_player_coord_special, CutsceneCmd_pause, RunCutscene, coord_special_step, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_WhichCutsceneScript' bn6f |
+    grep -v '// symdb:'
+  result: '15 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCmd_pause and CutsceneCmd_long_pause add this value to a base pause flag constant (CUTSCENE_FLAG_SCRIPT_1_PAUSED
+    or CUTSCENE_FLAG_SCRIPT_1_PAUSED_LONG) to get the flag for the active script.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCmd_long_pause also doubles this value and uses it as an offset into CutsceneScript1LongPauseTimer,
+    so each script slot has its own halfword timer.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: RunCutscene resets this field to 0 and then increments it by 1 in a separate step, which moves
+    through the script slots. A comment in that code is written as a question, so the exact stepping rule
+    is not certain.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCmd_ow_player_coord_special and CutsceneCmd_move_player_in_facing_direction test whether
+    this value is zero before they continue, so they treat slot 0 as a special case.
+open_questions:
+- It is not confirmed what slot 0 stands for, whether the increment in RunCutscene is the only way the
+  value changes, or what the valid range is.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_WhichCutsceneScript in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,37 @@
+name: CustHPBug
+address: '0x19'
+kind: struct-field
+status: hypothesis
+summary: A turn counter for the Custom HP Bug. Each call adds one, and when it reaches the bug interval
+  the navi loses 1 HP.
+struct: NaviStats
+offset: '0x19'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_CustHPBug is a 1-byte field at offset 0x19 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CustHPBug[[:space:]].*loc=0x19$' bn6f/include/structs/NaviStats.inc
+  result: "22:\tu8 CustHPBug // loc=0x19"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from handleCustHPBug_80102AC, handle_cust_hp_bug.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_CustHPBug' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: handleCustHPBug_80102AC reads the field with GetBattleNaviStatsByte and uses it as the counter
+    that adds one each call, dealing 1 HP at the interval.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: handle_cust_hp_bug passes oNaviStats_CustHPBug to the byte getter wrapper for handleCustHPBug_80102AC,
+    so it treats the field the same way. This function forwards to the same assembly handler, so the agreement
+    is only partly independent.
+open_questions:
+- What the interval is, where it comes from, and what the full condition is for the HP loss, since the
+  description is cut off.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_CustHPBug in bn6f and cport/src/game;
+  claude haiku description)

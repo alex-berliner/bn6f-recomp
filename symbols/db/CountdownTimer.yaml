@@ -1,0 +1,40 @@
+name: CountdownTimer
+address: '0x28'
+kind: struct-field
+status: probable
+summary: A general frame timer for battle sub phases. Most handlers load it with 10 and count it down
+  to zero or below, then advance the sub phase, while the link sync handler counts it up as a timeout.
+struct: BattleState
+offset: '0x28'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_CountdownTimer is a 2-byte field at offset 0x28 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CountdownTimer[[:space:]].*loc=0x28$' bn6f/include/structs/BattleState.inc
+  result: "66:\tu16 CountdownTimer // loc=0x28"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 62 lines in bn6f and cport/src/game use it, from battleState4EventWaitOrSkip, battle_countdownOrAdvance,
+    battle_countdown_tick_frame, battle_phaseDelayToState8, battle_phaseWait10framesThenSetPhase8, battle_rollRandomItemDrops_80AA88C,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_CountdownTimer' bn6f | grep -v
+    '// symdb:'
+  result: '40 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_stateCountdownTick_8007BD0, battle_runState4CountdownOrAdvance_80092C0, battle_phaseDelayToState8
+    and battle_state4EventWaitHandler each set this field to 10 on first entry, decrement it every frame,
+    and set the sub phase init flag to 4 when it expires.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_waitLinkSync_8009478 sets the field to 0 and increments it while waiting for the linked
+    systems to match, with a timeout of about 3 seconds.
+open_questions:
+- The context does not say which battle sub phases use the 10 frame delay for the game's timing, and the
+  link sync timeout is only described as about 3 seconds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_CountdownTimer in bn6f and cport/src/game;
+  claude haiku description)

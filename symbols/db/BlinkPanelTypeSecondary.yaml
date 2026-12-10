@@ -1,0 +1,33 @@
+name: BlinkPanelTypeSecondary
+address: '0x9'
+kind: struct-field
+status: hypothesis
+summary: Second blink parameter stored when a panel blink is armed, possibly a panel type used during
+  the blink.
+struct: PanelData
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_BlinkPanelTypeSecondary is a 1-byte field at offset 0x9 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BlinkPanelTypeSecondary[[:space:]].*loc=0x9$' bn6f/include/structs/PanelData.inc
+  result: "15:\tu8 BlinkPanelTypeSecondary // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from object_setPanelTypeBlink.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_BlinkPanelTypeSecondary' bn6f |
+    grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setPanelTypeBlink sets the blink flag to 1 and stores its third argument into BlinkPanelTypeSecondary,
+    next to BlinkParamA.
+open_questions:
+- Whether the stored value is really a panel type, and which code uses it during the blink, is not shown
+  in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPanelData_BlinkPanelTypeSecondary in bn6f and cport/src/game;
+  claude haiku description)

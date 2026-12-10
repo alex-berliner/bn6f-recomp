@@ -1,0 +1,38 @@
+name: PanelDamage3
+address: '0x86'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit damage amount in the third per-panel damage slot. The hive logic ORs it with the other
+  slots to test whether any panel took damage, then clears it.
+struct: CollisionData
+offset: '0x86'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_PanelDamage3 is a 2-byte field at offset 0x86 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelDamage3[[:space:]].*loc=0x86$' bn6f/include/structs/CollisionData.inc
+  result: "174:\tu16 PanelDamage3 // loc=0x86"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from hiveBlockHappensHere_802CEF4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelDamage3' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: hiveBlockHappensHere_802CEF4 loads the halfword at PanelDamage3 and ORs it with the values of
+    slots 1 and 4 to build an any-panel-hit value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: hiveBlockHappensHere_802CEF4 later clears PanelDamage3 with a strh of zero, together with the
+    other panel slots.
+open_questions:
+- Only one using function is listed for this field. The 0x86 word that handlePanelDamage_8013F1E reads
+  is registered under the PanelDamage3and4 name, so its use is not counted here. The panel this slot maps
+  to is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PanelDamage3 in bn6f and cport/src/game;
+  claude haiku description)

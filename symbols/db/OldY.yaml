@@ -1,0 +1,37 @@
+name: OldY
+address: '0xc'
+kind: struct-field
+status: probable
+summary: Camera Y position saved at the start of a smooth scroll, used as the starting point of the glide.
+struct: CutsceneCameraInfo
+offset: '0xc'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneCameraInfo_OldY is a 4-byte field at offset 0xc of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OldY[[:space:]].*loc=0xc$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: "16:\tu32 OldY // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    CutsceneCameraCmd_smooth_auto_scroll_to_pos, CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor,
+    smooth_scroll_to_soul_weapon_cursor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_OldY' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos stores the current camera Y from GetCameraXYZ into
+    this field, then computes NewY minus OldY and shifts the result right by 8.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor, CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    and smooth_scroll_to_soul_weapon_cursor compare NewY with OldY to see whether the glide has finished.
+open_questions:
+- The context does not show whether the saved Y value is changed anywhere else during the glide.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneCameraInfo_OldY in bn6f and cport/src/game;
+  claude haiku description)

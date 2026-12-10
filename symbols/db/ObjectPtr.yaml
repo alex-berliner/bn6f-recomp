@@ -1,0 +1,39 @@
+name: ObjectPtr
+address: '0x8'
+kind: struct-field
+status: hypothesis
+summary: A small selector for the handler that runs for this overworld map object, starting at zero when
+  the object is spawned.
+struct: OverworldMapObject
+offset: '0x8'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldMapObject_ObjectPtr is a 4-byte field at offset 0x8 of struct OverworldMapObject.
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ObjectPtr[[:space:]].*loc=0x8$' bn6f/include/structs/OverworldMapObject.inc
+  result: "255:\tu32 ObjectPtr // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from SpawnOverworldMapObject, ho_80A4984, spawn_overworld_map_object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldMapObject_ObjectPtr' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SpawnOverworldMapObject writes 0 to ObjectPtr when it fills in a new slot, and spawn_overworld_map_object
+    does the same.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ho_80A4984 loads ObjectPtr as a byte and uses it as the index that picks a handler address from
+    the jump table jt_80A49A0.
+open_questions:
+- 'The name may be wrong: The name says Ptr, but the field holds a small byte index into a jump table,
+  not a pointer.'
+- The dispatcher comment says the handler is chosen by byte 8 of the object data, but the code reads this
+  field. It is unclear what sets ObjectPtr after spawn.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldMapObject_ObjectPtr in bn6f and cport/src/game;
+  claude haiku description)

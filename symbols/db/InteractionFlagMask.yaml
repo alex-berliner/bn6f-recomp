@@ -1,0 +1,42 @@
+name: InteractionFlagMask
+address: '0xc'
+kind: struct-field
+status: probable
+summary: Bitmask that this interaction area ANDs against the other area's Flags word to decide whether
+  the two areas interact.
+struct: OWObjectInteractionArea
+offset: '0xc'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWObjectInteractionArea_InteractionFlagMask is a 4-byte field at offset 0xc of struct OWObjectInteractionArea.
+  refs:
+  - bn6f/include/structs/OWObjectInteractionArea.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+InteractionFlagMask[[:space:]].*loc=0xc$' bn6f/include/structs/OWObjectInteractionArea.inc
+  result: "31:\tu32 InteractionFlagMask // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from checkOWObjectInteractions_80037f4, createOWObjectInteractionArea_80037ac,
+    scan_ow_pairs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWObjectInteractionArea_InteractionFlagMask'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: checkOWObjectInteractions_80037f4 loads this field from one area and combines it with the other
+    area's Flags word using tst and and. The result decides whether the pair continues to the next step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: scan_ow_pairs reads this field into outer_mask and inner_mask2 for each area in a pair, so it
+    treats the value as a mask. The operation applied to it is not shown in the context.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: createOWObjectInteractionArea_80037ac stores its R5 argument into this field when it appends
+    a new area to the array.
+open_questions:
+- The meaning of individual bits and the game events they stand for are not in the context. The operation
+  scan_ow_pairs performs on the mask is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWObjectInteractionArea_InteractionFlagMask in bn6f
+  and cport/src/game; claude haiku description)

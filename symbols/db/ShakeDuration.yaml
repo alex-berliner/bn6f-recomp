@@ -1,0 +1,36 @@
+name: ShakeDuration
+address: '0xc'
+kind: struct-field
+status: probable
+summary: Frames left in the current camera shake, counted down to zero by the shake routine.
+struct: Camera
+offset: '0xc'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_ShakeDuration is a 2-byte field at offset 0xc of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ShakeDuration[[:space:]].*loc=0xc$' bn6f/include/structs/Camera.inc
+  result: "14:\tu16 ShakeDuration // shake timer // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from camera_doShakeEffect_80301e8, camera_initShakeEffect,
+    camera_initShakeEffect_80302a8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ShakeDuration' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_initShakeEffect_80302a8 stores the duration argument into ShakeDuration when a shake
+    is started.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_doShakeEffect_80301e8 tests ShakeDuration against zero each frame and stores it back
+    decremented by one while the shake is still running.
+open_questions:
+- The context does not show how ShakeDuration and ShakeFrames divide the work, since the shake routine
+  counts down both fields.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_ShakeDuration in bn6f and cport/src/game;
+  claude haiku description)

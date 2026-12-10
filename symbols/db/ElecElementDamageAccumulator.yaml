@@ -1,0 +1,41 @@
+name: ElecElementDamageAccumulator
+address: '0x78'
+kind: struct-field
+status: probable
+summary: Running total of electric-element damage collected from hits on a battle object, used by the
+  barrier logic.
+struct: CollisionData
+offset: '0x78'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_ElecElementDamageAccumulator is a 4-byte field at offset 0x78 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ElecElementDamageAccumulator[[:space:]].*loc=0x78$'
+    bn6f/include/structs/CollisionData.inc
+  result: "163:\tu32 ElecElementDamageAccumulator // loc=0x78"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from apply_barrier_damage, battleObject_updateBarrierStatus_801A802,
+    battle_processCollisionHit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_ElecElementDamageAccumulator'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_processCollisionHit compares the hit element against ELEM_ELEC and, for electric hits,
+    loads this halfword, adds the hit damage to it, and stores it back, so it grows with each electric
+    hit.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 and apply_barrier_damage both read this halfword during
+    barrier handling, which ties the total to barrier behavior such as the bubble or bblwrap extra damage
+    noted in the comment.
+open_questions:
+- The context lists the field as 4 bytes, but every access is a 16-bit load. It is unclear what the upper
+  bytes hold, and the exact barrier outcome that uses the total is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_ElecElementDamageAccumulator in bn6f
+  and cport/src/game; claude haiku description)

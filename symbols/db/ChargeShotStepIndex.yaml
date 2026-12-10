@@ -1,0 +1,42 @@
+name: ChargeShotStepIndex
+address: '0xd'
+kind: struct-field
+status: probable
+summary: Current step of a battle object's charge shot sequence, used to pick the next attack parameter
+  byte from the table at offset 0x6c.
+struct: AIData
+offset: '0xd'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_ChargeShotStepIndex is a 1-byte field at offset 0xd of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChargeShotStepIndex[[:space:]].*loc=0xd$' bn6f/include/structs/AIData.inc
+  result: "21:\tu8 ChargeShotStepIndex // loc=0xd"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines use it, from ai_megamanChargeShotBPrepAttack, battle_chargeStepObjectUpdate, prep_charge_shot_b_attack,
+    sub_8011FCE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_ChargeShotStepIndex' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Both prep routines return early when the byte is zero. Otherwise they decrement it, store it
+    back, and load the byte at index plus 0x6c as the attack parameter.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_chargeStepObjectUpdate reads the same byte and branches away when it is 8 or more. Otherwise
+    it increments the byte and reads the parameter at index plus 0x6c.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C port of the B prep routine calls the value steps_left and reads and writes it the same
+    way as the assembly.
+open_questions:
+- The prep routines count the value down while battle_chargeStepObjectUpdate counts it up, so the direction
+  is unclear. The contents of the 0x6c table are not shown.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_ChargeShotStepIndex in bn6f and cport/src/game;
+  claude haiku description)

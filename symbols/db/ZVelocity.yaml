@@ -1,0 +1,43 @@
+name: ZVelocity
+address: '0x48'
+kind: struct-field
+status: probable
+summary: Per-frame velocity along the Z (height) axis, used to raise or lower a battle object during lob
+  arcs and vertical moves.
+struct: BattleObject
+offset: '0x48'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_ZVelocity is a 4-byte field at offset 0x48 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ZVelocity[[:space:]].*loc=0x48$' bn6f/include/structs/BattleObject.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 264 lines in bn6f and cport/src/game use it, from aiAttackStepDiveToPanel, ai_attackJumpStep,
+    ai_attackLeapToPanelStep, ai_attack_jump_step, ai_chargeDashAttackStep, ai_hopStepUpdate, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_ZVelocity' bn6f | grep -v '//
+    symdb:'
+  result: '200 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In sub_8018076 the field is added to the Z position each frame and stored back to Z. battleObject_syncSpriteFromOwner_80B8DA6
+    also adds it to the Z value when it mirrors the navi sprite position.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battle_launchObjectAtPanel one branch stores 8 shifted left by 16 bits to ZVelocity, and
+    sub_801802C and battle_chaseTowardEnemyPanelPhase compute the value with a BIOS divide (svc 6) by
+    a constant before storing it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battle_lobbedProjectileLandPhase the field is subtracted from Z each frame, which is the
+    opposite sign from sub_8018076 and the navi sync routine.
+open_questions:
+- 'The sign convention is inconsistent: the lob landing phase subtracts ZVelocity from Z while sub_8018076
+  adds it. It is unclear which convention the game uses for height and whether the lob arc is gravity-driven.'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_ZVelocity in bn6f and cport/src/game;
+  claude haiku description)

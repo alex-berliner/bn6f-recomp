@@ -1,0 +1,43 @@
+name: ChipUseFrameCounter
+address: '0x40'
+kind: struct-field
+status: probable
+summary: A per-battle frame count that goes up only while a flag bit is set, is capped, and is read back
+  through a getter.
+struct: BattleState
+offset: '0x40'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_ChipUseFrameCounter is a 4-byte field at offset 0x40 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChipUseFrameCounter[[:space:]].*loc=0x40$' bn6f/include/structs/BattleState.inc
+  result: "74:\tu32 ChipUseFrameCounter // loc=0x40"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from advance_chip_use_frame_counter, battle_advanceUnk40IfFlagSet_800A6A6,
+    battle_getStateUnk40_800A704.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_ChipUseFrameCounter' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_advanceUnk40IfFlagSet_800A6A6 loads the counter, adds 1, and stores it back each frame,
+    but only when battle is not paused, over, or time-stopped and bit 0 of oBattleState_Unk_32 is set.
+    The asm description says the value is clamped to 0x8c9f.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: advance_chip_use_frame_counter in the C port reads the counter, adds 1, and writes it back,
+    which is the same increment as the asm routine.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_getStateUnk40_800A704 reads the counter from the current battle state and returns it
+    to its caller.
+open_questions:
+- What sets bit 0 of oBattleState_Unk_32, what the counter is measured against in chip use, and why the
+  cap is 0x8c9f.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_ChipUseFrameCounter in bn6f and cport/src/game;
+  claude haiku description)

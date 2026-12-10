@@ -1,0 +1,47 @@
+name: AttackElement
+address: '0x1'
+kind: struct-field
+status: hypothesis
+summary: A one-time setup latch for beast and transformation attack steps. It stays 0 until the first-frame
+  setup runs, then the code sets it to 4 so the setup does not repeat.
+struct: AIAttackVars
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_AttackElement is a 1-byte field at offset 0x1 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AttackElement[[:space:]].*loc=0x1$' bn6f/include/structs/AIData.inc
+  result: "117:\tu8 AttackElement // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1765 lines in bn6f and cport/src/game use it, from advance_attack_step_sub_80F7DBA, aiAttackState_tickTimer_sub_80FE4AC,
+    aiAttackStepChooseMovePanel_80FEE44, aiAttackStepDiveToPanel, aiAttackStepLunge, aiAttackStepTick_80ED394,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_AttackElement' bn6f | grep -v
+    '// symdb:'
+  result: '1450 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aiAttack_windUpAndFlashTick_8014B98 loads the byte and branches past the setup if it is nonzero.
+    When it is zero, the function runs the setup, stores 4 to the field, and then counts down the wind-up
+    timer.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runTransformationIntroStep_8014BEE tests the same byte before its setup work (palette,
+    sound effect, forms init). It stores 4 after that work, so the setup runs only once.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_aiAttackFireStep_8014D70 and battle_aiAttackTickBeastSp_8014CC0 follow the same pattern.
+    A zero value runs the setup and a 4 skips it, with the StepTimer countdown shared by both paths.
+open_questions:
+- 'The name may be wrong: The name suggests an element type, but every using function treats the field
+  as a zero or nonzero setup flag, and writes the fixed value 4. Nothing here reads it as an element.'
+- The meaning of the value 4 beyond marking setup as done is not shown. It is also unknown whether this
+  byte is used as an element anywhere outside these functions.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_AttackElement in bn6f and cport/src/game;
+  claude haiku description)

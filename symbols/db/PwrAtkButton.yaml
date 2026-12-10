@@ -1,0 +1,43 @@
+name: PwrAtkButton
+address: '0x1e'
+kind: struct-field
+status: probable
+summary: Selects which button triggers the AI power attack. The value 1 is the one the power attack checks
+  accept as a qualifying trigger.
+struct: AIData
+offset: '0x1e'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_PwrAtkButton is a 1-byte field at offset 0x1e of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PwrAtkButton[[:space:]].*loc=0x1e$' bn6f/include/structs/AIData.inc
+  result: "38:\tu8 PwrAtkButton // loc=0x1e"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 31 lines in bn6f and cport/src/game use it, from ai_decidePowerAttack_8012BA2, battleObject_aiHandleChipsAndFlinchZ_80F0608,
+    battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E, battleObject_clearPwrAtkState_8012EA8,
+    battle_ai_updatePowerAttackCharge_8012EBC, battle_chipMatchesHpFullRestoreAiBranch_8012B4E, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_PwrAtkButton' bn6f | grep -v '// symdb:'
+  result: '16 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_isPowerAttackChipArmed_8012AFA, battle_chipMatchesHpFullRestoreAiBranch_8012B4E and ai_decidePowerAttack_8012BA2
+    each compare the byte to 1 before a power attack chip or attack is accepted.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: pwrAtkRelated_readsFromJoypad_8012FC8 compares the byte against JOYPAD_B and against 1 when
+    it maps joypad input to power attack requests.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_ai_updatePowerAttackCharge_8012EBC passes the byte to DeterminePowerAttackChargeTime
+    and stores 1 into it on one path. chargeShotChargeObject_update_80E0E20 checks it against 0 before
+    tracking the charge.
+open_questions:
+- The exact encoding of the values 0 and 1 is not shown, and the context does not say whether 1 stands
+  for the B button, the A button, or something else.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_PwrAtkButton in bn6f and cport/src/game;
+  claude haiku description)

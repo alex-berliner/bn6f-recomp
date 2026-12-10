@@ -1,0 +1,41 @@
+name: SavedZ16
+address: '0x3c'
+kind: struct-field
+status: probable
+summary: Saved height (Z position) of a battle object. It is the base height that hover bob adds to, and
+  it is restored when collision state is reset.
+struct: AIData
+offset: '0x3c'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_SavedZ16 is a 2-byte field at offset 0x3c of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedZ16[[:space:]].*loc=0x3c$' bn6f/include/structs/AIData.inc
+  result: "55:\tu16 SavedZ16 // loc=0x3c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from battleObject_resetCollisionState_801A2B0, battle_8108F74,
+    battle_hoverBobObjectUpdate, hover_bob_update, virus_update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_SavedZ16' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_hoverBobObjectUpdate reads this halfword and adds it to a bob offset before writing the
+    result into the object's Z16 field. hover_bob_update in C does the same.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_resetCollisionState_801A2B0 reads this halfword and writes it back into the object's
+    Z16 field, restoring the saved height. The C port reads it the same way.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_8108F74 and virus_update copy the object's current Z16 field into this halfword, saving
+    the height for later use.
+open_questions:
+- The exact frame when the saved height is captured on the hover path is not shown. The context does not
+  show how the bob offset is calculated.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_SavedZ16 in bn6f and cport/src/game; claude
+  haiku description)

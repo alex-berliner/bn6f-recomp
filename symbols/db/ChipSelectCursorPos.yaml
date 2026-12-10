@@ -1,0 +1,42 @@
+name: ChipSelectCursorPos
+address: '0x7'
+kind: struct-field
+status: probable
+summary: Position of the selection cursor in the chip picker, which is also the slot index of the chip
+  under the cursor.
+struct: S20364C0
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_ChipSelectCursorPos is a 1-byte field at offset 0x7 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChipSelectCursorPos[[:space:]].*loc=0x7$' bn6f/include/structs/S20364C0.inc
+  result: "16:\tu8 ChipSelectCursorPos // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from confirm_chip_select, custMenuSomeHandler_8028B74,
+    customScreen_confirmChipSelect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_ChipSelectCursorPos' bn6f | grep
+    -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenuSomeHandler_8028B74 reads this byte and passes it to getLocOfActiveChips_8027E1C, which
+    looks up the chip at that position.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: customScreen_confirmChipSelect reads this byte and stores it in the battle chip list at offset
+    r5 plus the selected count plus 0x48, which records which chip was picked.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenuSomeHandler_8028B74 also compares this byte with 0xa and branches on a match, so one
+    cursor value has a special meaning.
+open_questions:
+- The meaning of the cursor value 0xa is not clear from the context, and the mapping from cursor position
+  to chip slot is only partly shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_ChipSelectCursorPos in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,47 @@
+name: AiAttackParam
+address: '0x34'
+kind: struct-field
+status: probable
+summary: Movement speed or velocity value for the current AI attack, applied to the object's X or Y velocity
+  during the attack.
+struct: AIAttackVars
+offset: '0x34'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_AiAttackParam is a 2-byte field at offset 0x34 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AiAttackParam[[:space:]].*loc=0x34$' bn6f/include/structs/AIData.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 135 lines in bn6f and cport/src/game use it, from advance_attack_step, advance_move_step, aiAttackStep_panelSelect_8109820,
+    aiAttackVars_updateIllusionSpawnState_80EB79C, aiAttack_advanceSequenceStep_8112E7C, aiAttack_fireNextShot_810EE04,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_AiAttackParam' bn6f | grep -v
+    '// symdb:'
+  result: '116 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_setAttackVelocity writes this field, multiplied by the facing direction on row 3, into XVelocity,
+    and otherwise writes it into YVelocity.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_advanceAttackMoveStage multiplies two of its working values by this field to scale the attack
+    movement.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackStepOntoPanel and aiAttackVars_updateIllusionSpawnState_80EB79C compare this field
+    with 1 to choose between two branches.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80F0CD4 sets this field to 0x40000, and sub_80EF648, sub_80EF7FC and ai_attackDashAdvanceStep
+    reset it to 0 when the attack starts.
+open_questions:
+- The listed size is 2 bytes, but sub_80F0CD4 stores 0x40000 into it with a 32-bit store, so the size
+  may be wrong. The meaning of the value 1 used as a branch check is not clear from the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_AiAttackParam in bn6f and cport/src/game;
+  claude haiku description)

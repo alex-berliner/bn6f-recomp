@@ -1,0 +1,41 @@
+name: OWPlayerNaviInternetFlag
+address: '0x3'
+kind: struct-field
+status: hypothesis
+summary: A byte the overworld player code reads when the current map is in the internet map group, and
+  it selects which navi animation table to use for the player's facing direction.
+struct: S2000aa0
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2000aa0_OWPlayerNaviInternetFlag is a 1-byte field at offset 0x3 of struct S2000aa0.
+  refs:
+  - bn6f/include/structs/S2000aa0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OWPlayerNaviInternetFlag[[:space:]].*loc=0x3$' bn6f/include/structs/S2000aa0.inc
+  result: "12:\tu8 OWPlayerNaviInternetFlag // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from calledWhenUsingSlipRun_809D6BC, load_facing_anim,
+    ow_setPlayerAnimByDirection, set_player_anim_by_direction.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2000aa0_OWPlayerNaviInternetFlag' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_setPlayerAnimByDirection and calledWhenUsingSlipRun_809D6BC compare the current map group
+    with INTERNET_MAP_GROUP_START and, when it is not lower, load this byte before reading the facing
+    direction, so the byte changes which table is used.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: set_player_anim_by_direction and load_facing_anim read the same byte into naviOffset and group_byte,
+    which confirms it is used as an offset or group value for the table lookup.
+open_questions:
+- 'The name may be wrong: The name says Flag, which suggests a yes or no value, but the code uses the
+  byte as an offset or group selector, so it can hold more than two values.'
+- The full set of values this byte can take and the exact animation tables each value selects are not
+  shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2000aa0_OWPlayerNaviInternetFlag in bn6f and cport/src/game;
+  claude haiku description)

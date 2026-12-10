@@ -1,0 +1,39 @@
+name: ContactOffsetY
+address: '0x1d'
+kind: struct-field
+status: probable
+summary: Vertical sub-panel offset of a battle object, the Y counterpart of ContactPanelOffsetX, set from
+  the same contact offset helper.
+struct: BattleObject
+offset: '0x1d'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_ContactOffsetY is a 1-byte field at offset 0x1d of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ContactOffsetY[[:space:]].*loc=0x1d$' bn6f/include/structs/BattleObject.inc
+  result: "89:\tu8 ContactOffsetY // loc=0x1d"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from ai_beginPanelSlideMove, arrive_at_future_panel,
+    battleAdvanceObjectPhase_8016D08, battleObject_initMoveStep_80178D4, battleObject_stepMoveToFuturePanel_8016730,
+    battle_objectArriveAtFuturePanel, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_ContactOffsetY' bn6f | grep -v
+    '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Several panel movement functions write the r1 result of the same contact offset helper into
+    this field right after writing ContactPanelOffsetX, so the two form an X and Y pair.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_wobbleThenLaunchAtPanel reads this field and copies it into FuturePanelY, which matches
+    its role as the Y position on the panel.
+open_questions:
+- The exact units and range are not shown, and the decompiled battle_phase_advance line stores a raw dy
+  value, so how that value relates to the helper output is unclear from the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_ContactOffsetY in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,39 @@
+name: PlayerSide
+address: '0xd'
+kind: struct-field
+status: probable
+summary: The alliance or side index of the player in the current battle. Battle-end and result code use
+  it as the player's side, and the loser code uses the opposite side.
+struct: BattleState
+offset: '0xd'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_PlayerSide is a 1-byte field at offset 0xd of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PlayerSide[[:space:]].*loc=0xd$' bn6f/include/structs/BattleState.inc
+  result: "30:\tu8 PlayerSide // loc=0xd"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 99 lines in bn6f and cport/src/game use it, from IsCurSubsystemInUse, LoadVirusNameIDsForUpToFourSlots_800A998,
+    battleObject_applyEmotionShaderIfCounterReady_8016CA4, battleObject_joinAlly_80163B4, battleObject_loadChipPanelGfx_80284E2,
+    battleObject_updateAnimAndState, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PlayerSide' bn6f | grep -v '//
+    symdb:'
+  result: '61 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_state_endPhaseWithEffect_80079A8 stores a returned side value into the field, and battle_state_tick_8007CA0
+    passes the field as the alliance argument to callPossiblyGetBattleEmotion_8015B54 and GetBattleNaviStatsByte.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runVictorySequence_80081A4, battle_winnerAnnounceState, battle_tickPreBattleInit_8008AA0,
+    and battle_stepDefeatSequence copy the field into LoserSide, and battle_runLoserSequence_800825A,
+    sub_8008764, and battle_updateLoseSequence flip it with eor 1 to get the opposite side.
+open_questions:
+- It is not shown whether the value is always 0 or 1, or which side index maps to which team.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_PlayerSide in bn6f and cport/src/game;
+  claude haiku description)

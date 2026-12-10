@@ -1,0 +1,39 @@
+name: BattlePhase
+address: '0x7'
+kind: struct-field
+status: probable
+summary: The current battle phase counter, which other code compares against fixed values to decide which
+  battle sub-phase or end sequence is active.
+struct: BattleState
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BattlePhase is a 1-byte field at offset 0x7 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattlePhase[[:space:]].*loc=0x7$' bn6f/include/structs/BattleState.inc
+  result: "24:\tu8 BattlePhase // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 24 lines in bn6f and cport/src/game use it, from battle_IsBattleEnding_800A97A, battle_beastOutTransformAction,
+    battle_clearObjectStatusFlagsIfNotPhase1, battle_clearObjectStatusUnlessPhase1, battle_custMenuAnimateCursorToOK_8026B04,
+    battle_dadCybeastTutStep_8009552, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BattlePhase' bn6f | grep -v '//
+    symdb:'
+  result: '18 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clearObjectStatusUnlessPhase1 and sub_801462A both compare this byte with 1 and branch
+    when equal, skipping their work in that phase.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_IsBattleEnding_800A97A reads this byte and treats the end sequence as active once it
+    reaches 15, according to its description. The result handlers also pass the phase value to eStruct200A008_setUnk03.
+open_questions:
+- What the phase values 1 and 15 mean in the game, and what eStruct200A008_setUnk03 does with the phase
+  value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BattlePhase in bn6f and cport/src/game;
+  claude haiku description)

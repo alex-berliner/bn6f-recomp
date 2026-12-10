@@ -1,0 +1,46 @@
+name: SelectCursorFrame
+address: '0x16'
+kind: struct-field
+status: probable
+summary: Current frame index of the animated choice cursor in a chatbox selection menu, used to pick the
+  cursor tiles and sprites for that frame.
+struct: Chatbox
+offset: '0x16'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_SelectCursorFrame is a 1-byte field at offset 0x16 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SelectCursorFrame[[:space:]].*loc=0x16$' bn6f/include/structs/Chatbox.inc
+  result: "44:\tu8 SelectCursorFrame // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from chatbox_80409E0, chatbox_8040A9A, chatbox_ED_select_8040944,
+    chatbox_ed_select_load_frame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_SelectCursorFrame' bn6f | grep -v
+    '// symdb:'
+  result: '9 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_ED_select_8040944 loads this byte, uses it to index a frame table, and increments it
+    for the next frame, wrapping at the end of the table.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_80409E0 uses the byte as an index into byte_8040A80 for the current cursor frame, then
+    adds 1 to read the next entry for the second cursor sprite.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_8040A9A uses the same pattern with word_8040B20, so the second cursor pair also steps
+    through frames from this byte.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C port's chatbox_ed_select_load_frame reads the byte as the source index and frame number
+    for the same animation.
+open_questions:
+- The exact contents of the frame tables and the wrap value are not shown in the context, so the meaning
+  of each frame's tiles is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_SelectCursorFrame in bn6f and cport/src/game;
+  claude haiku description)

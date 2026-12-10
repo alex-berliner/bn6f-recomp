@@ -1,0 +1,44 @@
+name: CoordInteractionValue
+address: '0xe'
+kind: struct-field
+status: probable
+summary: The overworld coordinate interaction code for the tile the player is standing on. Zero means
+  no interaction applies.
+struct: GameState
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_CoordInteractionValue is a 1-byte field at offset 0xe of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CoordInteractionValue[[:space:]].*loc=0xe$' bn6f/include/structs/GameState.inc
+  result: "39:\tu8 CoordInteractionValue // loc=0xe"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 23 lines in bn6f and cport/src/game use it, from EnterMap, HandleCoordinateInteractionCutscene,
+    MapScriptCmd_jump_if_coord_interaction_value_equals, MapScriptCmd_jump_if_coord_interaction_value_not_equal,
+    coord_interaction_allowed, cutscene_runTriggeredOverworldCutscene_8034DB0, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_CoordInteractionValue' bn6f | grep
+    -v '// symdb:'
+  result: '12 lines in 6 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm28_0.s, bn6f/asm/map_script_cutscene.s,
+    and 2 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: HandleCoordinateInteractionCutscene and cutscene_runTriggeredOverworldCutscene_8034DB0 both
+    test the byte for zero and start an interaction cutscene only when it is nonzero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: overworldCoordInteractionUpdate_809C968 reads the byte and acts on it only when it is nonzero,
+    matching the valid interaction coords 0x30 to 0x33.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: scenario_prepareEnterMap_8004D48 and EnterMap clear the byte to zero when preparing a new location,
+    so no stale interaction carries over.
+open_questions:
+- The meaning of each value from 0x30 to 0x33 is not stated directly. The context only shows that four
+  cutscene scripts are selected by this value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_CoordInteractionValue in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,39 @@
+name: JumpOffset00
+address: '0x0'
+kind: struct-field
+status: probable
+summary: Current state byte of the S20364C0 state machine, stored as a byte offset into its jump table.
+struct: S20364C0
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_JumpOffset00 is a 1-byte field at offset 0x0 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JumpOffset00[[:space:]].*loc=0x0$' bn6f/include/structs/S20364C0.inc
+  result: "7:\tu8 JumpOffset00 // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battle_endSequenceDispatchStateTick_8026A28,
+    camera_shouldApplyBgScrollToBothLayerPairs_80269E2, run_state_step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_JumpOffset00' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_endSequenceDispatchStateTick_8026A28 loads this byte and uses it directly as a byte offset
+    into a table of words (ldr r1, [r1, r0]) with no shift, then calls the handler.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: run_state_step reads the same byte as the state value for one tick of the machine. camera_shouldApplyBgScrollToBothLayerPairs_80269E2
+    reads it and checks it against an allowlist of offsets to decide whether to skip the second BG layer
+    pair scroll.
+open_questions:
+- The camera function labels this struct as a chip select object, while the battle end sequence code uses
+  it as a state machine. The game-level meaning of the state values and which state the scroll check expects
+  are not known from the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_JumpOffset00 in bn6f and cport/src/game;
+  claude haiku description)

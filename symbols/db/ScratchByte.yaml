@@ -1,0 +1,36 @@
+name: ScratchByte
+address: '0x34'
+kind: struct-field
+status: hypothesis
+summary: A four byte scratch word that is cleared whenever an object's sprite state is reset.
+struct: ObjectSprite
+offset: '0x34'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_ScratchByte is a 4-byte field at offset 0x34 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScratchByte[[:space:]].*loc=0x34$' bn6f/include/structs/ObjectSprite.inc
+  result: "35:\tu32 ScratchByte // loc=0x34"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from init_sprite_fields, sprite_initialize.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_ScratchByte' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize stores r0 (zero) into ScratchByte as part of resetting the object's animation,
+    position, and timer fields. The store is a word store, matching the 4 byte size.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_sprite_fields writes 0 to ScratchByte with ST32 when it sets up the sprite fields, so both
+    reset paths clear it to zero.
+open_questions:
+- 'The name may be wrong: The name says Byte, but the field is 4 bytes and is written with a 32 bit store.'
+- The context does not show what the field is used for after reset, so its game role is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_ScratchByte in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,46 @@
+name: CenterOffsetY
+address: '0x12'
+kind: struct-field
+status: probable
+summary: Signed byte giving the NPC's vertical center offset, added to its Y position when its interaction
+  area is built.
+struct: OverworldNPCObject
+offset: '0x12'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_CenterOffsetY is a 1-byte field at offset 0x12 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CenterOffsetY[[:space:]].*loc=0x12$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "57:\tu8 CenterOffsetY // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from NPCCommand_init_mystery_data, NPCCommand_shift_center,
+    npc_createInteractionAreas_809F526, npc_init_809E590, npc_rebuildInteractionArea_809F5B0, refresh_npc_interaction_area,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CenterOffsetY' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_createInteractionAreas_809F526 loads this byte with a sign-extending load, shifts it left
+    by 16, and combines it with the NPC's Y position to place the interaction area.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_rebuildInteractionArea_809F5B0 applies the same sign-extend and shift to the NPC's next
+    Y position.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_shift_center writes this byte from the second byte of the script's 3-byte payload.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_init_809E590 clears the byte to 0, and both NPCCommand_init_mystery_data and setup_mystery_data_npc
+    set it to -2 for mystery-data orbs.
+open_questions:
+- The unit of the byte is not stated, and the context does not confirm whether the Y offset is applied
+  in the same scale as X and Z.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CenterOffsetY in bn6f and cport/src/game;
+  claude haiku description)

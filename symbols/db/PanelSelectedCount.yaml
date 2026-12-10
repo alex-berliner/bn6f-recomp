@@ -1,0 +1,42 @@
+name: PanelSelectedCount
+address: '0x1b'
+kind: struct-field
+status: probable
+summary: Count of selected panels in battle, starting at 1, which scales the busting-level score.
+struct: BattleState
+offset: '0x1b'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_PanelSelectedCount is a 1-byte field at offset 0x1b of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelSelectedCount[[:space:]].*loc=0x1b$' bn6f/include/structs/BattleState.inc
+  result: "58:\tu8 PanelSelectedCount // loc=0x1b"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from battle_computeBustingLevelScore_800AC20, battle_updatePhaseState_800AE0C,
+    compute_battle_score, initBattleStructsAndVram_80071D4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PanelSelectedCount' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initBattleStructsAndVram_80071D4 sets the byte to 1 during battle setup, so 1 is the starting
+    value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_computeBustingLevelScore_800AC20 loads the byte, subtracts 1 and doubles the result,
+    so it is read as a count that feeds the score. compute_battle_score in the C port also reads it as
+    a count.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updatePhaseState_800AE0C compares the byte with PhaseMessageDelayCounter and, when the
+    counter is larger, stores the counter value into this byte.
+open_questions:
+- The context does not show how the count goes up or what exactly counts as a selected panel. It is also
+  unclear why the phase update raises this byte to the delay counter value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_PanelSelectedCount in bn6f and cport/src/game;
+  claude haiku description)

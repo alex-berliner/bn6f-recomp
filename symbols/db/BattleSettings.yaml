@@ -1,0 +1,45 @@
+name: BattleSettings
+address: '0x3c'
+kind: struct-field
+status: probable
+summary: A 4-byte pointer to the battle's settings structure, which holds the enemy setup array pointer,
+  sprite data pointer, and small config bytes.
+struct: BattleState
+offset: '0x3c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BattleSettings is a 4-byte field at offset 0x3c of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattleSettings[[:space:]].*loc=0x3c$' bn6f/include/structs/BattleState.inc
+  result: "73:\tu32 BattleSettings // loc=0x3c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 39 lines in bn6f and cport/src/game use it, from GetBattleEffects, GetBattleMode, GetBattlePanelColumnPattern,
+    GetBattleSettingsUnk01, battleObject_runScreenFadeTransition_80E0684, battle_SpawnEnemyObjects_8007358,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BattleSettings' bn6f | grep -v
+    '// symdb:'
+  result: '20 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm21.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initBattleStructsAndVram_80071D4 stores a value into this field during setup, which sets up
+    the pointer.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_SpawnEnemyObjects_8007358 loads this field as a pointer and then reads the enemy setup
+    array pointer at a fixed offset from it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_initEntry_8007A0C and battle_state_tick_8007CA0 load this field as a base pointer and
+    read fields at fixed offsets, such as offset 0xc passed to decompSprites, and battle_runBattleIntroSpawnStep_80091F0,
+    battle_startBattleIntro, and battle_advanceIndexFromPauseIntro_80099E0 read byte fields at offsets
+    2 and 5 from it.
+open_questions:
+- The full layout of the settings structure and the meaning of the byte fields at offsets 2 and 5 are
+  not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BattleSettings in bn6f and cport/src/game;
+  claude haiku description)

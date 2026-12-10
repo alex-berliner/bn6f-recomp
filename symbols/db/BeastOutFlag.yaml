@@ -1,0 +1,39 @@
+name: BeastOutFlag
+address: '0x17'
+kind: struct-field
+status: probable
+summary: A one-byte flag that marks the battle as a Beast-Out battle. It is set to 1 when the battle folder
+  is built with Beast-Out overrides, and chip select reads it to decide whether to run the beast-out counter.
+struct: BattleState
+offset: '0x17'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BeastOutFlag is a 1-byte field at offset 0x17 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BeastOutFlag[[:space:]].*loc=0x17$' bn6f/include/structs/BattleState.inc
+  result: "54:\tu8 BeastOutFlag // loc=0x17"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battle_initChipSelectTurn_8027E2C, battle_populateBattleFolder_800A3E4,
+    populate_battle_folder.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BeastOutFlag' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_populateBattleFolder_800A3E4 stores the immediate 1 into this field through the battle
+    state pointer, and the folder build applies Beast-Out and dark-chip overrides after that. populate_battle_folder
+    sets the same field to 1 in C.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_initChipSelectTurn_8027E2C loads the byte, compares it with 0, and branches past the
+    beast-out counter update when it is zero. It treats the field as an on or off flag.
+open_questions:
+- The context does not show where the flag is cleared, or how the beast-out counter changes while the
+  flag is set.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BeastOutFlag in bn6f and cport/src/game;
+  claude haiku description)

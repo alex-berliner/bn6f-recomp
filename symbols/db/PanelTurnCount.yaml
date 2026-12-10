@@ -1,0 +1,43 @@
+name: PanelTurnCount
+address: '0xe'
+kind: struct-field
+status: probable
+summary: Panel turn counter. It advances once per battle frame while time is not stopped, wraps back to
+  0 when it reaches 20, and panel effects such as the poison and Holy Panel healing read it.
+struct: BattleState
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_PanelTurnCount is a 1-byte field at offset 0xe of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelTurnCount[[:space:]].*loc=0xe$' bn6f/include/structs/BattleState.inc
+  result: "31:\tu8 PanelTurnCount // loc=0xe"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from advance_panel_counters, battle_update_8007A44,
+    object_updatePoisonPanelStatus_801A186, update_poison_panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PanelTurnCount' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_update_8007A44 skips the increment while battle_isTimeStop is set, otherwise it adds
+    1 to the field and compares the result with 0x14, and when the limit is reached it stores 0 back into
+    the field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: advance_panel_counters computes the field plus 1 and stores it back, which is the same increment
+    done in the frame logic.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_updatePoisonPanelStatus_801A186 reads the field to tick the poison timer and heal on
+    Holy Panels, and update_poison_panel reads it as a gate value.
+open_questions:
+- The reason for the 0x14 (20) wrap value is not in the context, and the exact gating logic in update_poison_panel
+  is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_PanelTurnCount in bn6f and cport/src/game;
+  claude haiku description)

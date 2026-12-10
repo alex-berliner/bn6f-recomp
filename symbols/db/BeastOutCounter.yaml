@@ -1,0 +1,43 @@
+name: BeastOutCounter
+address: '0x21'
+kind: struct-field
+status: probable
+summary: Turn counter for the current PET navis Beast Out state, re-armed to 3 when the transformation
+  starts or resets and checked against zero to decide whether beast out is allowed.
+struct: NaviStats
+offset: '0x21'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_BeastOutCounter is a 1-byte field at offset 0x21 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BeastOutCounter[[:space:]].*loc=0x21$' bn6f/include/structs/NaviStats.inc
+  result: "28:\tu8 BeastOutCounter // loc=0x21"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from SetBeastOutCounterTo3, canBattleObjectBeastOut_80159C6,
+    can_battle_object_beast_out, possiblyGetBattleEmotion_8015B64, read_battle_emotion, set_beast_out_counter_to_3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_BeastOutCounter' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SetBeastOutCounterTo3 and set_beast_out_counter_to_3 both write the value 3 into this byte of
+    the current PET navi stats, which re-arms the Beast Out turn limit.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: canBattleObjectBeastOut_80159C6 and can_battle_object_beast_out both read this byte through
+    GetBattleNaviStatsByte_AllianceFromBattleObject and compare the result against zero, so a nonzero
+    value gates whether the object can beast out.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: read_battle_emotion copies this byte into res.beastOutCounter, and possiblyGetBattleEmotion_8015B64
+    reads it as well, so the battle emotion display depends on the counter.
+open_questions:
+- The context does not show the code that decrements the counter each turn, so the exact turn limit and
+  what happens at zero are not confirmed here.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_BeastOutCounter in bn6f and cport/src/game;
+  claude haiku description)

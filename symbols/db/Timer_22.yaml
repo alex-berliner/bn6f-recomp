@@ -1,0 +1,41 @@
+name: Timer_22
+address: '0x22'
+kind: struct-field
+status: probable
+summary: Halfword countdown that holds how many frames a secondary NPC script stays paused before it resumes.
+struct: OverworldNPCObject
+offset: '0x22'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_Timer_22 is a 2-byte field at offset 0x22 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Timer_22[[:space:]].*loc=0x22$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "72:\tu16 Timer_22 // loc=0x22"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from NPCCommand_end_secondary_script, NPCCommand_pause_secondary_script,
+    npc_decrementSecondaryTimer_809ec1c, npc_decrement_secondary_timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_Timer_22' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_pause_secondary_script stores a byte from the script into Timer_22 as the pause length,
+    then the script waits for it to count down.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_decrementSecondaryTimer_809ec1c loads Timer_22, subtracts 1, and stores it back each frame,
+    and when it reaches zero it flags the script for termination.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_end_secondary_script writes zero to Timer_22 along with clearing the secondary script
+    pointer, so ending the script also clears the timer.
+open_questions:
+- The context describes the timer as counting frames but does not show the decrement rate directly, and
+  the exact result when the timer expires is only partly visible.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_Timer_22 in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,38 @@
+name: Z_3c
+address: '0x3c'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit value that is cleared to zero when a battle object starts a new one-panel move step.
+struct: BattleObject
+offset: '0x3c'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_Z_3c is a 0-byte field at offset 0x3c of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Z_3c[[:space:]].*loc=0x3c$' bn6f/include/structs/BattleObject.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battleObject_initMoveStep_80178D4, init_move_step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Z_3c' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battleObject_initMoveStep_80178D4 the field is set to 0 with a halfword store (strh) just
+    before the object commits a one-panel step, as part of the per-turn reset of sprite, panel, and collision
+    state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_move_step in the C port also writes 0 to this field with a 16-bit store (ST16), so both
+    routines reset it at the start of a step and never read it for movement.
+open_questions:
+- 'The name may be wrong: The name suggests a Z coordinate, but both uses only clear the field to zero
+  at step start, and nothing in the context reads it as a height.'
+- The size is listed as 0, but the halfword store suggests 2 bytes. Beyond being reset at step start,
+  the field's role is not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_Z_3c in bn6f and cport/src/game; claude
+  haiku description)

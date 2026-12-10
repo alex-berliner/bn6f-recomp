@@ -1,0 +1,41 @@
+name: AttackBoost2
+address: '0xc'
+kind: struct-field
+status: probable
+summary: The attack boost value for the current AI attack. It is set when the attack is set up and is
+  read by the buster fire step as a damage boost.
+struct: AIAttackVars
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_AttackBoost2 is a 1-byte field at offset 0xc of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AttackBoost2[[:space:]].*loc=0xc$' bn6f/include/structs/AIData.inc
+  result: "125:\tu8 AttackBoost2 // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 463 lines in bn6f and cport/src/game use it, from advance_attack, aiAttackVars_runKeyItemTrapStep_8109DEC,
+    aiAttackVars_updateIllusionSpawnState_80EB79C, aiAttack_armTargetPanelAndTick_80FFE72, aiAttack_boostStepTick_80FD7F2,
+    aiAttack_bouncePanelTick_80ECF8E, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_AttackBoost2' bn6f | grep -v
+    '// symdb:'
+  result: '393 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aiAttack_startBoostedAttack takes a boost value and writes it into AttackBoost2, then starts
+    the attack state machine, so the field holds the boost for that attack.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_clearAttackVars zeroes it and battle_setupAIAttackVars_8011AF2 loads it from a navi-stat
+    byte, so it is set from stats at turn setup. sub_80EB450 reads it with ldrh next to Damage when it
+    fires the buster shot.
+open_questions:
+- Why the header size (1 byte) does not match the word and halfword accesses, and what the battle_onHit
+  index use means.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_AttackBoost2 in bn6f and cport/src/game;
+  claude haiku description)

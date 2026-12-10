@@ -1,0 +1,37 @@
+name: SpriteData
+address: '0xa0'
+kind: struct-field
+status: hypothesis
+summary: Not shown as a stored value in the context. Its offset 0xa0 is written as a header byte, combined
+  with OVERWORLD_PLAYER_OBJECT, when the overworld player object pool is set up.
+struct: OWPlayerObject
+offset: '0xa0'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWPlayerObject_SpriteData is a 0-byte field at offset 0xa0 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpriteData[[:space:]].*loc=0xa0$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "135:\t\tu0 SpriteData // loc=0xa0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from InitializeStructsOfObjectType.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_SpriteData' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: InitializeStructsOfObjectType emits oOWPlayerObject_SpriteData OR'd with OVERWORLD_PLAYER_OBJECT
+    as a single .byte in the per-object header setup. Here the field's offset is used as a value, and
+    the context shows no read or write of sprite data through this field.
+open_questions:
+- 'The name may be wrong: The only use stores the field''s offset as a header value. Nothing in the context
+  shows sprite data being read or written at this location, so the name is a guess rather than something
+  the code confirms.'
+- The size is 0 and there is no load or store of oOWPlayerObject_SpriteData in the context. It is unknown
+  what the header byte tells the engine about this object, or what data lives at offset 0xa0.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_SpriteData in bn6f and cport/src/game;
+  claude haiku description)

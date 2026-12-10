@@ -1,0 +1,40 @@
+name: owMapObjectPtrsEnd_70
+address: '0x70'
+kind: struct-field
+status: hypothesis
+summary: Not a stored value. It marks the end of the overworld map object pointer array in CutsceneState,
+  at offset 0x70, and is used only as a loop bound.
+struct: CutsceneState
+offset: '0x70'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneState_owMapObjectPtrsEnd_70 is a 0-byte field at offset 0x70 of struct CutsceneState.
+  refs:
+  - bn6f/include/structs/CutsceneState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+owMapObjectPtrsEnd_70[[:space:]].*loc=0x70$' bn6f/include/structs/CutsceneState.inc
+  result: "47:\tu0 owMapObjectPtrsEnd_70 // loc=0x70"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from MapScriptSubCmd_free_all_spawned_ow_map_objects,
+    MapScriptSubCmd_free_ow_map_object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_owMapObjectPtrsEnd_70' bn6f
+    | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The assembly version loops r4 from the start of the pointer array, adding 4 each pass, and keeps
+    going while r4 is at most (oCutsceneState_owMapObjectPtrsEnd_70 - 4), so the last slot checked sits
+    just before 0x70.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C version of the same function tests (s32)R4 < (s32)oCutsceneState_owMapObjectPtrsEnd_70,
+    which stops at the same boundary. The define in the context computes the value as owMapObjectPtrs_44
+    + 0x2C, which equals 0x70.
+open_questions:
+- The context shows no code that reads or writes this offset as data, and only one function (in asm and
+  C form) uses it. Confirm that no other function treats it as a member.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_owMapObjectPtrsEnd_70 in bn6f and
+  cport/src/game; claude haiku description)

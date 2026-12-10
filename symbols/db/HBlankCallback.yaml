@@ -1,0 +1,38 @@
+name: HBlankCallback
+address: '0x4'
+kind: struct-field
+status: probable
+summary: Pointer to the HBlank handler that runs each scanline during BG scrolling. The setup code stores
+  either the real handler or a no-op and then registers it as the IRQ 4 callback.
+struct: BGScrollCallbacks
+offset: '0x4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBGScrollCallbacks_HBlankCallback is a 4-byte field at offset 0x4 of struct BGScrollCallbacks.
+  refs:
+  - bn6f/include/structs/BGScrollCallbacks.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HBlankCallback[[:space:]].*loc=0x4$' bn6f/include/structs/BGScrollCallbacks.inc
+  result: "7:\tu32 HBlankCallback // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from SetBGScrollCallbacks, SetDummyBGScrollCallbacks,
+    install_dummy_bg_scroll_callbacks, set_bg_scroll_callbacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBGScrollCallbacks_HBlankCallback' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SetBGScrollCallbacks stores its r2 argument into this slot, then calls SetInterruptCallback
+    with IRQ 4 (hblank) so the handler is hooked to the HBlank interrupt.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SetDummyBGScrollCallbacks stores nullsub_38 into this slot and then hooks it to IRQ 4, replacing
+    the real HBlank handler with an empty one.
+open_questions:
+- The context does not show what the real HBlank handler does to the BG registers, or which callers pass
+  a non-dummy handler.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBGScrollCallbacks_HBlankCallback in bn6f and cport/src/game;
+  claude haiku description)

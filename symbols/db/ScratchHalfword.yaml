@@ -1,0 +1,36 @@
+name: ScratchHalfword
+address: '0x12'
+kind: struct-field
+status: hypothesis
+summary: A scratch halfword in the object sprite record that is cleared when the sprite is set up. Its
+  use between setup and reset is not visible here.
+struct: ObjectSprite
+offset: '0x12'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_ScratchHalfword is a 1-byte field at offset 0x12 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScratchHalfword[[:space:]].*loc=0x12$' bn6f/include/structs/ObjectSprite.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from init_sprite_fields, sprite_initialize.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_ScratchHalfword' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize stores r0 (zero) into this halfword with strh alongside the other reset fields
+    such as ColorShader, ScriptParam and FrameCounter.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_sprite_fields writes 0 to this halfword with ST16 as part of the same sprite reset sequence.
+open_questions:
+- No function in the context reads or writes a nonzero value here, so what the game stores in it during
+  play is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_ScratchHalfword in bn6f and cport/src/game;
+  claude haiku description)

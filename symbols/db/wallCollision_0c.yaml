@@ -1,0 +1,45 @@
+name: wallCollision_0c
+address: '0xc'
+kind: struct-field
+status: probable
+summary: Flag that turns the overworld player's wall collision checks on when nonzero and off when zero.
+struct: OWPlayerObject
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWPlayerObject_wallCollision_0c is a 1-byte field at offset 0xc of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+wallCollision_0c[[:space:]].*loc=0xc$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "14:\tu8 wallCollision_0c // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from enable_player_wall_collision, owPlayer_clearWallCollision,
+    owPlayer_disableWallCollision_809e254, owPlayer_enableWallCollision_809e248, owPlayer_spawnInit, owPlayer_spawnInit_body,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_wallCollision_0c' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_update_809D348 tests this byte and branches to loc_809D3BC when it is zero, skipping
+    the code that follows.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_player_updateCollisionAndPos_809D800 also tests this byte and branches to loc_809D856 when
+    it is zero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_enableWallCollision_809e248 stores TRUE into this byte, and owPlayer_disableWallCollision_809e254
+    stores FALSE.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_spawnInit stores TRUE into this byte when the player object is set up.
+open_questions:
+- The exact collision work that is skipped when the flag is zero is not shown in the context, only the
+  branch targets.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_wallCollision_0c in bn6f and cport/src/game;
+  claude haiku description)

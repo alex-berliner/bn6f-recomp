@@ -1,0 +1,40 @@
+name: ParentObjectPtr
+address: '0x38'
+kind: struct-field
+status: probable
+summary: Pointer back to the battle object that owns this collision record.
+struct: CollisionData
+offset: '0x38'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_ParentObjectPtr is a 4-byte field at offset 0x38 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ParentObjectPtr[[:space:]].*loc=0x38$' bn6f/include/structs/CollisionData.inc
+  result: "144:\tu32 ParentObjectPtr // loc=0x38"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from battleObject_endHitStateAndClearParent, battle_getCollidingObjects,
+    get_colliding_objects, object_setupCollisionData, setup_collision_data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_ParentObjectPtr' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setupCollisionData stores the parent object pointer passed in (register r5) into this
+    field when it initializes the collision block.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_getCollidingObjects reads this pointer from each matching collision entry and copies
+    it into the output list, so callers receive the owning objects.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_endHitStateAndClearParent loads this pointer and uses it to clear the parent object's
+    hit and flinch flags once a hit state ends.
+open_questions:
+- The context does not show the exact battle object type that r5 points to in every caller.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_ParentObjectPtr in bn6f and cport/src/game;
+  claude haiku description)

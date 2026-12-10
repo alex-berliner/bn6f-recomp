@@ -1,0 +1,46 @@
+name: MovementDistance
+address: '0x5'
+kind: struct-field
+status: probable
+summary: Remaining distance of the NPC's current walk, hop, or leap, set by the script command that starts
+  the move and counted down while the move runs.
+struct: OverworldNPCObject
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_MovementDistance is a 1-byte field at offset 0x5 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MovementDistance[[:space:]].*loc=0x5$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "9:\tu8 MovementDistance // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 17 lines in bn6f and cport/src/game use it, from NPCCommand_change_movement_direction, NPCCommand_init_diagonal_leap,
+    NPCCommand_init_hop, NPCCommand_init_leap, NPCCommand_init_native_callback_with_args, NPCCommand_init_vertical_movement,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_MovementDistance' bn6f
+    | grep -v '// symdb:'
+  result: '13 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_nonCutsceneMovementUpdate_809E7D8 subtracts 1 from this byte each frame of a walk. When
+    it reaches zero, the walk ends and npc_enableScript0x19_809f516 is called to resume the script.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_move_in_direction and NPCCommand_init_hop copy a script byte into this field when
+    they start the NPC moving, so the script sets how far the NPC goes. NPCCommand_change_movement_direction
+    copies it back from MovementDistanceReload.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_initLeapMovement_809e944 and npc_initDiagonalLeapMovement_809e9c0 read this byte as a signed
+    value, shift it left by 12, and store the result in the leap delta fields, so the same number sets
+    the leap length.
+open_questions:
+- 'The unit is not confirmed: it could be tiles, pixels, or frames. The context also does not confirm
+  what a zero value means to npc_doVerticalMovement_809e84e and npc_doDiagonalMovement_809E878, which
+  test this byte to choose a direction or axis.'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MovementDistance in bn6f and
+  cport/src/game; claude haiku description)

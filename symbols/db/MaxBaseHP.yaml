@@ -1,0 +1,32 @@
+name: MaxBaseHP
+address: '0x3e'
+kind: struct-field
+status: hypothesis
+summary: A two byte field in the navi stats block that holds the default base max HP of a navi, set when
+  the block is initialized.
+struct: NaviStats
+offset: '0x3e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_MaxBaseHP is a 2-byte field at offset 0x3e of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MaxBaseHP[[:space:]].*loc=0x3e$' bn6f/include/structs/NaviStats.inc
+  result: "45:\tu16 MaxBaseHP // loc=0x3e"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from init_8013B64.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_MaxBaseHP' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_8013B64 stores the same computed value into both MaxHP and MaxBaseHP when it fills a navi
+    stats block with defaults from the per-navi table.
+open_questions:
+- Only one using function was provided, so it is unknown whether MaxBaseHP ever changes apart from MaxHP,
+  such as when stat boosts are applied.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_MaxBaseHP in bn6f and cport/src/game;
+  claude haiku description)

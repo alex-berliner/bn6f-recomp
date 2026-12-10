@@ -1,0 +1,42 @@
+name: FirstBattleTutorialStep
+address: '0xc'
+kind: struct-field
+status: probable
+summary: Step selector for the first battle tutorial. The value 0xff appears to mean no tutorial step
+  is active.
+struct: S20364C0
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_FirstBattleTutorialStep is a 1-byte field at offset 0xc of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FirstBattleTutorialStep[[:space:]].*loc=0xc$' bn6f/include/structs/S20364C0.inc
+  result: "21:\tu8 FirstBattleTutorialStep // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from battle_custMenuAnimateCursorToOK_8026B04, custMenuSomeHandler_8028B74,
+    custMenu_handleInputQueuePop_802BED4, s20364c0_update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_FirstBattleTutorialStep' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_custMenuAnimateCursorToOK_8026B04 loads this byte, compares it with 0xff, and branches
+    to skip the tutorial path when it matches.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenuSomeHandler_8028B74 also loads this byte, compares it with 0xff, and returns early when
+    it matches, so the same sentinel is checked in two places.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenu_handleInputQueuePop_802BED4 loads this byte and tests it for zero, and s20364c0_update
+    reads it as a mode value.
+open_questions:
+- The meaning of each individual step value is not in the context. The zero test in the queue pop handler
+  is also not explained.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_FirstBattleTutorialStep in bn6f and cport/src/game;
+  claude haiku description)

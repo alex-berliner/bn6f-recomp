@@ -1,0 +1,43 @@
+name: ColorShader
+address: '0x6'
+kind: struct-field
+status: probable
+summary: 16-bit color shader value for the sprite's palette, where zero means no shader is applied and
+  bit 15 changes how the palette slot is chosen.
+struct: ObjectSprite
+offset: '0x6'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_ColorShader is a 2-byte field at offset 0x6 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ColorShader[[:space:]].*loc=0x6$' bn6f/include/structs/ObjectSprite.inc
+  result: "12:\tu16 ColorShader // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from init_sprite_fields, sprite_acquireObjPaletteSlot,
+    sprite_getColorShader, sprite_initialize, sprite_setColorShader, sprite_zeroColorShader.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_ColorShader' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'sprite_acquireObjPaletteSlot loads this halfword and tests it. If it is zero the code skips
+    the shader step, so zero means no shader is set. When it is nonzero, the code takes bit 15 with lsr
+    #0xf and uses it to choose the palette slot offset.'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_setColorShader stores a shader id into this halfword, sprite_getColorShader returns the
+    stored value, and sprite_zeroColorShader clears it to 0. The C port's sprite_setColorShader does the
+    same store.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize and init_sprite_fields clear the field to 0 when a sprite is reset.
+open_questions:
+- What the shader ids select (which color effect) is not in this context. The exact way bit 15 changes
+  the palette slot calculation is not fully traced.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_ColorShader in bn6f and cport/src/game;
+  claude haiku description)

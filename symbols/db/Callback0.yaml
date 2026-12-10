@@ -1,0 +1,42 @@
+name: Callback0
+address: '0x0'
+kind: struct-field
+status: probable
+summary: A function pointer for background scroll slot 0. The game calls it each frame through CallBGScrollCallback0,
+  and a no-op handler is installed when scrolling is disabled.
+struct: BGScrollCallbacks
+offset: '0x0'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBGScrollCallbacks_Callback0 is a 4-byte field at offset 0x0 of struct BGScrollCallbacks.
+  refs:
+  - bn6f/include/structs/BGScrollCallbacks.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Callback0[[:space:]].*loc=0x0$' bn6f/include/structs/BGScrollCallbacks.inc
+  result: "6:\tu32 Callback0 // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from CallBGScrollCallback0, SetBGScrollCallbacks,
+    SetDummyBGScrollCallbacks, install_dummy_bg_scroll_callbacks, invoke_bg_scroll_callback0, set_bg_scroll_callbacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBGScrollCallbacks_Callback0' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SetBGScrollCallbacks stores its first argument into this field, and set_bg_scroll_callbacks
+    does the same in C.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SetDummyBGScrollCallbacks and install_dummy_bg_scroll_callbacks store an empty handler (nullsub_39)
+    into this field, so the slot does nothing when installed.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CallBGScrollCallback0 loads this field and calls it with bx r0, and invoke_bg_scroll_callback0
+    reads it the same way.
+open_questions:
+- The context does not show which real scroll routine is normally installed in slot 0, or which frame
+  or interrupt path calls CallBGScrollCallback0.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBGScrollCallbacks_Callback0 in bn6f and cport/src/game;
+  claude haiku description)

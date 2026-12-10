@@ -1,0 +1,36 @@
+name: EncounterGateFlag
+address: '0x28'
+kind: struct-field
+status: hypothesis
+summary: Flag that must be nonzero for the random encounter code to proceed. A zero value stops the encounter.
+struct: S2001c04
+offset: '0x28'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2001c04_EncounterGateFlag is a 4-byte field at offset 0x28 of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+EncounterGateFlag[[:space:]].*loc=0x28$' bn6f/include/structs/S2001c04.inc
+  result: '26:  u32 EncounterGateFlag // loc=0x28'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_tryEncounter_80AA4C0, try_encounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_EncounterGateFlag' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battle_tryEncounter_80AA4C0 the field is loaded into r1, tested with tst r1, r1, and beq
+    branches to loc_80AA54E when zero. So the encounter continues only when the value is nonzero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In try_encounter the field is read with LD32 and the encounter code runs inside an if that requires
+    the value to be not equal to 0. This matches the assembly branch.
+open_questions:
+- The context does not show what sets this flag or what the code at loc_80AA54E does when the flag is
+  zero.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2001c04_EncounterGateFlag in bn6f and cport/src/game;
+  claude haiku description)

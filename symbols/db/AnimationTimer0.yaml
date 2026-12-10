@@ -1,0 +1,41 @@
+name: AnimationTimer0
+address: '0x8'
+kind: struct-field
+status: probable
+summary: Countdown timer for the BBS window animations. It runs down during the closing slide and during
+  the step that opens the selected request text in the chatbox.
+struct: ReqBBSGui
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_AnimationTimer0 is a 1-byte field at offset 0x8 of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AnimationTimer0[[:space:]].*loc=0x8$' bn6f/include/structs/ReqBBSGui.inc
+  result: "13:\tu8 AnimationTimer0 // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from reqBBS_draw_813E224, reqBBS_draw_813E33C, reqBBS_static_draw_813E0F8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_AnimationTimer0' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_static_draw_813E0F8 clears this byte to 0 on entry, so the timer starts from zero when
+    the BBS screen is set up.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_draw_813E224 loads the byte, subtracts 1, and stores it back. Once the timer runs out,
+    the function shows the selected request text in the chatbox and advances the screen state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_draw_813E33C decrements the same byte each frame during the closing animation. When the
+    timer reaches zero, it resets the window state and moves to the next step.
+open_questions:
+- The frame count for each phase is not in the context, so the length of the opening and closing animations
+  is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_AnimationTimer0 in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,36 @@
+name: Attack
+address: '0x1'
+kind: struct-field
+status: hypothesis
+summary: The navi's attack stat, read as one byte and used as the base damage for the charge shot.
+struct: NaviStats
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_Attack is a 1-byte field at offset 0x1 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Attack[[:space:]].*loc=0x1$' bn6f/include/structs/NaviStats.inc
+  result: "7:\tu8 Attack // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from busterBugChargeShotDamageCalcHappensHere_8011A7E,
+    setup_charge_shot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_Attack' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: busterBugChargeShotDamageCalcHappensHere_8011A7E reads the byte with GetBattleNaviStatsByte_AllianceFromBattleObject
+    using oNaviStats_Attack, then adds 1 to get the damage value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: setup_charge_shot makes the same call with oNaviStats_Attack for the navi and adds 1 to the
+    returned value, so both users compute damage as the attack byte plus 1.
+open_questions:
+- The context cuts off the condition for the +1 in busterBugChargeShotDamageCalcHappensHere_8011A7E ("+1
+  if the user is a..."), so it is unknown when the bonus applies in the assembly.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_Attack in bn6f and cport/src/game; claude
+  haiku description)

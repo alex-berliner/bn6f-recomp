@@ -1,0 +1,33 @@
+name: ChipSelectReady
+address: '0x17'
+kind: struct-field
+status: hypothesis
+summary: A flag that, when nonzero, makes the chip picker skip its button handling for that frame.
+struct: S20364C0
+offset: '0x17'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_ChipSelectReady is a 1-byte field at offset 0x17 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChipSelectReady[[:space:]].*loc=0x17$' bn6f/include/structs/S20364C0.inc
+  result: '31:  u8 ChipSelectReady // loc=0x17'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from custMenuSomeHandler_8028B74.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_ChipSelectReady' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenuSomeHandler_8028B74 loads this byte and branches to loc_8028BBE when it is nonzero,
+    so the picker input path is skipped while the byte is set.
+open_questions:
+- 'The name may be wrong: The name suggests a nonzero value means ready, but the handler skips its input
+  path when the byte is nonzero.'
+- What sets and clears this byte, and what the skipped path would have done.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_ChipSelectReady in bn6f and cport/src/game;
+  claude haiku description)

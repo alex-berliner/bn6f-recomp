@@ -1,0 +1,44 @@
+name: FlashingInvisTimer
+address: '0x24'
+kind: struct-field
+status: probable
+summary: The frame countdown for a battle object's flashing or invisibility state. It is usually set to
+  120 frames and blinks the object while it counts down.
+struct: CollisionData
+offset: '0x24'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_FlashingInvisTimer is a 2-byte field at offset 0x24 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FlashingInvisTimer[[:space:]].*loc=0x24$' bn6f/include/structs/CollisionData.inc
+  result: "136:\tu16 FlashingInvisTimer // loc=0x24"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 24 lines in bn6f and cport/src/game use it, from battleObject_handleFlashingInvisTick_801A5EE,
+    battle_801B1C4, battle_clearInvisFlashTimer_801A648, battle_resetFlashingInvisTimer_801A67E, battle_setObjectInvisible,
+    battle_startObjectInvisible, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_FlashingInvisTimer' bn6f | grep
+    -v '// symdb:'
+  result: '12 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_setObjectInvisible stores 0x78 (120 frames) here and sets the invisible flag. battle_startObjectInvisible
+    stores a value from r4 and also sets the invisible flag and plays the disappear sound.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_handleFlashingInvisTick_801A5EE and battle_801B1C4 count this field down each frame.
+    When it reaches zero, the handler clears the invisible flag, or reloads 0x78 on another path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clearInvisFlashTimer_801A648 and battle_resetFlashingInvisTimer_801A67E write 0 here
+    to end the flashing state early. blindVisualHandledHere_8016934 reads the field and tests a bit of
+    its shifted value to decide whether to hide the object.
+open_questions:
+- The exact flash pattern produced by the bit test in blindVisualHandledHere_8016934, and why the tick
+  handler reloads 0x78 on one path.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_FlashingInvisTimer in bn6f and cport/src/game;
+  claude haiku description)

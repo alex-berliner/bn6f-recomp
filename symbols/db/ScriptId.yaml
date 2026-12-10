@@ -1,0 +1,38 @@
+name: ScriptId
+address: '0x0'
+kind: struct-field
+status: probable
+summary: Holds the current step of the enemy's AI attack script, and is used as an index into a handler
+  table to pick the next step to run.
+struct: AIState
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIState_ScriptId is a 1-byte field at offset 0x0 of struct AIState.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScriptId[[:space:]].*loc=0x0$' bn6f/include/structs/AIData.inc
+  result: "92:\tu8 ScriptId // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 220 lines in bn6f and cport/src/game use it, from advance_ai_substate, aiStepDispatch_810D998,
+    ai_actorStateDispatch, ai_actorStepTryAttackOrScript, ai_actor_step_try_attack_or_script, ai_aimRowTargetStartAttack,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIState_ScriptId' bn6f | grep -v '// symdb:'
+  result: '179 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_runScriptStepAttack, sub_80F2B48, sub_80F3A04, sub_80F48C8 and sub_80F5928 each load this
+    byte with ldrb and use it to index a jump table (ldr r1, [r1,r0]), then call the selected handler.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_scriptStepAttack9 and ai_selectTurnPhaseAttack store 4 into it to move the script to the
+    next step. sub_80F2A16 and ai_initAttackSelection store 0 to return it to the first step.
+open_questions:
+- The meaning of each step number (0, 4, and others) is only known from how the handler tables are used.
+  The table contents are not in this context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIState_ScriptId in bn6f and cport/src/game; claude
+  haiku description)

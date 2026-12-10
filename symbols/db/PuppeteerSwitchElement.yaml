@@ -1,0 +1,38 @@
+name: PuppeteerSwitchElement
+address: '0x38'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit value the custom menu saves when the player confirms a selection, which then hands control
+  on to the chip select update.
+struct: S20364C0
+offset: '0x38'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_PuppeteerSwitchElement is a 2-byte field at offset 0x38 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PuppeteerSwitchElement[[:space:]].*loc=0x38$' bn6f/include/structs/S20364C0.inc
+  result: "42:\tu16 PuppeteerSwitchElement // loc=0x38"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from custMenuUpdateWaitSelectionState_8026CCC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_PuppeteerSwitchElement' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: While no selection is confirmed, custMenuUpdateWaitSelectionState_8026CCC runs each frame. Once
+    a selection is made, it stores the result into this field with strh (ST16 in the C version). The code
+    comment says this triggers battleObject_chipSelectUpdate through custMenuMainMaybe_8026A88.
+open_questions:
+- 'The name may be wrong: The context shows only one function using this field, and that function stores
+  a selection result that leads to chip select. Nothing in the context explains the word Puppeteer or
+  confirms the switch element part of the name.'
+- Only one using function is in the context, so it is unclear whether other code reads this value. The
+  full branch logic after the store is cut off in the context, so the exact effect of the stored value
+  is not confirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_PuppeteerSwitchElement in bn6f and cport/src/game;
+  claude haiku description)

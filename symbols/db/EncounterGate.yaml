@@ -1,0 +1,37 @@
+name: EncounterGate
+address: '0x24'
+kind: struct-field
+status: hypothesis
+summary: Gate value that must be zero for the random encounter code to run. When it is nonzero, the encounter
+  path is skipped.
+struct: S2001c04
+offset: '0x24'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2001c04_EncounterGate is a 4-byte field at offset 0x24 of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+EncounterGate[[:space:]].*loc=0x24$' bn6f/include/structs/S2001c04.inc
+  result: '25:  u32 EncounterGate // loc=0x24'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_tryEncounter_80AA4C0, try_encounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_EncounterGate' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battle_tryEncounter_80AA4C0 the field is loaded into r1, tested with tst r1, r1, and bne
+    branches to loc_80AA5B8 when nonzero. The zero case continues the encounter path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In try_encounter the field is read with LD32 and the encounter body runs only in the branch
+    where it equals 0. A nonzero value skips that body, matching the assembly.
+open_questions:
+- What loc_80AA5B8 does when the gate is nonzero is not in the context, so the exact effect of the skipped
+  path is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2001c04_EncounterGate in bn6f and cport/src/game;
+  claude haiku description)

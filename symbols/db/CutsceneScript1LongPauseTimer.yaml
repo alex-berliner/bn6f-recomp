@@ -1,0 +1,41 @@
+name: CutsceneScript1LongPauseTimer
+address: '0x14'
+kind: struct-field
+status: hypothesis
+summary: Per-script halfword countdown for long pause commands, where each script slot has its own 2 byte
+  timer.
+struct: CutsceneState
+offset: '0x14'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneState_CutsceneScript1LongPauseTimer is a 2-byte field at offset 0x14 of struct CutsceneState.
+  refs:
+  - bn6f/include/structs/CutsceneState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CutsceneScript1LongPauseTimer[[:space:]].*loc=0x14$'
+    bn6f/include/structs/CutsceneState.inc
+  result: "21:\tu16 CutsceneScript1LongPauseTimer // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from CutsceneCmd_long_pause.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_CutsceneScript1LongPauseTimer'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCmd_long_pause indexes this field with the active WhichCutsceneScript value doubled,
+    and stores the pause count into it with strh.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The same function loads the halfword from the same indexed location, subtracts 1, and works
+    with it as a countdown.
+open_questions:
+- 'The name may be wrong: The name ends in Script1, but the code indexes this field by WhichCutsceneScript
+  times 2, so it is the start of an array of timers for several scripts, not a timer only for script 1.'
+- Only one function uses this field, so it is not confirmed whether it is a full array of halfword timers,
+  how many slots it has, or whether the indexed entries for later slots overlap other CutsceneState fields
+  after offset 0x14.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_CutsceneScript1LongPauseTimer in bn6f
+  and cport/src/game; claude haiku description)

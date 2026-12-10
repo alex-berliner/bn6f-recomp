@@ -1,0 +1,33 @@
+name: CurrCursorPos
+address: '0x8'
+kind: struct-field
+status: hypothesis
+summary: The main-menu entry that the cursor starts on when the title screen opens.
+struct: StartScreen
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oStartScreen_CurrCursorPos is a 1-byte field at offset 0x8 of struct StartScreen.
+  refs:
+  - bn6f/include/structs/StartScreen.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurrCursorPos[[:space:]].*loc=0x8$' bn6f/include/structs/StartScreen.inc
+  result: "14:\tu8 CurrCursorPos // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from startScreen_initGfx_802F574.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oStartScreen_CurrCursorPos' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: startScreen_initGfx_802F574 stores register r6 into this byte at loc_802F5E2 while it builds
+    the main-menu cursor. The function's stated purpose is to set up that cursor, which supports the reading
+    of this byte as the cursor position.
+open_questions:
+- The value held in r6 at the store is not shown in the context, so the starting entry is not confirmed.
+  Other functions that read or change this byte during menu navigation are not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oStartScreen_CurrCursorPos in bn6f and cport/src/game;
+  claude haiku description)

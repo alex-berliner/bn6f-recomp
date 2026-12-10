@@ -1,0 +1,37 @@
+name: PanelDamage5
+address: '0x8a'
+kind: struct-field
+status: hypothesis
+summary: Damage value for panel 5 of the collision record, checked for nonzero and then cleared by the
+  hive handler.
+struct: CollisionData
+offset: '0x8a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_PanelDamage5 is a 2-byte field at offset 0x8a of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelDamage5[[:space:]].*loc=0x8a$' bn6f/include/structs/CollisionData.inc
+  result: "181:\tu16 PanelDamage5 // loc=0x8a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from hiveBlockHappensHere_802CEF4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelDamage5' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: hiveBlockHappensHere_802CEF4 loads this halfword, ORs it with the panel 4 value, and compares
+    the result with zero. This tests whether any panel damage was dealt in the hive or AntiSword outcome.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Later in the same function, the handler stores zero to this field, along with panel 3, panel
+    4 and panel 7. This resets the panel damage after the outcome is resolved.
+open_questions:
+- Only the hive handler is in the context, so it is unknown whether other battle objects read or clear
+  this value, or how panel 5 damage is used outside the hive and AntiSword case.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PanelDamage5 in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,49 @@
+name: DirectionFlip
+address: '0x17'
+kind: struct-field
+status: probable
+summary: A facing flag for the battle object. Its zero or nonzero value sets which way the sprite faces
+  and how player input is mapped. It is set when the object turns toward a target and when it lands.
+struct: BattleObject
+offset: '0x17'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_DirectionFlip is a 1-byte field at offset 0x17 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DirectionFlip[[:space:]].*loc=0x17$' bn6f/include/structs/BattleObject.inc
+  result: "79:\tu8 DirectionFlip // loc=0x17"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 303 lines in bn6f and cport/src/game use it, from FindOpponentPanelXYForThunderObject, advance_attack_step,
+    aiAttackVarsTick, aiAttackVars_updateIllusionSpawnState_80EB79C, ai_attackChargeLineStep, ai_attackChargeStep,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_DirectionFlip' bn6f | grep -v
+    '// symdb:'
+  result: '237 lines in 6 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 2 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_faceTargetObject_800F2FC combines the Alliance byte with a value using eor, stores
+    the result into DirectionFlip, and then refreshes the sprite and arm.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_commitMoveLanding_8014B18 and ai_relocateToFuturePanel store the result of battle_checkEmergeDirectionFlip
+    into DirectionFlip and then refresh the sprite and arm.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_addNaviStatByteAndSpawnArmEffect passes DirectionFlip and Alliance to getBattleArmPositionMaybe_8018810,
+    which places the arm effect for the facing direction.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: pwrAtkRelated_readsFromJoypad_8012FC8 tests DirectionFlip against zero before it maps the player
+    input, so the controls depend on facing.
+open_questions:
+- The meaning of the nonzero value and how battleObject_refreshSpriteAndArm_800F2C6 uses the flag are
+  not shown in this context. The special column cases that force battle_checkEmergeDirectionFlip to return
+  0 are also not fully described.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_DirectionFlip in bn6f and cport/src/game;
+  claude haiku description)

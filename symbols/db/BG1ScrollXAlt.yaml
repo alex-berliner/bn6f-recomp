@@ -1,0 +1,44 @@
+name: BG1ScrollXAlt
+address: '0x14'
+kind: struct-field
+status: probable
+summary: A second copy of the BG1 horizontal scroll position that the camera code keeps in step with BGScrollXOffset.
+struct: RenderInfo
+offset: '0x14'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oRenderInfo_BG1ScrollXAlt is a 2-byte field at offset 0x14 of struct RenderInfo.
+  refs:
+  - bn6f/include/structs/RenderInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BG1ScrollXAlt[[:space:]].*loc=0x14$' bn6f/include/structs/RenderInfo.inc
+  result: "16:\tu16 BG1ScrollXAlt // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 14 lines in bn6f and cport/src/game use it, from camera_CopyScrollToRenderLayers_80302F8, camera_applyDeltaToRenderInfoScroll_8030136,
+    camera_applyScrollToBgLayers_8030158, camera_apply_delta_to_render_info_scroll, clear_render_info,
+    renderInfo_8001788, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_BG1ScrollXAlt' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: renderInfo_8001788 and clear_render_info both reset this field to zero, the same per-frame reset
+    used for the other scroll fields.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_applyDeltaToRenderInfoScroll_8030136 stores the same horizontal value into this field
+    and into BGScrollXOffset, and camera_CopyScrollToRenderLayers_80302F8 and renderInfo_SnapScrollToCamera_8030316
+    write the masked camera X into both fields.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_applyScrollToBgLayers_8030158 loads this field, adds the camera's horizontal delta, and
+    stores it back alongside BGScrollY2, which treats it as part of the first background layer pair.
+open_questions:
+- The BG1 scroll callbacks write only BGScrollXOffset and never this field, so the two copies can diverge.
+  Why the game keeps two copies, and which one the hardware or a second layer actually reads, is not shown
+  in this context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oRenderInfo_BG1ScrollXAlt in bn6f and cport/src/game;
+  claude haiku description)

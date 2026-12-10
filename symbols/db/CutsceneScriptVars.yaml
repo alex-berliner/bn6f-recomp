@@ -1,0 +1,38 @@
+name: CutsceneScriptVars
+address: '0x8'
+kind: struct-field
+status: probable
+summary: Start of a block of byte variables that cutscene scripts read and write by index.
+struct: CutsceneState
+offset: '0x8'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneState_CutsceneScriptVars is a 0-byte field at offset 0x8 of struct CutsceneState.
+  refs:
+  - bn6f/include/structs/CutsceneState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CutsceneScriptVars[[:space:]].*loc=0x8$' bn6f/include/structs/CutsceneState.inc
+  result: "11:\tu0 CutsceneScriptVars // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from chatbox_EE_pause, chatbox_setCutsceneStateByte_8042FF4,
+    pause_wait_script_var.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_CutsceneScriptVars' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_EE_pause adds this offset to the state pointer, adds an index in r0, and reads one byte
+    from that address to decide whether the chatbox pause can end.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_setCutsceneStateByte_8042FF4 uses the same base and loads two script bytes as the variable
+    choice and value, and its description says it writes the value into one of the cutscene state byte
+    variables.
+open_questions:
+- The field has size 0 in the header, so the number of variables in the block and what each index means
+  in the game are not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_CutsceneScriptVars in bn6f and cport/src/game;
+  claude haiku description)

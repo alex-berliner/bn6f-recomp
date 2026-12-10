@@ -1,0 +1,45 @@
+name: AggressionFlag
+address: '0x7'
+kind: struct-field
+status: probable
+summary: A 0 or 1 switch that the enemy AI flips each time it decides, to pick between two attack branches.
+struct: AIState
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIState_AggressionFlag is a 1-byte field at offset 0x7 of struct AIState.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AggressionFlag[[:space:]].*loc=0x7$' bn6f/include/structs/AIData.inc
+  result: "99:\tu8 AggressionFlag // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 17 lines in bn6f and cport/src/game use it, from ai_bossTurnThink, sub_80FBB34, sub_80FF904,
+    sub_81013AA, sub_8103CD0, sub_81054D8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIState_AggressionFlag' bn6f | grep -v '//
+    symdb:'
+  result: '17 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80FF904 loads it, XORs it with 1, stores the flipped value, and branches on the old value,
+    so it alternates between two states.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_bossTurnThink flips it the same way and branches on the old value to pick one of several
+    action routines.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_81013AA and sub_8103CD0 flip it in the same way, and sub_81013AA uses it together with a
+    1-or-2 random pick.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'sub_80FBB34 is the exception: it compares the field to 4 and resets it to 0 instead of flipping
+    it.'
+open_questions:
+- The name suggests aggression, but the context does not show what the two branches do. The count to 4
+  in sub_80FBB34 is not explained.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIState_AggressionFlag in bn6f and cport/src/game;
+  claude haiku description)

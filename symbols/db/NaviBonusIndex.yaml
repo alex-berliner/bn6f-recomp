@@ -1,0 +1,39 @@
+name: NaviBonusIndex
+address: '0x4'
+kind: struct-field
+status: probable
+summary: The index of the Navi bonus handler for a battle object. It is used to pick a handler from a
+  jump table, and 0xFF is the default before the Navi stats are loaded.
+struct: AIData
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_NaviBonusIndex is a 1-byte field at offset 0x4 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NaviBonusIndex[[:space:]].*loc=0x4$' bn6f/include/structs/AIData.inc
+  result: "12:\tu8 NaviBonusIndex // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines use it, from ai_init_from_navi_stats, ai_init_from_table_row, ai_refreshNaviAiDataFromStats_800FF5E,
+    battleObject_initAIData_800FEEC, battle_dispatchNaviBonusHandler, dispatch_navi_bonus, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_NaviBonusIndex' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_dispatchNaviBonusHandler reads NaviBonusIndex, shifts it left by 2, and uses it to index
+    a jump table of handlers. dispatch_navi_bonus computes the same table offset as index times 4.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_initAIData_800FEEC and ai_refreshNaviAiDataFromStats_800FF5E first store 0xFF,
+    then load the value from the alliance Navi stats byte at index 4. ai_init_from_navi_stats and ai_init_from_table_row
+    also store it from a source value.
+open_questions:
+- The effect of each Navi bonus handler is not in the context. It is not stated whether 0xFF means no
+  bonus, though it is never used as a table index in the given code.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_NaviBonusIndex in bn6f and cport/src/game;
+  claude haiku description)

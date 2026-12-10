@@ -1,0 +1,42 @@
+name: State4EventCount
+address: '0x1a'
+kind: struct-field
+status: probable
+summary: A battle-number value for state 4 of the battle intro. It is copied from byte 5 of the battle
+  settings when the intro starts, and it is nonzero for numbered battles in a series. It is passed as
+  the kind argument to the battle-number effect.
+struct: BattleState
+offset: '0x1a'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_State4EventCount is a 1-byte field at offset 0x1a of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+State4EventCount[[:space:]].*loc=0x1a$' bn6f/include/structs/BattleState.inc
+  result: "57:\tu8 State4EventCount // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 38 lines in bn6f and cport/src/game use it, from battleObject_runScreenFadeTransition_80E0684,
+    battleSettings_802D2B2, battleState4EventWaitOrSkip, battle_advanceIndexFromPauseIntro_80099E0, battle_comparePhaseToCustCharge,
+    battle_countdownOrAdvance, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_State4EventCount' bn6f | grep
+    -v '// symdb:'
+  result: '23 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runBattleIntroSpawnStep_80091F0, battle_startBattleIntro and battle_advanceIndexFromPauseIntro_80099E0
+    each load byte 5 of the BattleSettings struct and store it into this field. Each one also adds 1 to
+    the field on another path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_state4EventWaitHandler and battle_runState4CountdownOrAdvance_80092C0 test whether the
+    field is zero. A nonzero value makes them wait about 10 frames before advancing. battle_stateIntroEffectWait
+    and battle_state4WaitLinkReady pass the field as the kind argument to battle_dispatchKindEffect_801E792.
+open_questions:
+- The meaning of byte 5 in BattleSettings is not shown. The reason the intro paths add 1 to the field
+  on their else branch is also unknown, and the context does not show whether the field is ever decremented.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_State4EventCount in bn6f and cport/src/game;
+  claude haiku description)

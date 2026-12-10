@@ -1,0 +1,42 @@
+name: StunSubTimer
+address: '0x60'
+kind: struct-field
+status: probable
+summary: Stun sub timer that battle object status code resets to zero when status is cleared or when status
+  effect timers are updated.
+struct: CollisionData
+offset: '0x60'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_StunSubTimer is a 4-byte field at offset 0x60 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StunSubTimer[[:space:]].*loc=0x60$' bn6f/include/structs/CollisionData.inc
+  result: "154:\tu32 StunSubTimer // loc=0x60"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battleObject_clearStatusAndTimers_80158FA, object_tickStatusEffectTimers_800E730,
+    reset_object_ai_and_timers, tick_status_effect_timers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StunSubTimer' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_clearStatusAndTimers_80158FA stores zero into this field together with the status
+    effect timer and the other timers, which clears the object's stun state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_tickStatusEffectTimers_800E730 stores zero into this field right after zeroing the hit
+    stun timer, so the two are reset together in the per frame status update.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reset_object_ai_and_timers and tick_status_effect_timers each store zero into this field as
+    part of resetting object timers.
+open_questions:
+- The context only shows the field being set to zero. How it counts down, and what unit it uses, is not
+  shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_StunSubTimer in bn6f and cport/src/game;
+  claude haiku description)

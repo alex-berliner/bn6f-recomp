@@ -1,0 +1,44 @@
+name: GameProgress
+address: '0x6'
+kind: struct-field
+status: probable
+summary: The main story progress byte that tracks how far the player is through the game.
+struct: GameState
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_GameProgress is a 1-byte field at offset 0x6 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+GameProgress[[:space:]].*loc=0x6$' bn6f/include/structs/GameState.inc
+  result: "29:\tu8 GameProgress // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 23 lines in bn6f and cport/src/game use it, from MapScriptCutsceneCmd_jump_if_progress_in_range,
+    NPCCommand_jump_if_progress_in_range, chatbox_cmdRunScriptByGameProgress_8041748, chatbox_selectCompTextByMap_8040794,
+    copy_game_progress_byte, endOfSection_NaviSetup_80340F6, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_GameProgress' bn6f | grep -v '//
+    symdb:'
+  result: '12 lines in 6 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm28_0.s, bn6f/asm/chatbox.s,
+    and 2 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initGameProgressBuffer_803532c and initNewGameData_8004DF0 clear it to 0, while loadGameProgressFromGameProgressBuffer_8035354
+    copies a saved value into it from the progress buffer.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: storeGameProgressToGameProgressBuffer_8035364 archives the byte into the progress buffer and
+    then sets the live value to 0xFF so it is not archived twice, while start_postFadeSceneJump sets it
+    to 0x65 and start_resetProgressAndPetNavi sets it to 0x80.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: endOfSection_NaviSetup_80340F6 compares it against 0x80, and chatbox_cmdRunScriptByGameProgress_8041748
+    and chatbox_selectCompTextByMap_8040794 read it to choose which script or text to show.
+open_questions:
+- The meaning of specific values such as 0x62, 0x65, 0x80 and 0xFF as story stages is not stated in the
+  context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_GameProgress in bn6f and cport/src/game;
+  claude haiku description)

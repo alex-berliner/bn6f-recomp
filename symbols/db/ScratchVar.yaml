@@ -1,0 +1,48 @@
+name: ScratchVar
+address: '0x30'
+kind: struct-field
+status: probable
+summary: General-purpose scratch counter or temporary value that each AI attack step uses for its own
+  timing or state.
+struct: AIAttackVars
+offset: '0x30'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_ScratchVar is a 2-byte field at offset 0x30 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScratchVar[[:space:]].*loc=0x30$' bn6f/include/structs/AIData.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 338 lines in bn6f and cport/src/game use it, from aiAttackTimer_tick_8109E4A, aiAttackVars_runKeyItemTrapStep_8109DEC,
+    aiAttack_BeginAttackSequence_80EB84C, aiAttack_advanceSequenceStep_8112E7C, aiAttack_beginSlideMove_8113350,
+    aiAttack_bouncePanelTick_80ECF8E, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ScratchVar' bn6f | grep -v '//
+    symdb:'
+  result: '278 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aiAttack_windUpAndFlashTick_8014B98 and battle_aiAttackWhiteFlashUpdate both reset this field
+    to 0 at the start of the wind-up, then add 1 each frame and compare it with 6.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_megamanChargeShotBPrepAttack counts a delay down with this field and stores a value shifted
+    into the upper half, which points to packed attack data rather than a plain count.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: hiveBlockHappensHere_802CEF4 sets this field to 1 when it resolves a collision outcome for the
+    hive or AntiSword object.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_setupAIAttackVars_8011AF2 clears this field during setup of the AI attack variables for
+    the turn.
+open_questions:
+- The listed size is 2 bytes, but the code writes it with 32-bit stores and packs a shifted value into
+  it, so the real width and the exact meaning of the packed value are unclear.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_ScratchVar in bn6f and cport/src/game;
+  claude haiku description)

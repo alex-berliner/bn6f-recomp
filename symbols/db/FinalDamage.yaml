@@ -1,0 +1,40 @@
+name: FinalDamage
+address: '0x80'
+kind: struct-field
+status: probable
+summary: Total damage a battle object takes from the current hit, summed from its panel damage slots and
+  then applied to its HP.
+struct: CollisionData
+offset: '0x80'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_FinalDamage is a 2-byte field at offset 0x80 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FinalDamage[[:space:]].*loc=0x80$' bn6f/include/structs/CollisionData.inc
+  result: "165:\tu16 FinalDamage // loc=0x80"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from applyDamageToPlayer_801ba12, apply_damage_to_player,
+    battle_801B1C4, calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE, clamp_final_damage,
+    object_calculateFinalDamage1, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_FinalDamage' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_calculateFinalDamage1 and the calcFinalDamage routine both sum the five per-panel damage
+    entries and store the result here as a halfword, halving entries when the object stands on a holy
+    panel according to the description of object_calculateFinalDamage1.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_801B1C4 and applyDamageToPlayer_801ba12 load this halfword and test it, and applyDamageToPlayer_801ba12
+    applies the pending damage to the player, with clamping for the undershirt or shield flag as described.
+open_questions:
+- The description of object_calculateFinalDamage1 is cut off, so the full holy-panel rule is not confirmed.
+  The exact clamp limits are not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_FinalDamage in bn6f and cport/src/game;
+  claude haiku description)

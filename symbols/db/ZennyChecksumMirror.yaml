@@ -1,0 +1,47 @@
+name: ZennyChecksumMirror
+address: '0x6c'
+kind: struct-field
+status: probable
+summary: The bitwise NOT of the protected zenny value, kept as a tamper check. If the two copies do not
+  match, the game sets a cheat bit.
+struct: GameState
+offset: '0x6c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_ZennyChecksumMirror is a 4-byte field at offset 0x6c of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ZennyChecksumMirror[[:space:]].*loc=0x6c$' bn6f/include/structs/GameState.inc
+  result: "74:\tu32 ZennyChecksumMirror // loc=0x6c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from check_zenny_encryption, encryption_zenny_8006f54,
+    encryption_zenny_8006f78, initNewGameData_8004DF0, init_new_game_data, update_zenny_checksum.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_ZennyChecksumMirror' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initNewGameData_8004DF0 stores 0xFFFFFFFF (the NOT of a zeroed value) into the field during
+    the reset of save-dependent state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: encryption_zenny_8006f54 writes the NOT of the protected zenny value into the field, but only
+    when the zenny bit in AntiTamperFlags is clear, since the bne skips the store otherwise.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: encryption_zenny_8006f78 loads the field, inverts it with mvn, and compares it with ProtectedZenny.
+    A mismatch sets the zenny bit in AntiTamperFlags.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C helpers init_new_game_data and update_zenny_checksum write the same kind of value, and
+    check_zenny_encryption reads it back to verify the zenny.
+open_questions:
+- The encoding of ProtectedZenny itself is not shown, so it is unclear whether the wallet value is stored
+  plainly or in a further scrambled form. What the game does with the cheat result beyond the Z flag is
+  also not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_ZennyChecksumMirror in bn6f and cport/src/game;
+  claude haiku description)

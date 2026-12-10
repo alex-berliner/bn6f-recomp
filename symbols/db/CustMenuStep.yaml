@@ -1,0 +1,32 @@
+name: CustMenuStep
+address: '0x3'
+kind: struct-field
+status: hypothesis
+summary: Sub-step counter inside the custom menu input handling, set to 4 after the input queue is processed.
+struct: S20364C0
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_CustMenuStep is a 1-byte field at offset 0x3 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CustMenuStep[[:space:]].*loc=0x3$' bn6f/include/structs/S20364C0.inc
+  result: "10:\tu8 CustMenuStep // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from custMenu_handleInputQueuePop_802BED4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_CustMenuStep' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenu_handleInputQueuePop_802BED4 writes 4 to this byte right after it resets the step timer,
+    which suggests it moves to a new sub-step once the input queue is handled.
+open_questions:
+- Only one function is shown writing or reading this byte, so its other uses and the meaning of the value
+  4 are unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_CustMenuStep in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,43 @@
+name: JumpOffset01
+address: '0x1'
+kind: struct-field
+status: probable
+summary: Current state of the custom menu state machine, used as an index into the handler jump table
+  that runs each frame.
+struct: S20364C0
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_JumpOffset01 is a 1-byte field at offset 0x1 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JumpOffset01[[:space:]].*loc=0x1$' bn6f/include/structs/S20364C0.inc
+  result: "8:\tu8 JumpOffset01 // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 21 lines in bn6f and cport/src/game use it, from battleObject_chipSelectAnimTick_8029C08, battle_custMenuAnimateCursorToOK_8026B04,
+    chip_select_tick, confirm_chip_select, custMenuMainMaybe_8026A88, custMenuPressOK_8028D3A, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_JumpOffset01' bn6f | grep -v '//
+    symdb:'
+  result: '13 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenuMainMaybe_8026A88 loads this byte and uses it to index a function pointer table, then
+    calls the handler found there each frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Several handlers, including battle_custMenuAnimateCursorToOK_8026B04, custMenuUpdateWaitSelectionState_8026CCC,
+    custMenuSomeHandler_8028B74, customScreen_confirmChipSelect and sub_8028DD6, write a new value here
+    to move the menu to the next state. The values are mostly multiples of 4, which fits table offsets.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_chipSelectAnimTick_8029C08 reads this byte and compares it with 0x48 before continuing,
+    so it also acts as a gate for the chip-select animation.
+open_questions:
+- The exact handler behind each state value is only given in comments, and the meaning of the 0x48 gate
+  in the animation tick is not explained.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_JumpOffset01 in bn6f and cport/src/game;
+  claude haiku description)

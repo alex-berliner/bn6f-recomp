@@ -1,0 +1,45 @@
+name: IsActive
+address: '0x0'
+kind: struct-field
+status: probable
+summary: Flag that says whether this animation state is running. LoadGFXAnim sets it to 1, and the script
+  ending or a stop clears it to 0.
+struct: GFXAnimState
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGFXAnimState_IsActive is a 1-byte field at offset 0x0 of struct GFXAnimState.
+  refs:
+  - bn6f/include/structs/GFXAnimState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+IsActive[[:space:]].*loc=0x0$' bn6f/include/structs/GFXAnimState.inc
+  result: "6:\tu8 IsActive // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from LoadGFXAnim, ProcessGFXAnims, load_gfx_anim,
+    process_gfx_anims, step_gfx_anim, sub_8001C52.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGFXAnimState_IsActive' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: LoadGFXAnim (asm and C load_gfx_anim) sets the byte to 1 when a new animation is loaded into
+    the state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ProcessGFXAnims and process_gfx_anims read the byte first and only run the state's script when
+    it is nonzero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: step_gfx_anim clears the byte to 0 with the comment script finished, and ProcessGFXAnims clears
+    it at .noMoreEntries, so the state stops when its script runs out.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_8001C52 also clears the byte to 0, which suggests an explicit stop path for the same flag.
+open_questions:
+- sub_8001C52 has no name or description, so its exact role is unclear. It is not known whether a 0 value
+  always means finished or can also mean paused.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGFXAnimState_IsActive in bn6f and cport/src/game;
+  claude haiku description)

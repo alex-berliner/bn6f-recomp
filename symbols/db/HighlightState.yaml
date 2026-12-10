@@ -1,0 +1,36 @@
+name: HighlightState
+address: '0x1'
+kind: struct-field
+status: probable
+summary: Highlight state of the panel. The value 1 marks a highlighted panel and 2 marks a blue highlighted
+  panel.
+struct: PanelData
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_HighlightState is a 1-byte field at offset 0x1 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HighlightState[[:space:]].*loc=0x1$' bn6f/include/structs/PanelData.inc
+  result: "7:\tu8 HighlightState // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from object_breakPanel, object_highlightPanel, object_highlightPanelBlue.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_HighlightState' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_highlightPanel stores 1 into this byte for the panel the object stands on.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_highlightPanelBlue reads this byte and leaves the panel alone if it is already 1. Otherwise
+    it stores 2. object_breakPanel also sets this byte to 1, according to the cport source.
+open_questions:
+- The context does not show how the renderer uses the values 1 and 2. It is also unclear why breaking
+  a panel sets the highlight to 1.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPanelData_HighlightState in bn6f and cport/src/game;
+  claude haiku description)

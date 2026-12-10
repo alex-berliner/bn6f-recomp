@@ -1,0 +1,42 @@
+name: BGMusicIndicator
+address: '0xf'
+kind: struct-field
+status: probable
+summary: The id of the background music track currently playing. Id 0x63 marks a sound cue, and 0xFF marks
+  music as off.
+struct: GameState
+offset: '0xf'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_BGMusicIndicator is a 1-byte field at offset 0xf of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BGMusicIndicator[[:space:]].*loc=0xf$' bn6f/include/structs/GameState.inc
+  result: "40:\tu8 BGMusicIndicator // loc=0xf"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 17 lines in bn6f and cport/src/game use it, from MapScriptCutsceneCmd_sound_cmd_803810e, PlayMusic,
+    chatbox_8042328, chatbox_play_bgm_cue, musicGameState_8000784, music_80005F2, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_BGMusicIndicator' bn6f | grep -v
+    '// symdb:'
+  result: '10 lines in 4 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: PlayMusic and sound_8000822 read the byte and return early when the requested track matches
+    the stored id, otherwise they switch the track and store the new id.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: music_80005F2 and sound_80006A2 write the song id into the byte, and music_80005F2 sends id
+    0x63 to the sound task dispatcher while other ids go to the music path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_8042328 and MapScriptCutsceneCmd_sound_cmd_803810e write 0x63 when they play a sound
+    cue, and musicGameState_8000784 writes 0xFF to mark music as off.
+open_questions:
+- The context does not confirm that 0x63 always means a sound cue rather than a music track. It only shows
+  that 0x63 is routed to the sound task dispatcher.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_BGMusicIndicator in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,44 @@
+name: ContactPanelOffsetX
+address: '0x1c'
+kind: struct-field
+status: probable
+summary: Horizontal sub-panel offset of a battle object, set from the contact offset helper whenever the
+  object is placed on or moves to a panel.
+struct: BattleObject
+offset: '0x1c'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_ContactPanelOffsetX is a 1-byte field at offset 0x1c of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ContactPanelOffsetX[[:space:]].*loc=0x1c$' bn6f/include/structs/BattleObject.inc
+  result: "88:\tu8 ContactPanelOffsetX // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 15 lines in bn6f and cport/src/game use it, from ai_beginPanelSlideMove, arrive_at_future_panel,
+    battleAdvanceObjectPhase_8016D08, battleObject_initMoveStep_80178D4, battleObject_stepMoveToFuturePanel_8016730,
+    battle_objectArriveAtFuturePanel, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_ContactPanelOffsetX' bn6f | grep
+    -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectArriveAtFuturePanel stores the r0 result of battle_objectResolveContactOffset_800E468
+    into this field when it teleports the object onto its future panel. Several other step and init functions
+    write the same field from their own helper results.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_wobbleThenLaunchAtPanel reads this field and copies it into FuturePanelX, so it is treated
+    as the X position of the panel the object is on.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_beginPanelSlideMove reads this field and compares it with a target value before it starts
+    a slide, so it is checked against the destination.
+open_questions:
+- The exact units and range of the value, and what the helper functions compute to produce it, are not
+  shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_ContactPanelOffsetX in bn6f and cport/src/game;
+  claude haiku description)

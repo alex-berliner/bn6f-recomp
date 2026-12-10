@@ -1,0 +1,43 @@
+name: LowHPAlertTimers
+address: '0x20'
+kind: struct-field
+status: probable
+summary: A 16 bit counter that drives the low HP warning siren. It is set to 1 when the player HP drops
+  below the threshold, counts up each frame while the alert plays, and is reset to 0 when the warning
+  ends.
+struct: BattleState
+offset: '0x20'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_LowHPAlertTimers is a 2-byte field at offset 0x20 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LowHPAlertTimers[[:space:]].*loc=0x20$' bn6f/include/structs/BattleState.inc
+  result: "63:\tu16 LowHPAlertTimers // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from battle_finishBattle_8007850, battle_runBattlePhase_8009158,
+    battle_state_update, low_hp_alert_tick.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_LowHPAlertTimers' bn6f | grep
+    -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runBattlePhase_8009158 checks the field when player HP is low and writes 1 to start the
+    alert when it is zero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: low_hp_alert_tick adds 1 to the field each frame, and battle_state_update reads it as a flag
+    that is 1 while the siren plays and writes 0 to clear it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_finishBattle_8007850 also increments the field and compares it with 0xb4, so the counter
+    is used when the battle ends as well.
+open_questions:
+- The meaning of the 0xb4 threshold in battle_finishBattle_8007850 is not explained in the context, and
+  it is unclear whether the siren length is tied to it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_LowHPAlertTimers in bn6f and cport/src/game;
+  claude haiku description)

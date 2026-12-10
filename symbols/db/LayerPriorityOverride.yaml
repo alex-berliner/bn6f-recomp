@@ -1,0 +1,41 @@
+name: LayerPriorityOverride
+address: '0x64'
+kind: struct-field
+status: probable
+summary: Layer priority override for an overworld NPC sprite. Zero means no override. Script commands
+  set it to 2 or 3, and the disable command sets it back to 0.
+struct: OverworldNPCObject
+offset: '0x64'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_LayerPriorityOverride is a 4-byte field at offset 0x64 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LayerPriorityOverride[[:space:]].*loc=0x64$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "114:\tu32 LayerPriorityOverride // loc=0x64"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from NPCCommand_disable_layer_priority_override,
+    NPCCommand_set_layer_priority_override_to_2, NPCCommand_set_layer_priority_override_to_3, npc_init_809E590,
+    npc_standard_809E5E2, set_layer_priority_override_to_3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_LayerPriorityOverride'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_init_809E590 zeroes the field when a new NPC is set up, so a fresh NPC starts with no override.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The NPCCommand_set_layer_priority_override_to_2 and _to_3 handlers store 2 or 3 into the field,
+    and NPCCommand_disable_layer_priority_override stores 0. Each advances the script cursor by one byte.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_standard_809E5E2 loads the field every frame and tests it for zero. A nonzero value takes
+    a different branch (loc_809E690) during the per-frame layer update.
+open_questions:
+- What the values 2 and 3 do on screen, and what the branch to loc_809E690 does, is not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_LayerPriorityOverride in bn6f
+  and cport/src/game; claude haiku description)

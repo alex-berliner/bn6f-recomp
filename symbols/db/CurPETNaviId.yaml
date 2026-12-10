@@ -1,0 +1,36 @@
+name: CurPETNaviId
+address: '0x7'
+kind: struct-field
+status: probable
+summary: The ID of the PET navi currently selected by the player, stored in the toolkit's S2001c04 struct.
+struct: S2001c04
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2001c04_CurPETNaviId is a 1-byte field at offset 0x7 of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurPETNaviId[[:space:]].*loc=0x7$' bn6f/include/structs/S2001c04.inc
+  result: "11:\tu8 CurPETNaviId // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from reloadCurNaviBaseStats_8120df0, reload_cur_navi_base_stats,
+    writeCurPETNaviToS2001c04_Unk07_80010c6, write_cur_pet_navi_to_s2001c04.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_CurPETNaviId' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The writer stores the result of GetCurPETNavi into this byte with strb, so it always reflects
+    the navi the player has selected.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The reload function loads this byte and uses it to pick which navi's base stats to reinitialize.
+    The C versions match the assembly.
+open_questions:
+- Whether the value is the navi's index in a table or a direct ID is not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2001c04_CurPETNaviId in bn6f and cport/src/game;
+  claude haiku description)

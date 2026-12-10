@@ -1,0 +1,46 @@
+name: AttackCounter
+address: '0x5'
+kind: struct-field
+status: probable
+summary: Attack count for the enemy AI within its current cycle, incremented as attacks happen and cleared
+  when a new cycle starts.
+struct: AIState
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIState_AttackCounter is a 1-byte field at offset 0x5 of struct AIState.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AttackCounter[[:space:]].*loc=0x5$' bn6f/include/structs/AIData.inc
+  result: "97:\tu8 AttackCounter // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 144 lines in bn6f and cport/src/game use it, from aiStepPanelTowardTarget_810DB20, ai_advanceAIActionCounters,
+    ai_advanceTurnStateCounters, ai_attackCycleTick, ai_bossTurnThink, ai_chooseActionScript, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIState_AttackCounter' bn6f | grep -v '//
+    symdb:'
+  result: '138 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80F48E8 compares it to 4 and adds 1 when it is below 4, so it counts attacks up to a cap
+    of 4.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_decideAttackPattern compares it against the turn threshold plus 3 and adds 1, so it counts
+    the turns spent in the current attack pattern.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_resetAttackIfNotMoved and ai_attackCycleTick clear it to 0 at reset points, which fits a
+    per-cycle counter.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_endPwrAtkAction_80EAF36 sets it to 12, which is above the cap of 4 used elsewhere, so
+    that write looks like a separate marker value.
+open_questions:
+- battle_aiTurnHandler also flips it with an XOR of 1, and the value 12 is written when a power attack
+  ends. The context does not explain these uses.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIState_AttackCounter in bn6f and cport/src/game;
+  claude haiku description)

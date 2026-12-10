@@ -1,0 +1,38 @@
+name: NaviIndex
+address: '0x29'
+kind: struct-field
+status: probable
+summary: The navi index that identifies which navi a battle stats block belongs to, and that the beast
+  damage cap uses to pick the navi bonus.
+struct: NaviStats
+offset: '0x29'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_NaviIndex is a 1-byte field at offset 0x29 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NaviIndex[[:space:]].*loc=0x29$' bn6f/include/structs/NaviStats.inc
+  result: "34:\tu8 NaviIndex // loc=0x29"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from computeBeastDamageCap_801265A, compute_beast_damage_cap,
+    init_8013B64.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_NaviIndex' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_8013B64 stores the navi index (register r4) into the stats block at oNaviStats_NaviIndex.
+    It also uses the same index to pick the matching entry from battleMysteryDataTable_80210DD.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: computeBeastDamageCap_801265A reads the field through GetBattleNaviStatsByte_AllianceFromBattleObject
+    to compute the beast-out damage cap, which adds an alliance bonus and a navi bonus. The C version
+    compute_beast_damage_cap reads the same offset.
+open_questions:
+- The context does not confirm that r4 is the navi index argument in init_8013B64. The field is taken
+  to be the navi index based on the name and how the cap code uses it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_NaviIndex in bn6f and cport/src/game;
+  claude haiku description)

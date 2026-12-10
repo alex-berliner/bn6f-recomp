@@ -1,0 +1,37 @@
+name: ExtraElementDamage
+address: '0x64'
+kind: struct-field
+status: hypothesis
+summary: Extra damage value for a collision hit, set from a per index table and read when the hit damage
+  is applied.
+struct: CollisionData
+offset: '0x64'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_ExtraElementDamage is a 4-byte field at offset 0x64 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ExtraElementDamage[[:space:]].*loc=0x64$' bn6f/include/structs/CollisionData.inc
+  result: "155:\tu32 ExtraElementDamage // loc=0x64"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_processCollisionHit, sub_80C518C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_ExtraElementDamage' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80C518C takes an index, scales it to a word offset, loads a value from a table at that offset,
+    and stores it into this field of the collision record.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_processCollisionHit loads this field from the collision record while applying a hit,
+    next to the damage accumulator, so the value is used as damage for that hit.
+open_questions:
+- The table contents, the meaning of the index passed to sub_80C518C, and the exact formula that combines
+  this value with the other damage terms are not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_ExtraElementDamage in bn6f and cport/src/game;
+  claude haiku description)

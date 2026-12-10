@@ -1,0 +1,37 @@
+name: Flip
+address: '0x5'
+kind: struct-field
+status: hypothesis
+summary: Facing or flip direction of the battle object, passed with its alliance to the direction helper
+  that maps the footprint to panels.
+struct: CollisionData
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_Flip is a 1-byte field at offset 0x5 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Flip[[:space:]].*loc=0x5$' bn6f/include/structs/CollisionData.inc
+  result: "94:\tu8 Flip // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from _object_removeCollisionData, object_updateCollisionPanels_300777C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_Flip' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _object_removeCollisionData loads Flip into r1 and Alliance into r0, then calls object_getFlipDirection
+    through a function pointer. The result is used to find which panels to clear.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_updateCollisionPanels_300777C loads Flip into r1 and Alliance into r0 in the same way,
+    then calls object_getFlipDirection. This converts the object's footprint into panel positions for
+    the current frame.
+open_questions:
+- What values object_getFlipDirection returns for each Flip value, and whether Flip is a plain left or
+  right flag.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_Flip in bn6f and cport/src/game; claude
+  haiku description)

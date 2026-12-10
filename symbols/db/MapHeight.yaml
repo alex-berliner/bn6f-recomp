@@ -1,0 +1,42 @@
+name: MapHeight
+address: '0x1'
+kind: struct-field
+status: probable
+summary: The height of the current map in tiles, used to set camera vertical movement limits and map bounds
+  checks.
+struct: MapTilesState200be70
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_MapHeight is a 1-byte field at offset 0x1 of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MapHeight[[:space:]].*loc=0x1$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "6:\tu8 MapHeight // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from camera_init, camera_init_802FF4C, initMapTilesState_803037c,
+    init_map_tiles_state, mapTiles_ResetDimensionsToDefault_80303E8, sub_80303FC, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_MapHeight' bn6f | grep
+    -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_init_802FF4C loads this byte, subtracts 0x14, and shifts the result to set the camera
+    y movement limit, and camera_init does the same in C.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initMapTilesState_803037c copies the height from the BG tilemap header into this byte during
+    setup.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80303FC halves this byte and uses it in a bounds comparison. The reset functions write the
+    default 0x20 and the 64 tile size 0x40, the same values used for width.
+open_questions:
+- The 0x14 subtraction suggests a visible screen about 20 tiles tall, but the context does not state this
+  directly.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_MapHeight in bn6f and cport/src/game;
+  claude haiku description)

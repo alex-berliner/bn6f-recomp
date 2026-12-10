@@ -1,0 +1,47 @@
+name: TextScriptCharIdx
+address: '0x18'
+kind: struct-field
+status: hypothesis
+summary: A text position value taken from the script setup, used as an offset added to the chatbox tile
+  buffer base when drawing text and cursor graphics.
+struct: Chatbox
+offset: '0x18'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_TextScriptCharIdx is a 1-byte field at offset 0x18 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextScriptCharIdx[[:space:]].*loc=0x18$' bn6f/include/structs/Chatbox.inc
+  result: "46:\tu8 TextScriptCharIdx // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 28 lines in bn6f and cport/src/game use it, from advance_chatbox_text, chatbox_80409E0, chatbox_8040A9A,
+    chatbox_F2_clearmsgbox, chatbox_centerTextX, chatbox_center_text_x, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextScriptCharIdx' bn6f | grep -v
+    '// symdb:'
+  result: '16 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_80409E0 and chatbox_8040A9A both add this byte to TileBufferOffset to form the destination
+    of a queued graphics transfer, so it acts as a tile offset rather than a count of characters.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_emitTextGridOAM_804021C loads this byte into a register next to CursorY when it builds
+    the text grid of sprite entries.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript sets this byte to 0x33 during chatbox setup.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_initFromScriptEntry_80428C0 copies it from byte 2 of the 5-byte script entry.
+open_questions:
+- 'The name may be wrong: The name suggests a character index, but the drawing code adds it to a tile
+  buffer offset and the grid code uses it as a position, so it behaves more like a text coordinate. The
+  struct comment calls it textCoord.'
+- It is unclear whether the value is a column, a tile offset, or a character position within the text,
+  and what the 0x33 default represents.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_TextScriptCharIdx in bn6f and cport/src/game;
+  claude haiku description)

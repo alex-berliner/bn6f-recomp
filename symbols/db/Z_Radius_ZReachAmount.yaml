@@ -1,0 +1,28 @@
+name: Z_Radius_ZReachAmount
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: Field Z_Radius_ZReachAmount of struct OWObjectInteractionArea (4 byte(s) at 0x4); meaning not
+  yet established.
+struct: OWObjectInteractionArea
+offset: '0x4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWObjectInteractionArea_Z_Radius_ZReachAmount is a 4-byte field at offset 0x4 of struct OWObjectInteractionArea.
+  refs:
+  - bn6f/include/structs/OWObjectInteractionArea.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Z_Radius_ZReachAmount[[:space:]].*loc=0x4$' bn6f/include/structs/OWObjectInteractionArea.inc
+  result: "18:\tu32 Z_Radius_ZReachAmount // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from createOWObjectInteractionArea_80037ac.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWObjectInteractionArea_Z_Radius_ZReachAmount'
+    bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- The model gave no usable description; the using functions would settle it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWObjectInteractionArea_Z_Radius_ZReachAmount in
+  bn6f and cport/src/game; claude haiku description)

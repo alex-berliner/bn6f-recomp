@@ -1,0 +1,38 @@
+name: TransformPlayerNaviSpriteTimer
+address: '0x11'
+kind: struct-field
+status: hypothesis
+summary: Countdown counter that the Navi sprite transform cutscene command sets from a script byte and
+  then steps down while the transform runs.
+struct: CutsceneState
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneState_TransformPlayerNaviSpriteTimer is a 1-byte field at offset 0x11 of struct CutsceneState.
+  refs:
+  - bn6f/include/structs/CutsceneState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TransformPlayerNaviSpriteTimer[[:space:]].*loc=0x11$'
+    bn6f/include/structs/CutsceneState.inc
+  result: "18:\tu8 TransformPlayerNaviSpriteTimer // loc=0x11"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from CutsceneCmd_transform_player_navi_sprite.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_TransformPlayerNaviSpriteTimer'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCmd_transform_player_navi_sprite reads a byte with ReadMapScriptByte and stores it into
+    this field with strb, which sets the starting value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The same function later loads this field, subtracts 1, and stores it back, so the value counts
+    down on each pass through the command.
+open_questions:
+- Only one function uses this field, so the behavior at zero and how often the countdown runs (per frame
+  or per call) are not confirmed by a second user.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_TransformPlayerNaviSpriteTimer in
+  bn6f and cport/src/game; claude haiku description)

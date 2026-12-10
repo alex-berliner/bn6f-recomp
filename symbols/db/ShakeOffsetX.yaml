@@ -1,0 +1,35 @@
+name: ShakeOffsetX
+address: '0x48'
+kind: struct-field
+status: hypothesis
+summary: A horizontal shake offset in 16.16 fixed point that is added to the camera's pending X position
+  when sprites are projected, so the screen jitters during a shake.
+struct: Camera
+offset: '0x48'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_ShakeOffsetX is a 4-byte field at offset 0x48 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ShakeOffsetX[[:space:]].*loc=0x48$' bn6f/include/structs/Camera.inc
+  result: "31:\tu32 ShakeOffsetX // loc=0x48"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from camera_doShakeEffect_80301e8, sprite_projectFromCamera.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ShakeOffsetX' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_doShakeEffect_80301e8 sets ShakeOffsetX to zero at one point, then stores a value derived
+    from a secondary RNG draw, doubled with a left shift, at another point.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_projectFromCamera loads ShakeOffsetX, adds it to nextX, and shifts the sum right by 16
+    to get the sprite's screen X.
+open_questions:
+- The context does not show how long a shake lasts or how the random range is bounded.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_ShakeOffsetX in bn6f and cport/src/game;
+  claude haiku description)

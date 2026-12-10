@@ -1,0 +1,39 @@
+name: EmotionSpriteVariant
+address: '0x1a'
+kind: struct-field
+status: hypothesis
+summary: A per-actor variant value that is combined with the emotion to pick which emotion sprite request
+  is queued.
+struct: S20364C0
+offset: '0x1a'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_EmotionSpriteVariant is a 1-byte field at offset 0x1a of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+EmotionSpriteVariant[[:space:]].*loc=0x1a$' bn6f/include/structs/S20364C0.inc
+  result: '35:  u8 EmotionSpriteVariant // loc=0x1a'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battle_queueEmotionSpriteRequestBit_802937A,
+    queue_emotion_sprite.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_EmotionSpriteVariant' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_queueEmotionSpriteRequestBit_802937A loads this byte from the actor and adds it to the
+    emotion value before passing the result to storeRequestBytes_8015952, and adds it to a base value
+    of 0x6 in a second use.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: queue_emotion_sprite reads this byte from the actor into a variant variable when it queues an
+    emotion sprite request.
+open_questions:
+- What the different variant values mean in sprite terms, and why the second use adds it to the base value
+  0x6.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_EmotionSpriteVariant in bn6f and cport/src/game;
+  claude haiku description)

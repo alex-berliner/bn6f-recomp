@@ -1,0 +1,36 @@
+name: ShakeFrames
+address: '0x10'
+kind: struct-field
+status: probable
+summary: Frames left in a shake set up by cameraSetShake, counted down by the shake routine until the
+  shake ends.
+struct: Camera
+offset: '0x10'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_ShakeFrames is a 2-byte field at offset 0x10 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ShakeFrames[[:space:]].*loc=0x10$' bn6f/include/structs/Camera.inc
+  result: "16:\tu16 ShakeFrames // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from cameraSetShake, camera_doShakeEffect_80301e8,
+    camera_set_shake.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ShakeFrames' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: cameraSetShake stores the frame count argument into ShakeFrames, next to the shake pattern index.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_doShakeEffect_80301e8 loads ShakeFrames, branches to the end of the shake when it is
+    zero, and otherwise decrements it by one.
+open_questions:
+- The context does not show why there are two countdown fields, or which setter path is used for each
+  kind of shake.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_ShakeFrames in bn6f and cport/src/game; claude
+  haiku description)

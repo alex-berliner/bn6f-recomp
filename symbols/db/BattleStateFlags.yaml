@@ -1,0 +1,38 @@
+name: BattleStateFlags
+address: '0x32'
+kind: struct-field
+status: probable
+summary: A 16 bit flag word for the battle state. Callers set, clear, or read individual bits, and the
+  custom gauge check reads it to see whether the battle is time stopped or over.
+struct: BattleState
+offset: '0x32'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BattleStateFlags is a 2-byte field at offset 0x32 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattleStateFlags[[:space:]].*loc=0x32$' bn6f/include/structs/BattleState.inc
+  result: "68:\tu16 BattleStateFlags // loc=0x32"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 13 lines in bn6f and cport/src/game use it, from battle_clearFlags, battle_getFlags, battle_isCustGaugeFull_800A21C,
+    battle_setFlags, battle_setStateFlags, object_isValidPanel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BattleStateFlags' bn6f | grep
+    -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_setFlags ORs bits into this halfword and battle_clearFlags clears bits with a bic, so
+    callers toggle individual flags without changing the others.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_isCustGaugeFull_800A21C reads the field and only reports a full custom gauge when the
+    battle is not time stopped and not over, so some of its bits track those states.
+open_questions:
+- The exact bit assignments are not given in the context, and the comment on battle_getFlags still refers
+  to the old name oBattleState_Unk_32.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BattleStateFlags in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,51 @@
+name: CurHP
+address: '0x40'
+kind: struct-field
+status: probable
+summary: A two byte field holding the current HP of the navi equipped in the PET, which is healed to full,
+  clamped to max HP, and shown in menus and the PET navi screen.
+struct: NaviStats
+offset: '0x40'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_CurHP is a 2-byte field at offset 0x40 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurHP[[:space:]].*loc=0x40$' bn6f/include/structs/NaviStats.inc
+  result: "46:\tu16 CurHP // loc=0x40"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 23 lines in bn6f and cport/src/game use it, from GetMaxAndCurHPForCurPETNavi_80010D4, SetCurNaviHPToFull,
+    battle_petNaviDisplayInit_8126B6C, battle_refreshPETNaviStats_8136C24, get_max_and_cur_hp, init_8013B64,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_CurHP' bn6f | grep -v '// symdb:'
+  result: '12 lines in 6 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s,
+    and 2 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_8013B64 writes a starting value to CurHP when it fills a new navi stats block, derived
+    from the per-navi table byte.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: GetMaxAndCurHPForCurPETNavi_80010D4 reads CurHP through GetCurPETNaviStatsHword and returns
+    it paired with the max HP.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SetCurNaviHPToFull writes MaxHP into CurHP through SetCurPETNaviStatsHword, which heals the
+    navi to full.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_petNaviDisplayInit_8126B6C reads CurHP and stores it into the scene control struct for
+    the PET navi display.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reloadCurNaviStatBoosts_813c3ac writes the navi's MaxHP value into CurHP, clamping it to max
+    HP.
+open_questions:
+- The init function doubles the table byte before storing it, so the exact scaling of the default value
+  is not explained by the given context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_CurHP in bn6f and cport/src/game; claude
+  haiku description)

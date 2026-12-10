@@ -1,0 +1,46 @@
+name: ActionSubState
+address: '0xa'
+kind: struct-field
+status: probable
+summary: Selects the overworld player's current action substate handler through several jumptables. It
+  is set to 4 when the player starts an animation or enters a chat or slip run state.
+struct: OWPlayerObject
+offset: '0xa'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWPlayerObject_ActionSubState is a 1-byte field at offset 0xa of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ActionSubState[[:space:]].*loc=0xa$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "12:\tu8 ActionSubState // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 34 lines in bn6f and cport/src/game use it, from calledWhenUsingSlipRun_809D6BC, dispatch_advance_substate,
+    forced_walk_step, load_facing_anim, owPlayerObject_clearStateUnk10_809D7D8, owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_ActionSubState' bn6f | grep
+    -v '// symdb:'
+  result: '17 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_tickPerFrame_809D4DC clears this byte on one path, then loads it as the index into
+    the jumptable at off_809D554 for the per frame handler.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_player_processAction_809D75E loads this byte as the index into the jumptable at off_809D798
+    to dispatch one player action.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_runSlipRunOrEngine_0809D61A clears this byte on one branch and then uses it as the
+    index into the jumptable at off_809D6B0.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_setPlayerAnimByDirection, calledWhenUsingSlipRun_809D6BC, and owPlayer_triggerNpcChat each
+    store 4 into this byte right after setting the animation or entering chat.
+open_questions:
+- What the value 4 and the value 0 mean in game terms, and which action each jumptable entry handles.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_ActionSubState in bn6f and cport/src/game;
+  claude haiku description)

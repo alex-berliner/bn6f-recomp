@@ -1,0 +1,42 @@
+name: SelfDamage
+address: '0x2e'
+kind: struct-field
+status: probable
+summary: The damage value used by a battle object's collision. It is copied from the object's Damage field
+  and can be modified by battle effects and attack behavior.
+struct: CollisionData
+offset: '0x2e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_SelfDamage is a 2-byte field at offset 0x2e of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SelfDamage[[:space:]].*loc=0x2e$' bn6f/include/structs/CollisionData.inc
+  result: "141:\tu16 SelfDamage // loc=0x2e"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 66 lines in bn6f and cport/src/game use it, from abort_attack, ai_abortAttack, ai_applyAttackHitToTarget,
+    ai_attackDashAdvanceStep, ai_attackHoldOnPanel, ai_attackLungeBreakPanels, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_SelfDamage' bn6f | grep -v '//
+    symdb:'
+  result: '57 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setupCollisionData and object_updateCollisionData both copy the object's Damage halfword
+    into this field, so it starts as the object's damage value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_applySelfCollision_8019F44 reads the field, clamps it by shifting out the upper bits,
+    and doubles it when the DAMAGE_DOUBLE flag is set.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_applySelfDamageFromBattleEffect_80142C2 writes 10 into the field when battle effect flag
+    0x8 is active, and battle_updateSlidingAttackerStep adds ExtraVars+4 to it each frame during its wind-up.
+open_questions:
+- The context does not say what the upper-bit clamp limit is in game terms. It is also unclear why the
+  name uses Self when the value comes from the object's own Damage field.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_SelfDamage in bn6f and cport/src/game;
+  claude haiku description)

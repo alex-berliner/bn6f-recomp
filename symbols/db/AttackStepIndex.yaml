@@ -1,0 +1,44 @@
+name: AttackStepIndex
+address: '0xf'
+kind: struct-field
+status: probable
+summary: Current step number of an enemy AI attack sequence, used to pick which phase of the attack runs
+  next and which row or panel line to spawn on.
+struct: AIAttackVars
+offset: '0xf'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_AttackStepIndex is a 1-byte field at offset 0xf of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AttackStepIndex[[:space:]].*loc=0xf$' bn6f/include/structs/AIData.inc
+  result: "128:\tu8 AttackStepIndex // loc=0xf"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 63 lines in bn6f and cport/src/game use it, from advance_attack_step, aiAttack_runStepTwice_80FF680,
+    ai_DealQueuedAttackDamage_8112F34, ai_advanceToTargetStep, ai_attackAnimHitStep, ai_attackChargeHandler,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_AttackStepIndex' bn6f | grep
+    -v '// symdb:'
+  result: '50 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80F5390 increments the byte each time the step timer runs out and stops advancing once it
+    reaches 3, so it works as a step counter.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_panelLineAttackStep compares the byte to 2 when a step timer expires and queues the hit element
+    for that step, so each value selects a different phase.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackSpawnPanelLine subtracts 1 from the byte to get a row offset, so the step value picks
+    which row of panels gets the attack effect.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80F531C resets the byte to 0 once the sequence is past its last step, which marks the attack
+    as finished and lets it restart.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_AttackStepIndex in bn6f and cport/src/game;
+  claude haiku description)

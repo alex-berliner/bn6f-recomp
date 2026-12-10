@@ -1,0 +1,39 @@
+name: SavedInternetFacingDirection
+address: '0x54'
+kind: struct-field
+status: probable
+summary: Holds the player's facing direction saved when leaving the internet area, so it can be restored
+  on the way back.
+struct: GameState
+offset: '0x54'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_SavedInternetFacingDirection is a 4-byte field at offset 0x54 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedInternetFacingDirection[[:space:]].*loc=0x54$'
+    bn6f/include/structs/GameState.inc
+  result: "68:\tu32 SavedInternetFacingDirection // loc=0x54"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from map_triggerEnterMapOnWarp_8005C04, ow_saveInternetReturnPosition,
+    trigger_enter_map_on_warp.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_SavedInternetFacingDirection' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_saveInternetReturnPosition stores register r3, which carries the facing direction, into this
+    field alongside the internet position and map ID.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: map_triggerEnterMapOnWarp_8005C04 loads the field into r4 while finalising a warp, and trigger_enter_map_on_warp
+    reads it into facing_direction.
+open_questions:
+- The excerpts do not show which values the direction encodes or how the restored facing is applied on
+  the map.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_SavedInternetFacingDirection in bn6f and
+  cport/src/game; claude haiku description)

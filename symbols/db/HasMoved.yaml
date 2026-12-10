@@ -1,0 +1,44 @@
+name: HasMoved
+address: '0x1a'
+kind: struct-field
+status: probable
+summary: A flag that is 1 once the AI attack has carried out its move or panel step, and 0 again when
+  the attack exits.
+struct: AIAttackVars
+offset: '0x1a'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_HasMoved is a 1-byte field at offset 0x1a of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HasMoved[[:space:]].*loc=0x1a$' bn6f/include/structs/AIData.inc
+  result: "135:\tu8 HasMoved // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 152 lines in bn6f and cport/src/game use it, from abandon_attack, abandon_move_attack, aiAttackStep_panelSelect_8109820,
+    aiAttack_choosePanelAndReserve_80FD5D8, aiAttack_pickPanelAndWarpStep_8109D08, aiAttack_selectPanelAndStartMove_81127E8,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_HasMoved' bn6f | grep -v '//
+    symdb:'
+  result: '129 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackStepChoosePanelAndCharge, ai_panelStep, and sub_80F52A8 each set HasMoved to 1 right
+    before calling ai_spawnIllusionOfSelf during the move step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80F2FE4, ai_attackStepChoosePanelAndCharge, ai_panelStep, sub_80F52A8, and ai_attackDashToTarget
+    each clear HasMoved to 0 on their exit path, just before object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_resetAttackIfNotMoved reads HasMoved first and only runs its follow-up handler when the flag
+    is zero, so the flag decides whether the attack already moved.
+open_questions:
+- The context does not show exactly which actions count as a move. It is unclear whether the flag covers
+  a walk, a teleport, or only the illusion warp, and what the nonzero branch in ai_resetAttackIfNotMoved
+  does.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_HasMoved in bn6f and cport/src/game;
+  claude haiku description)

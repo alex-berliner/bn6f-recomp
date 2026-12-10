@@ -1,0 +1,41 @@
+name: ShakeEffectIndex
+address: '0x3'
+kind: struct-field
+status: probable
+summary: Index that selects the current camera shake effect. The camera reads it each frame to pick a
+  shake entry from a table.
+struct: Camera
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_ShakeEffectIndex is a 1-byte field at offset 0x3 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ShakeEffectIndex[[:space:]].*loc=0x3$' bn6f/include/structs/Camera.inc
+  result: "9:\tu8 ShakeEffectIndex // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from camera_802FFF4, camera_init_802FF4C, camera_update,
+    camera_writeUnk03_14_80301b2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ShakeEffectIndex' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_802FFF4 loads this byte, shifts it left by 2, and uses the result to index the table
+    at off_8030034. Each table entry is one word, so the byte is a shake effect number.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C version camera_update reads the same byte, shifts it left by 2, and stores the result
+    as shake_offset. This confirms the byte is an index scaled to word entries.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_writeUnk03_14_80301b2 stores a byte here together with a word at PositionSrcPtr. camera_init_802FF4C
+    saves and restores the byte around its setup, so the value persists across that call.
+open_questions:
+- The contents of the shake table at off_8030034 and what each index does are not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_ShakeEffectIndex in bn6f and cport/src/game;
+  claude haiku description)

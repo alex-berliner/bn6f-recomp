@@ -1,0 +1,47 @@
+name: HP
+address: '0x24'
+kind: struct-field
+status: probable
+summary: The current hit points of a battle object. Damage-over-time effects reduce it, and it is set
+  to zero when the object is destroyed or displaced.
+struct: BattleObject
+offset: '0x24'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_HP is a 2-byte field at offset 0x24 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HP[[:space:]].*loc=0x24$' bn6f/include/structs/BattleObject.inc
+  result: "105:\tu16 HP // loc=0x24"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 285 lines in bn6f and cport/src/game use it, from GetRelatedObject1HP, ai_chargeAttackLaunch,
+    ai_colonelTargetHpAtOrBelowThreshold, ai_cycleAttackPatterns, ai_pickAttackValue, ai_pick_weighted_panel_target,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_HP' bn6f | grep -v '// symdb:'
+  result: '208 lines in 7 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s,
+    and 3 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnEnemyObject stores the same starting value into both HP and MaxHP, so HP begins
+    at the object's full health.)
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_tickAiSelfDrain_8010230 and battleObject_processPoisonTick_801026A both skip the object
+    when HP is 1 or less, so these effects reduce HP only down to 1.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectTimerCountdown and setFieldBattleObject_800F614 store zero into HP to mark an object
+    as dead or removed.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runBattlePhase_8009158 and battle_computeBustingLevelScore_800AC20 compare HP against
+    MaxHP to judge the player's health and the busting level.
+open_questions:
+- The code does not show how damage from attacks is applied to HP, only the drain and poison effects and
+  the zeroing paths.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_HP in bn6f and cport/src/game; claude
+  haiku description)

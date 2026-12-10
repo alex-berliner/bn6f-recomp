@@ -1,0 +1,26 @@
+name: Und_07
+address: '0x7'
+kind: struct-field
+status: hypothesis
+summary: Field Und_07 of struct ReqBBSGui (1 byte(s) at 0x7); meaning not yet established.
+struct: ReqBBSGui
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_Und_07 is a 1-byte field at offset 0x7 of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Und_07[[:space:]].*loc=0x7$' bn6f/include/structs/ReqBBSGui.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_Und_07' bn6f | grep -v '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_Und_07 in bn6f and cport/src/game; claude
+  haiku description)

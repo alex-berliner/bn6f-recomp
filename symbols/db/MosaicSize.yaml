@@ -1,0 +1,46 @@
+name: MosaicSize
+address: '0x2'
+kind: struct-field
+status: probable
+summary: A 16-bit mosaic setting that mirrors the GBA MOSAIC register, with the high byte holding the
+  object mosaic value that sprite code reads and writes.
+struct: RenderInfo
+offset: '0x2'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oRenderInfo_MosaicSize is a 2-byte field at offset 0x2 of struct RenderInfo.
+  refs:
+  - bn6f/include/structs/RenderInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MosaicSize[[:space:]].*loc=0x2$' bn6f/include/structs/RenderInfo.inc
+  result: "9:\tu16 MosaicSize // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from clear_render_mosaic_size, obj_getSpriteFlag10AndRenderInfoHigh_8002F3E,
+    renderInfo_80017A0, render_display_registers, render_flushDisplayRegisters_800172C, sprite_setMosaicSize.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_MosaicSize' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: render_flushDisplayRegisters_800172C loads this halfword and stores it to the MOSAIC hardware
+    register, so the field is the source of the mosaic register value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_setMosaicSize reads the halfword, clears the high byte with a 0xFF00 mask, and writes
+    back a new high byte from its size argument, so the high byte is set per sprite.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: obj_getSpriteFlag10AndRenderInfoHigh_8002F3E reads the halfword and masks off the low byte,
+    so the high byte is treated as its own value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: renderInfo_80017A0 and clear_render_mosaic_size set the field to zero, which turns off mosaic
+    for the frame.
+open_questions:
+- The meaning of the low byte is not shown. It may hold the background mosaic value, but the context does
+  not confirm this.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oRenderInfo_MosaicSize in bn6f and cport/src/game;
+  claude haiku description)

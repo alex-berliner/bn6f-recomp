@@ -1,0 +1,38 @@
+name: BattleField
+address: '0x6'
+kind: struct-field
+status: probable
+summary: The battlefield id for the current battle, taken from the battle settings and used to choose
+  the panel column layout revealed at battle start.
+struct: BattleState
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BattleField is a 1-byte field at offset 0x6 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattleField[[:space:]].*loc=0x6$' bn6f/include/structs/BattleState.inc
+  result: "23:\tu8 BattleField // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battle_RevealFieldColumnsStep_80079F0, battle_initTypeAndFieldFromSettings_800A2F8,
+    reveal_field_columns.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BattleField' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_initTypeAndFieldFromSettings_800A2F8 copies the Battlefield value from the battle settings
+    into this field at battle start.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_RevealFieldColumnsStep_80079F0 loads this byte and passes it to sub_800BF88 together
+    with the panel column pattern from GetBattlePanelColumnPattern. reveal_field_columns also reads it
+    as the battle field id.
+open_questions:
+- What sub_800BF88 does with the field id, and what each field id means in the game.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BattleField in bn6f and cport/src/game;
+  claude haiku description)

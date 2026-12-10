@@ -1,0 +1,45 @@
+name: ScratchPointerOrPanel
+address: '0x3c'
+kind: struct-field
+status: hypothesis
+summary: A per-attack target value. It is set when the attack looks up its target and is only treated
+  as valid when it is nonzero.
+struct: AIAttackVars
+offset: '0x3c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_ScratchPointerOrPanel is a 4-byte field at offset 0x3c of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScratchPointerOrPanel[[:space:]].*loc=0x3c$' bn6f/include/structs/AIData.inc
+  result: "148:\tu32 ScratchPointerOrPanel // loc=0x3c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 24 lines in bn6f and cport/src/game use it, from advance_move_step, aiAttack_spawnAttackObject_810F33C,
+    ai_attackChargeFrontPanel, ai_attackHoldState, ai_chargeAttackStep, ai_lungeTowardTargetPanel, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ScratchPointerOrPanel' bn6f |
+    grep -v '// symdb:'
+  result: '20 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_aiAttackQuakeState stores the return value of setRelatedObject1FromR5 into this field.
+    ai_chargeAttackStep clears it, then stores the result of sub_80D4C0A, which looks up the reserved
+    target panel.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackHoldState and ai_attackChargeFrontPanel load the field and branch out when it is zero,
+    so it acts as a nonzero gate before the attack continues.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_8102AF2 copies this field into StepTimer as a halfword, so the value is also read as a plain
+    number in that path.
+open_questions:
+- 'The name may be wrong: The name suggests the field always holds a pointer or a panel. The halfword
+  copy into StepTimer in sub_8102AF2 shows it can also act as a plain number.'
+- It is not clear from the context whether sub_800FE28, sub_80D4C0A, and setRelatedObject1FromR5 return
+  an object pointer or a panel index.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_ScratchPointerOrPanel in bn6f and cport/src/game;
+  claude haiku description)

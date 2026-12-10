@@ -1,0 +1,39 @@
+name: SecondaryElement
+address: '0x19'
+kind: struct-field
+status: probable
+summary: The high nibble of a battle object's packed element byte, holding the secondary element of the
+  object or hit.
+struct: CollisionData
+offset: '0x19'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_SecondaryElement is a 1-byte field at offset 0x19 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SecondaryElement[[:space:]].*loc=0x19$' bn6f/include/structs/CollisionData.inc
+  result: "123:\tu8 SecondaryElement // loc=0x19"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from battleObject_setElement_8019F8C, battle_object_set_element,
+    battle_processCollisionHit, object_setupCollisionData, setup_collision_data, sub_3007692.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_SecondaryElement' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_setElement_8019F8C and object_setupCollisionData write this field by masking the
+    packed element byte with 0xF0, so only the high nibble is kept.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_processCollisionHit reads this field from the attacker's collision data and passes it
+    to getSecondaryElementWeaknessMultipler_30074e2 together with the target's SecondaryElementWeakness,
+    which means it is the element compared against the target's weakness.
+open_questions:
+- The context does not show the value of highMask in battle_object_set_element. It is assumed to be 0xF0
+  from the matching code, and sub_3007692 is only partly shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_SecondaryElement in bn6f and cport/src/game;
+  claude haiku description)

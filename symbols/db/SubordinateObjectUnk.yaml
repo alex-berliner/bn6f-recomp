@@ -1,0 +1,37 @@
+name: SubordinateObjectUnk
+address: '0x50'
+kind: struct-field
+status: hypothesis
+summary: Per-turn value in the AI data that is checked for nonzero and then cleared at the start of each
+  turn.
+struct: AIData
+offset: '0x50'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_SubordinateObjectUnk is a 4-byte field at offset 0x50 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SubordinateObjectUnk[[:space:]].*loc=0x50$' bn6f/include/structs/AIData.inc
+  result: "62:\tu32 SubordinateObjectUnk // loc=0x50"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_beginTurnResetObject.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_SubordinateObjectUnk' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_beginTurnResetObject loads this field and branches past the reset block when it is zero,
+    so the reset only runs when the field is set.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The same function stores zero into the field as part of the start-of-turn reset of per-turn
+    combat state.
+open_questions:
+- What the nonzero value refers to, and whether it is a pointer to a subordinate object, is not shown
+  in the context. Only one using function is available.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_SubordinateObjectUnk in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,27 @@
+name: Folder1Tag1
+address: '0x56'
+kind: struct-field
+status: hypothesis
+summary: Field Folder1Tag1 of struct NaviStats (1 byte(s) at 0x56); meaning not yet established.
+struct: NaviStats
+offset: '0x56'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_Folder1Tag1 is a 1-byte field at offset 0x56 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Folder1Tag1[[:space:]].*loc=0x56$' bn6f/include/structs/NaviStats.inc
+  result: "54:\tu8 Folder1Tag1 // loc=0x56"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_Folder1Tag1' bn6f | grep -v '//
+    symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_Folder1Tag1 in bn6f and cport/src/game;
+  claude haiku description)

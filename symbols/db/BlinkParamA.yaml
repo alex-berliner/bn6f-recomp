@@ -1,0 +1,32 @@
+name: BlinkParamA
+address: '0x8'
+kind: struct-field
+status: hypothesis
+summary: One of two blink parameters stored when a panel blink is armed.
+struct: PanelData
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_BlinkParamA is a 1-byte field at offset 0x8 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BlinkParamA[[:space:]].*loc=0x8$' bn6f/include/structs/PanelData.inc
+  result: "14:\tu8 BlinkParamA // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from object_setPanelTypeBlink.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_BlinkParamA' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setPanelTypeBlink sets the blink flag to 1 and stores its second argument into BlinkParamA,
+    along with the other blink parameter.
+open_questions:
+- The meaning of the stored value (for example a duration, rate or phase) is unknown, and no reader of
+  this byte appears in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPanelData_BlinkParamA in bn6f and cport/src/game;
+  claude haiku description)

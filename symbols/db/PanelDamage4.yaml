@@ -1,0 +1,42 @@
+name: PanelDamage4
+address: '0x88'
+kind: struct-field
+status: probable
+summary: A 16-bit damage amount in the fourth per-panel damage slot. Barrier code adds damage into it,
+  and the hive logic includes it in the any-panel-hit test before clearing it.
+struct: CollisionData
+offset: '0x88'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_PanelDamage4 is a 2-byte field at offset 0x88 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelDamage4[[:space:]].*loc=0x88$' bn6f/include/structs/CollisionData.inc
+  result: "175:\tu16 PanelDamage4 // loc=0x88"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from apply_barrier_damage, battleObject_updateBarrierStatus_801A802,
+    hiveBlockHappensHere_802CEF4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelDamage4' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: apply_barrier_damage stores the sum of the current PanelDamage4 value and an accumulator back
+    into the slot, so the slot builds up damage over time.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 loads PanelDamage4 and adds it to the elemental element
+    damage accumulator, which shows the slot feeds into barrier damage totals.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: hiveBlockHappensHere_802CEF4 ORs PanelDamage4 into the any-panel-hit value and later clears
+    it with a strh of zero.
+open_questions:
+- The context does not show where the sum made in battleObject_updateBarrierStatus_801A802 is stored.
+  The exact unit and the panel it maps to are also unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PanelDamage4 in bn6f and cport/src/game;
+  claude haiku description)

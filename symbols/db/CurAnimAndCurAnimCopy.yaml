@@ -1,0 +1,43 @@
+name: CurAnimAndCurAnimCopy
+address: '0x10'
+kind: struct-field
+status: probable
+summary: The CurAnim and CurAnimCopy bytes written together as one halfword, which sets the requested
+  and loaded animation to the same ID in one step.
+struct: BattleObject
+offset: '0x10'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_CurAnimAndCurAnimCopy is a 2-byte field at offset 0x10 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurAnimAndCurAnimCopy[[:space:]].*loc=0x10$' bn6f/include/structs/BattleObject.inc
+  result: "59:\tu16 CurAnimAndCurAnimCopy // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 41 lines in bn6f and cport/src/game use it, from battleObject_hpLanternInit_80DA07C, battleObject_initAppearOrEntryFromSide_80D2480,
+    battleObject_initFromHPTableByParam1_80CCFFC, battleObject_initFromRelatedAndLoadSprite, battleObject_initFromRelatedAndLoadSprite_80C4550,
+    battleObject_initObstacle, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_CurAnimAndCurAnimCopy' bn6f |
+    grep -v '// symdb:'
+  result: '30 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_initObjectSprite stores animation 3 with one halfword write and then calls sprite_setAnimation
+    and sprite_loadAnimationData directly, so both bytes match and no pending reload is needed.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_initAttachedEffect and battleObject_runIntroDelayStep_80C0956 use the same halfword write
+    with animations 5 and 2, then load the animation right away.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_initVisualsFromRelatedObject reads CurAnim from a related object and stores it
+    in this halfword, which sets both bytes to that ID.
+open_questions:
+- The context does not say whether every halfword write in the asm31 code skips the pending 0xFF step
+  used in asm00_2 code, or why the two code paths differ.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurAnimAndCurAnimCopy in bn6f and cport/src/game;
+  claude haiku description)

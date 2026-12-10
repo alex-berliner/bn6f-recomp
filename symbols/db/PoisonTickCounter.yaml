@@ -1,0 +1,35 @@
+name: PoisonTickCounter
+address: '0x9'
+kind: struct-field
+status: probable
+summary: A tick counter that counts frames or ticks toward the next 1 HP loss for a battle object.
+struct: AIData
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_PoisonTickCounter is a 1-byte field at offset 0x9 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PoisonTickCounter[[:space:]].*loc=0x9$' bn6f/include/structs/AIData.inc
+  result: "17:\tu8 PoisonTickCounter // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines use it, from battleObject_processPoisonTick_801026A, battle_tickAiSelfDrain, battle_tickAiSelfDrain_8010230.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_PoisonTickCounter' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_processPoisonTick_801026A increments the byte each tick and compares it with a
+    table value. When the count reaches that value, the object loses 1 HP.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_tickAiSelfDrain_8010230 increments the same byte and compares it with the interval from
+    navi stats byte 0x18. It drains 1 HP at that interval, and the counter then resets.
+open_questions:
+- The context does not show the reset step or the exact table behind the poison interval.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_PoisonTickCounter in bn6f and cport/src/game;
+  claude haiku description)

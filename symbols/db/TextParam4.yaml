@@ -1,0 +1,45 @@
+name: TextParam4
+address: '0x58'
+kind: struct-field
+status: hypothesis
+summary: Value slot holding the chip code for chip commands and the color or count for NaviCust commands,
+  used when a script operand is 0xFF.
+struct: Chatbox
+offset: '0x58'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_TextParam4 is a 4-byte field at offset 0x58 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextParam4[[:space:]].*loc=0x58$' bn6f/include/structs/Chatbox.inc
+  result: "91:\tu32 TextParam4 // loc=0x58"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from chatbox_8041DF4, chatbox_8042EC8, chatbox_8043A5C,
+    chatbox_runScript, chatbox_runScript_impl, chatbox_setTextParams_8045EFC, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextParam4' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In chatbox_8041DF4 and chatbox_8043A5C, a 0xFF operand makes the code load TextParam4 in its
+    place, so the chip or NaviCust handler reads it as its value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: run_chip_command reads TextParam4 as the chip code, and run_navi_cust_command reads it as the
+    color or count. Both match the indirect-value use in the script handlers.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript saves TextParam4 before the reset and restores it afterward, and chatbox_setTextParams_8045EFC
+    writes the caller's fourth argument into it. chatbox_8042EC8 adds it to TextParam2 and checks the
+    sum against 7, which fits a shared value, though the exact purpose of that check is not clear from
+    these lines.
+open_questions:
+- 'The name may be wrong: The name is a generic numbered slot. It does not say that the field holds a
+  chip code or a NaviCust color or count depending on the command.'
+- How chatbox_8042EC8 uses the sum of TextParam2 and TextParam4 is not fully clear. It is also unknown
+  whether the field ever holds a value other than the chip code or NaviCust color or count.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_TextParam4 in bn6f and cport/src/game; claude
+  haiku description)

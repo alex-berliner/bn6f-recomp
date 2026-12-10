@@ -1,0 +1,48 @@
+name: Chip
+address: '0x2a'
+kind: struct-field
+status: probable
+summary: The chip ID that a battle object has selected for use. The value 0xFFFF marks that no chip is
+  selected.
+struct: BattleObject
+offset: '0x2a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_Chip is a 2-byte field at offset 0x2a of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Chip[[:space:]].*loc=0x2a$' bn6f/include/structs/BattleObject.inc
+  result: "110:\tu16 Chip // loc=0x2a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 25 lines in bn6f and cport/src/game use it, from battleObject_clearChipSelectionOnAirShoe_801A2CC,
+    battleObject_decrementChipHeldAndClearChip_800F322, battleObject_destroy, battleObject_destroy_80170E4,
+    battle_defeatObject, battle_destroyBattleObject_801741C, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Chip' bn6f | grep -v '// symdb:'
+  result: '15 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_getSelectedChipForUse_800ED90, getBattleObjectStateInfo_800EDD0, battle_getEnemyChipAttackParams
+    and sub_800EF02 each load this field with ldrh for non-hand actors and use the value as the chip to
+    act on.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: setChipsForPlayerObject_800FDEA stores the first chip ID of the alliance hand into this field
+    with strh, next to the held-chip count.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnEnemyObject loads 0xFFFF and stores it here, so a newly spawned enemy starts with
+    no chip selected.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_decrementChipHeldAndClearChip_800F322, battle_teardownObject_80165F8, battle_defeatObject
+    and battleObject_destroy_80170E4 store the held count and then subtract 1 before the strh. Once the
+    count is 0 this writes 0xFFFF, clearing the selected chip.
+open_questions:
+- The context does not show how the game picks which chip goes into this field during normal hand draws
+  beyond the first chip ID in setChipsForPlayerObject.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_Chip in bn6f and cport/src/game; claude
+  haiku description)

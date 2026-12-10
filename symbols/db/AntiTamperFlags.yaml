@@ -1,0 +1,50 @@
+name: AntiTamperFlags
+address: '0x74'
+kind: struct-field
+status: probable
+summary: A bit field of tamper results. Bit 0 is set when the zenny check fails and bit 1 when the BugFrag
+  check fails. It is cleared on a new game and on each location change.
+struct: GameState
+offset: '0x74'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_AntiTamperFlags is a 4-byte field at offset 0x74 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AntiTamperFlags[[:space:]].*loc=0x74$' bn6f/include/structs/GameState.inc
+  result: "76:\tu32 AntiTamperFlags // loc=0x74"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 18 lines in bn6f and cport/src/game use it, from check_zenny_encryption, encryption_bugfrags,
+    encryption_bugfrags_8006fac, encryption_bugfrags_8006fd0, encryption_zenny_8006f54, encryption_zenny_8006f78,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_AntiTamperFlags' bn6f | grep -v
+    '// symdb:'
+  result: '9 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: encryption_zenny_8006f78 ORs in mask 1 and stores the result when the zenny mirror check fails,
+    so bit 0 marks a zenny mismatch.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: encryption_bugfrags_8006fd0 ORs in mask 2 and stores the result when the BugFrag mirror check
+    fails, so bit 1 marks a BugFrag mismatch.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: encryption_zenny_8006f54 tests mask 1 before it refreshes the zenny mirror, and encryption_bugfrags_8006fac
+    tests mask 2 before it refreshes the BugFrag mirror, so a set bit stops the refresh.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: scenario_prepareEnterMap_8004D48, initNewGameData_8004DF0, and reset_state_for_new_location
+    all clear the field, so the flags reset on a new game and on each location change.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: gameState_GetUnk74_8006DEC returns the whole field to its caller.
+open_questions:
+- The callers of gameState_GetUnk74_8006DEC are not in the context, so what the game does with a set bit
+  beyond the flag itself is not known. The effect of the flags on play is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_AntiTamperFlags in bn6f and cport/src/game;
+  claude haiku description)

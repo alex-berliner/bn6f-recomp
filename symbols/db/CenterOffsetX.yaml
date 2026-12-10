@@ -1,0 +1,47 @@
+name: CenterOffsetX
+address: '0x11'
+kind: struct-field
+status: probable
+summary: Signed byte giving the NPC's horizontal center offset, added to its X position when its interaction
+  area is built.
+struct: OverworldNPCObject
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_CenterOffsetX is a 1-byte field at offset 0x11 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CenterOffsetX[[:space:]].*loc=0x11$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "56:\tu8 CenterOffsetX // loc=0x11"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from NPCCommand_init_mystery_data, NPCCommand_shift_center,
+    npc_createInteractionAreas_809F526, npc_init_809E590, npc_rebuildInteractionArea_809F5B0, refresh_npc_interaction_area,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CenterOffsetX' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_createInteractionAreas_809F526 loads this byte with a sign-extending load, shifts it left
+    by 16, and combines it with the NPC's X position to place the interaction area.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_rebuildInteractionArea_809F5B0 does the same sign-extend and shift using the NPC's next
+    X position, so the area follows the NPC's movement.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_shift_center writes this byte from the first byte of the script's 3-byte payload,
+    which moves the anchor point under script control.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_init_809E590 clears the byte to 0 when an NPC is first set up, and setup_mystery_data_npc
+    and NPCCommand_init_mystery_data set it to 2 for mystery-data orbs.
+open_questions:
+- The unit of the byte is not stated, and the left shift by 16 suggests a fixed-point scale that the context
+  does not confirm.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CenterOffsetX in bn6f and cport/src/game;
+  claude haiku description)

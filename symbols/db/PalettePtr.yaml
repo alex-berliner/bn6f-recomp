@@ -1,0 +1,38 @@
+name: PalettePtr
+address: '0x10'
+kind: struct-field
+status: probable
+summary: Pointer to the palette data for the current overworld map, installed into VRAM when the map loads.
+struct: MapTilesState200be70
+offset: '0x10'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_PalettePtr is a 4-byte field at offset 0x10 of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PalettePtr[[:space:]].*loc=0x10$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "13:\tu32 PalettePtr // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from decompAndCopyMapTiles_8030472, decomp_and_copy_map_tiles,
+    initMapTilesState_803037c, init_map_tiles_state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_PalettePtr' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initMapTilesState_803037c copies the palette pointer from the BG descriptor into this field,
+    and decompAndCopyMapTiles_8030472 loads it as the source for the palette copy with a fixed size of
+    0x1a0 in r2.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: decomp_and_copy_map_tiles adds 4 to the loaded pointer before using it as the palette source,
+    so the data is read past a 4 byte prefix.
+open_questions:
+- Whether the 4 byte skip is a fixed header, and exactly what the 0x1a0 size covers, is not stated. The
+  call target that uses r0 and r2 is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_PalettePtr in bn6f and cport/src/game;
+  claude haiku description)

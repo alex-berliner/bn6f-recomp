@@ -1,0 +1,50 @@
+name: PagePos
+address: '0x24'
+kind: struct-field
+status: probable
+summary: Scroll offset of the request list, giving the index of the first request entry shown in the visible
+  rows of the BBS board.
+struct: ReqBBSGui
+offset: '0x24'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_PagePos is a 2-byte field at offset 0x24 of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PagePos[[:space:]].*loc=0x24$' bn6f/include/structs/ReqBBSGui.inc
+  result: "31:\tu16 PagePos // loc=0x24"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 15 lines in bn6f and cport/src/game use it, from render_rank_stars, render_request_status, render_selected_entry_header,
+    reqBBS_813ED60, reqBBS_813ED98, reqBBS_drawHeaderText, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_PagePos' bn6f | grep -v '// symdb:'
+  result: '12 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_static_813EA94 reads PagePos first when it redraws the eight request-list rows, so PagePos
+    sets which entries appear in those rows.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_813ED60 writes a new PagePos (and PagePosUpdate) so the list scrolls and the chosen entry
+    becomes visible.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_813ED98 reads PagePos and scrolls the visible page when the cursor reaches an edge of
+    the list.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_drawHeaderText, reqBBS_renderSelectedEntry_HeaderText, reqBBS_draw_813E224 and reqBBS_draw_813E2AC
+    add PagePos to CursorPos to get the entry index. So the scroll offset is the base for the selected
+    entry.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_draw_813E188 copies PagePos into PagePosUpdate every frame. reqBBS_static_draw_813E0F8
+    sets PagePos to 0 on entry and passes it to reqBBS_813E8CC.
+open_questions:
+- The context does not show what reqBBS_813E8CC does with the value it receives, or what PagePosUpdate
+  is used for beyond the copy. The maximum page offset is also not stated.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_PagePos in bn6f and cport/src/game; claude
+  haiku description)

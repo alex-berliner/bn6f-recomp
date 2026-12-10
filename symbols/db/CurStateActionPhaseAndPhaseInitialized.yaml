@@ -1,0 +1,48 @@
+name: CurStateActionPhaseAndPhaseInitialized
+address: '0x8'
+kind: struct-field
+status: hypothesis
+summary: Holds the object's current state ID, a 4-byte state word that the battle object state machine
+  reads and writes. Pending state changes are committed into it.
+struct: BattleObject
+offset: '0x8'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_CurStateActionPhaseAndPhaseInitialized is a 4-byte field at offset 0x8 of struct
+    BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurStateActionPhaseAndPhaseInitialized[[:space:]].*loc=0x8$'
+    bn6f/include/structs/BattleObject.inc
+  result: "47:\tu32 CurStateActionPhaseAndPhaseInitialized // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1033 lines in bn6f and cport/src/game use it, from advance_object_x_and_maybe_destroy, advance_one_panel,
+    ai_attackEmergeAtTargetPanel, ai_eventuallyRunsAIAttack_801AF44, airspinObject_init_80D8908, airspinObject_update_80D8988,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_CurStateActionPhaseAndPhaseInitialized'
+    bn6f | grep -v '// symdb:'
+  result: '772 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Several handlers (ai_attackEmergeAtTargetPanel, battleObject_initAndRunAI_8016B02, battle_objectStatePendingCommit,
+    battle_hoverBobObjectUpdate, battle_objectCountdownPhaseOrReset_8016E3C) copy PendingStateAction into
+    this field and then zero PendingStateAction, which is a commit of a queued state change.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Removal and death paths (battle_deleteObjectWithEffect, battle_fadeOutAndDespawnSelfActor_801664E,
+    battle_runWindRecoveryState_8017122, object_stepOnFadeEnd) store CUR_STATE_DESTROY here, and battleObject_initNaviObject_8016F56
+    stores CUR_STATE_UPDATE here, so the values are state constants.
+open_questions:
+- 'The name may be wrong: The name joins two ideas, a current state with an action phase and a phase-initialized
+  flag. The code treats the whole word as a state constant (CUR_STATE_DESTROY, CUR_STATE_UPDATE, pending
+  state copies). The separate PhaseInitialized name is also used for a different field at another offset
+  in ai_beginPanelSlideMove.'
+- Whether the zero test in battle_hoverBobObjectUpdate and battleObject_initAndRunAI_8016B02 reads only
+  a flag bit inside this word or the whole state value. The full list of CUR_STATE_* values is not in
+  the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  in bn6f and cport/src/game; claude haiku description)

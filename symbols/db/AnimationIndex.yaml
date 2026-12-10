@@ -1,0 +1,38 @@
+name: AnimationIndex
+address: '0x0'
+kind: struct-field
+status: probable
+summary: Which animation the sprite is currently playing, used as an index into the sprite's animation
+  table.
+struct: ObjectSprite
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_AnimationIndex is a 1-byte field at offset 0x0 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AnimationIndex[[:space:]].*loc=0x0$' bn6f/include/structs/ObjectSprite.inc
+  result: "6:\tu8 AnimationIndex // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from _sprite_loadAnimationData, init_sprite_fields,
+    set_sprite_animation, sprite_getFrameParameters, sprite_initialize, sprite_setAnimation, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_AnimationIndex' bn6f | grep -v
+    '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _sprite_loadAnimationData loads AnimationIndex, shifts it left by 2 to turn it into a word offset,
+    and uses it to find the frame data for the current animation.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_setAnimation and sprite_setAnimationAlt write a passed animation index into this byte
+    of the sprite block, and set_sprite_animation does the same in the C port, so the game changes animations
+    by setting this value.
+open_questions:
+- The meaning of each animation number for specific sprites is not shown in these functions.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_AnimationIndex in bn6f and cport/src/game;
+  claude haiku description)

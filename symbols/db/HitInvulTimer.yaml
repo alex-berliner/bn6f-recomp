@@ -1,0 +1,43 @@
+name: HitInvulTimer
+address: '0x2a'
+kind: struct-field
+status: probable
+summary: A countdown timer for a battle object's invulnerability window after it is hit. It is cleared
+  when the object's hit state or status is reset.
+struct: CollisionData
+offset: '0x2a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_HitInvulTimer is a 2-byte field at offset 0x2a of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitInvulTimer[[:space:]].*loc=0x2a$' bn6f/include/structs/CollisionData.inc
+  result: "139:\tu16 HitInvulTimer // loc=0x2a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 20 lines in bn6f and cport/src/game use it, from battleObject_clearHitFlags_801A29A, battleObject_clearStatusAndTimers_80158FA,
+    battle_clearObjectStatusFlagsAndTimers_801A264, battle_object_clearFlagsAndCollisionCounter_801A284,
+    clear_collision_damage, hiveBlockHappensHere_802CEF4, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitInvulTimer' bn6f | grep -v
+    '// symdb:'
+  result: '10 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_clearStatusAndTimers_80158FA zeroes this halfword together with the hit stun and
+    status effect timers, so it is part of the object's status reset.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_clearHitFlags_801A29A zeroes it while clearing the 0x10000 hit flag bits, which
+    ends the object's current hit state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_tickStatusEffectTimers_800E730 loads the value each frame, subtracts 1, and stores it
+    back, so the value counts down over time.
+open_questions:
+- The exact frame unit is not shown. It is not clear whether a nonzero value fully blocks damage. ai_dashAttackStep
+  calls object_setInvulnerableTime, and the context does not show whether that function writes this field.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_HitInvulTimer in bn6f and cport/src/game;
+  claude haiku description)

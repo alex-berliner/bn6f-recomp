@@ -1,0 +1,47 @@
+name: TargetPanelY
+address: '0x17'
+kind: struct-field
+status: probable
+summary: The row of the panel that an AI attack is aimed at. It is the Y half of the target panel pair
+  stored next to TargetPanelX.
+struct: AIAttackVars
+offset: '0x17'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_TargetPanelY is a 1-byte field at offset 0x17 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TargetPanelY[[:space:]].*loc=0x17$' bn6f/include/structs/AIData.inc
+  result: "133:\tu8 TargetPanelY // loc=0x17"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 231 lines in bn6f and cport/src/game use it, from abort_attack, advance_attack_step_sub_80F7F7C,
+    aiAttackStepDiveToPanel, aiAttackStep_panelSelect_8109820, aiAttack_bouncePanelTick_80ECF8E, aiAttack_selectPanelTick_80F7ED8,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_TargetPanelY' bn6f | grep -v
+    '// symdb:'
+  result: '192 lines in 4 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_pickTargetPanelAndStartAttack stores the second return value of battle_pickRandomTargetPanel
+    into TargetPanelY, paired with TargetPanelX, then clears TargetObjectPtr.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_aiAttackStepMoveTowardTarget_80EB088 loads TargetPanelX and TargetPanelY, then
+    writes both to the object FuturePanelX and FuturePanelY before calling object_reservePanel.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_stepMoveAttackToTargetPanel and sub_80F31EE copy TargetPanelX and TargetPanelY directly into
+    the attack object PanelX and PanelY, which moves the attack onto the target panel.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aiAttack_bouncePanelTick_80ECF8E reads TargetPanelX and TargetPanelY together and passes them
+    to object_getCoordinatesForPanels to place the bounce effect.
+open_questions:
+- The context does not say how the row value is numbered or whether it is always set alongside a reservation.
+  The value 3 set in aiAttack_startTempObjectAttack_80ECF48 is not explained.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_TargetPanelY in bn6f and cport/src/game;
+  claude haiku description)

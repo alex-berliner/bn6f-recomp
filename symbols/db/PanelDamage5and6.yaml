@@ -1,0 +1,27 @@
+name: PanelDamage5and6
+address: '0x8a'
+kind: struct-field
+status: hypothesis
+summary: Field PanelDamage5and6 of struct CollisionData (4 byte(s) at 0x8a); meaning not yet established.
+struct: CollisionData
+offset: '0x8a'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_PanelDamage5and6 is a 4-byte field at offset 0x8a of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelDamage5and6[[:space:]].*loc=0x8a$' bn6f/include/structs/CollisionData.inc
+  result: "184:\tu32 PanelDamage5and6 // misaligned // loc=0x8a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from handlePanelDamage_8013F1E.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelDamage5and6' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+open_questions:
+- The model gave no usable description; the using functions would settle it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PanelDamage5and6 in bn6f and cport/src/game;
+  claude haiku description)

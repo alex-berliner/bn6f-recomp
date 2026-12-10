@@ -1,0 +1,44 @@
+name: NameID
+address: '0x28'
+kind: struct-field
+status: probable
+summary: A 16-bit ID that identifies what kind of battle object this is, such as a Navi, an enemy, or
+  an actor. Its upper parts give the version, actor type, and AI index.
+struct: BattleObject
+offset: '0x28'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_NameID is a 2-byte field at offset 0x28 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NameID[[:space:]].*loc=0x28$' bn6f/include/structs/BattleObject.inc
+  result: "109:\tu16 NameID // loc=0x28"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 263 lines in bn6f and cport/src/game use it, from LoadVirusNameIDsForUpToFourSlots_800A998,
+    add_alliance_entry, ai_attackEmergeAtTargetPanel, ai_eventuallyRunsAIAttack_801AF44, ai_spawnAttackHitboxAtPanel,
+    airspinObject_init_80D8908, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_NameID' bn6f | grep -v '// symdb:'
+  result: '174 lines in 6 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s,
+    and 2 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnNaviOnPanel_800753C derives NameID from alliance stats, and its comment gives 0x1a0
+    as the value for MegaMan. battle_spawnEnemyObject copies the enemy index into NameID.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_getSelectedChipForUse_800ED90, getBattleObjectStateInfo_800EDD0, battle_getEnemyChipAttackParams,
+    and sub_800EF02 each pass NameID to unpackVerActorTyAndAIIdx_800F29C and compare the result with 2
+    to test whether the object is an actor.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_countOpponentActorsWithNameIdInRange_800A7A6 and LoadVirusNameIDsForUpToFourSlots_800A998
+    read NameID to sort objects into ranges and side lists.
+open_questions:
+- The exact bit layout of NameID is not fully shown. It is unclear how the version, type, and AI index
+  bits are split inside the 16-bit value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_NameID in bn6f and cport/src/game;
+  claude haiku description)

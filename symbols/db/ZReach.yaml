@@ -1,0 +1,38 @@
+name: ZReach
+address: '0xd'
+kind: struct-field
+status: hypothesis
+summary: 'Height tolerance (z) for an NPC: how far apart in height an NPC and the player can be and still
+  interact, set to 8 by default.'
+struct: OverworldNPCObject
+offset: '0xd'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_ZReach is a 1-byte field at offset 0xd of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ZReach[[:space:]].*loc=0xd$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "48:\t\tu8 ZReach // loc=0xd"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from NPCCommand_set_z_reach, npc_init_809E590.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_ZReach' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_init_809E590 stores 8 into this byte when it sets up a freshly spawned NPC, giving a default
+    height tolerance.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_set_z_reach copies a script byte into this byte. Its documented purpose is to set
+    how far apart in height an NPC and the player can be and still interact, so NPCs on slopes can be
+    talked to.
+open_questions:
+- The code that compares heights and reads this byte is not in the context, so the units and the comparison
+  are unconfirmed. This byte is also the high byte of the 16-bit CollisionRadius_ZReach at offset 0xc.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_ZReach in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,46 @@
+name: ParamC
+address: '0x54'
+kind: struct-field
+status: hypothesis
+summary: Multi-purpose value slot. When a script operand is 0xFF, the command reads its value from here,
+  and in the Zenny and BugFrags commands it holds the protected counter.
+struct: Chatbox
+offset: '0x54'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_ParamC is a 4-byte field at offset 0x54 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ParamC[[:space:]].*loc=0x54$' bn6f/include/structs/Chatbox.inc
+  result: "90:\tu32 ParamC // loc=0x54"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 23 lines in bn6f and cport/src/game use it, from chatbox_8041DF4, chatbox_8042418, chatbox_8042A9C,
+    chatbox_8042B38, chatbox_8042C18, chatbox_8042EC8, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_ParamC' bn6f | grep -v '// symdb:'
+  result: '13 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In chatbox_F4_unk, chatbox_8041DF4, and chatbox_8042A9C, a first operand of 0xFF makes the code
+    load ParamC in place of the operand, so the command uses ParamC as its item or chip value. chatbox_F4_unk
+    then subtracts 0x72 from it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In chatbox_8042B38 (Zenny) and chatbox_8042C18 (BugFrags), ParamC is loaded for the compare
+    and stored back on both paths, which matches the description of a protected counter that is synced
+    and compared with the script operand.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript saves ParamC before the reset and restores it afterward, and chatbox_setTextParams_8045EFC
+    writes the caller's third argument into it. chatbox_8042418 sets it to 1 on the chip give path, so
+    its exact meaning there is unclear.
+open_questions:
+- 'The name may be wrong: The name is a generic numbered slot. It does not say that the field holds an
+  indirect operand value and a protected counter.'
+- Why chatbox_8042418 sets it to 1, and whether that value is a mode flag or a count, is not clear from
+  these lines. The exact meaning of the 0x72 offset is also unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_ParamC in bn6f and cport/src/game; claude
+  haiku description)

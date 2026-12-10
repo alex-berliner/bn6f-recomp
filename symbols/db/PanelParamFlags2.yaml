@@ -1,0 +1,44 @@
+name: PanelParamFlags2
+address: '0x38'
+kind: struct-field
+status: hypothesis
+summary: Pointer to the linked attack object spawned for the current AI attack, which is nonzero once
+  that object exists.
+struct: AIAttackVars
+offset: '0x38'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_PanelParamFlags2 is a 4-byte field at offset 0x38 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelParamFlags2[[:space:]].*loc=0x38$' bn6f/include/structs/AIData.inc
+  result: "147:\tu32 PanelParamFlags2 // loc=0x38"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 68 lines in bn6f and cport/src/game use it, from advance_move_step, aiAttackStep_panelSelect_8109820,
+    aiAttack_spawnAttackObject_810F33C, aiAttack_stepTargetReady_80FEFA4, ai_attackCheckRow, ai_attackCountdownTick,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_PanelParamFlags2' bn6f | grep
+    -v '// symdb:'
+  result: '58 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80F4008 and sub_80F43DC store the result of battle_spawnLinkedObject31 into this field after
+    spawning the attack object.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_woodAttackChargeTick, sub_80F441C, ai_attackSpawnRegionStep and sub_80F455C test this field
+    with tst and branch when it is zero, so they run their attack logic only after the object exists.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_setHitElementForAttack clears this field to 0 before it picks the hit element.
+open_questions:
+- 'The name may be wrong: The name suggests panel parameter flags, but the code stores a spawned object
+  pointer here. sub_80FA4FE also writes an HP value into this field, which does not fit a flags name either.'
+- It is not clear why sub_80FA4FE writes the HP value here or whether that write is the same use as the
+  spawned object pointer.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_PanelParamFlags2 in bn6f and cport/src/game;
+  claude haiku description)

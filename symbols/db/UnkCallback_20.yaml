@@ -1,0 +1,36 @@
+name: UnkCallback_20
+address: '0x20'
+kind: struct-field
+status: hypothesis
+summary: Per-map function pointer that draw_edge calls while drawing the background edge.
+struct: MapTilesState200be70
+offset: '0x20'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_UnkCallback_20 is a 4-byte field at offset 0x20 of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+UnkCallback_20[[:space:]].*loc=0x20$' bn6f/include/structs/MapTilesState200be70.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from draw_edge, initMapTilesState_803037c.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_UnkCallback_20' bn6f
+    | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initMapTilesState_803037c only copies the pointer from the map descriptor at offset 8 into this
+    field and does not call it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: draw_edge reads the field from the tiles state and calls it through GUEST_CALL_ADDR, so the
+    field is a callable function pointer used at draw time.
+open_questions:
+- Which edge draw_edge is drawing when it makes this call, what the target function does, and why the
+  init function does not invoke it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_UnkCallback_20 in bn6f and
+  cport/src/game; claude haiku description)

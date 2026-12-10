@@ -1,0 +1,44 @@
+name: SpriteFlags2
+address: '0x3'
+kind: struct-field
+status: probable
+summary: 'Sprite state flag byte: bit 0 turns the sprite''s shadow on, bit 2 turns it off, and bit 7 looks
+  like a loaded-state flag that the animation code tests.'
+struct: ObjectSprite
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_SpriteFlags2 is a 1-byte field at offset 0x3 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpriteFlags2[[:space:]].*loc=0x3$' bn6f/include/structs/ObjectSprite.inc
+  result: "9:\tu8 SpriteFlags2 // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 20 lines in bn6f and cport/src/game use it, from _sprite_loadAnimationData, _sprite_update,
+    checkSubEntryHiddenFlag_8002E04, init_sprite_fields, load_object_sprite, sprite_hasShadow, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_SpriteFlags2' bn6f | grep -v
+    '// symdb:'
+  result: '14 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'sprite_hasShadow sets bit 0 with orr #1 and clears bit 2 with bic #4, which turns the shadow
+    on. sprite_noShadow does the opposite, setting bit 2 with orr #4 and clearing bit 0 with bic #1. sprite_removeShadow
+    clears both bits.'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: '_sprite_loadAnimationData and _sprite_update both load this byte and test bit 7 with and #0x80,
+    so the animation code checks that bit before it refreshes frame data.'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_load clears the byte's loaded-flag bit, as its comment says, and sprite_initialize zeroes
+    the whole byte to reset the sprite state.
+open_questions:
+- 'The exact meaning of bit 7 is inferred from the sprite_load comment and the and #0x80 test. The value
+  written in sprite_load is not traced here, and it is unclear what the animation code does when bit 7
+  is clear. Bits 1 and 3 through 6 are not explained by this context.'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_SpriteFlags2 in bn6f and cport/src/game;
+  claude haiku description)

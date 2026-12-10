@@ -1,0 +1,39 @@
+name: SubPhaseInitFlag
+address: '0x3'
+kind: struct-field
+status: probable
+summary: One-byte sub-step flag. It is 0 until a sub-step's one-time init has run, and the code sets it
+  to 4 once that init is done.
+struct: BattleState
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_SubPhaseInitFlag is a 1-byte field at offset 0x3 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SubPhaseInitFlag[[:space:]].*loc=0x3$' bn6f/include/structs/BattleState.inc
+  result: "11:\tu8 SubPhaseInitFlag // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 132 lines in bn6f and cport/src/game use it, from advance_index_from_pause_intro, battleState4EventWaitOrSkip,
+    battle_advanceIndexFromPauseIntro_80099E0, battle_countdownOrAdvance, battle_countdown_tick_frame,
+    battle_dadCybeastTutStep_8009552, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_SubPhaseInitFlag' bn6f | grep
+    -v '// symdb:'
+  result: '84 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battle_pauseAndFadeOut and battle_runBattleIntroSpawnStep_80091F0, the code loads the byte
+    and runs the init work only when it is zero. It then stores 4, so the init does not run again on later
+    frames.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battle_stateCountdownTick_8007BD0, the flag is tested first. When the 10-frame timer expires,
+    the code stores 4 to the flag and to the phase field, which marks the step as finished.
+open_questions:
+- The context only shows the values 0 and 4. What the other values mean is not known.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_SubPhaseInitFlag in bn6f and cport/src/game;
+  claude haiku description)

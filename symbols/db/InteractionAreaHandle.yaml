@@ -1,0 +1,38 @@
+name: InteractionAreaHandle
+address: '0x58'
+kind: struct-field
+status: hypothesis
+summary: Handle or slot for an NPC's interaction area. It is zeroed when the NPC is set up and when its
+  interaction areas are torn down, and it is set up with the 0x400000 flag constant.
+struct: OverworldNPCObject
+offset: '0x58'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_InteractionAreaHandle is a 4-byte field at offset 0x58 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+InteractionAreaHandle[[:space:]].*loc=0x58$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "96:\tu32 InteractionAreaHandle // loc=0x58"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from npc_createInteractionAreas_809F526, npc_init_809E590.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_InteractionAreaHandle'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_init_809E590 writes zero to this field when a new NPC is set up, so it starts with no interaction
+    area.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_createInteractionAreas_809F526 loads this field's address and the OW_OBJECT_INTERACTION_AREA_FLAG_0x400000
+    constant before building the area, and writes zero to the field on the exit path that also clears
+    BusyFlag.
+open_questions:
+- The value stored here is not shown in the context, so it is unclear whether it is an index, a reference,
+  or another kind of handle, and how the 0x400000 flag is used is not covered.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_InteractionAreaHandle in bn6f
+  and cport/src/game; claude haiku description)

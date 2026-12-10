@@ -1,0 +1,37 @@
+name: BarrierBreakCounter
+address: '0x1a'
+kind: struct-field
+status: hypothesis
+summary: A byte counter in collision data that is raised once per update while a barrier is active and
+  reset to zero when a condition on the value passed in is met.
+struct: CollisionData
+offset: '0x1a'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_BarrierBreakCounter is a 1-byte field at offset 0x1a of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BarrierBreakCounter[[:space:]].*loc=0x1a$' bn6f/include/structs/CollisionData.inc
+  result: "126:\tu8 BarrierBreakCounter // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battleObject_updateBarrierStatus_801A802, update_barrier_status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BarrierBreakCounter' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 loads this byte, adds 1, and compares the result with
+    6. When the check on r1 against 0xC8 takes the other branch, it stores 0 into the field instead.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: update_barrier_status reads this byte, adds 1, and writes it back, which matches the increment
+    in the assembly.
+open_questions:
+- The meaning of the value compared with 0xC8 and the action taken when the counter reaches 6 are not
+  visible in the shown code. The counter may count frames rather than barrier breaks.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_BarrierBreakCounter in bn6f and cport/src/game;
+  claude haiku description)

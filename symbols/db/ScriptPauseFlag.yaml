@@ -1,0 +1,27 @@
+name: ScriptPauseFlag
+address: '0xb'
+kind: struct-field
+status: hypothesis
+summary: Field ScriptPauseFlag of struct OverworldNPCObject (1 byte(s) at 0xb); meaning not yet established.
+struct: OverworldNPCObject
+offset: '0xb'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_ScriptPauseFlag is a 1-byte field at offset 0xb of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScriptPauseFlag[[:space:]].*loc=0xb$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "41:\t\tu8 ScriptPauseFlag // loc=0xb"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from NPCCommand_pause_secondary_script.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_ScriptPauseFlag' bn6f |
+    grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/npc.s'
+open_questions:
+- The model gave no usable description; the using functions would settle it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_ScriptPauseFlag in bn6f and cport/src/game;
+  claude haiku description)

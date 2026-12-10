@@ -1,0 +1,44 @@
+name: YVelocity
+address: '0x44'
+kind: struct-field
+status: probable
+summary: Per-frame velocity along the Y (panel row) axis, stored as a fixed-point value and added to the
+  Y position each frame while the object moves.
+struct: BattleObject
+offset: '0x44'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_YVelocity is a 4-byte field at offset 0x44 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+YVelocity[[:space:]].*loc=0x44$' bn6f/include/structs/BattleObject.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 285 lines in bn6f and cport/src/game use it, from aiAttack_glideToChosenPanel_80FE130, aiAttack_slideToTargetPanel_81098C4,
+    ai_advanceAttackMoveStage, ai_attackAimAtTargetPanel_8110840, ai_attackBeginDash, ai_attackDashMoveStep,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_YVelocity' bn6f | grep -v '//
+    symdb:'
+  result: '230 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battleObject_landOnDestinationPanel_8016D8C, battleObject_applyVerticalMovement_8017992,
+    sub_8017D64, and sub_8017F38 the field is added to the Y position each frame and stored back to Y.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battleObject_initMoveStep_80178D4, ai_beginPanelSlideMove, and object_continuePanelMoveStep
+    the field is set to the step direction multiplied by 0x60000 before a panel move, which is a different
+    constant from the X axis value of 0xa0000.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battle_launchObjectAtPanel the field receives the second component returned by math_getPolarVector,
+    and it is zeroed in another branch of the same routine.
+open_questions:
+- The reason the Y axis uses 0x60000 while X uses 0xa0000 is not shown, and the fixed-point scale and
+  panel spacing are not confirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_YVelocity in bn6f and cport/src/game;
+  claude haiku description)

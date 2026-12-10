@@ -1,0 +1,37 @@
+name: CursorAnimPhase
+address: '0x3a'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit countdown for the cursor animation on the custom screen, which gates when the OK action
+  can run.
+struct: S20364C0
+offset: '0x3a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_CursorAnimPhase is a 2-byte field at offset 0x3a of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CursorAnimPhase[[:space:]].*loc=0x3a$' bn6f/include/structs/S20364C0.inc
+  result: "43:\tu16 CursorAnimPhase // loc=0x3a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from custMenuPressOK_8028D3A, sub_80293B0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_CursorAnimPhase' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenuPressOK_8028D3A loads this field and branches on whether it is zero (tst r0, r0 then
+    beq), so the OK action only proceeds once the value has reached zero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80293B0 loads the same field, subtracts 1, and compares the result against 0xd, which fits
+    a counter being stepped down over the animation.
+open_questions:
+- The meaning of the 0xd comparison in sub_80293B0 is cut off in the context, so the exact range of values
+  and what each phase looks like on screen are not confirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_CursorAnimPhase in bn6f and cport/src/game;
+  claude haiku description)

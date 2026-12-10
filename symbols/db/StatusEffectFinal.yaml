@@ -1,0 +1,46 @@
+name: StatusEffectFinal
+address: '0x11'
+kind: struct-field
+status: probable
+summary: Status effect ID the battle object actually receives this frame after the collision is resolved;
+  zero means none.
+struct: CollisionData
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_StatusEffectFinal is a 1-byte field at offset 0x11 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StatusEffectFinal[[:space:]].*loc=0x11$' bn6f/include/structs/CollisionData.inc
+  result: "116:\tu8 StatusEffectFinal // loc=0x11"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 16 lines in bn6f and cport/src/game use it, from apply_status_effect_family1, battleObject_applyStatusEffect_801A554,
+    battleObject_updateBarrierStatus_801A802, battle_applyFlattenHitStatus_800EB26, battle_applyStatusEffectFamily1,
+    battle_processCollisionHit, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StatusEffectFinal' bn6f | grep
+    -v '// symdb:'
+  result: '9 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_presentCollisionData and the barrier and hive update functions clear this byte each frame,
+    so it only holds the status for the current hit.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_processCollisionHit stores the incoming status into this byte only when it is nonzero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_applyStatusEffect_801A554 and battle_applyStatusEffectFamily1 return early when
+    this byte is zero and apply the status otherwise.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_applyFlattenHitStatus_800EB26 compares this byte with 0x60. When it is below 0x60, the
+    function sets it to 0x12, the flattened state. Values of 0x60 and above are left alone.
+open_questions:
+- The meaning of status 0x12 and the role of the 0x60 threshold (protected states) are not fully described
+  in the context. The full list of status IDs is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_StatusEffectFinal in bn6f and cport/src/game;
+  claude haiku description)

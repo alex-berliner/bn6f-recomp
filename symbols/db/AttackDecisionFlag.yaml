@@ -1,0 +1,40 @@
+name: AttackDecisionFlag
+address: '0x3'
+kind: struct-field
+status: hypothesis
+summary: A first-pass marker that is set to 4 when the attack 9 panel choice setup is queued, so later
+  passes know the setup has already started.
+struct: AIState
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIState_AttackDecisionFlag is a 1-byte field at offset 0x3 of struct AIState.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AttackDecisionFlag[[:space:]].*loc=0x3$' bn6f/include/structs/AIData.inc
+  result: "95:\tu8 AttackDecisionFlag // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 16 lines in bn6f and cport/src/game use it, from ai_attack9PanelChooseState, ai_attack9Step,
+    ai_cycleAttackPatterns, ai_dispatchAttack9, sub_8101E70, sub_8101EBC, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIState_AttackDecisionFlag' bn6f | grep -v
+    '// symdb:'
+  result: '16 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Each of these functions reads the byte with ldrb and tests it. If it is nonzero, the function
+    skips the setup path and goes on to the later-pass logic.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: On the first pass, each function stores 4 into the flag and then calls ai_setupAttack9PanelChoose
+    with a different callback address, which starts the panel selection step.
+open_questions:
+- 'The name may be wrong: The name suggests the flag records a decision about which attack to use. The
+  code only checks whether it is nonzero, so it works as a setup-started flag.'
+- The reason for the value 4, and whether the flag is cleared anywhere outside the shown lines, is not
+  known from this context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIState_AttackDecisionFlag in bn6f and cport/src/game;
+  claude haiku description)

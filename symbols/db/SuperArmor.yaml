@@ -1,0 +1,33 @@
+name: SuperArmor
+address: '0x23'
+kind: struct-field
+status: hypothesis
+summary: Default super armor value for a navi, copied from byte 1 of that navi's 16-byte table entry when
+  the battle stats block is set up.
+struct: NaviStats
+offset: '0x23'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_SuperArmor is a 1-byte field at offset 0x23 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SuperArmor[[:space:]].*loc=0x23$' bn6f/include/structs/NaviStats.inc
+  result: "30:\tu8 SuperArmor // loc=0x23"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from init_8013B64.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_SuperArmor' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_8013B64 loads byte 1 of the per-navi table entry with ldrb r0, [r6,#1] and stores it into
+    the stats block at oNaviStats_SuperArmor with strb. This is the only function in the context that
+    touches the field.
+open_questions:
+- No function in the context reads this byte back, so how battle code uses it is unknown. The name is
+  taken as given and not confirmed by the code shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_SuperArmor in bn6f and cport/src/game;
+  claude haiku description)

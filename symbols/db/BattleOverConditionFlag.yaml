@@ -1,0 +1,43 @@
+name: BattleOverConditionFlag
+address: '0xb'
+kind: struct-field
+status: probable
+summary: Battle-over marker. It is set to 1 when a battle is ended, either from a battle object's alliance
+  slot or from the battle-over handler, and the battle checks read it to decide whether the battle is
+  finished.
+struct: BattleState
+offset: '0xb'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BattleOverConditionFlag is a 1-byte field at offset 0xb of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattleOverConditionFlag[[:space:]].*loc=0xb$' bn6f/include/structs/BattleState.inc
+  result: "28:\tu8 BattleOverConditionFlag // loc=0xb"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from battle_endBattleForAlliance, battle_getPhaseMode_800A152,
+    battle_isBattleOver, sub_800AB7C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BattleOverConditionFlag' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_endBattleForAlliance stores 1 into the field after it marks the alliance slot as finished,
+    then calls battle_setFlags with 8.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_800AB7C loads the toolkit's battle state pointer and stores 1 into the field, so it also
+    raises the flag from a different path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_isBattleOver loads the field and branches on it to decide its return value, and battle_getPhaseMode_800A152
+    loads the same field and branches on it before computing the phase id.
+open_questions:
+- The description of battle_isBattleOver says 0 means the battle-over conditions are met, but the code
+  sets the flag to 1 when a battle ends, so the polarity of the test is not clear from the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BattleOverConditionFlag in bn6f and
+  cport/src/game; claude haiku description)

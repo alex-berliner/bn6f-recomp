@@ -1,0 +1,42 @@
+name: CollisionIndexBit
+address: '0x44'
+kind: struct-field
+status: probable
+summary: Single one-hot bit that identifies this collision slot inside the engine-wide active-collision
+  and panel-occupancy bitfields.
+struct: CollisionData
+offset: '0x44'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_CollisionIndexBit is a 4-byte field at offset 0x44 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CollisionIndexBit[[:space:]].*loc=0x44$' bn6f/include/structs/CollisionData.inc
+  result: "147:\tu32 CollisionIndexBit // loc=0x44"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from collision_resetAllHitData_801986C, object_freeCollisionData,
+    object_linkCollisionData, object_setPanelCollisionBit, object_testAndClearCollisionIndexBit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_CollisionIndexBit' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: collision_resetAllHitData_801986C gives each of the 32 collision data slots its own one-hot
+    bit value when the system is reset.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_freeCollisionData clears this bit from the global active-collision bitfield, and object_linkCollisionData
+    ORs it into the linked object's field at offset 0x68, so the bit marks which slot is in use or linked.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setPanelCollisionBit ORs this bit into a panel's entry in the panel-collision bitmap,
+    and object_testAndClearCollisionIndexBit clears it from the collision index table.
+open_questions:
+- The context does not show what the field at offset 0x68 of the linked object holds beyond receiving
+  these bits.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_CollisionIndexBit in bn6f and cport/src/game;
+  claude haiku description)

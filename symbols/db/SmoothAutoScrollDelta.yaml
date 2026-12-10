@@ -1,0 +1,39 @@
+name: SmoothAutoScrollDelta
+address: '0x20'
+kind: struct-field
+status: hypothesis
+summary: Amount subtracted from the slide timer on each frame of a smooth camera glide, which controls
+  how long the glide lasts.
+struct: CutsceneCameraInfo
+offset: '0x20'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneCameraInfo_SmoothAutoScrollDelta is a 4-byte field at offset 0x20 of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SmoothAutoScrollDelta[[:space:]].*loc=0x20$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: "21:\tu32 SmoothAutoScrollDelta // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from CutsceneCameraCmd_smooth_auto_scroll_to_pos.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_SmoothAutoScrollDelta'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos computes a value from a shifted register and an
+    svc 6 call, then stores it in SmoothAutoScrollDelta. A comment says the timer is rounded down so the
+    delta divides the timer with no remainder.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: On later frames the same function loads the halfword Timer, subtracts SmoothAutoScrollDelta
+    from it, and jumps to CutsceneCamera_DoneSmoothAutoScroll when the result is less than or equal to
+    zero.
+open_questions:
+- The context shows only one using function, so the field's role is not cross checked elsewhere. The exact
+  inputs to the svc 6 division and the units of Timer are not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneCameraInfo_SmoothAutoScrollDelta in bn6f
+  and cport/src/game; claude haiku description)

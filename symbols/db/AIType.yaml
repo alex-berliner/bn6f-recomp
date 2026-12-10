@@ -1,0 +1,43 @@
+name: AIType
+address: '0x1f'
+kind: struct-field
+status: probable
+summary: Index of the battle object's current AI behavior. It selects a callback from a table, and it
+  is reset to 0 when an attack or state ends.
+struct: BattleObject
+offset: '0x1f'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_AIType is a 1-byte field at offset 0x1f of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AIType[[:space:]].*loc=0x1f$' bn6f/include/structs/BattleObject.inc
+  result: "93:\tu8 AIType // loc=0x1f"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 20 lines in bn6f and cport/src/game use it, from ai_attackEmergeAtTargetPanel, ai_attackRushForward,
+    ai_eventuallyRunsAIAttack_801AF44, arrive_at_future_panel, attack_emerge_at_panel, battleObject_clearStatusAndTimers_80158FA,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_AIType' bn6f | grep -v '// symdb:'
+  result: '11 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_dispatchAIDispatchByType_80166B6 loads this field as an index into a jump table and calls
+    the AI callback it selects. The context describes it as the Unk_1f field used by attack-event functions.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Many clearing and reset functions, including ai_attackEmergeAtTargetPanel, battleObject_clearStatusAndTimers_80158FA,
+    battle_objectCountdownPhaseOrReset_8016E3C, and battle_801B1C4, store 0 into this field, which returns
+    the object to its default behavior.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectArriveAtFuturePanel stores 4 into this field along with the walk timer when a planned
+    panel move begins, which switches the object to a specific behavior.
+open_questions:
+- What the behavior values 0 and 4 correspond to, and what the entries in the callback table do, are not
+  shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_AIType in bn6f and cport/src/game;
+  claude haiku description)

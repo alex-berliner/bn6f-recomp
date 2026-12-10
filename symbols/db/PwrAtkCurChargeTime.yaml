@@ -1,0 +1,42 @@
+name: PwrAtkCurChargeTime
+address: '0x1b'
+kind: struct-field
+status: probable
+summary: Frame counter for how long the power attack button has been held toward a full charge.
+struct: AIData
+offset: '0x1b'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_PwrAtkCurChargeTime is a 1-byte field at offset 0x1b of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PwrAtkCurChargeTime[[:space:]].*loc=0x1b$' bn6f/include/structs/AIData.inc
+  result: "35:\tu8 PwrAtkCurChargeTime // loc=0x1b"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 17 lines in bn6f and cport/src/game use it, from battleObject_aiHandleChipsAndFlinchZ_80F0608,
+    battleObject_clearPwrAtkState_8012EA8, battle_ai_updatePowerAttackCharge_8012EBC, charge_chip_power,
+    clear_power_attack, clear_pwr_atk_state, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_PwrAtkCurChargeTime' bn6f | grep -v
+    '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_clearPwrAtkState_8012EA8 and clear_pwr_atk_state reset the byte to 0 when the power
+    attack state is cleared.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_ai_updatePowerAttackCharge_8012EBC and update_power_attack_charge add 1 to the byte each
+    frame while the button is held and the charge is not stopped.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_aiHandleChipsAndFlinchZ_80F0608 compares the byte against a threshold register,
+    and in one path it stores 0xa into the byte.
+open_questions:
+- The context does not show what the threshold in the chip tick path is, or why the byte is set to 0xa
+  there.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_PwrAtkCurChargeTime in bn6f and cport/src/game;
+  claude haiku description)

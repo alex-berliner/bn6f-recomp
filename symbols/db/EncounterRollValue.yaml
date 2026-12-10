@@ -1,0 +1,39 @@
+name: EncounterRollValue
+address: '0x14'
+kind: struct-field
+status: hypothesis
+summary: Holds the accumulator value saved at the last encounter check, so the progress since then can
+  be found by subtraction.
+struct: S2001c04
+offset: '0x14'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2001c04_EncounterRollValue is a 2-byte field at offset 0x14 of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+EncounterRollValue[[:space:]].*loc=0x14$' bn6f/include/structs/S2001c04.inc
+  result: "17:\tu16 EncounterRollValue // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from battle_tryEncounter_80AA4C0, cutscene_end_8036ED4,
+    map_triggerEnterMapOnWarp_8005C04, trigger_enter_map_on_warp, try_encounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_EncounterRollValue' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: try_encounter loads the saved value and then stores the current step_acc into it, so it records
+    the accumulator at the check.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_tryEncounter_80AA4C0 computes the accumulator minus this value, then adds it back and
+    stores it again. Warp and cutscene end set it to 0.
+open_questions:
+- 'The name may be wrong: The code stores the accumulator here and uses the difference from it, so the
+  name suggests a roll result when it is really a saved checkpoint of the step count.'
+- Whether the stored value is used as a threshold for the random roll is not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2001c04_EncounterRollValue in bn6f and cport/src/game;
+  claude haiku description)

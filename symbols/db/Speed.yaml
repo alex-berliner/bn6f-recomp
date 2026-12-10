@@ -1,0 +1,26 @@
+name: Speed
+address: '0x2'
+kind: struct-field
+status: hypothesis
+summary: Field Speed of struct NaviStats (1 byte(s) at 0x2); meaning not yet established.
+struct: NaviStats
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_Speed is a 1-byte field at offset 0x2 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Speed[[:space:]].*loc=0x2$' bn6f/include/structs/NaviStats.inc
+  result: "8:\tu8 Speed // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_Speed' bn6f | grep -v '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_Speed in bn6f and cport/src/game; claude
+  haiku description)

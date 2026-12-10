@@ -1,0 +1,41 @@
+name: ProtectedBugfrags
+address: '0x60'
+kind: struct-field
+status: probable
+summary: Holds the player's BugFrag count in a tamper-protected form.
+struct: GameState
+offset: '0x60'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_ProtectedBugfrags is a 4-byte field at offset 0x60 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ProtectedBugfrags[[:space:]].*loc=0x60$' bn6f/include/structs/GameState.inc
+  result: "71:\tu32 ProtectedBugfrags // loc=0x60"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 16 lines in bn6f and cport/src/game use it, from GiveBugfrags, TakeBugfrags, bugfrags_syncProtectedCounters,
+    encryption_bugfrags, encryption_bugfrags_8006fac, encryption_bugfrags_8006fd0, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_ProtectedBugfrags' bn6f | grep -v
+    '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: GiveBugfrags adds BugFrags to this field, saturating at 9999, and then calls the re-encryption
+    routine.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: TakeBugfrags subtracts a set amount from this field and returns a result code, and gameState_getProtectedBugfrags_803D0F4
+    returns the field, or 0 if the integrity check fails.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: encryption_bugfrags_8006fac recomputes the obfuscated copies from this field, and bugfrags_syncProtectedCounters
+    refreshes it and those copies.
+open_questions:
+- The excerpts do not show the obfuscation scheme, and the meaning of result code 2 in TakeBugfrags is
+  cut off.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_ProtectedBugfrags in bn6f and cport/src/game;
+  claude haiku description)

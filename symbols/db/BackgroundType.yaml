@@ -1,0 +1,41 @@
+name: BackgroundType
+address: '0x14'
+kind: struct-field
+status: probable
+summary: A one-byte value received from the linked player during a link battle and copied into local battle
+  state, probably selecting the battle background.
+struct: BattleState
+offset: '0x14'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BackgroundType is a 1-byte field at offset 0x14 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BackgroundType[[:space:]].*loc=0x14$' bn6f/include/structs/BattleState.inc
+  result: "51:\tu8 BackgroundType // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battle_link_exchange, sub_801FF18, sub_801FFD6.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BackgroundType' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm01.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801FF18 loads byte 6 of the received input record and stores it to oBattleState_BackgroundType
+    after the input record step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801FFD6 uses the same packing and the same byte 6 store for this field, gated on different
+    argument bits.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_link_exchange copies recvBase byte 6 into the battle state at oBattleState_BackgroundType,
+    the same source as the two assembly builders.
+open_questions:
+- What each value means and which code reads this field to draw or pick the background. No reader appears
+  in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BackgroundType in bn6f and cport/src/game;
+  claude haiku description)

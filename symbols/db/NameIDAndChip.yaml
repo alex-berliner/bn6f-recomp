@@ -1,0 +1,36 @@
+name: NameIDAndChip
+address: '0x28'
+kind: struct-field
+status: hypothesis
+summary: A 4-byte value copied from a partner battle object, used when setting up a double hero sprite.
+struct: BattleObject
+offset: '0x28'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_NameIDAndChip is a 4-byte field at offset 0x28 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NameIDAndChip[[:space:]].*loc=0x28$' bn6f/include/structs/BattleObject.inc
+  result: "112:\tu32 NameIDAndChip // loc=0x28"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battle_initDblHeroSprite, init_double_hero_sprite.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_NameIDAndChip' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_initDblHeroSprite loads the partner's value from RelatedObject1Ptr with ldr and stores
+    it into this object's field, so the object takes on its partner's value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_double_hero_sprite in the C port performs the same copy, reading the partner's field through
+    RelatedObject1Ptr and writing it to self.
+open_questions:
+- The name says the field packs a name ID and a chip ID, but the context only shows it being copied as
+  one 4-byte value. It is not shown whether the chip part is read anywhere.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_NameIDAndChip in bn6f and cport/src/game;
+  claude haiku description)

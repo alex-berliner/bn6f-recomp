@@ -1,0 +1,42 @@
+name: ChipUseDelay
+address: '0x5'
+kind: struct-field
+status: probable
+summary: A delay value for a chip attack. It is taken from an argument when the attack starts, and when
+  the attack is torn down it is copied into the AI lockout timer for certain exit modes.
+struct: AIAttackVars
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_ChipUseDelay is a 1-byte field at offset 0x5 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChipUseDelay[[:space:]].*loc=0x5$' bn6f/include/structs/AIData.inc
+  result: "121:\tu8 ChipUseDelay // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 60 lines in bn6f and cport/src/game use it, from ai_attackDispatch, ai_attackResetVars, ai_beastSpAtkInit,
+    ai_beginAttack, ai_clearAttackVars, ai_initBeastPowerAtkVars, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ChipUseDelay' bn6f | grep -v
+    '// symdb:'
+  result: '49 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_useChipAttack and ai_beginAttack both load a value from the stack argument at sp plus 4 and
+    store it to this byte when the attack is set up.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_exitAttackState_801171C copies the byte to oAIData_ChipLockoutTimer when the exit mode
+    is 2. When the mode is 3, it copies the byte to oAIData_ChipUseDelayAlt instead.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_clearAttackVars, battle_setupAIAttackVars_8011AF2, and the charge shot init functions store
+    0 to the byte during reset, which clears the delay.
+open_questions:
+- The unit of the delay, such as frames or turns, is not shown. The countdown logic for the lockout timer
+  is also outside this context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_ChipUseDelay in bn6f and cport/src/game;
+  claude haiku description)

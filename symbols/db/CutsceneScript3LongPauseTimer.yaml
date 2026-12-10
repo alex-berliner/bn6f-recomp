@@ -1,0 +1,29 @@
+name: CutsceneScript3LongPauseTimer
+address: '0x18'
+kind: struct-field
+status: hypothesis
+summary: Field CutsceneScript3LongPauseTimer of struct CutsceneState (2 byte(s) at 0x18); meaning not
+  yet established.
+struct: CutsceneState
+offset: '0x18'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneState_CutsceneScript3LongPauseTimer is a 2-byte field at offset 0x18 of struct CutsceneState.
+  refs:
+  - bn6f/include/structs/CutsceneState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CutsceneScript3LongPauseTimer[[:space:]].*loc=0x18$'
+    bn6f/include/structs/CutsceneState.inc
+  result: "23:\tu16 CutsceneScript3LongPauseTimer // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_CutsceneScript3LongPauseTimer'
+    bn6f | grep -v '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_CutsceneScript3LongPauseTimer in bn6f
+  and cport/src/game; claude haiku description)

@@ -1,0 +1,48 @@
+name: JumpTableOffset_11
+address: '0x11'
+kind: struct-field
+status: probable
+summary: The current phase of the chatbox update. It selects which callback runs each frame from a jump
+  table, and the code sets it to 0 or 1 as the text drawing and advancing state changes.
+struct: Chatbox
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_JumpTableOffset_11 is a 1-byte field at offset 0x11 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JumpTableOffset_11[[:space:]].*loc=0x11$' bn6f/include/structs/Chatbox.inc
+  result: "39:\tu8 JumpTableOffset_11 // loc=0x11"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 25 lines in bn6f and cport/src/game use it, from chatbox_8043164, chatbox_804330C, chatbox_80434E0,
+    chatbox_80438EC, chatbox_EE_pause, chatbox_F2_clearmsgbox, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_JumpTableOffset_11' bn6f | grep -v
+    '// symdb:'
+  result: '17 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_onUpdate loads the field, shifts it left by 2 to make a 4-byte index, and loads the
+    function pointer from jt_803FF30 at that index, so the field chooses the callback that runs this frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_checkAdvanceTextPrint_8040154 writes 0 when text printing is skipped to the next phase
+    and writes 1 in another path, so this routine switches the phase.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript and chatbox_config_80408D0 both store 1 into the field when they start a script,
+    and chatbox_interpreteAndDrawDialogChar also stores 1, while chatbox_interpreteAndDrawDialogChar_1
+    clears it to 0 at entry.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_EE_pause reads the field and tests it for zero with tst and bne before deciding whether
+    to hold the script, so the opcode checks the phase too.
+open_questions:
+- The jump table entries are not shown, so the exact callbacks for values 0 and 1 are unknown. The context
+  also does not show whether values above 1 are used, since chatbox_EE_pause compares a separate value
+  against 4.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_JumpTableOffset_11 in bn6f and cport/src/game;
+  claude haiku description)

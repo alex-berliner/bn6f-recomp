@@ -1,0 +1,48 @@
+name: CursorY
+address: '0x19'
+kind: struct-field
+status: probable
+summary: Vertical base position of the chatbox text and cursor, used with a row stride of 0x0E to place
+  cursor and text tiles in the chatbox layout.
+struct: Chatbox
+offset: '0x19'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_CursorY is a 1-byte field at offset 0x19 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CursorY[[:space:]].*loc=0x19$' bn6f/include/structs/Chatbox.inc
+  result: "47:\tu8 CursorY // loc=0x19"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from chatbox_80409E0, chatbox_8040A9A, chatbox_8040CD0,
+    chatbox_ED_select_8040944, chatbox_ed_select_load_frame, chatbox_emitTextGridOAM_804021C, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_CursorY' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_ED_select_8040944, chatbox_80409E0, and chatbox_8040A9A each compute an offset as the
+    row index times 0x0E plus CursorY, minus a small constant.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_8040CD0 computes row times 0x0E plus CursorY, minus 4, the same offset pattern used
+    by the selection cursor functions.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript and chatbox_runScript_impl in the C port set this field to 0x6C during setup.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_initFromScriptEntry_80428C0 copies it from byte 3 of the script entry, and sub_8042910
+    stores half of a difference into it, which looks like a centering calculation.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C port's emit_chatbox_grid reads it into a local variable named font_shift, which is a different
+    reading of the same field.
+open_questions:
+- The C port names it font_shift in emit_chatbox_grid, so it may also control a font or text offset, and
+  the exact unit of the value is not confirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_CursorY in bn6f and cport/src/game; claude
+  haiku description)

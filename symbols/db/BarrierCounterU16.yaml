@@ -1,0 +1,47 @@
+name: BarrierCounterU16
+address: '0x1a'
+kind: struct-field
+status: probable
+summary: Remaining lifetime of an installed barrier, counted down each frame. The barrier is removed when
+  the count reaches zero.
+struct: CollisionData
+offset: '0x1a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_BarrierCounterU16 is a 2-byte field at offset 0x1a of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BarrierCounterU16[[:space:]].*loc=0x1a$' bn6f/include/structs/CollisionData.inc
+  result: "129:\tu16 BarrierCounterU16 // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 14 lines in bn6f and cport/src/game use it, from apply_barrier_damage, battleObject_updateBarrierStatus_801A802,
+    battle_installBarrier, clear_barrier, install_barrier, update_barrier_status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BarrierCounterU16' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_installBarrier writes the counter with a halfword store when a barrier is set up, loading
+    the value from offset 4 of the barrier source record.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 reads the counter each frame, skips the countdown when
+    it equals 0xffff, otherwise subtracts 1 and stores it back, and clears the barrier when it runs out.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: clear_barrier and apply_barrier_damage both store 0 to the counter, which removes the barrier.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: install_barrier stores a computed counter value at setup, and update_barrier_status reads and
+    writes it once per update.
+open_questions:
+- The install code loads this value from offset 4 of the barrier record, which the listing labels HP,
+  so it may be a health value rather than a time. The C update_barrier_status adds 1 to the counter while
+  the assembly subtracts 1, so the direction of the count is unresolved. The meaning of 0xffff as a no-expiry
+  value is inferred from the skip check.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_BarrierCounterU16 in bn6f and cport/src/game;
+  claude haiku description)

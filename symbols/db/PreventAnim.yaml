@@ -1,0 +1,48 @@
+name: PreventAnim
+address: '0x18'
+kind: struct-field
+status: hypothesis
+summary: Animation or state selector for a battle object. Zero is the normal state. Nonzero values pick
+  a handler from a 6-entry table and also block some logic such as the wobble timer and panel damage checks.
+struct: BattleObject
+offset: '0x18'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_PreventAnim is a 1-byte field at offset 0x18 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PreventAnim[[:space:]].*loc=0x18$' bn6f/include/structs/BattleObject.inc
+  result: "84:\tu8 PreventAnim // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 55 lines in bn6f and cport/src/game use it, from UpdateBattleObjectSprite, ai_eventuallyRunsAIAttack_801AF44,
+    battleObject_animationAndSpriteUpdate_801BCF4, battleObject_beginDestructionSequence_801746E, battleObject_dispatchActionHandler_801B394,
+    battleObject_runCurActionState_801B878, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_PreventAnim' bn6f | grep -v '//
+    symdb:'
+  result: '39 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runAnimHandler loads PreventAnim as an index into a 6-entry jump table and calls the
+    handler it selects. This makes the field a state index, not just a yes or no flag.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: stepBattleObjectWobble_8016BFC and battle_aiPlayerUseChipAction_8017AB4 skip arming the wobble
+    timer when PreventAnim is nonzero. When the wobble ends, both set it to 4, and sub_801802C also sets
+    it to 4.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_runWindRecoveryState_8017122, battle_whiteFlashVanishHandler, and battleObject_beginDestructionSequence_801746E
+    clear it to 0 when their state ends or starts. handlePanelDamage_8013F1E also branches on it before
+    its damage update.
+open_questions:
+- 'The name may be wrong: The name suggests a simple prevent flag. The field is actually a multi-value
+  state index dispatched through a jump table, and it is set to specific values such as 4 to move the
+  object into a follow-up state.'
+- What each handler in the jump table does, and why the value 4 is the follow-up state after the wobble
+  and after sub_801802C.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_PreventAnim in bn6f and cport/src/game;
+  claude haiku description)

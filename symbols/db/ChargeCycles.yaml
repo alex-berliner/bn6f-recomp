@@ -1,0 +1,29 @@
+name: ChargeCycles
+address: '0x12'
+kind: struct-field
+status: hypothesis
+summary: Field ChargeCycles of struct AIAttackVars (2 byte(s) at 0x12); meaning not yet established.
+struct: AIAttackVars
+offset: '0x12'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_ChargeCycles is a 2-byte field at offset 0x12 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChargeCycles[[:space:]].*loc=0x12$' bn6f/include/structs/AIData.inc
+  result: "130:\tu16 ChargeCycles // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 424 lines in bn6f and cport/src/game use it, from advance_move_step, aiAttack_BeginAttackSequence_80EB84C,
+    aiAttack_armTargetPanelAndTick_80FFE72, aiAttack_beginSlideMove_8113350, aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502,
+    aiAttack_selectPanelTick_80F7ED8, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ChargeCycles' bn6f | grep -v
+    '// symdb:'
+  result: '369 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+open_questions:
+- The model gave no usable description; the using functions would settle it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_ChargeCycles in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,38 @@
+name: SourceAddress
+address: '0x4'
+kind: struct-field
+status: probable
+summary: Address of the source palette data for the slot.
+struct: Palette20097a0
+offset: '0x4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPalette20097a0_SourceAddress is a 4-byte field at offset 0x4 of struct Palette20097a0.
+  refs:
+  - bn6f/include/structs/Palette20097a0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SourceAddress[[:space:]].*loc=0x4$' bn6f/include/structs/Palette20097a0.inc
+  result: "10:\tu32 SourceAddress // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from getPalleteAndTransition_80023E0, get_palette_and_transition,
+    palette_fillSoftwareSlot_8002378, set_palette_slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPalette20097a0_SourceAddress' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: palette_fillSoftwareSlot_8002378 stores r1 here and only fills the slot when r1 is nonzero,
+    so a zero value means no source.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: getPalleteAndTransition_80023E0 loads this word as the source before the palette copy, and set_palette_slot
+    and get_palette_and_transition use it under the name source.
+open_questions:
+- The context does not say whether the address points into ROM or RAM, or whether it is the 512-byte buffer
+  that gets copied. The tst before the load in getPalleteAndTransition_80023E0 tests a different register,
+  so it is not a check on this field.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPalette20097a0_SourceAddress in bn6f and cport/src/game;
+  claude haiku description)

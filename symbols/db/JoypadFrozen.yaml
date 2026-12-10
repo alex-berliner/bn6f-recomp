@@ -1,0 +1,35 @@
+name: JoypadFrozen
+address: '0x30'
+kind: struct-field
+status: hypothesis
+summary: Snapshot of the navi virtual joypad input kept while input is frozen, such as during TimeStop.
+struct: AIData
+offset: '0x30'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_JoypadFrozen is a 2-byte field at offset 0x30 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JoypadFrozen[[:space:]].*loc=0x30$' bn6f/include/structs/AIData.inc
+  result: "48:\tu16 JoypadFrozen // loc=0x30"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battle_updateNaviAIJoypad_8012DFC, update_navi_ai_joypad.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_JoypadFrozen' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateNaviAIJoypad_8012DFC clears JoypadFrozen on the normal path and copies FrozenJoypadReleased
+    into it on the frozen path, so it holds the frozen input value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: update_navi_ai_joypad sets JoypadFrozen to zero or to old_unk, so it is treated as a saved input
+    value that is reset outside the freeze.
+open_questions:
+- The relationship between JoypadFrozen and FrozenJoypadReleased is not fully clear, and what old_unk
+  stands for is not known.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_JoypadFrozen in bn6f and cport/src/game;
+  claude haiku description)

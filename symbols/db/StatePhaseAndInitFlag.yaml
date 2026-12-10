@@ -1,0 +1,29 @@
+name: StatePhaseAndInitFlag
+address: '0x2'
+kind: struct-field
+status: hypothesis
+summary: Field StatePhaseAndInitFlag of struct BattleState (2 byte(s) at 0x2); meaning not yet established.
+struct: BattleState
+offset: '0x2'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_StatePhaseAndInitFlag is a 2-byte field at offset 0x2 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StatePhaseAndInitFlag[[:space:]].*loc=0x2$' bn6f/include/structs/BattleState.inc
+  result: "13:\tu16 StatePhaseAndInitFlag // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 80 lines in bn6f and cport/src/game use it, from RunTextScriptDustManUndernetTut_8009E2C, battleState4EventWaitOrSkip,
+    battle_RevealFieldColumnsStep_80079F0, battle_advanceIndexFromPauseIntro_80099E0, battle_countdownOrAdvance,
+    battle_countdown_tick_frame, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_StatePhaseAndInitFlag' bn6f |
+    grep -v '// symdb:'
+  result: '51 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- The model gave no usable description; the using functions would settle it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_StatePhaseAndInitFlag in bn6f and cport/src/game;
+  claude haiku description)

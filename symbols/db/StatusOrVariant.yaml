@@ -1,0 +1,40 @@
+name: StatusOrVariant
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: A second per-panel byte that is compared against the panel's alliance byte and against requested
+  values. Its exact role is not confirmed.
+struct: PanelData
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_StatusOrVariant is a 1-byte field at offset 0x4 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StatusOrVariant[[:space:]].*loc=0x4$' bn6f/include/structs/PanelData.inc
+  result: "10:\tu8 StatusOrVariant // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from object_checkPanelTypeMatchesValue_800D618, object_countAllyPanels_800C6F0,
+    scan_panel_slots.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_StatusOrVariant' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_countAllyPanels loads this byte and the alliance byte and skips the panel when they are
+    equal, which is how it counts allied panels per column.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_checkPanelTypeMatchesValue loads this byte, compares it with a requested value, and requires
+    it to differ from the alliance byte. scan_panel_slots reads it as a status byte.
+open_questions:
+- 'The name may be wrong: The name hedges between status and variant. The checkPanelTypeMatchesValue description
+  calls it a type/status byte, which overlaps with PanelData.Type and could cause confusion.'
+- The context does not say what the values mean or whether the byte changes during battle. It is unclear
+  whether it is a true status, such as a cracked or broken state, or a variant of the panel type.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPanelData_StatusOrVariant in bn6f and cport/src/game;
+  claude haiku description)

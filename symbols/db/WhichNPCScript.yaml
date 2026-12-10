@@ -1,0 +1,32 @@
+name: WhichNPCScript
+address: '0x10'
+kind: struct-field
+status: hypothesis
+summary: Script selector byte stored on an overworld NPC object, set by the caller that spawns the NPC.
+struct: OverworldNPCObject
+offset: '0x10'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_WhichNPCScript is a 1-byte field at offset 0x10 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+WhichNPCScript[[:space:]].*loc=0x10$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "55:\tu8 WhichNPCScript // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_WhichNPCScript' bn6f |
+    grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The spawn helper creates the new NPC with its initial script set to 0, then stores the caller's
+    whichScript value into this byte (strb r1 in the assembly, ST8 in the C port).
+open_questions:
+- Only one function writes this byte and no reader appears in the context, so the value range and the
+  script table it selects are unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_WhichNPCScript in bn6f and cport/src/game;
+  claude haiku description)

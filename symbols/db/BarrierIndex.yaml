@@ -1,0 +1,38 @@
+name: BarrierIndex
+address: '0x14'
+kind: struct-field
+status: probable
+summary: A small index stored on a battle object when a barrier is installed, looked up from a table by
+  barrier type, and later used to pick barrier behavior.
+struct: CollisionData
+offset: '0x14'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_BarrierIndex is a 1-byte field at offset 0x14 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BarrierIndex[[:space:]].*loc=0x14$' bn6f/include/structs/CollisionData.inc
+  result: "118:\tu8 BarrierIndex // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from apply_barrier_damage, battleObject_updateBarrierStatus_801A802,
+    battle_installBarrier, install_barrier.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BarrierIndex' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_installBarrier loads a value from battleBarrierIndexTable using the barrier type and
+    stores it to oCollisionData_BarrierIndex, and install_barrier writes the same field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 loads the field and compares it with 0 to choose a
+    branch, and apply_barrier_damage reads it as an index into the barrier data.
+open_questions:
+- The exact meaning of each index value is not shown in the context. It is unclear what the lookup table
+  holds beyond this index.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_BarrierIndex in bn6f and cport/src/game;
+  claude haiku description)

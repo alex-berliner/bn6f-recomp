@@ -1,0 +1,33 @@
+name: Humor
+address: '0x25'
+kind: struct-field
+status: hypothesis
+summary: A byte the game reads from the player's PET Navi stats to decide whether a humor joke or poem
+  line plays in the chatbox.
+struct: NaviStats
+offset: '0x25'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_Humor is a 1-byte field at offset 0x25 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Humor[[:space:]].*loc=0x25$' bn6f/include/structs/NaviStats.inc
+  result: "32:\tu8 Humor // loc=0x25"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from RunLMessageTextScript.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_Humor' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: RunLMessageTextScript gets the current PET Navi with GetCurPETNavi, then reads the byte at oNaviStats_Humor
+    with GetNaviStatsByte. If the value is valid, it plays the PET Navi's chatbox line, and otherwise
+    it falls back to the map's train or text script.
+open_questions:
+- The context does not show whether the byte is a line ID, a count, or a validity flag. Only one function
+  uses the field, so this is a single-caller reading.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_Humor in bn6f and cport/src/game; claude
+  haiku description)

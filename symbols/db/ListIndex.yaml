@@ -1,0 +1,39 @@
+name: ListIndex
+address: '0x3'
+kind: struct-field
+status: probable
+summary: Position of the object in its list, used as a bit number to mark the object's slot in an active-object
+  bitfield.
+struct: ObjectHeader
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectHeader_ListIndex is a 1-byte field at offset 0x3 of struct ObjectHeader.
+  refs:
+  - bn6f/include/structs/ObjectHeader.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ListIndex[[:space:]].*loc=0x3$' bn6f/include/structs/ObjectHeader.inc
+  result: "20:\tu8 ListIndex // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from FreeOWPlayerObject, FreeOverworldNPCObject,
+    battle_calcPredecessorSlotBonus_810F040, break_enemy_cracked_panel, count_battle_targets, free_overworld_npc_object,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectHeader_ListIndex' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: FreeOWPlayerObject and FreeOverworldNPCObject both load ListIndex, shift 0x80000000 right by
+    that value, and use the result against the active player or NPC bitfield to free the slot.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_calcPredecessorSlotBonus_810F040 and count_battle_targets both treat ListIndex as the
+    object's place in list order, counting the entries that come before it.
+open_questions:
+- The valid range of values is not shown. object_breakEnemyCrackedPanel and break_enemy_cracked_panel
+  skip the panel change when ListIndex is 0, so the meaning of index 0 there is unclear.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectHeader_ListIndex in bn6f and cport/src/game;
+  claude haiku description)

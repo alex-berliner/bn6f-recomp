@@ -1,0 +1,45 @@
+name: TimeStopMirrorHeld
+address: '0x2c'
+kind: struct-field
+status: hypothesis
+summary: The newly pressed A edge on the related player's joypad during a time stop, bit 0 of the word.
+struct: AIData
+offset: '0x2c'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_TimeStopMirrorHeld is a 2-byte field at offset 0x2c of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TimeStopMirrorHeld[[:space:]].*loc=0x2c$' bn6f/include/structs/AIData.inc
+  result: "46:\tu16 TimeStopMirrorHeld // loc=0x2c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 16 lines in bn6f and cport/src/game use it, from battle_isTimeStopMirrorActive, battle_mirrorTimerStateUpdate,
+    battle_phasePeriodicSoundWait, battle_timeStopFlashPhase, battle_updateNaviAIJoypad_8012DFC, call_GetPositiveSignedRNG_battle_timeStopFlashPhase,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_TimeStopMirrorHeld' bn6f | grep -v
+    '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateNaviAIJoypad_8012DFC and update_navi_ai_joypad both write the field as ~old AND
+    current buttons, the same edge pattern used for JoypadPressed, and clear it in the reset path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_isTimeStopMirrorActive returns 1 when bit 0 is set, which the context describes as the
+    related object's player pressing A this frame during a time stop.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_timeStopFlashPhase, battle_mirrorTimerStateUpdate, battle_phasePeriodicSoundWait, and
+    sub_80D65FC each read this word and test bit 0 to act on the user's A press during the time stop,
+    and pwrAtkRelated_readsFromJoypad_8012FC8 also tests it.
+open_questions:
+- 'The name may be wrong: The name says Held, but the value is the newly pressed edge of A this frame,
+  not a held state, as the written logic and the readers'' comments show.'
+- The context does not show whether the field keeps the value for more than one frame, and it does not
+  confirm that bit 0 always means A in every caller.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_TimeStopMirrorHeld in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,41 @@
+name: PagePosUpdate
+address: '0x26'
+kind: struct-field
+status: probable
+summary: A copy of the board's current list page position, written alongside PagePos so the board can
+  be redrawn at that page.
+struct: ReqBBSGui
+offset: '0x26'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_PagePosUpdate is a 2-byte field at offset 0x26 of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PagePosUpdate[[:space:]].*loc=0x26$' bn6f/include/structs/ReqBBSGui.inc
+  result: "32:\tu16 PagePosUpdate // loc=0x26"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from reqBBS_813ED60, reqBBS_draw_813E188, reqBBS_static_draw_813E0F8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_PagePosUpdate' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_static_draw_813E0F8 clears PagePosUpdate to zero on entry, together with CursorPos and
+    PagePos, so it starts at the first page.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_draw_813E188 loads PagePos each frame and stores it into PagePosUpdate, so it always
+    mirrors the current page.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_813ED60 stores the same value r2 into both PagePos and PagePosUpdate when it scrolls
+    the list to a flagged request entry.
+open_questions:
+- The code that reads PagePosUpdate to refresh the board is not in the context, so it is unclear whether
+  a change in its value is what triggers the redraw.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_PagePosUpdate in bn6f and cport/src/game;
+  claude haiku description)

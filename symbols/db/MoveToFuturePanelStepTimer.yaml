@@ -1,0 +1,42 @@
+name: MoveToFuturePanelStepTimer
+address: '0x1e'
+kind: struct-field
+status: probable
+summary: Frame countdown for a battle object's staged walk onto its future panel. When the count runs
+  out, the object arrives on the panel.
+struct: BattleObject
+offset: '0x1e'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_MoveToFuturePanelStepTimer is a 1-byte field at offset 0x1e of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MoveToFuturePanelStepTimer[[:space:]].*loc=0x1e$'
+    bn6f/include/structs/BattleObject.inc
+  result: "92:\tu8 MoveToFuturePanelStepTimer // loc=0x1e"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from arrive_at_future_panel, attemptShiftPanel, battleObject_stepMoveToFuturePanel_8016730,
+    battle_objectArriveAtFuturePanel, stepMoveToFuturePanel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_MoveToFuturePanelStepTimer' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: arrive_at_future_panel and battle_objectArriveAtFuturePanel set this field to 4 when a planned
+    panel move starts, which starts the walk countdown.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: attemptShiftPanel sets this field to MOVE_STEP_TIMER when it begins a shift, so the walk length
+    is set there too.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_stepMoveToFuturePanel_8016730 and stepMoveToFuturePanel load the field, subtract
+    1, and store it back each frame. When the result is no longer above zero, the arrival logic runs.
+open_questions:
+- The value of MOVE_STEP_TIMER and the length of one frame of walking are not given in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_MoveToFuturePanelStepTimer in bn6f
+  and cport/src/game; claude haiku description)

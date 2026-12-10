@@ -1,0 +1,40 @@
+name: CounterTimer
+address: '0xd'
+kind: struct-field
+status: probable
+summary: A countdown for a counter window on this object. Nonzero means the counter window is still active,
+  and the byte ticks down by one each frame until it reaches zero.
+struct: CollisionData
+offset: '0xd'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_CounterTimer is a 1-byte field at offset 0xd of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CounterTimer[[:space:]].*loc=0xd$' bn6f/include/structs/CollisionData.inc
+  result: "112:\tu8 CounterTimer // loc=0xd"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from battleObject_applyEmotionShaderIfCounterReady_8016CA4,
+    battleObject_tickCounterTimer_801A420, battle_handleCollisionCrouchSlideReset_801A45C, battle_processCollisionHit,
+    resolve_counter_hit, tick_counter_timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_CounterTimer' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_tickCounterTimer_801A420 and tick_counter_timer both return early when the byte
+    is zero and otherwise subtract one and store it back. This is a per-frame countdown.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_handleCollisionCrouchSlideReset_801A45C and resolve_counter_hit both store zero into
+    this byte, which ends the window. battle_processCollisionHit and battleObject_applyEmotionShaderIfCounterReady_8016CA4
+    test whether it is nonzero before taking their counter-related branches.
+open_questions:
+- The number of frames a counter window lasts, and the exact effect in battle_processCollisionHit when
+  the timer is active, are not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_CounterTimer in bn6f and cport/src/game;
+  claude haiku description)

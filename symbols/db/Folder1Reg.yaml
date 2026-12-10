@@ -1,0 +1,26 @@
+name: Folder1Reg
+address: '0x2e'
+kind: struct-field
+status: hypothesis
+summary: Field Folder1Reg of struct NaviStats (1 byte(s) at 0x2e); meaning not yet established.
+struct: NaviStats
+offset: '0x2e'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_Folder1Reg is a 1-byte field at offset 0x2e of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Folder1Reg[[:space:]].*loc=0x2e$' bn6f/include/structs/NaviStats.inc
+  result: "38:\tu8 Folder1Reg // loc=0x2e"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_Folder1Reg' bn6f | grep -v '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_Folder1Reg in bn6f and cport/src/game;
+  claude haiku description)

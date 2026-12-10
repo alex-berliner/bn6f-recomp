@@ -1,0 +1,43 @@
+name: SelfCollisionTypeFlags
+address: '0x30'
+kind: struct-field
+status: probable
+summary: A 32-bit set of collision type flags for the battle object's own side. Bit 0x10000 is set during
+  collision setup and updates, and bit 0x1000 toggles whether the object ignores collision.
+struct: CollisionData
+offset: '0x30'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_SelfCollisionTypeFlags is a 4-byte field at offset 0x30 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SelfCollisionTypeFlags[[:space:]].*loc=0x30$' bn6f/include/structs/CollisionData.inc
+  result: "142:\tu32 SelfCollisionTypeFlags // loc=0x30"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 36 lines in bn6f and cport/src/game use it, from battle_processCollisionHit, getSecondaryElementWeaknessMultipler_30074e2,
+    object_applyElementPanelRules_3007708, object_checkCollisionFlagsAndLinkPair, object_clearState, object_orHighCollisionFlagsForMaskedEntities,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_SelfCollisionTypeFlags' bn6f
+    | grep -v '// symdb:'
+  result: '30 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setupCollisionData and object_updateCollisionData both store a flag value from object_getTableEntry_801A0BA
+    into this field, then OR in bit 0x10000. In setup, that bit is tied to a battle_isTimeStop check.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_toggleIgnoreCollisionFlag XORs bit 0x1000 into the field, flipping the object's ignore-collision
+    state before it re-runs the collision region.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_updateCollisionSideAndFlags clears bits 0x3000 from the field before writing it back
+    and repositioning the object's collision region.
+open_questions:
+- The meaning of bit 0x10000 beyond the time-stop check is not fully clear. The meaning of bit 0x2000
+  and the values in the lookup table are not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_SelfCollisionTypeFlags in bn6f and
+  cport/src/game; claude haiku description)

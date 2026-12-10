@@ -1,0 +1,44 @@
+name: VersionVariant
+address: '0x3'
+kind: struct-field
+status: probable
+summary: A variant value for a battle object that scales its palette index together with its version.
+  It is used to choose the enemy color or form palette.
+struct: AIData
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_VersionVariant is a 1-byte field at offset 0x3 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+VersionVariant[[:space:]].*loc=0x3$' bn6f/include/structs/AIData.inc
+  result: "11:\tu8 VersionVariant // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines use it, from apply_version_change, battle_spawnEnemyObject, enemy_applyVersionChange_81095D0,
+    getBattleObjectPalette_800F334.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_VersionVariant' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: getBattleObjectPalette_800F334 reads VersionVariant alongside ActorType and Version_16 to compute
+    the OAM palette bank for the object.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: enemy_applyVersionChange_81095D0 multiplies VersionVariant with the version value and passes
+    the result to sprite_setPalette when an enemy changes version. apply_version_change computes the same
+    product as its palette value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnEnemyObject copies a byte from the enemy spawn data into this field when an enemy
+    object is created.
+open_questions:
+- The in-game meaning of each variant value is not in the context. battle_spawnEnemyObject loads the same
+  spawn byte at offset 2 for both AIIndex and VersionVariant, so it is unclear how the two values are
+  split.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_VersionVariant in bn6f and cport/src/game;
+  claude haiku description)

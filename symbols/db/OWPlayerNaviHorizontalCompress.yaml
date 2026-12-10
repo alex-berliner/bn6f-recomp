@@ -1,0 +1,43 @@
+name: OWPlayerNaviHorizontalCompress
+address: '0x0'
+kind: struct-field
+status: probable
+summary: The horizontal squash or compression amount applied to the overworld player navi sprite.
+struct: S2000aa0
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2000aa0_OWPlayerNaviHorizontalCompress is a 1-byte field at offset 0x0 of struct S2000aa0.
+  refs:
+  - bn6f/include/structs/S2000aa0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OWPlayerNaviHorizontalCompress[[:space:]].*loc=0x0$'
+    bn6f/include/structs/S2000aa0.inc
+  result: "6:\tu8 OWPlayerNaviHorizontalCompress // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from get_owPlayerNaviCompressRotation, owPlayer_main,
+    owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc, owPlayer_setS2000aa0_param0x0to0x2_809e2c8, store_ow_navi_sprite_transform,
+    store_ow_player_navi_params.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2000aa0_OWPlayerNaviHorizontalCompress' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_setS2000aa0_param0x0to0x2_809e2c8 stores the first argument (r0) into this byte, and
+    the getter get_owPlayerNaviCompressRotation returns it as the first result.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_main loads this byte and passes it along with the vertical compress and rotation values
+    to the sprite transform step, after a call to sprite_makeScalable.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc adds a signed offset to this byte, and the two
+    C store functions write it directly, so it is set from both the assembly and the C port.
+open_questions:
+- The units, the default value, and how sprite_makeScalable turns this byte into a scale are not shown
+  in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2000aa0_OWPlayerNaviHorizontalCompress in bn6f
+  and cport/src/game; claude haiku description)

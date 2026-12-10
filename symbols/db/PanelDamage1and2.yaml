@@ -1,0 +1,33 @@
+name: PanelDamage1and2
+address: '0x82'
+kind: struct-field
+status: hypothesis
+summary: A 32-bit word view over panel damage slots 1 and 2 (bytes 0x82 to 0x85). It is read together
+  with the 0x86 word so that the total damage from a hit can be summed.
+struct: CollisionData
+offset: '0x82'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_PanelDamage1and2 is a 4-byte field at offset 0x82 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelDamage1and2[[:space:]].*loc=0x82$' bn6f/include/structs/CollisionData.inc
+  result: "170:\tu32 PanelDamage1and2 // misaligned // loc=0x82"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from handlePanelDamage_8013F1E.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelDamage1and2' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: handlePanelDamage_8013F1E loads the word at PanelDamage1and2 and the word at PanelDamage3and4,
+    then adds them. If the total is nonzero, it updates the attacker's did-damage latch.
+open_questions:
+- The outer description says the function sums three panel-damage slots, but the code adds two words that
+  cover four halfword slots. Only one using function is listed, so the meaning rests on that single caller.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PanelDamage1and2 in bn6f and cport/src/game;
+  claude haiku description)

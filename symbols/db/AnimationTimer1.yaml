@@ -1,0 +1,42 @@
+name: AnimationTimer1
+address: '0x9'
+kind: struct-field
+status: probable
+summary: Frame counter for the blinking BBS cursor sprite. It selects the current frame from a lookup
+  table each time the cursor is animated.
+struct: ReqBBSGui
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_AnimationTimer1 is a 1-byte field at offset 0x9 of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AnimationTimer1[[:space:]].*loc=0x9$' bn6f/include/structs/ReqBBSGui.inc
+  result: "14:\tu8 AnimationTimer1 // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from reqBBS_animateCursor, reqBBS_animateCursor_impl,
+    reqBBS_static_draw_813E0F8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_AnimationTimer1' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_animateCursor loads this byte and uses it as an index into the table at off_81406E0,
+    reading the value for the current cursor frame from that table.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_animateCursor_impl reads the same byte and treats it as the cursor animation timer, which
+    matches the way reqBBS_animateCursor uses it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_static_draw_813E0F8 clears this byte to 0 during setup, so the cursor animation starts
+    from the first frame.
+open_questions:
+- The contents of the lookup table at off_81406E0 are not in the context, so the exact frame values and
+  how the index wraps are unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_AnimationTimer1 in bn6f and cport/src/game;
+  claude haiku description)

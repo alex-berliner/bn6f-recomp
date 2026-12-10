@@ -1,0 +1,41 @@
+name: CameraMinZ
+address: '0x20'
+kind: struct-field
+status: hypothesis
+summary: A positive movement limit for the camera, set when a map is entered and used as a bound when
+  the battle camera is clamped.
+struct: Camera
+offset: '0x20'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_CameraMinZ is a 4-byte field at offset 0x20 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CameraMinZ[[:space:]].*loc=0x20$' bn6f/include/structs/Camera.inc
+  result: "21:\tu32 CameraMinZ // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battle_clampCameraToBounds_80300AC, camera_init,
+    camera_init_802FF4C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_CameraMinZ' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_init_802FF4C computes a value from the map size with sub and lsl, stores it to this field,
+    and then negates the same register to write Camera.MinY. The C mirror camera_init stores it as y_limit.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clampCameraToBounds_80300AC loads this field, adds r6 to it, and compares the result
+    against a camera coordinate. It also stores the sum to Camera.Unk_28, so it works as an upper bound
+    in the clamp.
+open_questions:
+- 'The name may be wrong: The name says Z, but the init code writes it as the positive counterpart of
+  MinY, and the C source calls the value y_limit. The Z part of the name is not supported by the init
+  code.'
+- What unit the value uses, and what r6 holds at the clamp call, so it is clear which axis this limit
+  really governs.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_CameraMinZ in bn6f and cport/src/game; claude
+  haiku description)

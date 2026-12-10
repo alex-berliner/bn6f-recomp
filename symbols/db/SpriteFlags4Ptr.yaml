@@ -1,0 +1,34 @@
+name: SpriteFlags4Ptr
+address: '0x30'
+kind: struct-field
+status: hypothesis
+summary: Pointer or flags slot that is cleared to zero when the sprite state is reset.
+struct: ObjectSprite
+offset: '0x30'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_SpriteFlags4Ptr is a 4-byte field at offset 0x30 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpriteFlags4Ptr[[:space:]].*loc=0x30$' bn6f/include/structs/ObjectSprite.inc
+  result: "34:\tu32 SpriteFlags4Ptr // loc=0x30"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from init_sprite_fields, sprite_initialize.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_SpriteFlags4Ptr' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize stores a zeroed register to this field during its reset block.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_sprite_fields writes the constant 0 to the same field, matching the reset in sprite_initialize.
+open_questions:
+- Whether any code sets this field to a nonzero value, and if so whether it is read as a pointer or as
+  bit flags.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_SpriteFlags4Ptr in bn6f and cport/src/game;
+  claude haiku description)

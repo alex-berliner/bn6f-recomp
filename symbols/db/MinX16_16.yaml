@@ -1,0 +1,40 @@
+name: MinX16_16
+address: '0x18'
+kind: struct-field
+status: probable
+summary: Lower limit for the camera X position, in 16.16 fixed point, equal to the negative of the upper
+  scroll limit.
+struct: Camera
+offset: '0x18'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_MinX16_16 is a 4-byte field at offset 0x18 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MinX16_16[[:space:]].*loc=0x18$' bn6f/include/structs/Camera.inc
+  result: "19:\tu32 MinX16_16 // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battle_clampCameraToBounds_80300AC, camera_init,
+    camera_init_802FF4C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_MinX16_16' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_init_802FF4C negates the computed scroll limit in r3 and stores the result at this field,
+    so the lower bound mirrors the upper one.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clampCameraToBounds_80300AC loads this field as the minimum X and branches past the clamp
+    when the next X position is at or above it, so it acts as the lower X bound.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_init in the C port stores 0 minus x_limit here, matching the negated upper limit.
+open_questions:
+- The exact meaning of the 0x1e offset and the 0x12 shift used to compute the limit is not shown. It is
+  unclear whether the unit is pixels or tiles.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_MinX16_16 in bn6f and cport/src/game; claude
+  haiku description)

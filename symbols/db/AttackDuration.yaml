@@ -1,0 +1,44 @@
+name: AttackDuration
+address: '0x18'
+kind: struct-field
+status: probable
+summary: How many frames an AI attack action lasts. It is copied into StepTimer as the countdown for that
+  action.
+struct: AIAttackVars
+offset: '0x18'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_AttackDuration is a 2-byte field at offset 0x18 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AttackDuration[[:space:]].*loc=0x18$' bn6f/include/structs/AIData.inc
+  result: "134:\tu16 AttackDuration // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 341 lines in bn6f and cport/src/game use it, from aiAttackState_tickTimer_sub_80FE4AC, aiAttackStepChooseMovePanel_80FEE44,
+    aiAttackVars_countdownSub_8109D98, aiAttack_TimerTickEnd_80EB194, aiAttack_advanceAttackStep_80FD574,
+    aiAttack_countDurationAndExit_80F8094, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_AttackDuration' bn6f | grep -v
+    '// symdb:'
+  result: '285 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aiAttack_TimerTickEnd_80EB194 reloads StepTimer from AttackDuration each time the attack countdown
+    expires, and ai_twoPhaseAttackUpdate and ai_attackWaitTimerStep do the same copy on their first tick.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_selectTurnPhaseAttack and ai_initAttackSelection store a halfword from battle_getAttackDuration
+    or related helpers into AttackDuration when an attack is chosen.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aiAttack_initVarsAndStart_80116AE and aiAttack_startBoostedAttack write the halfword passed
+    in by the caller into AttackDuration, so the caller sets the length of the attack.
+open_questions:
+- The context does not show what battle_getAttackDuration or sub_80F2DDC calculate, or whether the 30
+  frame value in sub_80F2EF4 is the usual length. The frame unit comes from a code comment and is not
+  confirmed elsewhere.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_AttackDuration in bn6f and cport/src/game;
+  claude haiku description)

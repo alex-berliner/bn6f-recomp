@@ -1,0 +1,34 @@
+name: PendingFixedAnimationId
+address: '0x1c'
+kind: struct-field
+status: hypothesis
+summary: A holding slot for a requested fixed animation id. If the overworld player cannot play the animation
+  right away, the id is parked here until it can be used.
+struct: S200ace0
+offset: '0x1c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS200ace0_PendingFixedAnimationId is a 4-byte field at offset 0x1c of struct S200ace0.
+  refs:
+  - bn6f/include/structs/S200ace0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PendingFixedAnimationId[[:space:]].*loc=0x1c$' bn6f/include/structs/S200ace0.inc
+  result: "21:\tu32 PendingFixedAnimationId // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from owPlayer_RequestFixedAnimation_809E14C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200ace0_PendingFixedAnimationId' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_RequestFixedAnimation_809E14C stores the requested id into this field when the animation
+    cannot be applied immediately. The assembly writes one byte with strb, and the C version writes the
+    same field with ST8.
+open_questions:
+- Only one using function is in the context, so the reader that consumes this id is unknown. The field
+  is 4 bytes but only the low byte is written, and the reason for the wider slot is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS200ace0_PendingFixedAnimationId in bn6f and cport/src/game;
+  claude haiku description)

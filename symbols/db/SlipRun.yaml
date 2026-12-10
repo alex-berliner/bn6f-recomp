@@ -1,0 +1,32 @@
+name: SlipRun
+address: '0x35'
+kind: struct-field
+status: hypothesis
+summary: A one byte flag on the current PET navi that the overworld player code checks each frame to decide
+  whether the slip run event applies.
+struct: NaviStats
+offset: '0x35'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_SlipRun is a 1-byte field at offset 0x35 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SlipRun[[:space:]].*loc=0x35$' bn6f/include/structs/NaviStats.inc
+  result: "43:\tu8 SlipRun // loc=0x35"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from owPlayer_main.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_SlipRun' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_main gets the current PET navi, reads the SlipRun byte from its stats block with GetCurPETNaviStatsByte,
+    and tests the result with tst, so the code branches on whether the byte is zero or nonzero.
+open_questions:
+- Only one using function was provided, so the exact meaning of nonzero versus zero and whether other
+  code sets this byte is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_SlipRun in bn6f and cport/src/game; claude
+  haiku description)

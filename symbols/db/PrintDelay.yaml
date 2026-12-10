@@ -1,0 +1,42 @@
+name: PrintDelay
+address: '0x78'
+kind: struct-field
+status: probable
+summary: A frame countdown that holds the chatbox between printed text steps. It is set to 4 and counts
+  down once per frame.
+struct: Chatbox
+offset: '0x78'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_PrintDelay is a 4-byte field at offset 0x78 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PrintDelay[[:space:]].*loc=0x78$' bn6f/include/structs/Chatbox.inc
+  result: "102:\tu32 PrintDelay // loc=0x78"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 17 lines in bn6f and cport/src/game use it, from chatbox_8043164, chatbox_804330C, chatbox_80434E0,
+    chatbox_80436E8, chatbox_80438EC, chatbox_ED_select, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_PrintDelay' bn6f | grep -v '// symdb:'
+  result: '12 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_onUpdate reads this field, and if it is nonzero it subtracts 1 and stores it back each
+    frame. This is a countdown that gates the next text step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript and chatbox_F2_clearmsgbox store 4 into this field when they start a new text
+    step, so the countdown always begins from the same value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The number entry routines chatbox_8043164, chatbox_804330C, and chatbox_80434E0 also store 4
+    into this field. They often pair it with a call to chatbox_set_eFlags2009F38, which shows the same
+    delay being used between input steps.
+open_questions:
+- Whether the value 4 is always a frame count, and why chatbox_ED_select also writes 4 alongside a separate
+  flag call.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_PrintDelay in bn6f and cport/src/game; claude
+  haiku description)

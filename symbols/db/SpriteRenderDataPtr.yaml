@@ -1,0 +1,34 @@
+name: SpriteRenderDataPtr
+address: '0x24'
+kind: struct-field
+status: hypothesis
+summary: Pointer slot for the sprite's render data, cleared to zero whenever the sprite state is reset.
+struct: ObjectSprite
+offset: '0x24'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_SpriteRenderDataPtr is a 4-byte field at offset 0x24 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpriteRenderDataPtr[[:space:]].*loc=0x24$' bn6f/include/structs/ObjectSprite.inc
+  result: "31:\tu32 SpriteRenderDataPtr // loc=0x24"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from init_sprite_fields, sprite_initialize.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_SpriteRenderDataPtr' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize stores a zeroed register to this field during its reset block, so the field
+    starts at zero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_sprite_fields writes the constant 0 to the same field, matching the reset in sprite_initialize.
+open_questions:
+- What data the pointer refers to, and whether any renderer reads it after it is set to a nonzero value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_SpriteRenderDataPtr in bn6f and cport/src/game;
+  claude haiku description)

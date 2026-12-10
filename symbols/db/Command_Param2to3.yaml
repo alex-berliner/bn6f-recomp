@@ -1,0 +1,39 @@
+name: Command_Param2to3
+address: '0x14'
+kind: struct-field
+status: hypothesis
+summary: A four byte word stored at the same offset as Command. It holds the full command word copied
+  from the animation data when the state is loaded, and the asm comment ties it to the transition to GFXAnimDataNext.
+struct: GFXAnimState
+offset: '0x14'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGFXAnimState_Command_Param2to3 is a 4-byte field at offset 0x14 of struct GFXAnimState.
+  refs:
+  - bn6f/include/structs/GFXAnimState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Command_Param2to3[[:space:]].*loc=0x14$' bn6f/include/structs/GFXAnimState.inc
+  result: "19:\tu32 Command_Param2to3 // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from LoadGFXAnim, load_gfx_anim.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGFXAnimState_Command_Param2to3' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: LoadGFXAnim loads a word from the animation data at oGFXAnimData_Command and stores it into
+    this field, with a comment that it transitions to GFXAnimDataNext.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: load_gfx_anim writes its command value into this field with a 32-bit store, and later in the
+    same function reads the first byte at the same address as command_byte.
+open_questions:
+- 'The name may be wrong: The name suggests only bytes 2 and 3 matter, but the field is four bytes at
+  offset 0x14, the same address as Command, and the whole word is written there. Byte 0 of that word is
+  the Command byte, so the name describes only part of what is stored.'
+- The role of bytes 1 to 3 of the word, and why the name refers to bytes 2 and 3, are not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGFXAnimState_Command_Param2to3 in bn6f and cport/src/game;
+  claude haiku description)

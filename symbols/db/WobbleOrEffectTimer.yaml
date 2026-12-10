@@ -1,0 +1,39 @@
+name: WobbleOrEffectTimer
+address: '0x19'
+kind: struct-field
+status: probable
+summary: Frame countdown for a wobble or timed effect. It is loaded with a value, drops by one each frame,
+  and the next step runs when it reaches zero.
+struct: BattleObject
+offset: '0x19'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_WobbleOrEffectTimer is a 1-byte field at offset 0x19 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+WobbleOrEffectTimer[[:space:]].*loc=0x19$' bn6f/include/structs/BattleObject.inc
+  result: "85:\tu8 WobbleOrEffectTimer // loc=0x19"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 77 lines in bn6f and cport/src/game use it, from advance_battle_object_phase, apply_object_color_shader,
+    battleObject_applyWobbleColorShader_80C0DB0, battleObject_runIntroFlashPhase_80C088C, battleObject_waitThirtyFramesToPhase4_80E1854,
+    battle_aiPlayerUseChipAction_8017AB4, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_WobbleOrEffectTimer' bn6f | grep
+    -v '// symdb:'
+  result: '50 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: stepBattleObjectWobble_8016BFC and battle_aiPlayerUseChipAction_8017AB4 set it to 0x1e when
+    a wobble is armed, then test it each tick to decide whether to keep jittering.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_wobbleThenLaunchAtPanel and sub_8018076 subtract 1 from it every frame. When it reaches
+    zero, battle_wobbleThenLaunchAtPanel goes on to use the chip ID, and sub_8018076 reloads it with 0x40.
+open_questions:
+- What the reload values 0x20 and 0x40 stand for, and what the 0x12a value written next to the 0x20 in
+  sub_801802C is used for.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_WobbleOrEffectTimer in bn6f and cport/src/game;
+  claude haiku description)

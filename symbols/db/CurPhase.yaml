@@ -1,0 +1,43 @@
+name: CurPhase
+address: '0xa'
+kind: struct-field
+status: probable
+summary: The sub-step within the current action of a battle object, used to select which handler runs
+  each frame, such as spawn, move, land, countdown, or defeat steps.
+struct: BattleObject
+offset: '0xa'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_CurPhase is a 1-byte field at offset 0xa of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurPhase[[:space:]].*loc=0xa$' bn6f/include/structs/BattleObject.inc
+  result: "41:\tu8 CurPhase // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 909 lines in bn6f and cport/src/game use it, from advance_to_action4_after_delay, ai_beginPanelSlideMove,
+    ai_eventuallyRunsAIAttack_801AF44, ai_fire3RandomOffsetShots, ai_random_move_step, ai_setPanelTypeThenDestroy,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_CurPhase' bn6f | grep -v '//
+    symdb:'
+  result: '644 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Several dispatchers (battle_object_runPhaseHandler_8016396, object_spawnAnimPhaseDispatch, battle_objectUpdateDispatchPhase_80165C2,
+    battle_defeatPhaseDispatch) load CurPhase and use it as an index into a jump table, so the byte selects
+    a handler.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleAdvanceObjectPhase_8016D08 and battleObject_landOnDestinationPanel_8016D8C write new phase
+    values (0x18 and 0x14) into CurPhase when they move an object to its next step, while battle_objectCountdownPhaseOrReset_8016E3C
+    decrements it each tick.
+open_questions:
+- The jump table entries appear to be 4 bytes apart, since phases 0, 4, 8, 0x14, and 0x18 are all used,
+  but the table itself is not in the context. The decrement in battle_objectCountdownPhaseOrReset_8016E3C
+  can go negative, and what that means is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurPhase in bn6f and cport/src/game;
+  claude haiku description)

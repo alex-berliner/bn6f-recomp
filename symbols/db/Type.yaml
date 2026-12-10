@@ -1,0 +1,40 @@
+name: Type
+address: '0x2'
+kind: struct-field
+status: probable
+summary: Terrain type of the panel. Game code branches on specific numeric values, such as 1, 4, 5, 7,
+  and 9.
+struct: PanelData
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_Type is a 1-byte field at offset 0x2 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Type[[:space:]].*loc=0x2$' bn6f/include/structs/PanelData.inc
+  result: "8:\tu8 Type // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 58 lines in bn6f and cport/src/game use it, from _object_setPanelType, _object_updatePanelParameters,
+    ai_attackSpawnFrontPillarRegion, applyHeatOnGrassDamage_300766c, apply_barrier_damage, battleObject_applyVerticalMovement_8017992,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_Type' bn6f | grep -v '// symdb:'
+  result: '47 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Several movement functions (stepMoveToFuturePanel, landOnDestinationPanel, applyVerticalMovement,
+    sub_8017D64, sub_8017F38) compare this byte with 7 after a battle object reaches its destination panel.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_updatePoisonPanelStatus compares it with 4, and battleObject_updateBarrierStatus compares
+    it with 5. object_tickIcePanelFreeze compares it with 9 and 7, and naviAi_changePanel compares it
+    with 1 and exits early when it matches.
+open_questions:
+- The context does not give the meaning of each numeric value. The poison function's description calls
+  type 6 a Holy Panel, but its code compares against 4, so the description and the code disagree. The
+  ice freeze description mentions cracked panels, but the code compares against 9 and 7.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPanelData_Type in bn6f and cport/src/game; claude
+  haiku description)

@@ -1,0 +1,38 @@
+name: SpriteAttrs2Ptr
+address: '0x28'
+kind: struct-field
+status: hypothesis
+summary: Attribute slot that is reset to 0xFFFFFFFF, which looks like a not set or invalid sentinel value.
+struct: ObjectSprite
+offset: '0x28'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_SpriteAttrs2Ptr is a 4-byte field at offset 0x28 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpriteAttrs2Ptr[[:space:]].*loc=0x28$' bn6f/include/structs/ObjectSprite.inc
+  result: "32:\tu32 SpriteAttrs2Ptr // loc=0x28"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from init_sprite_fields, sprite_initialize.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_SpriteAttrs2Ptr' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize inverts a zeroed register with mvn to get 0xFFFFFFFF and stores it to this
+    field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_sprite_fields writes the constant 0xFFFFFFFF to the same field, so both reset paths set
+    the same value.
+open_questions:
+- 'The name may be wrong: The reset value 0xFFFFFFFF is not a usable GBA address, so the Ptr suffix is
+  misleading.'
+- What 0xFFFFFFFF means to the readers of this field, and whether any code reads it as a real pointer
+  or as an index.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_SpriteAttrs2Ptr in bn6f and cport/src/game;
+  claude haiku description)

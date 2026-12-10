@@ -1,0 +1,37 @@
+name: CustMenuStepTimer
+address: '0xb'
+kind: struct-field
+status: probable
+summary: Frame timer for the current custom menu step, loaded with a frame count when a step starts.
+struct: S20364C0
+offset: '0xb'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_CustMenuStepTimer is a 1-byte field at offset 0xb of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CustMenuStepTimer[[:space:]].*loc=0xb$' bn6f/include/structs/S20364C0.inc
+  result: "20:\tu8 CustMenuStepTimer // loc=0xb"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from confirm_selected_chips, custMenu_confirmAndProcessSelectedChips_8029110,
+    custMenu_handleInputQueuePop_802BED4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_CustMenuStepTimer' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The confirm handler loads 0x14 and stores it into this byte, starting the timer for the confirm
+    step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The input queue pop handler loads 0x1e into this byte and also sets CustMenuStep to 4, so the
+    timer is set again whenever that state begins.
+open_questions:
+- The code that decrements the timer and what it does when the count reaches zero are not in the context.
+  It is also unclear why the two handlers use different frame counts (0x14 and 0x1e).
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_CustMenuStepTimer in bn6f and cport/src/game;
+  claude haiku description)

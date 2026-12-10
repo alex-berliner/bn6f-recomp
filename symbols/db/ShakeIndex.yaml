@@ -1,0 +1,40 @@
+name: ShakeIndex
+address: '0x12'
+kind: struct-field
+status: probable
+summary: Selects which camera shake pattern to play, as an index into a shake pattern table.
+struct: Camera
+offset: '0x12'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_ShakeIndex is a 2-byte field at offset 0x12 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ShakeIndex[[:space:]].*loc=0x12$' bn6f/include/structs/Camera.inc
+  result: "17:\tu16 ShakeIndex // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from cameraSetShake, camera_doShakeEffect_80301e8,
+    camera_set_shake.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ShakeIndex' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: cameraSetShake stores the pattern index from r0 as a halfword into the camera struct, alongside
+    the duration in frames from r1 at oCamera_ShakeFrames.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_set_shake in the C port stores shake_index as a 16-bit value at the same camera offset,
+    so both writers treat it as the pattern selector.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_doShakeEffect_80301e8 loads this halfword, shifts it left by 3 to make an 8-byte stride,
+    and uses the result to address a table at byte_8030284, so the value picks one entry of that table.
+open_questions:
+- The contents and 8-byte entry layout of the table at byte_8030284 are not shown. The random number generator
+  behavior mentioned in the using function description is not visible in the lines given.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_ShakeIndex in bn6f and cport/src/game; claude
+  haiku description)

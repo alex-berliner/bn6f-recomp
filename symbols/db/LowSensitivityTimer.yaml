@@ -1,0 +1,38 @@
+name: LowSensitivityTimer
+address: '0x13'
+kind: struct-field
+status: hypothesis
+summary: A small per-controller counter that goes up by one on each joypad update and is checked against
+  4.
+struct: Joypad
+offset: '0x13'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oJoypad_LowSensitivityTimer is a 1-byte field at offset 0x13 of struct Joypad.
+  refs:
+  - bn6f/include/structs/Joypad.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LowSensitivityTimer[[:space:]].*loc=0x13$' bn6f/include/structs/Joypad.inc
+  result: "41:\tu8 LowSensitivityTimer // loc=0x13"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from main_updateJoypad_80003E4, update_joypad_state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oJoypad_LowSensitivityTimer' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/main.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In main_updateJoypad_80003E4, the byte at offset 0x13 of the toolkit's Joypad struct is loaded,
+    1 is added, and the result is compared with 4. The counter is advanced and tested against that limit
+    on each update.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In update_joypad_state, the same byte is loaded and 1 is added to form a u32 timer. This matches
+    the increment-by-one use in main_updateJoypad_80003E4.
+open_questions:
+- The context does not show a store that writes the byte back, so it is unclear whether the counter resets
+  and what happens when it reaches 4. The low sensitivity behavior is suggested only by the name.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oJoypad_LowSensitivityTimer in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,43 @@
+name: BustingLevelCategory
+address: '0x1e'
+kind: struct-field
+status: probable
+summary: Busting-level category for the battle, taken from battle_bustingLevelCategoryForEffect and copied
+  into the battle result record.
+struct: BattleState
+offset: '0x1e'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BustingLevelCategory is a 1-byte field at offset 0x1e of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BustingLevelCategory[[:space:]].*loc=0x1e$' bn6f/include/structs/BattleState.inc
+  result: "61:\tu8 BustingLevelCategory // loc=0x1e"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from battle_fillBattleResultRecord_802C8FA, battle_processBattleResultPhase,
+    battle_resolveBattleOutcome, battle_runBattleStep_8009B20, battle_stepRunAndDecideResult_800938A,
+    busting_update, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BustingLevelCategory' bn6f | grep
+    -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runBattleStep_8009B20 and battle_processBattleResultPhase store the return value of battle_bustingLevelCategoryForEffect_800AF84
+    into this byte right after setTwoStructs_800A840 runs.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_resolveBattleOutcome stores the category next to the outcome code (1, 2 or 7) it records,
+    after the hand-validation helper returns.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_fillBattleResultRecord_802C8FA reads this byte and writes it to offset +1 of the 12-byte
+    battle-result record. The C function record_busting_level writes the same offset in the state.
+open_questions:
+- The meaning of each category value is not shown. battle_bustingLevelCategoryForEffect_800AF84 is not
+  in the context, so the source of the value is only known by name.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BustingLevelCategory in bn6f and cport/src/game;
+  claude haiku description)

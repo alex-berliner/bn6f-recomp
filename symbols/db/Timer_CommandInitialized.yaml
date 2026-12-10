@@ -1,0 +1,33 @@
+name: Timer_CommandInitialized
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: Frame timer for the cutscene camera script, set to zero when a new camera script is loaded so
+  playback starts from the beginning.
+struct: CutsceneCameraInfo
+offset: '0x4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneCameraInfo_Timer_CommandInitialized is a 4-byte field at offset 0x4 of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Timer_CommandInitialized[[:space:]].*loc=0x4$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: "12:\t\tu32 Timer_CommandInitialized // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from SetCutsceneCameraScript.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_Timer_CommandInitialized'
+    bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SetCutsceneCameraScript stores the new script pointer, then writes 0 to this field right after
+    it, so the camera timer restarts. The C and assembly versions of this function show the same store.
+open_questions:
+- The context shows only a write in SetCutsceneCameraScript. It does not show where the timer is read
+  or counted, or what unit it uses.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneCameraInfo_Timer_CommandInitialized in bn6f
+  and cport/src/game; claude haiku description)

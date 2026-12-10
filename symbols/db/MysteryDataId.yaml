@@ -1,0 +1,42 @@
+name: MysteryDataId
+address: '0x80'
+kind: struct-field
+status: probable
+summary: Identifies which mystery data entry the NPC script is waiting to be taken.
+struct: OverworldNPCObject
+offset: '0x80'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_MysteryDataId is a 4-byte field at offset 0x80 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MysteryDataId[[:space:]].*loc=0x80$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "130:\t\tu32 MysteryDataId // loc=0x80"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from NPCCommand_wait_mystery_data_taken, mystery_data_taken_logic,
+    npc_waitMysteryDataTaken_809eaa0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_MysteryDataId' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_wait_mystery_data_taken reads a halfword from the script and stores it into this
+    field when the command runs.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: mystery_data_taken_logic loads this field as mystery_id to decide which mystery data is checked
+    for being taken.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_waitMysteryDataTaken_809eaa0 loads this field into r0, but the shown assembly does not use
+    the value further in the excerpt.
+open_questions:
+- How the id maps to a specific mystery data item, and whether the description of it as Cyberdata Block
+  is correct, is not confirmed by the context. This field shares offset 0x80 with CutsceneVarIndexToWaitFor,
+  so the two may be used by different NPC types or script commands.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MysteryDataId in bn6f and cport/src/game;
+  claude haiku description)

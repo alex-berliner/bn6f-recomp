@@ -1,0 +1,46 @@
+name: DirectionAngle
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: Stores the object's facing direction as a small value, mostly 0 or 1, that decides which side
+  it faces and how its panel and sprite logic is mirrored.
+struct: BattleObject
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_DirectionAngle is a 1-byte field at offset 0xc of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DirectionAngle[[:space:]].*loc=0xc$' bn6f/include/structs/BattleObject.inc
+  result: "50:\tu8 DirectionAngle // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 52 lines in bn6f and cport/src/game use it, from SpawnCounterPinkRingMaybe_80C4C12, ai_beginPanelSlideMove,
+    ai_checkPanelForDirection, battleObject_initStaticActor_80D761C, battleObject_refreshAndMirrorRelated_80C4B84,
+    battleObject_spawnSubObjectThenTimedDestroy_80C0C48, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_DirectionAngle' bn6f | grep -v
+    '// symdb:'
+  result: '39 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_checkPanelForDirection and ai_beginPanelSlideMove read the field and branch on 1 (and sub_8017F38
+    on 0), choosing the panel flag requirement or slide direction that matches the facing side. battle_initNaviSprite_80B8CF8
+    loads it from the spawn table entry, and battle_phaseFollowScriptedPanelPath flips it with eor 1 to
+    mirror a waypoint path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_setShaderFromDirectionAngle scales the value (lsl 5 plus add, which is 33 times the value)
+    to choose a sprite color shader, so the sprite palette follows the facing direction. battle_launchObjectAtPanel
+    writes a computed angle here, which can be a full angle rather than just a side.
+open_questions:
+- 'The name may be wrong: The name suggests a full angle, but the compared values are 0 and 1 and the
+  field is mirrored as a facing side. battle_phaseBlinkOut also reuses the same byte as a countdown (stores
+  0x1F and subtracts 2), so the name does not cover that use.'
+- The 1057 multiplier in the summary does not match the code, which computes 33 times the value before
+  any further scaling. What range of angle values battle_launchObjectAtPanel writes, and how many distinct
+  facing values exist, is not clear from the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_DirectionAngle in bn6f and cport/src/game;
+  claude haiku description)

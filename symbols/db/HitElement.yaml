@@ -1,0 +1,47 @@
+name: HitElement
+address: '0x0'
+kind: struct-field
+status: hypothesis
+summary: Current phase of a battle object's special attack sequence, used to pick the handler routine
+  for that phase.
+struct: AIAttackVars
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_HitElement is a 1-byte field at offset 0x0 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitElement[[:space:]].*loc=0x0$' bn6f/include/structs/AIData.inc
+  result: "116:\tu8 HitElement // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1490 lines in bn6f and cport/src/game use it, from advance_attack, advance_attack_step, advance_attack_step_sub_80F7F7C,
+    advance_move_step, advance_throw, aiAttackDispatchHandler_80FE452, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_HitElement' bn6f | grep -v '//
+    symdb:'
+  result: '1154 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runBeastTransformationAction_8014A38 loads it with ldrb and uses it as an offset into
+    a word table with ldr r1, [r1, r0], then calls the handler found there, so the value selects the phase
+    handler.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_relocateToFuturePanel and battleObject_commitMoveLanding_8014B18 set it to 4, aiAttack_windUpAndFlashTick_8014B98
+    and battle_aiAttackFireStep_8014D70 set it to 8, and battle_ai_attackVars_step3_8014E08 and battle_runTransformationIntroStep_8014BEE
+    set it to 0xc.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setAttack5 stores a new value into it at the start of an attack, and object_exitAttackState_801171C
+    clears it to 0 when the attack ends.
+open_questions:
+- 'The name may be wrong: The name says hit element, but the code only stores the phase values 0, 4, 8,
+  and 0xc and uses them to pick handlers, so it holds a phase index and not an element.'
+- The field is documented as 1 byte, but object_setAttack5 and several writers use strh, a halfword store,
+  so the real width is unclear. The meaning of each phase value is not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_HitElement in bn6f and cport/src/game;
+  claude haiku description)

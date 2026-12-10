@@ -1,0 +1,37 @@
+name: MegaLevel
+address: '0xb'
+kind: struct-field
+status: hypothesis
+summary: A per navi byte that holds the navi's default Mega level, copied from the navi's default table
+  when the battle stats are set up.
+struct: NaviStats
+offset: '0xb'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_MegaLevel is a 1-byte field at offset 0xb of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MegaLevel[[:space:]].*loc=0xb$' bn6f/include/structs/NaviStats.inc
+  result: "17:\tu8 MegaLevel // loc=0xb"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from init_8013B64, tooManyGigasMegasAntiCheatHappensHere_800B022.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_MegaLevel' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_8013B64 copies byte 6 of the 16 byte per navi table into this field, so it is set to a
+    default value for each navi.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: tooManyGigasMegasAntiCheatHappensHere_800B022 reads a byte through GetBattleNaviStatsByte at
+    oNaviStats_MegaLevel - 1 plus r6, so the address depends on r6 and the code does not clearly read
+    this field itself. This does not confirm the same use as the init function.
+open_questions:
+- Whether the anti cheat check reads this field or a different byte selected by r6, and what the -1 adjustment
+  means.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_MegaLevel in bn6f and cport/src/game;
+  claude haiku description)

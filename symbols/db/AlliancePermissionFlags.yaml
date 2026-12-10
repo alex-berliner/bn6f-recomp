@@ -1,0 +1,43 @@
+name: AlliancePermissionFlags
+address: '0x5c'
+kind: struct-field
+status: probable
+summary: A 32-bit bitmask of alliance permission bits for the current battle, where bits are turned on
+  or off by game code.
+struct: BattleState
+offset: '0x5c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_AlliancePermissionFlags is a 4-byte field at offset 0x5c of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AlliancePermissionFlags[[:space:]].*loc=0x5c$' bn6f/include/structs/BattleState.inc
+  result: "80:\tu32 AlliancePermissionFlags // loc=0x5c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from battle_SetStateUnk5c_80013A2, battle_clearAlliancePermissionFlags,
+    battle_getStateUnk5c_800139A, battle_orStateFlags5c_8001382, or_alliance_permission_flags, read_alliance_permission_flags,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_AlliancePermissionFlags' bn6f
+    | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_orStateFlags5c_8001382 loads the word, ORs in the caller's bits, and stores it back,
+    which sets the chosen permission bits.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clearAlliancePermissionFlags loads the word, clears the caller's bits with BIC, and stores
+    it back, which removes those permission bits.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_getStateUnk5c_800139A and read_alliance_permission_flags return the whole word, and battle_SetStateUnk5c_80013A2
+    and set_alliance_permission_flags overwrite it with a caller-supplied value.
+open_questions:
+- What each individual permission bit controls, and which alliance each word belongs to, since the context
+  does not say.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_AlliancePermissionFlags in bn6f and
+  cport/src/game; claude haiku description)

@@ -1,0 +1,51 @@
+name: CurFrame
+address: '0x16'
+kind: struct-field
+status: hypothesis
+summary: Packed flags halfword for the sprite. Bits 4-5 hold the flip value, bits 2-3 hold a second 2-bit
+  value, bit 1 is a flag, and it starts at 8 on reset.
+struct: ObjectSprite
+offset: '0x16'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_CurFrame is a 2-byte field at offset 0x16 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurFrame[[:space:]].*loc=0x16$' bn6f/include/structs/ObjectSprite.inc
+  result: "27:\tu16 CurFrame // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from init_sprite_fields, sprite_getFlip, sprite_initialize,
+    sprite_setFlip, sub_8002EAC, sub_800302A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_CurFrame' bn6f | grep -v '//
+    symdb:'
+  result: '8 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_setFlip reads the byte at 0x16, clears mask 0x30, ORs in the new flip value and stores
+    it back, so bits 4-5 hold the flip setting.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_getFlip reads the same byte, masks with 0x30 and returns the result, which matches the
+    flip bits written by sprite_setFlip.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_800302A clears mask 0xC, ORs in a shifted value and stores the byte, so bits 2-3 hold a
+    separate 2-bit value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_8002EAC ORs 2 into the byte and stores it back, so bit 1 is set as a flag.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_initialize stores 8 into this field as its reset value. The description calls this the
+    default 8x8 cell size.
+open_questions:
+- 'The name may be wrong: The name says current frame, but no using function treats the field as a frame
+  index. The code uses it as a packed flags field with flip and other bits.'
+- What bits 1 to 3 mean in game terms, and whether the reset value 8 is a cell size or something else.
+  The field is 2 bytes wide, but the assembly accesses it as a byte, so the upper byte's role is unclear.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oObjectSprite_CurFrame in bn6f and cport/src/game;
+  claude haiku description)

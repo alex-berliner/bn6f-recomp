@@ -1,0 +1,27 @@
+name: ScriptTimer16
+address: '0x1a'
+kind: struct-field
+status: hypothesis
+summary: Field ScriptTimer16 of struct S200ace0 (2 byte(s) at 0x1a); meaning not yet established.
+struct: S200ace0
+offset: '0x1a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS200ace0_ScriptTimer16 is a 2-byte field at offset 0x1a of struct S200ace0.
+  refs:
+  - bn6f/include/structs/S200ace0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScriptTimer16[[:space:]].*loc=0x1a$' bn6f/include/structs/S200ace0.inc
+  result: "17:\tu16 ScriptTimer16 // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from owPlayer_809e218.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200ace0_ScriptTimer16' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/ow_player.s'
+open_questions:
+- The model gave no usable description; the using functions would settle it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS200ace0_ScriptTimer16 in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,42 @@
+name: MugshotAnimTableIdx
+address: '0x17'
+kind: struct-field
+status: probable
+summary: Index of the current step in the mugshot animation table, advanced each time the mugshot frame
+  is updated.
+struct: Chatbox
+offset: '0x17'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_MugshotAnimTableIdx is a 1-byte field at offset 0x17 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MugshotAnimTableIdx[[:space:]].*loc=0x17$' bn6f/include/structs/Chatbox.inc
+  result: "45:\tu8 MugshotAnimTableIdx // loc=0x17"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from chatbox_804082C, chatbox_804082C_body, chatbox_F2_clearmsgbox,
+    chatbox_config, chatbox_config_80408D0, clear_msgbox.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_MugshotAnimTableIdx' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_804082C reads the byte, uses it to index a table to get a value, shifts that value left
+    by 7 (a multiple of 0x80), and reads the entry at index plus 1 for the next frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C port's chatbox_804082C_body reads mugIdx from this field and writes back nextIdx, so the
+    index moves forward through the table each update.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_config and clear_msgbox in the C port set this field to 0, and chatbox_config_80408D0
+    and chatbox_F2_clearmsgbox clear it when a script starts or a message is cleared.
+open_questions:
+- The table that this index points into, and what the value shifted by 7 is used for, are not shown in
+  the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_MugshotAnimTableIdx in bn6f and cport/src/game;
+  claude haiku description)

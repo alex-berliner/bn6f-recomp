@@ -1,0 +1,32 @@
+name: TypeBlinkFlag
+address: '0xd'
+kind: struct-field
+status: hypothesis
+summary: A one byte flag that is set to 1 to arm a blink on a panel, along with two blink parameter bytes.
+struct: PanelData
+offset: '0xd'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_TypeBlinkFlag is a 1-byte field at offset 0xd of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TypeBlinkFlag[[:space:]].*loc=0xd$' bn6f/include/structs/PanelData.inc
+  result: "17:\tu8 TypeBlinkFlag // loc=0xd"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from object_setPanelTypeBlink.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_TypeBlinkFlag' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setPanelTypeBlink sets this byte to 1 with strb and stores its two other arguments in
+    neighboring panel data bytes, which arms the blink on that panel.
+open_questions:
+- Only one function uses this byte in the context, so it is not known what reads the flag or how the blink
+  plays out while it is set.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPanelData_TypeBlinkFlag in bn6f and cport/src/game;
+  claude haiku description)

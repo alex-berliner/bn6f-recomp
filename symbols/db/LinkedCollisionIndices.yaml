@@ -1,0 +1,33 @@
+name: LinkedCollisionIndices
+address: '0x68'
+kind: struct-field
+status: hypothesis
+summary: Bit mask of battle entities linked to this object's collision record, built from group mask tables.
+struct: CollisionData
+offset: '0x68'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_LinkedCollisionIndices is a 4-byte field at offset 0x68 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LinkedCollisionIndices[[:space:]].*loc=0x68$' bn6f/include/structs/CollisionData.inc
+  result: "156:\tu32 LinkedCollisionIndices // loc=0x68"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from object_linkCollisionData.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_LinkedCollisionIndices' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_linkCollisionData loads this field, tests it against a mask, and then ORs the object's
+    collision index bit into it before storing it back.
+open_questions:
+- 'The name may be wrong: The name suggests a list of indices, but the code ORs single bit values into
+  it, so it is a bit mask.'
+- The layout of the group mask tables and which entities each bit stands for are not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_LinkedCollisionIndices in bn6f and
+  cport/src/game; claude haiku description)

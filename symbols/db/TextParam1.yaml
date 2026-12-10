@@ -1,0 +1,38 @@
+name: TextParam1
+address: '0x4c'
+kind: struct-field
+status: probable
+summary: First of four general parameters passed to the current text script command, holding a value such
+  as a chip ID, a Zenny amount, or an item value, depending on the command.
+struct: Chatbox
+offset: '0x4c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_TextParam1 is a 4-byte field at offset 0x4c of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextParam1[[:space:]].*loc=0x4c$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 14 lines in bn6f and cport/src/game use it, from chatbox_80423DC, chatbox_8042418, chatbox_8042EC8,
+    chatbox_8042F10, chatbox_F4_unk, chatbox_cur_action_init, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextParam1' bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/chatbox.s, bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_8042418 loads the first script data byte into TextParam1 as the chip ID, then calls
+    GiveChips. chatbox_80423DC stores the Zenny amount into it before calling GiveZenny.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript keeps the value across the chatbox reset with ZeroFillByWord, and chatbox_setTextParams_8045EFC
+    fills it from the caller. chatbox_8042EC8 adds it to ParamC and compares the sum with 7, and chatbox_8042F10
+    converts it before a table lookup.
+open_questions:
+- The name does not say what the value means. Its meaning changes with each script command, and the context
+  does not show the exact item-command arithmetic in chatbox_F4_unk.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_TextParam1 in bn6f and cport/src/game; claude
+  haiku description)

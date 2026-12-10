@@ -1,0 +1,36 @@
+name: OpponentAliveCount
+address: '0x5'
+kind: struct-field
+status: probable
+summary: One-byte count of alive opponent actors.
+struct: BattleState
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_OpponentAliveCount is a 1-byte field at offset 0x5 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OpponentAliveCount[[:space:]].*loc=0x5$' bn6f/include/structs/BattleState.inc
+  result: "18:\tu8 OpponentAliveCount // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battle_forEachAliveActor, battle_getPhaseMode_800A152,
+    for_each_alive_actor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_OpponentAliveCount' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_forEachAliveActor passes this byte as the count to object_syncField24ToMinOrReset for
+    the alive opponent list, the same way AliveActorTurnIndex is passed for the player list.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_getPhaseMode_800A152 loads the byte and tests whether it is zero to pick the battle phase
+    mode, alongside the turn index test.
+open_questions:
+- The context does not show where this count is incremented or decremented when opponents are removed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_OpponentAliveCount in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,35 @@
+name: SavedChipDescByte
+address: '0x2'
+kind: struct-field
+status: hypothesis
+summary: A save-related byte in GameState that is cleared to 0 when a new game is started.
+struct: GameState
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_SavedChipDescByte is a 1-byte field at offset 0x2 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedChipDescByte[[:space:]].*loc=0x2$' bn6f/include/structs/GameState.inc
+  result: "19:\tu8 SavedChipDescByte // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from initNewGameData_8004DF0, init_new_game_data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_SavedChipDescByte' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initNewGameData_8004DF0 resets this byte to 0 with a strb as part of wiping all save-dependent
+    game state for a fresh game.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_new_game_data, the C counterpart, also sets this byte to 0 during new game initialization.
+open_questions:
+- The context shows only the reset to 0. It does not show what the saved chip description value means
+  or which code reads it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_SavedChipDescByte in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,26 @@
+name: Und_11
+address: '0x11'
+kind: struct-field
+status: hypothesis
+summary: Field Und_11 of struct S20047CC (1 byte(s) at 0x11); meaning not yet established.
+struct: S20047CC
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20047CC_Und_11 is a 1-byte field at offset 0x11 of struct S20047CC.
+  refs:
+  - bn6f/include/structs/S20047CC.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Und_11[[:space:]].*loc=0x11$' bn6f/include/structs/S20047CC.inc
+  result: '24:    u8 Und_11  // loc=0x11'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20047CC_Und_11' bn6f | grep -v '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20047CC_Und_11 in bn6f and cport/src/game; claude
+  haiku description)

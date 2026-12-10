@@ -1,0 +1,47 @@
+name: LastMapGroup
+address: '0xc'
+kind: struct-field
+status: probable
+summary: A one byte copy of the map group the player was in before the current transition, saved so the
+  game can tell whether the map changed.
+struct: GameState
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_LastMapGroup is a 1-byte field at offset 0xc of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LastMapGroup[[:space:]].*loc=0xc$' bn6f/include/structs/GameState.inc
+  result: "37:\tu8 LastMapGroup // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 28 lines in bn6f and cport/src/game use it, from MapScriptCmd_jump_if_map_group_compare_last_map_group,
+    StartBattle, battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC, cutscene_TryStartOnMapEnterAfterJackIn_8034FB8,
+    initNewGameData_8004DF0, init_new_game_data, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_LastMapGroup' bn6f | grep -v '//
+    symdb:'
+  result: '18 lines in 8 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_2.s,
+    and 4 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC loads the current MapGroup and LastMapGroup
+    and branches when they differ, so it reads LastMapGroup as the previous map.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: StartBattle, subsystem_launchBBS, subsystem_launchReqBBS, subsystem_launchShop, ow_startWarpTransition,
+    and startMapTransition each copy the current MapGroup into LastMapGroup before a transition starts.
+    map_triggerEnterMapOnWarp_8005C04 copies the old MapGroup into LastMapGroup and writes the new group
+    into MapGroup.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initNewGameData_8004DF0 sets LastMapGroup to all bits set, which works as a no previous map
+    value on a new game.
+open_questions:
+- The reset uses a halfword store while the warp code uses byte loads and stores, so the exact width is
+  not fully consistent in the context. The all bits set value is read as an invalid marker, which is inferred
+  and not confirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_LastMapGroup in bn6f and cport/src/game;
+  claude haiku description)

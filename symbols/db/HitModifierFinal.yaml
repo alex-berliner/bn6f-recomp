@@ -1,0 +1,51 @@
+name: HitModifierFinal
+address: '0xf'
+kind: struct-field
+status: probable
+summary: Per-frame bit field that records how the current hit changes a battle object, including a hit
+  state bit 0x40 and direction bits used for knockback.
+struct: CollisionData
+offset: '0xf'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_HitModifierFinal is a 1-byte field at offset 0xf of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitModifierFinal[[:space:]].*loc=0xf$' bn6f/include/structs/CollisionData.inc
+  result: "114:\tu8 HitModifierFinal // loc=0xf"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 27 lines in bn6f and cport/src/game use it, from apply_hit_modifiers, battleObject_applyHitModifierFlags_801AEB0,
+    battleObject_processCollisionResultsForEnemy_801ABB8, battleObject_updateBarrierStatus_801A802, battle_applyHitModifierFlags,
+    battle_getHitModifierOffsets_800E548, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitModifierFinal' bn6f | grep
+    -v '// symdb:'
+  result: '19 lines in 6 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 2 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_getHitSlideDelta loads this byte and shifts it right by 2, using the result to pick the
+    knockback slide vector and sign for the object.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_presentCollisionData clears this byte each frame together with HitFlagMask and the collision
+    flags accumulator, so it only holds data for the current hit.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_applyCollisionHit_801AD9E, object_resolveCollisionHits, and object_finishCollisionHitReaction_801AD12
+    all test bit 0x40 of this byte before they mark the hit state or call object_getFlag.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801AE56 ORs new bits into this byte, so hit handling adds flags to it during the frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 copies this byte into SavedHitModifier and then clears
+    it.
+open_questions:
+- The exact meaning of bit 0x40 and the other bits, and what the upper bits used by the knockback code
+  stand for, are not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_HitModifierFinal in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,44 @@
+name: PrimaryElement
+address: '0x2'
+kind: struct-field
+status: probable
+summary: Primary element of a battle object. It holds the low nibble of the object's packed element byte,
+  and the high nibble goes to SecondaryElement.
+struct: CollisionData
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_PrimaryElement is a 1-byte field at offset 0x2 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PrimaryElement[[:space:]].*loc=0x2$' bn6f/include/structs/CollisionData.inc
+  result: "89:\tu8 PrimaryElement // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 29 lines in bn6f and cport/src/game use it, from applyElecOnBubbleMultipler_30074a2, applyHeatOnGrassDamage_300766c,
+    apply_version_change, battleObject_applyVerticalMovement_8017992, battleObject_landOnDestinationPanel_8016D8C,
+    battleObject_setElement_8019F8C, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PrimaryElement' bn6f | grep
+    -v '// symdb:'
+  result: '22 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_setElement_8019F8C and object_setupCollisionData both split a packed element byte.
+    The low nibble (mask 0xf) goes to PrimaryElement and the high nibble (mask 0xf0) goes to SecondaryElement.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnPanelCollisionObject and battle_objectInitSpawnCollision_80C6964 write 0 into the
+    field during spawn setup.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_stepMoveToFuturePanel_8016730, battleObject_landOnDestinationPanel_8016D8C, and
+    battleObject_applyVerticalMovement_8017992 compare the field to 2 and branch to a separate path when
+    it equals 2.
+open_questions:
+- The context does not say what the value 2 means, or which numeric value maps to which element. It also
+  does not show the full element table.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PrimaryElement in bn6f and cport/src/game;
+  claude haiku description)

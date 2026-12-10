@@ -1,0 +1,39 @@
+name: OldZ
+address: '0x10'
+kind: struct-field
+status: probable
+summary: Camera Z value saved at the start of a smooth scroll, kept as the starting point and checked
+  against the target to tell when the glide is done.
+struct: CutsceneCameraInfo
+offset: '0x10'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneCameraInfo_OldZ is a 4-byte field at offset 0x10 of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OldZ[[:space:]].*loc=0x10$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: "17:\tu32 OldZ // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    CutsceneCameraCmd_smooth_auto_scroll_to_pos, CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor,
+    smooth_scroll_to_soul_weapon_cursor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_OldZ' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos stores the camera Z from GetCameraXYZ into this
+    field, then computes NewZ minus OldZ shifted right by 8.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor and CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec
+    compare NewZ with OldZ, and the C function smooth_scroll_to_soul_weapon_cursor reads it as oldZ. The
+    command description calls this the camera's backed up Z value.
+open_questions:
+- The context does not show whether the saved Z is restored to the camera when the scroll ends.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneCameraInfo_OldZ in bn6f and cport/src/game;
+  claude haiku description)

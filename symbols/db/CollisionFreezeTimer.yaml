@@ -1,0 +1,43 @@
+name: CollisionFreezeTimer
+address: '0x38'
+kind: struct-field
+status: probable
+summary: Countdown in frames that freezes a battle object after it arrives on a cracked ice panel, and
+  blocks it from starting contact with the player while nonzero.
+struct: AIData
+offset: '0x38'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_CollisionFreezeTimer is a 2-byte field at offset 0x38 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CollisionFreezeTimer[[:space:]].*loc=0x38$' bn6f/include/structs/AIData.inc
+  result: "53:\tu16 CollisionFreezeTimer // loc=0x38"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from arrive_at_future_panel, battleObject_stepMoveToFuturePanel_8016730,
+    battle_objectArriveAtFuturePanel, battle_startPlayerContact, ice_panel_freeze_tick, object_tickIcePanelFreeze_801A36A,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_CollisionFreezeTimer' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectArriveAtFuturePanel and battleObject_stepMoveToFuturePanel_8016730 both store 5
+    into this halfword when a move to a future panel completes.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_tickIcePanelFreeze_801A36A decrements the halfword each frame and clears the frozen or
+    immobilized flags when it reaches zero. The C port ice_panel_freeze_tick does the same read and write.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_startPlayerContact returns early while this halfword is nonzero, so a frozen object cannot
+    start contact with the player.
+open_questions:
+- The value 1 written in sub_80F650A and the trigger for that write are not explained in the context.
+  The C call in stepMoveToFuturePanel is cut off, so its stored value is only confirmed from the assembly.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_CollisionFreezeTimer in bn6f and cport/src/game;
+  claude haiku description)

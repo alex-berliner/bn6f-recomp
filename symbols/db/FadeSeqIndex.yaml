@@ -1,0 +1,39 @@
+name: FadeSeqIndex
+address: '0x13'
+kind: struct-field
+status: probable
+summary: The current position in the screen fade sound sequence. It is a byte offset into a table of sound
+  pairs and moves forward by 2 each time a pair plays.
+struct: S20364C0
+offset: '0x13'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_FadeSeqIndex is a 1-byte field at offset 0x13 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FadeSeqIndex[[:space:]].*loc=0x13$' bn6f/include/structs/S20364C0.inc
+  result: '27:  u8 FadeSeqIndex // loc=0x13'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from chipSelect_startFadeForSlotChip, fadeScreenAndAdvanceState_802A2E8,
+    sound_playFadeSoundStep, sound_stepFadeSequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_FadeSeqIndex' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: fadeScreenAndAdvanceState_802A2E8 and chipSelect_startFadeForSlotChip both write 0 to this field
+    right before starting a fade, which resets the sound sequence to its beginning.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sound_stepFadeSequence and sound_playFadeSoundStep both load this byte, use it to read a halfword
+    from a sound table, play the two sounds, then add 2 and store the result back. They step through the
+    table the same way.
+open_questions:
+- The contents of the two sound tables (byte_802A3F4 and byte_802A400), and why the two sequence functions
+  use separate tables.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_FadeSeqIndex in bn6f and cport/src/game;
+  claude haiku description)

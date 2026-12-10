@@ -1,0 +1,41 @@
+name: SubordinateObjectPtr
+address: '0x60'
+kind: struct-field
+status: probable
+summary: A second pointer to a dependent object held in the AI data. It is checked during removal, and
+  removal tears down the object it points to. It is cleared to zero when the barrier is installed or the
+  AI state is reset.
+struct: AIData
+offset: '0x60'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_SubordinateObjectPtr is a 4-byte field at offset 0x60 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SubordinateObjectPtr[[:space:]].*loc=0x60$' bn6f/include/structs/AIData.inc
+  result: "66:\tu32 SubordinateObjectPtr // loc=0x60"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from battle_clearAIDataAndBarrier_801A7F4, battle_flagSelfAndRelatedForRemoval,
+    battle_installBarrier, battle_killObjectWithDependents, battle_objectCleanup, battle_updateProjectileObject,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_SubordinateObjectPtr' bn6f | grep -v
+    '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clearAIDataAndBarrier_801A7F4 stores 0 into this field and then removes the barrier flag
+    from the collision data. battle_installBarrier has a matching comment that says it clears this field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_flagSelfAndRelatedForRemoval and battle_killObjectWithDependents load this pointer and
+    test it for non-null. The removal path calls the teardown routine sub_80E0DD0 on the object it points
+    to when it is set.
+open_questions:
+- The context does not show whether this field holds a battle object pointer or a plain AI state value.
+  Its exact type is not confirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_SubordinateObjectPtr in bn6f and cport/src/game;
+  claude haiku description)

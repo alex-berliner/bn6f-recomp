@@ -1,0 +1,28 @@
+name: ScrollX
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: Field ScrollX of struct Camera (2 byte(s) at 0x4); meaning not yet established.
+struct: Camera
+offset: '0x4'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_ScrollX is a 2-byte field at offset 0x4 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScrollX[[:space:]].*loc=0x4$' bn6f/include/structs/Camera.inc
+  result: "10:\tu16 ScrollX // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 18 lines in bn6f and cport/src/game use it, from battle_clampCameraToBounds_80300AC, camera_CopyScrollToRenderLayers_80302F8,
+    camera_SavePosition_803011A, camera_applyDeltaToRenderInfoScroll_8030136, camera_applyNextPosToScroll,
+    camera_applyScrollDeltaToBgScroll, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ScrollX' bn6f | grep -v '// symdb:'
+  result: '12 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- The model gave no usable description; the using functions would settle it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_ScrollX in bn6f and cport/src/game; claude
+  haiku description)

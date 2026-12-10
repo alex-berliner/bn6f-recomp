@@ -1,0 +1,40 @@
+name: PlayerZ
+address: '0x2c'
+kind: struct-field
+status: probable
+summary: The overworld player's Z value, saved in the game state alongside X and Y so the player can be
+  restored at the same place.
+struct: GameState
+offset: '0x2c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_PlayerZ is a 4-byte field at offset 0x2c of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PlayerZ[[:space:]].*loc=0x2c$' bn6f/include/structs/GameState.inc
+  result: "54:\tu32 PlayerZ // loc=0x2c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 56 lines in bn6f and cport/src/game use it, from ACDCTown_EnterMapGroup, AquariumComp_EnterMapGroup,
+    CentralArea_EnterMapGroup, CentralTown_EnterMapGroup, Comps1_EnterMapGroup, Comps2_EnterMapGroup,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_PlayerZ' bn6f | grep -v '// symdb:'
+  result: '29 lines in 26 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/ow_player.s,
+    and 22 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: updatePlayerGameState_800107A loads the overworld player object's Z value (offset 0x24) and
+    stores it into oGameState_PlayerZ. save_writeAndVerifyEWRAMToSRAM_803F79E copies oOWPlayerObject_Z
+    into this field before writing to SRAM.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: spawnOWPlayerObjectForEnterMap_809e064 reads oGameState_PlayerZ and writes it into oOWPlayerObject_Z
+    when the map is entered. initNewGameData_8004DF0 clears it for a new game.
+open_questions:
+- The context does not show whether this is a height, a layer, or a second planar axis. The units are
+  also unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_PlayerZ in bn6f and cport/src/game; claude
+  haiku description)

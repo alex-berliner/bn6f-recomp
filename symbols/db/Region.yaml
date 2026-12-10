@@ -1,0 +1,44 @@
+name: Region
+address: '0x1'
+kind: struct-field
+status: probable
+summary: Collision region index for a battle object. Zero means the object is not in any collision region.
+  A nonzero index places the object in that region.
+struct: CollisionData
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_Region is a 1-byte field at offset 0x1 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Region[[:space:]].*loc=0x1$' bn6f/include/structs/CollisionData.inc
+  result: "88:\tu8 Region // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 45 lines in bn6f and cport/src/game use it, from _object_removeCollisionData, ai_attackJumpStep,
+    ai_attack_jump_step, battleObject_stepInitializeChainedCollision_80C52D0, battleObject_updateBombPanelBomb_80C5C9C,
+    battle_enemyStepCollisionTimers, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_Region' bn6f | grep -v '// symdb:'
+  result: '28 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setCollisionRegion stores a region index byte into the field. object_clearCollisionRegion
+    writes 0 into it to remove the object from its current region.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setupCollisionData sets the field to 1 during setup. battleObject_stepInitializeChainedCollision
+    copies a parameter byte into it, and object_destroySpawnEffectAndDespawn copies a value from ExtraVars
+    into it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_updatePoisonPanelStatus_801A186, sub_80C5AD4, object_presentCollisionAndHandleHit_80CA3A0,
+    and battle_panelObjectUpdate each test whether the field is zero and branch away when it is zero.
+    Zero is treated as not being in a region.
+open_questions:
+- The context does not say what each nonzero region number stands for, or which regions are used on which
+  panels.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_Region in bn6f and cport/src/game;
+  claude haiku description)

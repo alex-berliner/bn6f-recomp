@@ -1,0 +1,48 @@
+name: BGScrollY2
+address: '0x16'
+kind: struct-field
+status: probable
+summary: Vertical scroll position of a background layer in the render info block. The camera Y position
+  feeds it.
+struct: RenderInfo
+offset: '0x16'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oRenderInfo_BGScrollY2 is a 2-byte field at offset 0x16 of struct RenderInfo.
+  refs:
+  - bn6f/include/structs/RenderInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BGScrollY2[[:space:]].*loc=0x16$' bn6f/include/structs/RenderInfo.inc
+  result: "17:\tu16 BGScrollY2 // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 14 lines in bn6f and cport/src/game use it, from camera_CopyScrollToRenderLayers_80302F8, camera_applyDeltaToRenderInfoScroll_8030136,
+    camera_applyScrollToBgLayers_8030158, camera_apply_delta_to_render_info_scroll, clear_render_info,
+    renderInfo_8001788, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_BGScrollY2' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_CopyScrollToRenderLayers_80302F8 stores the masked camera Y into this field each frame,
+    along with the other layers' Y scroll fields. The C version stores camY here.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_applyScrollToBgLayers_8030158 loads this field, adds the vertical movement delta (r4)
+    to it, and stores it back. This shows it is a running vertical scroll value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: renderInfo_8001788 and clear_render_info set it to zero, which resets the vertical background
+    scroll to a clean state at the start of a frame's render build.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_applyDeltaToRenderInfoScroll_8030136 and camera_apply_delta_to_render_info_scroll write
+    the scroll_y value into this field, which is the camera vertical delta applied to the render info.
+open_questions:
+- The code does not say which background layer this field drives on screen, so the 'Y2' suffix is not
+  explained. The field sits next to the BGScrollY field and is written in the same places, but its exact
+  role is not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oRenderInfo_BGScrollY2 in bn6f and cport/src/game;
+  claude haiku description)

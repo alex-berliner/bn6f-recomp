@@ -1,0 +1,46 @@
+name: ChipLockoutTimer
+address: '0x19'
+kind: struct-field
+status: probable
+summary: A countdown that blocks the battle object from acting again after a chip use; zero means it may
+  act.
+struct: AIData
+offset: '0x19'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_ChipLockoutTimer is a 1-byte field at offset 0x19 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChipLockoutTimer[[:space:]].*loc=0x19$' bn6f/include/structs/AIData.inc
+  result: "33:\tu8 ChipLockoutTimer // loc=0x19"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines use it, from battleObject_runTableDrivenAiTick_80F2354, battle_canAllianceAct_800A772,
+    battle_tickBattleObject_80107D4, object_exitAttackState_801171C, per_frame_ai_update, update_table_driven_ai.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_ChipLockoutTimer' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_canAllianceAct_800A772 loads the timer and tests it, so a non-zero value keeps the alliance
+    from acting.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_tickBattleObject_80107D4 and battleObject_runTableDrivenAiTick_80F2354 subtract 1 from
+    the timer each frame while it is non-zero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_exitAttackState_801171C sets the timer from AIAttackVars_ChipUseDelay when ending an
+    attack in the relevant mode, which starts the lockout after a chip use.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C ports per_frame_ai_update and update_table_driven_ai also decrement the field, matching
+    the assembly.
+open_questions:
+- The unit of the countdown is not stated in the context, and the exact condition in object_exitAttackState_801171C
+  that sets it is only partly visible.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_ChipLockoutTimer in bn6f and cport/src/game;
+  claude haiku description)

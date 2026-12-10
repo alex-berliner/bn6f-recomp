@@ -1,0 +1,43 @@
+name: nextY_40
+address: '0x40'
+kind: struct-field
+status: probable
+summary: The camera's pending target Y scroll position in 16.16 fixed point, which the scroll registers
+  and object projection are computed from.
+struct: Camera
+offset: '0x40'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_nextY_40 is a 4-byte field at offset 0x40 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+nextY_40[[:space:]].*loc=0x40$' bn6f/include/structs/Camera.inc
+  result: "29:\tu32 nextY_40 // loc=0x40"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from battle_clampCameraToBounds_80300AC, camera_applyNextPosToScroll,
+    camera_doShakeEffect_80301e8, camera_updateDerivedOffsets_803007C, projectObjectToScreen_800362C,
+    project_object_to_screen, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_nextY_40' bn6f | grep -v '// symdb:'
+  result: '9 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: projectObjectToScreen_800362C and sprite_projectFromCamera shift nextY right by 16 and subtract
+    it from an object's world Y. The C version project_object_to_screen does the same subtraction.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clampCameraToBounds_80300AC compares nextY with MinY plus a second value and stores the
+    clamped result back to this field. camera_applyNextPosToScroll shifts it to an integer and adds an
+    offset before storing ScrollY.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_doShakeEffect_80301e8 writes the camera's Y plus a random offset into this field, so
+    the shake moves the pending target Y.
+open_questions:
+- The description of camera_applyNextPosToScroll gives a Y offset of 0xB0, but the visible lines add 0x80
+  and 8, so the exact Y offset constant is not confirmed here.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_nextY_40 in bn6f and cport/src/game; claude
+  haiku description)

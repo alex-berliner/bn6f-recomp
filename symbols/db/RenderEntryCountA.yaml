@@ -1,0 +1,36 @@
+name: RenderEntryCountA
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit per-frame counter in the render info block that is reset to zero at the start of each
+  frame's render-list build.
+struct: RenderInfo
+offset: '0xc'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oRenderInfo_RenderEntryCountA is a 2-byte field at offset 0xc of struct RenderInfo.
+  refs:
+  - bn6f/include/structs/RenderInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+RenderEntryCountA[[:space:]].*loc=0xc$' bn6f/include/structs/RenderInfo.inc
+  result: "12:\tu16 RenderEntryCountA // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from clear_render_info, renderInfo_8001788.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_RenderEntryCountA' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: renderInfo_8001788 stores zero into this halfword, along with the B counter and the BG scroll
+    field, to start each frame clean.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: clear_render_info stores zero into the same field, which matches the assembly reset.
+open_questions:
+- The context does not show what is counted or where the count is incremented or read. The A and B pair
+  suggests two separate lists.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oRenderInfo_RenderEntryCountA in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,28 @@
+name: CollisionRadius
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: Field CollisionRadius of struct OverworldNPCObject (1 byte(s) at 0xc); meaning not yet established.
+struct: OverworldNPCObject
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_CollisionRadius is a 1-byte field at offset 0xc of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CollisionRadius[[:space:]].*loc=0xc$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "47:\t\tu8 CollisionRadius // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from NPCCommand_init_mystery_data, NPCCommand_set_collision_radius,
+    npc_init_809E590, setup_mystery_data_npc.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CollisionRadius' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+open_questions:
+- The model gave no usable description; the using functions would settle it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CollisionRadius in bn6f and cport/src/game;
+  claude haiku description)

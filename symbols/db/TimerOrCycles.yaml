@@ -1,0 +1,39 @@
+name: TimerOrCycles
+address: '0xd'
+kind: struct-field
+status: probable
+summary: A countdown for the current AI attack. The attack step keeps running while it is nonzero, and
+  the attack ends when it reaches zero.
+struct: AIAttackVars
+offset: '0xd'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_TimerOrCycles is a 1-byte field at offset 0xd of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TimerOrCycles[[:space:]].*loc=0xd$' bn6f/include/structs/AIData.inc
+  result: "126:\tu8 TimerOrCycles // loc=0xd"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 231 lines in bn6f and cport/src/game use it, from aiAttackForwardToType5E_80FF7A4, aiAttack_bouncePanelTick_80ECF8E,
+    aiAttack_fireNextShot_810EE04, aiAttack_launchAttackStep_80ED3B6, aiAttack_spawnAttackObject_810F33C,
+    aiAttack_stepTargetReady_80FEFA4, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_TimerOrCycles' bn6f | grep -v
+    '// symdb:'
+  result: '200 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_busterShotUpdate reads TimerOrCycles and branches to the teardown path when it is zero, so
+    a zero value ends the attack.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80EB450 writes 1 into it on each buster step, and later writes 0xff, which keeps the attack
+    alive and then resets the count. ai_scheduleChipAttack sets it to 1 to fire after a delay.
+open_questions:
+- The exact frame or cycle meaning of each stored value, such as 8 at setup and 0x1e in tomahawkmanBPwrAtk_init_8012258,
+  is not spelled out in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_TimerOrCycles in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,38 @@
+name: MapMusic
+address: '0x4'
+kind: struct-field
+status: probable
+summary: The music track id for the current map, which is passed to the music playback routine when the
+  map music starts.
+struct: S2001c04
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2001c04_MapMusic is a 1-byte field at offset 0x4 of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MapMusic[[:space:]].*loc=0x4$' bn6f/include/structs/S2001c04.inc
+  result: "8:\tu8 MapMusic // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from PlayMapMusic, ow_setMapMusic, playCertainMapMusicBasedOnEventByte_8036e44,
+    set_map_music.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_MapMusic' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: PlayMapMusic reads this byte from the S2001c04 struct and passes it to PlayMusic as the song
+    id, so the stored value is the track that plays.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_setMapMusic and set_map_music store a music id into this byte, and playCertainMapMusicBasedOnEventByte_8036e44
+    stores a track from a per-map table, falling back to 0x63 when no entry applies, so all of them treat
+    it as a track id.
+open_questions:
+- The contents of the per-map music table and the meaning of the 0x63 fallback track are not shown in
+  the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2001c04_MapMusic in bn6f and cport/src/game; claude
+  haiku description)

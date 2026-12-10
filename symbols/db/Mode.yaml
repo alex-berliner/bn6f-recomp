@@ -1,0 +1,36 @@
+name: Mode
+address: '0x2'
+kind: struct-field
+status: probable
+summary: A one-byte mode value that selects which camera update routine runs each frame.
+struct: Camera
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_Mode is a 1-byte field at offset 0x2 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Mode[[:space:]].*loc=0x2$' bn6f/include/structs/Camera.inc
+  result: "8:\tu8 Mode // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from camera_802FFF4, camera_callModeHandler, camera_dispatchUpdate_8030054,
+    camera_init_802FF4C, camera_runModeHandler, camera_update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_Mode' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_init_802FF4C stores a byte into this field during map setup, so the mode is chosen when
+    a new map is entered.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_802FFF4, camera_dispatchUpdate_8030054, and camera_callModeHandler each load this byte
+    and use it as an index into a jump table to call the matching mode handler.
+open_questions:
+- The list of mode values and the handler each one selects is not in the context. The rule for which mode
+  a given map gets is also unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_Mode in bn6f and cport/src/game; claude haiku
+  description)

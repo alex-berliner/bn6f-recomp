@@ -1,0 +1,36 @@
+name: SubsystemJumpTableOffset
+address: '0x0'
+kind: struct-field
+status: hypothesis
+summary: Byte offset of the active Request BBS subsystem handler in the subsystem jump table.
+struct: ReqBBSGui
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_SubsystemJumpTableOffset is a 1-byte field at offset 0x0 of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SubsystemJumpTableOffset[[:space:]].*loc=0x0$' bn6f/include/structs/ReqBBSGui.inc
+  result: "6:\tu8 SubsystemJumpTableOffset // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from reqBBS_subsystemCotnrol, reqbbs_subsystem_control.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_SubsystemJumpTableOffset' bn6f |
+    grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_subsystemCotnrol loads this field as a byte, then uses it as the index into ReqBBSSubSystemJumpTable
+    with ldr r0,[r0,r1], and calls the handler found there. The index is used as a byte offset.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqbbs_subsystem_control reads this field with LD8 into table_offset, so the C version uses
+    it the same way to select the jump table entry.
+open_questions:
+- The context does not show what values are stored in this field or which subsystem each value selects.
+  It also does not show how the field is set.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_SubsystemJumpTableOffset in bn6f and cport/src/game;
+  claude haiku description)

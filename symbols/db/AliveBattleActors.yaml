@@ -1,0 +1,45 @@
+name: AliveBattleActors
+address: '0x80'
+kind: struct-field
+status: probable
+summary: The start of an array of per-alliance groups of up to four living battle actor pointers, each
+  group 0x10 bytes long.
+struct: BattleState
+offset: '0x80'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_AliveBattleActors is a 0-byte field at offset 0x80 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AliveBattleActors[[:space:]].*loc=0x80$' bn6f/include/structs/BattleState.inc
+  result: "84:\tu0 AliveBattleActors // loc=0x80"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 22 lines in bn6f and cport/src/game use it, from LoadVirusNameIDsForUpToFourSlots_800A998, SpawnBattleObjectUsingBattleEntityConfig_8007368,
+    ai_naviAttackStep, battle_getMaxOpposingHandEntryCount, battle_getNearestEnemyActorPos, battle_grantAllianceInvulnerability,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_AliveBattleActors' bn6f | grep
+    -v '// symdb:'
+  result: '16 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778 takes the first free of four slots
+    in an alliance's group when a battle object is registered, and relatedToIsBattleOver_800A11C clears
+    a slot when an actor leaves.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_grantAllianceInvulnerability, sandwormAttack_80DEDE0, battle_getMaxOpposingHandEntryCount,
+    and battle_selectOpposingAliveActor each compute the group address as alliance times 0x10 plus oBattleState_AliveBattleActors,
+    then loop over the four entries.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_testActorAiFlags indexes a 4-byte entry in the list and loads the pointer there, then
+    reads oBattleObject_AIDataPtr from that battle object.
+open_questions:
+- The exact contents of the rest of each 0x10 group, and where the separate member count that relatedToIsBattleOver_800A11C
+  updates is stored.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_AliveBattleActors in bn6f and cport/src/game;
+  claude haiku description)

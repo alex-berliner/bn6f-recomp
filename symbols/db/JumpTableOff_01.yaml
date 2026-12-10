@@ -1,0 +1,40 @@
+name: JumpTableOff_01
+address: '0x1'
+kind: struct-field
+status: probable
+summary: The current substate inside the active start screen state, stored as a byte offset into that
+  state's handler sub-table.
+struct: StartScreen
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oStartScreen_JumpTableOff_01 is a 1-byte field at offset 0x1 of struct StartScreen.
+  refs:
+  - bn6f/include/structs/StartScreen.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JumpTableOff_01[[:space:]].*loc=0x1$' bn6f/include/structs/StartScreen.inc
+  result: "8:\tu8 JumpTableOff_01 // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from startScreen_RunStateHandler_802F63C, startScreen_init_802F668,
+    startscreen_802F60C, startscreen_render_trigger_802F624, sub_802F6A4, sub_802F6B2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oStartScreen_JumpTableOff_01' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: startScreen_RunStateHandler_802F63C loads this byte and uses it as an offset into a 5-entry
+    handler table to pick the handler for the current substate. startscreen_802F60C does the same kind
+    of lookup in the single-handler sub-table used by state 4.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: startScreen_init_802F668 writes 4 to this field, sub_802F6A4 advances it to 8 once the fade
+    has finished, and sub_802F6B2 advances it to 0x10 when START is pressed. The startscreen_render_trigger_802F624
+    function resets it to 0 when a new state begins.
+open_questions:
+- The context does not show the full 5-entry handler table, so it is not confirmed which handler each
+  substate value maps to beyond the transitions written in the listed functions.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oStartScreen_JumpTableOff_01 in bn6f and cport/src/game;
+  claude haiku description)

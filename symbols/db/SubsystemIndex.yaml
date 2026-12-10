@@ -1,0 +1,48 @@
+name: SubsystemIndex
+address: '0x0'
+kind: struct-field
+status: probable
+summary: Index that selects which game state subsystem handler runs each frame, looked up in GameStateJumptable.
+struct: GameState
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_SubsystemIndex is a 1-byte field at offset 0x0 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SubsystemIndex[[:space:]].*loc=0x0$' bn6f/include/structs/GameState.inc
+  result: "16:\tu8 SubsystemIndex // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 52 lines in bn6f and cport/src/game use it, from EnterMap, HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap,
+    StartBattle, arm_pending_warp_and_enter_overworld, arm_warp_and_set_subsystem_0x14, battle_initMultiEnemyAIAndTick,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_SubsystemIndex' bn6f | grep -v '//
+    symdb:'
+  result: '30 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm32.s, bn6f/asm/asm37_1.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: cbGameState_80050EC reads this byte and uses it as an index into GameStateJumptable to run the
+    active subsystem handler on each tick.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'Several routines write new values to switch subsystems: EnterMap sets 4 (gamestate_OnMapUpdate),
+    endBattleAndEnterMap sets 0xC, and HandlesBattleMain sets 0 to hand control to EnterMap.'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The ending and fade routines (gameState_beginEndingSequence, gamestate_setEventFlagsAndFadeOut,
+    start_setEventsAndFade, gameState_fadeToOverworldAfterEvent) each set 0x10, which their comments name
+    as the overworld subsystem.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owMap_checkWarpTrigger reads this byte and branches on it, and its comment says the branch is
+    taken when gamestate_OnMapUpdate is not triggered.
+open_questions:
+- The context does not list all subsystem numbers or the contents of GameStateJumptable. The name overworld_owMap_renderAndTickSubsystems_800536E
+  for 0x10 appears only in comments.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_SubsystemIndex in bn6f and cport/src/game;
+  claude haiku description)

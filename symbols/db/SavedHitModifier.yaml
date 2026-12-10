@@ -1,0 +1,38 @@
+name: SavedHitModifier
+address: '0x15'
+kind: struct-field
+status: probable
+summary: A copy of the final hit modifier kept on a battle object so the hit handler can use it after
+  a barrier is updated.
+struct: CollisionData
+offset: '0x15'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_SavedHitModifier is a 1-byte field at offset 0x15 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedHitModifier[[:space:]].*loc=0x15$' bn6f/include/structs/CollisionData.inc
+  result: "119:\tu8 SavedHitModifier // loc=0x15"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battleObject_updateBarrierStatus_801A802, battle_processBarrierOnHit,
+    update_barrier_status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_SavedHitModifier' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 copies oCollisionData_HitModifierFinal into oCollisionData_SavedHitModifier
+    right after it updates the barrier HP, and update_barrier_status writes the field too.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_processBarrierOnHit reads the field and stores it into oBattleObject_ExtraVars+8, so
+    the hit handler takes the saved modifier from there.
+open_questions:
+- The exact condition that triggers the save is not fully visible in the context. The surrounding branches
+  in the barrier update are not shown in full.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_SavedHitModifier in bn6f and cport/src/game;
+  claude haiku description)

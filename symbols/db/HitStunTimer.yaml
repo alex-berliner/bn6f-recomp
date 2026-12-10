@@ -1,0 +1,43 @@
+name: HitStunTimer
+address: '0x2c'
+kind: struct-field
+status: probable
+summary: A timer for how long a battle object stays in hit stun after taking a hit. It is cleared when
+  the object recovers from the hit.
+struct: CollisionData
+offset: '0x2c'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_HitStunTimer is a 2-byte field at offset 0x2c of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitStunTimer[[:space:]].*loc=0x2c$' bn6f/include/structs/CollisionData.inc
+  result: "140:\tu16 HitStunTimer // loc=0x2c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 20 lines in bn6f and cport/src/game use it, from battleObject_clearStatusAndTimers_80158FA,
+    battleObject_resetCollisionState_801A2B0, battle_clearObjectStatusFlagsAndTimers_801A264, battle_recoverFromHit,
+    clear_collision_damage, hiveBlockHappensHere_802CEF4, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitStunTimer' bn6f | grep -v
+    '// symdb:'
+  result: '11 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_recoverFromHit zeroes this halfword and the first status effect timer, which ends the
+    object's hit stun state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_clearStatusAndTimers_80158FA zeroes it along with the invulnerability and status
+    effect timers when the object's status is cleared.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_resetCollisionState_801A2B0 zeroes it while resetting the object's active collision
+    state.
+open_questions:
+- The context does not show the code that counts this timer down, so the unit and the decrement rate are
+  unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_HitStunTimer in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,37 @@
+name: ResetFlag
+address: '0xe'
+kind: struct-field
+status: hypothesis
+summary: A one-byte flag that the chatbox reset routine clears to 0 when it wipes the text and glyph buffers
+  for a fresh textbox.
+struct: Chatbox
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_ResetFlag is a 1-byte field at offset 0xe of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ResetFlag[[:space:]].*loc=0xe$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from chatbox_resetAndClearBuffers_8045F60.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_ResetFlag' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_resetAndClearBuffers_8045F60 writes 0 to the field with a byte store, in the same block
+    that resets TileBufferOffset, BoxGfxLoadState_0F and Unk_7C before clearing the 0xF00-byte text and
+    tile buffers.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C version of the same function, ST8(R5 + oChatbox_ResetFlag, 0), shows the identical clear
+    to 0, so this is the only use found in the context.
+open_questions:
+- Only one function touches the field, and it only clears it. The context does not show what a nonzero
+  value means or which code reads the flag.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_ResetFlag in bn6f and cport/src/game; claude
+  haiku description)

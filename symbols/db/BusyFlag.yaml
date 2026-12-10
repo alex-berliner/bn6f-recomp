@@ -1,0 +1,43 @@
+name: BusyFlag
+address: '0x50'
+kind: struct-field
+status: probable
+summary: Word whose bit 0 marks an NPC as busy or in the middle of an interaction. Interaction search
+  skips busy NPCs, and the flag is cleared when an NPC is released.
+struct: OverworldNPCObject
+offset: '0x50'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_BusyFlag is a 4-byte field at offset 0x50 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BusyFlag[[:space:]].*loc=0x50$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "94:\tu32 BusyFlag // loc=0x50"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 13 lines in bn6f and cport/src/game use it, from clear_npc_busy_flags, npc_clearAllBusyFlags_809F68C,
+    npc_createInteractionAreas_809F526, npc_init_809E590, ow_findInteractableNPC_809E01C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_BusyFlag' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/npc.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_init_809E590 writes zero to the whole word when an NPC is first set up, so it starts out
+    not busy.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_clearAllBusyFlags_809F68C and clear_npc_busy_flags clear bit 0 on every NPC object while
+    keeping the other bits, which releases all NPCs from their busy state across a scene or map change.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_findInteractableNPC_809E01C tests bit 0 with a mask of 1 while scanning the NPC array for
+    the player's interaction target. npc_createInteractionAreas_809F526 also writes zero to this word
+    on one of its exit paths.
+open_questions:
+- The branch taken on the bit 0 test in ow_findInteractableNPC is not shown, and the other bits in this
+  word are not described in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_BusyFlag in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,42 @@
+name: Mood
+address: '0xe'
+kind: struct-field
+status: probable
+summary: The active navi's battle mood value, which goes down during battle, is cleared for every navi,
+  and is read to choose the player's battle emotion.
+struct: NaviStats
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_Mood is a 1-byte field at offset 0xe of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Mood[[:space:]].*loc=0xe$' bn6f/include/structs/NaviStats.inc
+  result: "20:\tu8 Mood // loc=0xe"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from ZeroAllNaviStatsMood, call_SetNaviStatsByte,
+    decrease_navi_mood, navi_DecreaseMood_8015C12, possiblyGetBattleEmotion_8015B64, read_battle_emotion,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_Mood' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: possiblyGetBattleEmotion_8015B64 and read_battle_emotion both read the field and use it, together
+    with the transformation value, to pick the battle emotion.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: navi_DecreaseMood_8015C12 and decrease_navi_mood lower the field by an amount. A value of 0
+    stays 0, and a nonzero value is never lowered below 1.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ZeroAllNaviStatsMood and zero_all_navi_mood_stats set the field to 0 for all seven navi entries,
+    and call_SetNaviStatsByte writes that zero.
+open_questions:
+- What raises the mood, since the context only shows it going down or being cleared, and what the scale
+  of its values is.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_Mood in bn6f and cport/src/game; claude
+  haiku description)

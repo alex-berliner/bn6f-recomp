@@ -1,0 +1,41 @@
+name: CurAnim
+address: '0x10'
+kind: struct-field
+status: probable
+summary: Animation ID that the battle object is asked to play. The sprite update compares it with CurAnimCopy
+  to see if a new animation must be loaded.
+struct: BattleObject
+offset: '0x10'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_CurAnim is a 1-byte field at offset 0x10 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurAnim[[:space:]].*loc=0x10$' bn6f/include/structs/BattleObject.inc
+  result: "56:\tu8 CurAnim // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1858 lines in bn6f and cport/src/game use it, from UpdateBattleObjectSprite, advancePhase3ToPhase4_80C0A6C,
+    advance_animation, advance_attack_step, advance_one_panel, advance_phase3_to_phase4, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_CurAnim' bn6f | grep -v '// symdb:'
+  result: '1418 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setAnimation stores the new animation ID in CurAnim and then sets CurAnimCopy to 0xFF,
+    so the next sprite update sees a mismatch.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateSprite_8016E64 compares CurAnim with CurAnimCopy each frame and, when they
+    differ, loads the animation data and copies CurAnim into CurAnimCopy.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runTransformationIntroStep_8014BEE and battle_ai_attackVars_step3_8014E08 call object_setAnimation
+    and then pass CurAnim to sprite_setAnimation, so the requested ID is the one played.
+open_questions:
+- The game meaning of each animation ID is not in the context. The roles of ID 0 and ID 0x11 are not stated.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurAnim in bn6f and cport/src/game;
+  claude haiku description)

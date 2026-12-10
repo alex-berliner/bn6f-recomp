@@ -1,0 +1,46 @@
+name: FrameCountdown
+address: '0x68'
+kind: struct-field
+status: probable
+summary: A frame timer for in-map events and screen fades. It is set when an event or fade starts, counts
+  down once per frame, and is cleared on map entry.
+struct: GameState
+offset: '0x68'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_FrameCountdown is a 4-byte field at offset 0x68 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FrameCountdown[[:space:]].*loc=0x68$' bn6f/include/structs/GameState.inc
+  result: "73:\tu32 FrameCountdown // loc=0x68"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from EnterMap, enter_map, fade_to_overworld_after_event,
+    gameState_fadeToOverworldAfterEvent, game_state_tick, map_trigger_enter_on_warp, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_FrameCountdown' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: EnterMap clears the field to 0 while it resets the other map-entry state, so each new map starts
+    with no timer running.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The overworld per-frame tick loads the field, subtracts 1, stores it back, and compares the
+    result with 0x29 to choose a branch.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: start_setEventsAndFade stores 0x3c (60) into the field when it starts an event fade, which sets
+    a 60-frame timer.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: gameState_fadeToOverworldAfterEvent stores 0xa0 (160) into the field before it hands control
+    back to the overworld tick, which sets a 160-frame timer.
+open_questions:
+- The action taken at the 0x29 compare and at expiry is not fully shown. The C comment says cue sounds
+  play at fixed steps, but the assembly does not confirm the exact steps or the expiry action.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_FrameCountdown in bn6f and cport/src/game;
+  claude haiku description)

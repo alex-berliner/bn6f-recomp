@@ -1,0 +1,42 @@
+name: SavedInternetX
+address: '0x48'
+kind: struct-field
+status: probable
+summary: The X position of the player in the internet area, saved so it can be restored when the player
+  returns to the internet.
+struct: GameState
+offset: '0x48'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_SavedInternetX is a 4-byte field at offset 0x48 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedInternetX[[:space:]].*loc=0x48$' bn6f/include/structs/GameState.inc
+  result: "65:\tu32 SavedInternetX // loc=0x48"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from initNewGameData_8004DF0, init_new_game_data,
+    map_triggerEnterMapOnWarp_8005C04, ow_saveInternetReturnPosition, trigger_enter_map_on_warp.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_SavedInternetX' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_saveInternetReturnPosition stores its first argument into this field, followed by Y and Z.
+    This records the internet-area position.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: map_triggerEnterMapOnWarp_8005C04 loads this field as the first argument on the real-world to
+    internet path, and trigger_enter_map_on_warp reads it as x. This restores the saved position when
+    entering the internet.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initNewGameData_8004DF0 and init_new_game_data clear the field to 0 on a new game.
+open_questions:
+- The units of the coordinate (pixels, tiles, or sub-units) and what the warp code does with the value
+  after loading it.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_SavedInternetX in bn6f and cport/src/game;
+  claude haiku description)

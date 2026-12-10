@@ -1,0 +1,48 @@
+name: ContactState
+address: '0xf'
+kind: struct-field
+status: probable
+summary: Contact stage of a battle object with a panel or another object, which the panel move code and
+  the collision code read and write.
+struct: BattleObject
+offset: '0xf'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_ContactState is a 1-byte field at offset 0xf of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ContactState[[:space:]].*loc=0xf$' bn6f/include/structs/BattleObject.inc
+  result: "53:\tu8 ContactState // loc=0xf"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 30 lines in bn6f and cport/src/game use it, from apply_hit_modifiers, arrive_at_future_panel,
+    battleObject_applyHitModifierFlags_801AEB0, battleObject_processCollisionResultsForEnemy_801ABB8,
+    battleObject_stepMoveToFuturePanel_8016730, battle_objectArriveAtFuturePanel, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_ContactState' bn6f | grep -v
+    '// symdb:'
+  result: '16 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_startPlayerContact writes 3 to ContactState after it marks a touch between the battle
+    object and the player.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_stepMoveToFuturePanel_8016730 checks for 3 during the move and writes 3 again on
+    arrival, just before it resolves the panel contact offset, so value 3 marks the state reached when
+    the object lands on its new panel.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectArriveAtFuturePanel checks for 3 when it commits a planned move, and writes 0 when
+    the value is not 3.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801A3DA writes 2 after it marks a contact, and object_applyCollisionHit_801AD9E writes 1
+    when a hit is applied, so the other values come from the contact and hit code.
+open_questions:
+- The game meaning of each value from 0 to 3 is not in the context. It is unclear whether 1 and 2 mean
+  the same kind of contact as 3.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_ContactState in bn6f and cport/src/game;
+  claude haiku description)

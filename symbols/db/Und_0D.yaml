@@ -1,0 +1,26 @@
+name: Und_0D
+address: '0xd'
+kind: struct-field
+status: hypothesis
+summary: Field Und_0D of struct StartScreen (1 byte(s) at 0xd); meaning not yet established.
+struct: StartScreen
+offset: '0xd'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oStartScreen_Und_0D is a 1-byte field at offset 0xd of struct StartScreen.
+  refs:
+  - bn6f/include/structs/StartScreen.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Und_0D[[:space:]].*loc=0xd$' bn6f/include/structs/StartScreen.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oStartScreen_Und_0D' bn6f | grep -v '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oStartScreen_Und_0D in bn6f and cport/src/game; claude
+  haiku description)

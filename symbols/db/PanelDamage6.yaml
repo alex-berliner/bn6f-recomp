@@ -1,0 +1,42 @@
+name: PanelDamage6
+address: '0x8c'
+kind: struct-field
+status: probable
+summary: Damage for panel 6 of a hit, applied straight to the battle object's HP and returned separately
+  from the summed damage for panels 1 to 5.
+struct: CollisionData
+offset: '0x8c'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_PanelDamage6 is a 2-byte field at offset 0x8c of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelDamage6[[:space:]].*loc=0x8c$' bn6f/include/structs/CollisionData.inc
+  result: "182:\tu16 PanelDamage6 // loc=0x8c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battle_801B1C4, calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE,
+    process_collision.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelDamage6' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_801B1C4 loads this halfword and passes it to object_subtractHP, so panel 6 damage is
+    subtracted from the battle object's HP during the per-frame update.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: process_collision passes LD16 of this field to call_object_subtractHP, so the same HP subtraction
+    happens when collision is processed.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE sums panels
+    1 to 5 into FinalDamage and returns that total in r0. It loads this field into r1 as a separate return
+    value and does not add it to the sum.
+open_questions:
+- The context does not say why panel 6 is applied directly to HP while panels 1 to 5 are summed into FinalDamage.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PanelDamage6 in bn6f and cport/src/game;
+  claude haiku description)

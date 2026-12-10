@@ -1,0 +1,46 @@
+name: LayerIndexOverride
+address: '0x16'
+kind: struct-field
+status: probable
+summary: Override value for the overworld player's layer or draw priority. When it is zero the player
+  uses its default layer.
+struct: OWPlayerObject
+offset: '0x16'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWPlayerObject_LayerIndexOverride is a 1-byte field at offset 0x16 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LayerIndexOverride[[:space:]].*loc=0x16$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "24:\tu8 LayerIndexOverride // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from ClearOWPlayerLayerIndexOverride, WriteOWPlayerLayerIndexOverride,
+    clear_ow_player_layer_index_override, owPlayer_spawnInit, owPlayer_spawnInit_body, owPlayer_update_809D348,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_LayerIndexOverride' bn6f |
+    grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_update_809D348 and ow_player_updateCollisionAndPos_809D800 both test this byte and
+    branch when it is nonzero, so they treat nonzero as an active override.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: WriteOWPlayerLayerIndexOverride stores a byte passed in r0 into this field, and ClearOWPlayerLayerIndexOverride
+    stores 0 so the player renders at its default layer again.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_spawnInit resets this byte to 0 when the player is set up.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C port update_player_collision_and_pos reads this byte into a variable named priority, which
+    suggests it sets draw priority.
+open_questions:
+- The C port calls this value priority while the name says layer index, so it is unclear whether it sets
+  a layer or a draw priority. The meaning of each nonzero value is also not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_LayerIndexOverride in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,38 @@
+name: AliveActorTurnIndex
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: One-byte count of alive actors in the turn order. It is used as a count, not as a position.
+struct: BattleState
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_AliveActorTurnIndex is a 1-byte field at offset 0x4 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AliveActorTurnIndex[[:space:]].*loc=0x4$' bn6f/include/structs/BattleState.inc
+  result: "17:\tu8 AliveActorTurnIndex // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from battle_forEachAliveActor, battle_getPhaseMode_800A152,
+    battle_runNextPhase, for_each_alive_actor, run_next_phase, sub_802AD84.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_AliveActorTurnIndex' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_forEachAliveActor passes the value as the count to object_syncField24ToMinOrReset for
+    the alive player list. battle_runNextPhase copies it into AliveAllianceCount and reads it as actor_count.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_802AD84 decrements the field when an actor is removed. battle_getPhaseMode_800A152 tests
+    whether it is zero to choose the phase mode.
+open_questions:
+- 'The name may be wrong: The name says index, but the code uses the value as a count of alive actors.
+  It is copied to AliveAllianceCount and decremented when an actor is removed, which is how a count behaves.'
+- The context does not show whether the turn order list itself is indexed by this value anywhere.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_AliveActorTurnIndex in bn6f and cport/src/game;
+  claude haiku description)

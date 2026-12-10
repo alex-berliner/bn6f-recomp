@@ -1,0 +1,38 @@
+name: PanelDamage3and4
+address: '0x86'
+kind: struct-field
+status: hypothesis
+summary: Panel damage for panels 3 and 4 of a hit, added to the other panel damage slots to tell whether
+  the hit dealt any damage.
+struct: CollisionData
+offset: '0x86'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_PanelDamage3and4 is a 2-byte field at offset 0x86 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelDamage3and4[[:space:]].*loc=0x86$' bn6f/include/structs/CollisionData.inc
+  result: "177:\tu16 PanelDamage3and4 // misaligned // loc=0x86"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from handlePanelDamage_8013F1E.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelDamage3and4' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: handlePanelDamage_8013F1E loads this field with a word load (ldr) from the attacker's collision
+    record and adds it to the panel 1 and 2 total. The panel 5 and 6 value is then added, and the sum
+    is compared with zero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: If the sum is nonzero, the handler updates the AI's 'did damage' latch. So this field counts
+    toward whether the hit actually did damage.
+open_questions:
+- The listed size is 2 bytes, but this field starts at 0x86 and PanelDamage5and6 starts at 0x8a, leaving
+  4 bytes between them. The handler reads it with a word load, so the field may really be 4 bytes long.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PanelDamage3and4 in bn6f and cport/src/game;
+  claude haiku description)

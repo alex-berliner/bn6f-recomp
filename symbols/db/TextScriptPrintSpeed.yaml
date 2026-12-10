@@ -1,0 +1,53 @@
+name: TextScriptPrintSpeed
+address: '0x8'
+kind: struct-field
+status: probable
+summary: Text typing speed for the chatbox. A value of 0 makes text appear instantly, and nonzero values
+  delay each character. The script opcode F1 sets it, and the default is 2 when a script is loaded.
+struct: Chatbox
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_TextScriptPrintSpeed is a 1-byte field at offset 0x8 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextScriptPrintSpeed[[:space:]].*loc=0x8$' bn6f/include/structs/Chatbox.inc
+  result: "21:\tu8 TextScriptPrintSpeed // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from chatbox_F1_textspeed, chatbox_F2_clearmsgbox,
+    chatbox_checkAdvanceTextPrint_8040154, chatbox_config_80408D0, chatbox_interpreteAndDrawDialogChar,
+    chatbox_runScript, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextScriptPrintSpeed' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_F1_textspeed stores the script byte at offset 2 into this field, which is how the F1
+    opcode sets the speed.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript sets this field to 2 when it resets the chatbox and loads a script entry.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_checkAdvanceTextPrint_8040154 tests this field for 0 and skips to the next print phase
+    when it is 0, which matches the comment that 0 means instant.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_F2_clearmsgbox tests this field for 0 and branches around the wait when it is 0.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_interpreteAndDrawDialogChar copies this field into CharInPrint, which looks like a per-character
+    countdown reload.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: clear_msgbox in the C port branches on this field being nonzero.
+open_questions:
+- The time unit for nonzero speed values is not confirmed. The countdown reading from chatbox_interpreteAndDrawDialogChar
+  suggests frames per character, but this is inferred. The purpose of the queued next speed in chatbox_F1_textspeed
+  is also unclear.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_TextScriptPrintSpeed in bn6f and cport/src/game;
+  claude haiku description)

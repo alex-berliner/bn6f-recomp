@@ -1,0 +1,43 @@
+name: AIFlags
+address: '0x44'
+kind: struct-field
+status: probable
+summary: Bit flags word in a battle object's AI data that the AI code sets, clears, and reads to track
+  AI state.
+struct: AIData
+offset: '0x44'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_AIFlags is a 4-byte field at offset 0x44 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AIFlags[[:space:]].*loc=0x44$' bn6f/include/structs/AIData.inc
+  result: "59:\tu32 AIFlags // loc=0x44"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from ClearAIData_Unk_44_Flag, GetAIData_Unk_44_Flag,
+    SetAIData_Unk_44_Flag, read_ai_data_flags, set_ai_data_flags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_AIFlags' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SetAIData_Unk_44_Flag loads the word, ORs in the flag bits, and stores it back, then returns
+    the new value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ClearAIData_Unk_44_Flag loads the word, clears the masked bits with bic, and stores it back,
+    which releases the flag mid-battle.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: GetAIData_Unk_44_Flag returns the word directly, so callers test individual bits from it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: set_ai_data_flags and read_ai_data_flags in the C port treat the same offset as a flags word,
+    ORing new bits in and reading the full value back.
+open_questions:
+- The meaning of each individual bit is not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_AIFlags in bn6f and cport/src/game; claude
+  haiku description)

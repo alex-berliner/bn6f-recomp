@@ -1,0 +1,42 @@
+name: AISubordinateSlot
+address: '0xe'
+kind: struct-field
+status: hypothesis
+summary: Slot number this object holds in the battle alive actor table, or 0xFF when it holds no slot.
+struct: AIData
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_AISubordinateSlot is a 1-byte field at offset 0xe of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AISubordinateSlot[[:space:]].*loc=0xe$' bn6f/include/structs/AIData.inc
+  result: "22:\tu8 AISubordinateSlot // loc=0xe"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines use it, from battleObject_destroy_8016C4E, battle_spawnEnemyObject, destroy_battle_object,
+    sub_800A86E.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_AISubordinateSlot' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnEnemyObject sets the byte to 0xFF when it initializes a new object, so 0xFF is the
+    starting state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_800A86E loads the byte for each occupied actor and skips any actor whose value is 0xFF.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_destroy_8016C4E and destroy_battle_object both test for a value other than 0xFF
+    and then write 0xFF back, which releases the slot when the object is destroyed.
+open_questions:
+- 'The name may be wrong: The code treats the value as a slot in the alive actor list. Nothing shown ties
+  it to a subordinate relationship.'
+- The list that the eight slots index into is not named in the context, and the meaning of subordinate
+  is not established. The full body of sub_800A86E is not shown.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_AISubordinateSlot in bn6f and cport/src/game;
+  claude haiku description)

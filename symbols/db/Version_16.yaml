@@ -1,0 +1,50 @@
+name: Version_16
+address: '0x16'
+kind: struct-field
+status: probable
+summary: The enemy's current version index (form or tier), used to pick palette, costs, table entries
+  and some special behaviour.
+struct: AIData
+offset: '0x16'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_Version_16 is a 1-byte field at offset 0x16 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Version_16[[:space:]].*loc=0x16$' bn6f/include/structs/AIData.inc
+  result: "30:\tu8 Version_16 // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 138 lines use it, from advance_move_step, ai_attackDiagonalPanelSweep, ai_attackGuardStrike,
+    ai_attackStateStep_810A080, ai_attack_guard_strike, ai_battlesweepCycleScriptSelect, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_Version_16' bn6f | grep -v '// symdb:'
+  result: '111 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnEnemyObject copies byte 0 of the spawn data into Version_16, so the field is set
+    when the enemy is created.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: getBattleObjectPalette_800F334 and battle_aiActorKind_getBeastOutCostBase_800FD0A use the value
+    as an index into lookup tables to choose a palette bank and a cost multiplier.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_aiGetVersionedTableEntry_800FE12, battle_getAiDifficultyTier_800FE36 and battle_getSpecialActorSlotIfAiMatches_80EBB78
+    each test whether the value equals 4 to take a special path or match a specific enemy.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: enemy_applyVersionChange_81095D0 reads Version_16 and compares it with Version_17 to decide
+    whether a version swap is needed.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackStateStep_810A080 and sub_810A0D4 index a byte table with Version_16 to choose the
+    version-specific attack.
+open_questions:
+- The meaning of version 4 and the contents of the lookup tables are not in the context, so the exact
+  game effect of each version is unknown.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_Version_16 in bn6f and cport/src/game; claude
+  haiku description)

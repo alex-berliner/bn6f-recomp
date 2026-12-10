@@ -1,0 +1,41 @@
+name: CommandInitialized
+address: '0x6'
+kind: struct-field
+status: probable
+summary: First-run flag for the current cutscene camera command, set once the command has loaded its script
+  parameters.
+struct: CutsceneCameraInfo
+offset: '0x6'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneCameraInfo_CommandInitialized is a 2-byte field at offset 0x6 of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CommandInitialized[[:space:]].*loc=0x6$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: "10:\t\tu16 CommandInitialized // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 25 lines in bn6f and cport/src/game use it, from CutsceneCameraCmd_simple_scroll, CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    CutsceneCameraCmd_smooth_auto_scroll_to_pos, CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player,
+    CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor, CutsceneCameraCmd_wait, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_CommandInitialized' bn6f
+    | grep -v '// symdb:'
+  result: '15 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Each command reads this byte at the start and branches to a path labeled as already initialized
+    when it is nonzero. On the first run it is not set, so the command takes the setup path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: On the first run, each command stores TRUE into this field and then reads its parameters from
+    the camera script, such as a halfword duration in CutsceneCameraCmd_wait or signed halfword deltas
+    or targets in the scroll commands. Later runs skip this setup and continue the motion or timer.
+open_questions:
+- The struct lists this field as 2 bytes, but every access shown is a single-byte load or store (ldrb
+  or strb). It is unknown whether the upper byte is used, and whether the flag is cleared when a command
+  finishes so the next command can initialize.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneCameraInfo_CommandInitialized in bn6f and
+  cport/src/game; claude haiku description)

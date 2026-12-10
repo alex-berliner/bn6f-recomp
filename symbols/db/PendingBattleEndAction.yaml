@@ -1,0 +1,35 @@
+name: PendingBattleEndAction
+address: '0x3a'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit flag that is set to 1 to request the battle-end action, and the main flow acts on it
+  when it is nonzero.
+struct: BattleState
+offset: '0x3a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_PendingBattleEndAction is a 2-byte field at offset 0x3a of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PendingBattleEndAction[[:space:]].*loc=0x3a$' bn6f/include/structs/BattleState.inc
+  result: "72:\tu16 PendingBattleEndAction // loc=0x3a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_updateMainFlow_80080D2, sub_800AAE8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PendingBattleEndAction' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_800AAE8 stores 1 into this field, which sets the request.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateMainFlow_80080D2 loads the field each frame and branches past its handling when
+    the value is 0, so it treats any nonzero value as a pending request.
+open_questions:
+- The specific battle-end action that runs once the flag is set is not shown in these two functions.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_PendingBattleEndAction in bn6f and cport/src/game;
+  claude haiku description)

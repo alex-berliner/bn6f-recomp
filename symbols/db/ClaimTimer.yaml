@@ -1,0 +1,41 @@
+name: ClaimTimer
+address: '0x10'
+kind: struct-field
+status: probable
+summary: A countdown on a panel that is reset to zero when an alliance claims the panel and ticks down
+  each battle update while it is above zero.
+struct: PanelData
+offset: '0x10'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_ClaimTimer is a 2-byte field at offset 0x10 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ClaimTimer[[:space:]].*loc=0x10$' bn6f/include/structs/PanelData.inc
+  result: "19:\tu16 ClaimTimer // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from battle_updatePanels_800C746, object_setPanelAlliance,
+    object_setPanelType, process_battle_panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_ClaimTimer' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setPanelAlliance stores zero into this halfword when it claims a panel for an alliance,
+    and the C version of object_setPanelAlliance does the same.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updatePanels_800C746 loads this halfword, skips the update when it is zero, and otherwise
+    subtracts one and stores it back each battle update.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: process_battle_panels reads this halfword into a cell timer and writes it back, which treats
+    it as the same per cell countdown.
+open_questions:
+- The context does not show what happens when the timer reaches zero, or what the bit test against 4 in
+  battle_updatePanels_800C746 is used for.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPanelData_ClaimTimer in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,31 @@
+name: NumIcons
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: Count of main menu choices shown on the title screen, stored as one byte at init.
+struct: StartScreen
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oStartScreen_NumIcons is a 1-byte field at offset 0xc of struct StartScreen.
+  refs:
+  - bn6f/include/structs/StartScreen.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NumIcons[[:space:]].*loc=0xc$' bn6f/include/structs/StartScreen.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from startScreen_initGfx_802F574.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oStartScreen_NumIcons' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: startScreen_initGfx_802F574 calls GetTitleScreenIconCount and stores the returned byte into
+    NumIcons. The surrounding comment says the menu has 1 to 3 choices depending on save state.
+open_questions:
+- Only one using function is in the context, so the count's use elsewhere is unconfirmed. It is also unclear
+  exactly which save conditions set it to 1, 2, or 3.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oStartScreen_NumIcons in bn6f and cport/src/game;
+  claude haiku description)

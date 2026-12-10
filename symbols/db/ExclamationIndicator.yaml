@@ -1,0 +1,31 @@
+name: ExclamationIndicator
+address: '0x74'
+kind: struct-field
+status: hypothesis
+summary: A one-byte value written for each collision hit, computed from accumulated hit modifiers and
+  stored with a bias of minus one.
+struct: CollisionData
+offset: '0x74'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_ExclamationIndicator is a 1-byte field at offset 0x74 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ExclamationIndicator[[:space:]].*loc=0x74$' bn6f/include/structs/CollisionData.inc
+  result: "159:\tu8 ExclamationIndicator // loc=0x74"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from battle_processCollisionHit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_ExclamationIndicator' bn6f |
+    grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_processCollisionHit adds the result of applyElecOnBubbleMultipler_30074a2 into an accumulator,
+    then stores the accumulator minus one into this byte. The value behaves like a multiplier total, not
+    an on-screen indicator flag.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_ExclamationIndicator in bn6f and cport/src/game;
+  claude haiku description)

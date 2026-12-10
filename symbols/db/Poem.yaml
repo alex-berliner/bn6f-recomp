@@ -1,0 +1,39 @@
+name: Poem
+address: '0x5f'
+kind: struct-field
+status: hypothesis
+summary: A byte in the PET Navi stats that selects the Navi's chatbox line, a joke or poem, shown in place
+  of the map's normal text script.
+struct: NaviStats
+offset: '0x5f'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_Poem is a 1-byte field at offset 0x5f of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Poem[[:space:]].*loc=0x5f$' bn6f/include/structs/NaviStats.inc
+  result: "59:\tu8 Poem // loc=0x5f"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from RunLMessageTextScript.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_Poem' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In the assembly version, the code gets the current PET Navi with GetCurPETNavi, then passes
+    oNaviStats_Poem to GetNaviStatsByte to read this byte. The byte is used to play the Navi's line when
+    the Navi is valid.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C version of RunLMessageTextScript sets R1 to oNaviStats_Poem, which matches the assembly.
+    Both versions are the same function, so they show one usage rather than two independent ones.
+open_questions:
+- 'The name may be wrong: The name says Poem, but the comment for the using function says the line can
+  be a joke or a poem. The name covers only part of what the field selects.'
+- What values this byte can take, and whether it is an index, flag, or ID for a specific line, is not
+  shown in the context. The meaning of 'valid' for the Navi is also not defined here.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_Poem in bn6f and cport/src/game; claude
+  haiku description)

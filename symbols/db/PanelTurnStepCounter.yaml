@@ -1,0 +1,42 @@
+name: PanelTurnStepCounter
+address: '0x16'
+kind: struct-field
+status: probable
+summary: A one-byte step counter that advances once per battle frame, resets when it reaches 0xB4, and
+  gates panel and poison-panel timing.
+struct: BattleState
+offset: '0x16'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_PanelTurnStepCounter is a 1-byte field at offset 0x16 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelTurnStepCounter[[:space:]].*loc=0x16$' bn6f/include/structs/BattleState.inc
+  result: "53:\tu8 PanelTurnStepCounter // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from advance_panel_counters, battle_update_8007A44,
+    object_updatePoisonPanelStatus_801A186, update_poison_panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PanelTurnStepCounter' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_update_8007A44 loads the counter, adds 1, and compares it with 0xB4. When that match
+    occurs, it stores the turn count and clears the counter back to 0.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: advance_panel_counters reads the field, adds 1, and writes it back, matching the per-frame step
+    in battle_update_8007A44.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_updatePoisonPanelStatus_801A186 and update_poison_panel both read the field as a gate
+    for the poison-panel timer, testing whether it is zero.
+open_questions:
+- Why the counter resets at 0xB4 and whether each step equals one frame. The poison-panel gate meaning
+  when the counter is zero or nonzero is not fully clear from the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_PanelTurnStepCounter in bn6f and cport/src/game;
+  claude haiku description)

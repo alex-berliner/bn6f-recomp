@@ -1,0 +1,38 @@
+name: MessageTimer
+address: '0x1d'
+kind: struct-field
+status: hypothesis
+summary: Frame countdown for a battle message. It is set to 10 on each bump, then counts down once per
+  update until it reaches 0.
+struct: BattleState
+offset: '0x1d'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_MessageTimer is a 1-byte field at offset 0x1d of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MessageTimer[[:space:]].*loc=0x1d$' bn6f/include/structs/BattleState.inc
+  result: "60:\tu8 MessageTimer // loc=0x1d"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from battle_bumpTimerAndReloadSubcount_800AE44, battle_updatePhaseState_800AE0C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_MessageTimer' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_bumpTimerAndReloadSubcount_800AE44 writes 0xa to this byte right after it bumps PhaseMessageDelayCounter.
+    The C port does the same with ST8 and the value 10.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updatePhaseState_800AE0C, which is described as a per-frame tick, decrements this byte
+    while it is nonzero. When it is zero, the code branches to reset PhaseMessageDelayCounter. The same
+    function calls eStruct2035280_DrawMessageMode_801E228 just before this check.
+open_questions:
+- The context does not confirm that 10 is a count of frames, although the update function is described
+  as per-frame. The draw routine that runs before the check is only named here, not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_MessageTimer in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,39 @@
+name: SubStepIndex
+address: '0xe'
+kind: struct-field
+status: probable
+summary: The current sub-step of a multi-phase AI attack. It counts through the phases, such as the charge
+  cycles of Beast Strike or the bounce steps of a panel attack.
+struct: AIAttackVars
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_SubStepIndex is a 1-byte field at offset 0xe of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SubStepIndex[[:space:]].*loc=0xe$' bn6f/include/structs/AIData.inc
+  result: "127:\tu8 SubStepIndex // loc=0xe"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 164 lines in bn6f and cport/src/game use it, from aiAttack_advanceSequenceStep_8112E7C, aiAttack_bouncePanelTick_80ECF8E,
+    aiAttack_pickRandomStepOffset_810EF40, aiAttack_spawnAttackObject_810F33C, aiAttack_startOrTickStepPhase_80F7DBA,
+    aiAttack_startTempObjectAttack_80ECF48, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_SubStepIndex' bn6f | grep -v
+    '// symdb:'
+  result: '132 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_beastStrikeStep_80EC5EC increments SubStepIndex and compares it with 3 to move through the
+    charge cycle. ai_placeBeastStrikeEffects branches on it being zero before placing effects.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aiAttack_bouncePanelTick_80ECF8E decrements SubStepIndex each frame and branches when it reaches
+    zero. aiAttack_startTempObjectAttack_80ECF48 sets it to 9 when the attack starts.
+open_questions:
+- battle_onHit adds SubStepIndex to Damage in its tally, which is not explained by the context. The meaning
+  of the values 1 and 9 at setup is also not stated.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_SubStepIndex in bn6f and cport/src/game;
+  claude haiku description)

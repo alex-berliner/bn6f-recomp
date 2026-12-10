@@ -1,0 +1,38 @@
+name: MapBGDescriptorPtr
+address: '0x8'
+kind: struct-field
+status: probable
+summary: A pointer to the BG descriptor for the current map, which gives the map's tilemap and related
+  graphics data.
+struct: MapTilesState200be70
+offset: '0x8'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_MapBGDescriptorPtr is a 4-byte field at offset 0x8 of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MapBGDescriptorPtr[[:space:]].*loc=0x8$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "11:\tu32 MapBGDescriptorPtr // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from decompAndCopyMapTiles_8030472, decomp_and_copy_map_tiles,
+    initMapTilesState_803037c, init_map_tiles_state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_MapBGDescriptorPtr' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initMapTilesState_803037c computes this pointer by indexing a table with the map group and stores
+    it here.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: decompAndCopyMapTiles_8030472 loads this pointer and then reads the tilemap pointer from the
+    descriptor, and decomp_and_copy_map_tiles does the same in C.
+open_questions:
+- The table that the map group indexes into is not in the context, so the descriptor layout beyond the
+  tilemap pointer is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_MapBGDescriptorPtr in bn6f
+  and cport/src/game; claude haiku description)

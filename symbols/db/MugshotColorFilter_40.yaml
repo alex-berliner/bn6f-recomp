@@ -1,0 +1,41 @@
+name: MugshotColorFilter_40
+address: '0x40'
+kind: struct-field
+status: probable
+summary: Counter that drives the mugshot color filter fade. It is set to 0x18C6 when a mugshot is shown
+  and is reduced by 0x421 on each tick.
+struct: Chatbox
+offset: '0x40'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_MugshotColorFilter_40 is a 4-byte field at offset 0x40 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MugshotColorFilter_40[[:space:]].*loc=0x40$' bn6f/include/structs/Chatbox.inc
+  result: "85:\tu32 MugshotColorFilter_40 // loc=0x40"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from chatbox_8040B8C, chatbox_F5_mugshot, chatbox_loadMugshotPortrait_8040B3A,
+    chatbox_process_mugshot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_MugshotColorFilter_40' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_F5_mugshot stores the value 0x18C6 into this field on one path when it sets up the mugshot
+    portrait.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_process_mugshot also stores 0x18C6 into this field when it processes the mugshot.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_8040B8C loads this field on each tick, subtracts 0x421 from it, and keeps the result
+    in r4. It also loads the field and passes it on to chatbox_maskFlags_3e with mask 4.
+open_questions:
+- The context does not show whether this value is a fade timer or a palette blend level, or what chatbox_maskFlags_3e
+  does with the loaded value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_MugshotColorFilter_40 in bn6f and cport/src/game;
+  claude haiku description)

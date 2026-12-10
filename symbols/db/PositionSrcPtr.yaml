@@ -1,0 +1,42 @@
+name: PositionSrcPtr
+address: '0x14'
+kind: struct-field
+status: probable
+summary: Pointer to a source block holding a camera position (X, Y, Z) that the camera can load from.
+struct: Camera
+offset: '0x14'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_PositionSrcPtr is a 4-byte field at offset 0x14 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PositionSrcPtr[[:space:]].*loc=0x14$' bn6f/include/structs/Camera.inc
+  result: "18:\tu32 PositionSrcPtr // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from camera_LoadPositionFromSource_8030126, camera_init,
+    camera_init_802FF4C, camera_writeUnk03_14_80301b2, nullsub_7.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_PositionSrcPtr' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_LoadPositionFromSource_8030126 loads this pointer into r7, reads the first word through
+    it, and stores that value into the camera X field, so it treats the pointer as a position data block.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_writeUnk03_14_80301b2 stores the word passed in r1 into this field, so callers set the
+    pointer to a position source block.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_init_802FF4C saves this pointer before setup and restores it afterward, so the value
+    is kept unchanged during map initialization. camera_init in the C port does the same read and write
+    back.
+open_questions:
+- The layout of the Y and Z values inside the source block is not shown. It is also unknown which code
+  provides the pointer for each map or event.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_PositionSrcPtr in bn6f and cport/src/game;
+  claude haiku description)

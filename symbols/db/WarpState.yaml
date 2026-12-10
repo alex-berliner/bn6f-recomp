@@ -1,0 +1,50 @@
+name: WarpState
+address: '0x10'
+kind: struct-field
+status: probable
+summary: 'Phase byte of the overworld warp state machine: 0 means idle, 1 means a warp has been armed
+  or triggered, and 2 means the warp is being finalised before the destination map loads.'
+struct: Warp2011bb0
+offset: '0x10'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oWarp2011bb0_WarpState is a 1-byte field at offset 0x10 of struct Warp2011bb0.
+  refs:
+  - bn6f/include/structs/Warp2011bb0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+WarpState[[:space:]].*loc=0x10$' bn6f/include/structs/Warp2011bb0.inc
+  result: "17:\tu8 WarpState // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from EnterMap, arm_pending_transition, check_map_warp_start,
+    enter_map, map_triggerEnterMapOnWarp_8005C04, owMap_checkWarpTrigger_80058D0, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oWarp2011bb0_WarpState' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: EnterMap writes 0 to WarpState while preparing the overworld, and enter_map does the same in
+    C, so 0 is the reset or idle value. warp_LoadCurrentAndReadUnk10_8005F28 compares the byte with 0
+    and sets flags on it, so callers can test whether a warp is in progress.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: warp_ArmPendingTransition_8005EEC writes 1 and stores the warp index in the same struct when
+    it arms a chosen warp. arm_pending_transition writes WARP_STATE_PENDING, which the code treats as
+    the armed step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owMap_checkWarpTrigger_80058D0 writes 1 when it consumes a coordinate trigger and dispatches
+    a warp cutscene, and check_map_warp_start in C writes the same value, so 1 marks a warp that has started.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: map_triggerEnterMapOnWarp_8005C04 writes 2 after it tears down the leaving map's entities and
+    installs the chosen warp entry, and trigger_enter_map_on_warp writes the same value in C. It also
+    reads the warp X and Y fields in the same routine, so 2 marks the finalising step.
+open_questions:
+- The context does not show the numeric value of WARP_STATE_PENDING, so the mapping of that constant to
+  1 is inferred from the assembly. It is also unclear how the nine warp cutscene routines use this byte,
+  and whether any other values exist beyond 0, 1 and 2.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oWarp2011bb0_WarpState in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,43 @@
+name: BattlePaused
+address: '0xa'
+kind: struct-field
+status: probable
+summary: A one byte flag that is 1 while the battle is paused, which stops battle objects and overworld
+  objects from updating each frame.
+struct: GameState
+offset: '0xa'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_BattlePaused is a 1-byte field at offset 0xa of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattlePaused[[:space:]].*loc=0xa$' bn6f/include/structs/GameState.inc
+  result: "34:\tu8 BattlePaused // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 21 lines in bn6f and cport/src/game use it, from PauseBattle, RunBattleObjectLogic, TryUpdateEachOWPlayerObject_8003BA2,
+    TryUpdateEachOverworldMapObject_80048D2, TryUpdateEachOverworldNPCObject_800461E, UnpauseBattle, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_BattlePaused' bn6f | grep -v '//
+    symdb:'
+  result: '10 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: RunBattleObjectLogic, TryUpdateEachOWPlayerObject_8003BA2, TryUpdateEachOverworldNPCObject_800461E,
+    and TryUpdateEachOverworldMapObject_80048D2 each load this byte and skip their per-frame update when
+    it is set, so it works as a pause gate.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_update_8007A44 also checks the byte each frame and jumps past the rest of the battle
+    update when it is set.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: PauseBattle writes 1 to the byte, and UnpauseBattle writes 0. battle_state_tick_8007CA0 and
+    scenario_prepareEnterMap_8004D48 write 0 during battle teardown and when entering a new location.
+open_questions:
+- The name suggests battle only, but the same flag also stops overworld player, NPC, and map object updates.
+  It is not clear whether the overworld stop is intended or a side effect.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_BattlePaused in bn6f and cport/src/game;
+  claude haiku description)

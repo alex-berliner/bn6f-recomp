@@ -1,0 +1,40 @@
+name: HitEffect
+address: '0x9'
+kind: struct-field
+status: probable
+summary: The visual hit effect type for a collision on this object. A value of 0xff means no hit effect
+  is spawned.
+struct: CollisionData
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_HitEffect is a 1-byte field at offset 0x9 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitEffect[[:space:]].*loc=0x9$' bn6f/include/structs/CollisionData.inc
+  result: "102:\tu8 HitEffect // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from battleObject_spawnHitEffectAtPanel_801A100,
+    battle_setCollisionHitEffectFromElement, object_setCollisionHitEffect, object_spawnCollisionEffect,
+    set_hit_effect_from_element.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitEffect' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_spawnCollisionEffect and battleObject_spawnHitEffectAtPanel_801A100 both load this byte
+    and return early when it equals 0xff, so 0xff is treated as no effect. Otherwise they spawn the hit-effect
+    object at the battle object's position or panel.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setCollisionHitEffect stores a value passed in r0 into this byte, and battle_setCollisionHitEffectFromElement
+    stores the low nibble of the object's element field here. Both treat the byte as an effect kind chosen
+    when the hit is set up.
+open_questions:
+- The mapping from byte values to specific visual effects is not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_HitEffect in bn6f and cport/src/game;
+  claude haiku description)

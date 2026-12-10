@@ -1,0 +1,45 @@
+name: Barrier
+address: '0x6'
+kind: struct-field
+status: probable
+summary: Barrier type id of the active barrier on a battle object. Zero means no barrier, and a nonzero
+  value means a barrier is up.
+struct: CollisionData
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_Barrier is a 1-byte field at offset 0x6 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Barrier[[:space:]].*loc=0x6$' bn6f/include/structs/CollisionData.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 23 lines in bn6f and cport/src/game use it, from apply_barrier_damage, battleObject_updateBarrierStatus_801A802,
+    battle_addBarrierHitAdjust_800F1DC, battle_barrierLatchPlayAnim, battle_clearAIDataAndBarrier_801A7F4,
+    battle_hitEffectUpdate, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_Barrier' bn6f | grep -v '//
+    symdb:'
+  result: '14 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_installBarrier stores the barrier type id into Barrier, then uses that id as an index
+    into battleBarrierIndexTable to copy the barrier index and related values. This shows the field holds
+    a type id, not a simple flag.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clearAIDataAndBarrier_801A7F4 writes zero to Barrier, and battleObject_updateBarrierStatus_801A802
+    writes 0x10 to it in one path and resets the barrier HP. Both change the barrier state over time.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_addBarrierHitAdjust_800F1DC, battle_processBarrierOnHit, battle_hitEffectUpdate, and
+    battle_barrierLatchPlayAnim each load Barrier and compare it with zero. A nonzero result means the
+    object is protected, which changes hit damage, the hit effect, or the next action.
+open_questions:
+- What the value 0x10 means in battleObject_updateBarrierStatus_801A802 and how the full range of barrier
+  type ids maps to barrier kinds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_Barrier in bn6f and cport/src/game;
+  claude haiku description)

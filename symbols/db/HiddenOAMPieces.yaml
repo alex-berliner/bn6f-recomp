@@ -1,0 +1,44 @@
+name: HiddenOAMPieces
+address: '0x68'
+kind: struct-field
+status: probable
+summary: Bitfield of OAM pieces of the NPC sprite that are hidden. Script commands set or clear single
+  bits, and sprite setup can preload the top byte from a variation table.
+struct: OverworldNPCObject
+offset: '0x68'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_HiddenOAMPieces is a 4-byte field at offset 0x68 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HiddenOAMPieces[[:space:]].*loc=0x68$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "115:\tu32 HiddenOAMPieces // loc=0x68"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 16 lines in bn6f and cport/src/game use it, from NPCCommand_clear_individual_hidden_oam_piece,
+    NPCCommand_set_individual_hidden_oam_piece, NPCCommand_set_sprite, NPCCommand_write_hidden_oam_pieces,
+    npc_init_809E590, npc_standard_809E5E2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_HiddenOAMPieces' bn6f |
+    grep -v '// symdb:'
+  result: '10 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_set_sprite loads a byte from OverworldNPCSpriteVariations, shifts it left by 24 bits,
+    and stores it here. This sets the upper byte of the mask for that sprite.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_write_hidden_oam_pieces reads a 32-bit operand from the script and stores it directly.
+    NPCCommand_set_individual_hidden_oam_piece ORs one bit into the field, and NPCCommand_clear_individual_hidden_oam_piece
+    ANDs one bit out.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_standard_809E5E2 compares this field with HiddenOAMPiecesUpdate every frame. npc_init_809E590
+    zeroes it when the NPC is set up.
+open_questions:
+- Which bit corresponds to which OAM piece of the sprite is not stated in the context. The exact bit-to-piece
+  mapping is still unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_HiddenOAMPieces in bn6f and cport/src/game;
+  claude haiku description)

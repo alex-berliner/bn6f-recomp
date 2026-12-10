@@ -1,0 +1,39 @@
+name: OWPlayerNaviColorShader
+address: '0x6'
+kind: struct-field
+status: probable
+summary: A 16-bit color shader id for the overworld player's navi sprite, set by the game and applied
+  while the player is on the overworld.
+struct: S2000aa0
+offset: '0x6'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2000aa0_OWPlayerNaviColorShader is a 2-byte field at offset 0x6 of struct S2000aa0.
+  refs:
+  - bn6f/include/structs/S2000aa0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OWPlayerNaviColorShader[[:space:]].*loc=0x6$' bn6f/include/structs/S2000aa0.inc
+  result: "15:\tu16 OWPlayerNaviColorShader // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from SetOWPlayerNaviColorShader, owPlayer_main, set_default_ow_player_navi_color_shader,
+    set_ow_player_navi_color_shader.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2000aa0_OWPlayerNaviColorShader' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SetOWPlayerNaviColorShader and set_ow_player_navi_color_shader store a color shader id into
+    this field, and set_default_ow_player_navi_color_shader resets it to 0, so the writers all treat it
+    as a color shader id.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_main loads this halfword, compares it with 0, and branches, so a zero value takes a
+    different path than a non-zero shader id.
+open_questions:
+- The branch taken in owPlayer_main when the value is zero is not shown in the context, and the exact
+  effect of each shader id is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2000aa0_OWPlayerNaviColorShader in bn6f and cport/src/game;
+  claude haiku description)

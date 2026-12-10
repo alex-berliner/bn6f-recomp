@@ -1,0 +1,43 @@
+name: BeastOutLockoutTimer
+address: '0xf'
+kind: struct-field
+status: probable
+summary: Countdown that blocks a battle object from beast out while it is above zero. The value 0xFF disables
+  the countdown.
+struct: AIData
+offset: '0xf'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_BeastOutLockoutTimer is a 1-byte field at offset 0xf of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BeastOutLockoutTimer[[:space:]].*loc=0xf$' bn6f/include/structs/AIData.inc
+  result: "23:\tu8 BeastOutLockoutTimer // loc=0xf"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines use it, from battle_TickAIDataTimer0f_8015A16, battle_endSequenceTickAndAdvance_8009338,
+    canBattleObjectBeastOut_80159C6, can_battle_object_beast_out, lock_beast_out, tick_beast_out_lockout.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_BeastOutLockoutTimer' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_endSequenceTickAndAdvance_8009338 writes 1 to the byte during the battle end sequence,
+    and lock_beast_out does the same in the C port.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: canBattleObjectBeastOut_80159C6 fails when the byte is nonzero. Otherwise it writes 2 to the
+    byte before checking the Navi transformation state, and can_battle_object_beast_out does the same
+    in the C port.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_TickAIDataTimer0f_8015A16 leaves the byte alone when it is 0xFF. Otherwise it decrements
+    the byte while it is nonzero, and tick_beast_out_lockout reads it the same way.
+open_questions:
+- The tick condition involving navi stats byte 0x29 is cut off in the context. The reason the battle end
+  sequence sets the value to 1 is not shown.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_BeastOutLockoutTimer in bn6f and cport/src/game;
+  claude haiku description)

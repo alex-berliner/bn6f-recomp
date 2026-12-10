@@ -1,0 +1,42 @@
+name: AttackTeardownScratch
+address: '0x1a'
+kind: struct-field
+status: probable
+summary: Scratch byte used while an AI attack is torn down. Attack exit code clears it, and the AI action
+  pickers read it to tell whether a teardown is in progress.
+struct: AIData
+offset: '0x1a'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_AttackTeardownScratch is a 1-byte field at offset 0x1a of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AttackTeardownScratch[[:space:]].*loc=0x1a$' bn6f/include/structs/AIData.inc
+  result: "34:\tu8 AttackTeardownScratch // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from ai_attackStepRunDecrement_80EB1C4, ai_attack_step_run_decrement,
+    ai_handle_normal_turn, object_exitAttackState_801171C, playerAI_sub_80F0354.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_AttackTeardownScratch' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_exitAttackState_801171C writes 0 to the byte during attack teardown, next to the call
+    that clears the AI data flags.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackStepRunDecrement_80EB1C4 also clears the byte in its assembly path before checking
+    the mystery data helper, so the attack step path ends the attack the same way.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: playerAI_sub_80F0354 loads the byte and branches on whether it is zero, and ai_handle_normal_turn
+    reads it into a teardown value. Both use it as a pending or done marker.
+open_questions:
+- The C listing of ai_attack_step_run_decrement stores a boost value into this byte instead of zero, so
+  the full set of values and what each one means is not clear from the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIData_AttackTeardownScratch in bn6f and cport/src/game;
+  claude haiku description)

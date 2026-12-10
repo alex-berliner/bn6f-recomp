@@ -1,0 +1,36 @@
+name: CutsceneVarIndexToWaitFor
+address: '0x80'
+kind: struct-field
+status: hypothesis
+summary: Selects which cutscene variable the NPC waits on, by index into the cutscene state.
+struct: OverworldNPCObject
+offset: '0x80'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_CutsceneVarIndexToWaitFor is a 4-byte field at offset 0x80 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CutsceneVarIndexToWaitFor[[:space:]].*loc=0x80$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "127:\t\tu32 CutsceneVarIndexToWaitFor // loc=0x80"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from NPCCommand_wait_cutscene_var, npc_waitCutsceneVar_809ea82.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CutsceneVarIndexToWaitFor'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_waitCutsceneVar_809ea82 loads this field and uses it as an index into the cutscene state
+    (ldrb r0,[r4,r0]) to read the variable it waits on.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_wait_cutscene_var stores the first byte of the script command argument into this
+    field when the wait starts.
+open_questions:
+- What the cutscene state array holds and which cutscene variables are commonly watched is not shown in
+  the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CutsceneVarIndexToWaitFor in
+  bn6f and cport/src/game; claude haiku description)

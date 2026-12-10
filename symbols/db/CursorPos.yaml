@@ -1,0 +1,50 @@
+name: CursorPos
+address: '0x20'
+kind: struct-field
+status: probable
+summary: Index of the request row the player has highlighted on the BBS board, relative to the top of
+  the visible page.
+struct: ReqBBSGui
+offset: '0x20'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_CursorPos is a 2-byte field at offset 0x20 of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CursorPos[[:space:]].*loc=0x20$' bn6f/include/structs/ReqBBSGui.inc
+  result: "29:\tu16 CursorPos // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from render_selected_entry_header, reqBBS_813ED60,
+    reqBBS_813ED98, reqBBS_drawHeaderText, reqBBS_draw_813E188, reqBBS_draw_813E224, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_CursorPos' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_drawHeaderText, reqBBS_renderSelectedEntry_HeaderText, reqBBS_draw_813E224 and reqBBS_draw_813E2AC
+    each add CursorPos to PagePos to get the request entry index into reqBBS_eRequestEntriesIDs. So the
+    entry under the cursor is found this way.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_813ED98 reads CursorPos as the current cursor and moves it up or down the list. It uses
+    totalNewRequests in the same routine to keep the move in range.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_813ED60 writes a new CursorPos when the entry at the given index has its event flag set,
+    so the cursor jumps to that entry.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_draw_813E188 copies CursorPos into the RO_cursorPos field at offset 0x22 every frame,
+    so the read-only copy follows the cursor.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_static_draw_813E0F8 sets CursorPos to 0 when the BBS screen is entered, so the cursor
+    starts on the first row.
+open_questions:
+- The exact upper limit of the cursor range is not shown in the context. It is only known to be bounded
+  in reqBBS_813ED98 by totalNewRequests, and the row count of the visible page is not stated here.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_CursorPos in bn6f and cport/src/game;
+  claude haiku description)

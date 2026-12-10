@@ -1,0 +1,40 @@
+name: ChipsHeld
+address: '0x1a'
+kind: struct-field
+status: probable
+summary: Number of chips the battle object still holds in hand. When the last chip is used up, the selected
+  chip slot is cleared to the no chip marker.
+struct: BattleObject
+offset: '0x1a'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_ChipsHeld is a 1-byte field at offset 0x1a of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChipsHeld[[:space:]].*loc=0x1a$' bn6f/include/structs/BattleObject.inc
+  result: "86:\tu8 ChipsHeld  // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 26 lines in bn6f and cport/src/game use it, from battleObject_clearChipSelectionOnAirShoe_801A2CC,
+    battleObject_decrementChipHeldAndClearChip_800F322, battleObject_destroy, battleObject_destroy_80170E4,
+    battle_defeatObject, battle_destroyBattleObject_801741C, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_ChipsHeld' bn6f | grep -v '//
+    symdb:'
+  result: '15 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: setChipsForPlayerObject_800FDEA stores the hand count from the alliance onto the object. battle_teardownObject_80165F8
+    and battle_defeatObject clear it to 0 when the object is removed.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_decrementChipHeldAndClearChip_800F322 subtracts 1 each time a chip is used. When
+    the count reaches zero, it clears the chip field to 0xFFFF. The chip selection and attack-parameter
+    readers all load it into r3 to report how many chips remain.
+open_questions:
+- What the values passed in r1 and r2 mean in the chip reader functions, and whether r3 is always the
+  remaining count in each caller.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_ChipsHeld in bn6f and cport/src/game;
+  claude haiku description)

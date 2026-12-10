@@ -1,0 +1,27 @@
+name: UnusedGarbage
+address: '0x90'
+kind: struct-field
+status: hypothesis
+summary: Field UnusedGarbage of struct Toolkit (4 byte(s) at 0x90); meaning not yet established.
+struct: Toolkit
+offset: '0x90'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oToolkit_UnusedGarbage is a 4-byte field at offset 0x90 of struct Toolkit.
+  refs:
+  - bn6f/include/structs/Toolkit.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+UnusedGarbage[[:space:]].*loc=0x90$' bn6f/include/structs/Toolkit.inc
+  result: "43:\tu32 UnusedGarbage // loc=0x90"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oToolkit_UnusedGarbage' bn6f | grep -v '//
+    symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oToolkit_UnusedGarbage in bn6f and cport/src/game;
+  claude haiku description)

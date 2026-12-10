@@ -1,0 +1,42 @@
+name: OWPlayerNaviVerticalCompress
+address: '0x1'
+kind: struct-field
+status: probable
+summary: The vertical squash or compression amount applied to the overworld player navi sprite.
+struct: S2000aa0
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2000aa0_OWPlayerNaviVerticalCompress is a 1-byte field at offset 0x1 of struct S2000aa0.
+  refs:
+  - bn6f/include/structs/S2000aa0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OWPlayerNaviVerticalCompress[[:space:]].*loc=0x1$'
+    bn6f/include/structs/S2000aa0.inc
+  result: "8:\tu8 OWPlayerNaviVerticalCompress // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from get_owPlayerNaviCompressRotation, owPlayer_main,
+    owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc, owPlayer_setS2000aa0_param0x0to0x2_809e2c8, store_ow_navi_sprite_transform,
+    store_ow_player_navi_params.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2000aa0_OWPlayerNaviVerticalCompress' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_setS2000aa0_param0x0to0x2_809e2c8 stores the second argument (r1) into this byte, and
+    the getter get_owPlayerNaviCompressRotation returns it as the second result.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_main loads this byte as the third value passed to the sprite transform step, alongside
+    the horizontal compress and rotation values.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc adds a signed offset to this byte, and the C functions
+    store_ow_navi_sprite_transform and store_ow_player_navi_params write it, so it is shared by both paths.
+open_questions:
+- The units, the default value, and the exact effect on the sprite are not shown in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2000aa0_OWPlayerNaviVerticalCompress in bn6f and
+  cport/src/game; claude haiku description)

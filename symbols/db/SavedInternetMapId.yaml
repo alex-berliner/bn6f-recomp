@@ -1,0 +1,36 @@
+name: SavedInternetMapId
+address: '0x58'
+kind: struct-field
+status: probable
+summary: Holds the map ID of the place the player returns to after leaving the internet area.
+struct: GameState
+offset: '0x58'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_SavedInternetMapId is a 4-byte field at offset 0x58 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedInternetMapId[[:space:]].*loc=0x58$' bn6f/include/structs/GameState.inc
+  result: "69:\tu32 SavedInternetMapId // loc=0x58"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from map_triggerEnterMapOnWarp_8005C04, ow_saveInternetReturnPosition,
+    trigger_enter_map_on_warp.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_SavedInternetMapId' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_saveInternetReturnPosition stores register r4 into this field as the saved map ID, after
+    the internet position and facing direction.}
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: map_triggerEnterMapOnWarp_8005C04 loads the field into r6 during the warp, and trigger_enter_map_on_warp
+    reads it as target_map_id.
+open_questions:
+- The excerpts do not show how the map ID is matched to a warp entry when the warp is installed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_SavedInternetMapId in bn6f and cport/src/game;
+  claude haiku description)

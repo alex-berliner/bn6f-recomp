@@ -1,0 +1,36 @@
+name: AIScratchByte
+address: '0xb'
+kind: struct-field
+status: hypothesis
+summary: The navi's current AI state, kept between frames and chosen from a weighted state table.
+struct: AIData
+offset: '0xb'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_AIScratchByte is a 1-byte field at offset 0xb of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AIScratchByte[[:space:]].*loc=0xb$' bn6f/include/structs/AIData.inc
+  result: "19:\tu8 AIScratchByte // loc=0xb"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines use it, from ai_navi_update, battle_naviAI_tick_8013DA0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_AIScratchByte' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_naviAI_tick_8013DA0 loads the byte as the current state, then stores a new value picked
+    from a 16-slot weighted table and checks it against 2.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_navi_update reads the byte as current_state and writes new_state back to it, so the state
+    carries over from one update to the next.
+open_questions:
+- 'The name may be wrong: The name suggests a temporary scratch value, but the byte holds the navi''s
+  persistent AI state.'
+- The context does not list what each state number means or what the 2 check does.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_AIScratchByte in bn6f and cport/src/game;
+  claude haiku description)

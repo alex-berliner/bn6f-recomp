@@ -1,0 +1,41 @@
+name: SavedRealWorldZ
+address: '0x3c'
+kind: struct-field
+status: probable
+summary: The saved Z layer of the player in the real world. Its zero or nonzero state decides which event
+  flags and map paths are used.
+struct: GameState
+offset: '0x3c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_SavedRealWorldZ is a 4-byte field at offset 0x3c of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedRealWorldZ[[:space:]].*loc=0x3c$' bn6f/include/structs/GameState.inc
+  result: "60:\tu32 SavedRealWorldZ // loc=0x3c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from homePages_updateEventFlags8E8F_806C532, initNewGameData_8004DF0,
+    init_new_game_data, map_triggerEnterMapOnWarp_8005C04, saveRealWorldPos_8001092, save_real_world_position,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_SavedRealWorldZ' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 4 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/maps/Comps2/loader.s, bn6f/maps/HomePages/loader.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: saveRealWorldPos_8001092 stores the Z layer into this field, and save_real_world_position writes
+    z to it. init_new_game_data and initNewGameData_8004DF0 reset it to 0, and trigger_enter_map_on_warp
+    reads it back with LD32 into z.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_806FF94 branches when the value is zero, update_event_flags_8e_8f runs its branch when the
+    value equals zero, and homePages_updateEventFlags8E8F_806C532 branches when it is nonzero. These checks
+    show the field works as a zero or nonzero switch on the saved layer.
+open_questions:
+- The context does not say what the nonzero values mean, and the homePages description is cut off before
+  its full skip condition.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_SavedRealWorldZ in bn6f and cport/src/game;
+  claude haiku description)

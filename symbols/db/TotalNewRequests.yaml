@@ -1,0 +1,27 @@
+name: TotalNewRequests
+address: '0x1e'
+kind: struct-field
+status: hypothesis
+summary: Field TotalNewRequests of struct ReqBBSGui (2 byte(s) at 0x1e); meaning not yet established.
+struct: ReqBBSGui
+offset: '0x1e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_TotalNewRequests is a 2-byte field at offset 0x1e of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TotalNewRequests[[:space:]].*loc=0x1e$' bn6f/include/structs/ReqBBSGui.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_TotalNewRequests' bn6f | grep -v
+    '// symdb:'
+  result: no lines
+open_questions:
+- Nothing uses it by name; a user would settle what it holds.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_TotalNewRequests in bn6f and cport/src/game;
+  claude haiku description)

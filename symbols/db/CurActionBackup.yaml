@@ -1,0 +1,37 @@
+name: CurActionBackup
+address: '0x1d'
+kind: struct-field
+status: hypothesis
+summary: One-byte copy of the NPC's current action, saved when the NPC enters the chatbox state and restored
+  when it returns to standard state.
+struct: OverworldNPCObject
+offset: '0x1d'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_CurActionBackup is a 1-byte field at offset 0x1d of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurActionBackup[[:space:]].*loc=0x1d$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "68:\tu8 CurActionBackup // loc=0x1d"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from npc_beginChatboxState_809F5FC, npc_resetToStandardState_809F612.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CurActionBackup' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_beginChatboxState_809F5FC copies CurAction into CurActionBackup before the conversation
+    starts, so the action is saved while the NPC is in the chatbox state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_resetToStandardState_809F612 copies CurActionBackup back into CurAction after the interaction,
+    so the saved action is restored when the NPC returns to its standard state.
+open_questions:
+- The context does not show which action values exist or what the NPC does with the restored action beyond
+  the reset path.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CurActionBackup in bn6f and cport/src/game;
+  claude haiku description)

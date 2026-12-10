@@ -1,0 +1,38 @@
+name: TickCounter
+address: '0x14'
+kind: struct-field
+status: hypothesis
+summary: A frame counter for the custom menu state machine. It counts from 0 to 63 and then wraps, and
+  the state machine uses the wrap point as a once-per-64-frame tick.
+struct: S20364C0
+offset: '0x14'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_TickCounter is a 1-byte field at offset 0x14 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TickCounter[[:space:]].*loc=0x14$' bn6f/include/structs/S20364C0.inc
+  result: "28:\tu8 TickCounter // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from custMenu_dispatchState, custMenu_dispatchState_802A2B0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_TickCounter' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenu_dispatchState_802A2B0 loads this byte, adds 1, masks it with 0x3F, and stores it back.
+    The following bne skips the rest of the routine unless the masked value is zero, so the rest runs
+    once every 64 frames.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'The C version custMenu_dispatchState does the same thing: it adds 1 to the field, masks it
+    with 0x3F, and stores the result back. The two entries are the same routine under different names,
+    so they do not count as two separate using functions.'
+open_questions:
+- What the once-per-64-frame action does when the counter wraps, since the code after the bne check is
+  not in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_TickCounter in bn6f and cport/src/game;
+  claude haiku description)

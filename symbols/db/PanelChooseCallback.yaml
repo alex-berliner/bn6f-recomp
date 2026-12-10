@@ -1,0 +1,47 @@
+name: PanelChooseCallback
+address: '0x28'
+kind: struct-field
+status: probable
+summary: Function pointer to the routine that picks the target panel for the current AI attack, called
+  with the target object.
+struct: AIAttackVars
+offset: '0x28'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_PanelChooseCallback is a 4-byte field at offset 0x28 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelChooseCallback[[:space:]].*loc=0x28$' bn6f/include/structs/AIData.inc
+  result: "141:\tu32 PanelChooseCallback // loc=0x28"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 246 lines in bn6f and cport/src/game use it, from aiAttackStepChooseMovePanel_80FEE44, aiAttack_choosePanelAndReserve_80FD5D8,
+    aiAttack_glideToChosenPanel_80FE130, aiAttack_pickPanelAndWarpStep_8109D08, aiAttack_selectPanelAndStartMove_81127E8,
+    aiAttack_selectPanelAndStartSlide_80FD748, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_PanelChooseCallback' bn6f | grep
+    -v '// symdb:'
+  result: '215 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackStepTargetPanel loads this field and calls it through bx r1 with TargetObjectPtr, asking
+    for a target panel before it reserves that panel and arms the attack.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80F2EF4 and sub_80F2FE4 make the same kind of call, passing the target object pointer or
+    a panel parameter to the callback.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackCheckRow calls the callback and compares the row it returns with the target object's
+    PanelY to choose between two hit outcomes.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_initAttackSelection and ai_selectTurnPhaseAttack store panel routines (object_pickFilteredPanel+1,
+    object_checkTargetColumnPanels+1, sub_80F36A2+1) into this field when they pick an attack.
+open_questions:
+- ai_pickAttackChip and ai_selectNaviChip also load this field during their input-matching steps, which
+  does not fit a panel callback. It is unclear whether the field is reused there as a different value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_PanelChooseCallback in bn6f and cport/src/game;
+  claude haiku description)

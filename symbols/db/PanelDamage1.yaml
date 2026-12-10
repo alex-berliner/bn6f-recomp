@@ -1,0 +1,40 @@
+name: PanelDamage1
+address: '0x82'
+kind: struct-field
+status: probable
+summary: Damage recorded for the first panel damage slot of a battle object's collision data, one of five
+  slots summed into FinalDamage.
+struct: CollisionData
+offset: '0x82'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_PanelDamage1 is a 2-byte field at offset 0x82 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelDamage1[[:space:]].*loc=0x82$' bn6f/include/structs/CollisionData.inc
+  result: "167:\tu16 PanelDamage1 // loc=0x82"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 24 lines in bn6f and cport/src/game use it, from battle_processCollisionHit, calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE,
+    clear_collision_damage, handlePanelDamage_8013F1E, handle_panel_damage, hiveBlockHappensHere_802CEF4,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelDamage1' bn6f | grep -v
+    '// symdb:'
+  result: '19 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The damage summing routines start at this slot and loop over five entries, which makes PanelDamage1
+    through PanelDamage5 the slots added into FinalDamage while PanelDamage6 is returned separately.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_processCollisionHit adds the hit damage to this halfword, and handlePanelDamage_8013F1E
+    and hiveBlockHappensHere_802CEF4 read it as part of the panel damage state after a hit.
+open_questions:
+- The code in handlePanelDamage_8013F1E reads this slot as a combined pair with PanelDamage2 and a comment
+  mentions misaligned word reads, while its description says three slots are summed. It is unclear which
+  panel index this slot maps to in game terms.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PanelDamage1 in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,44 @@
+name: StepTimer
+address: '0x10'
+kind: struct-field
+status: probable
+summary: Countdown timer for the current step of an enemy AI attack, set to a delay value and counted
+  down each tick until the step fires.
+struct: AIAttackVars
+offset: '0x10'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_StepTimer is a 2-byte field at offset 0x10 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StepTimer[[:space:]].*loc=0x10$' bn6f/include/structs/AIData.inc
+  result: "129:\tu16 StepTimer // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3358 lines in bn6f and cport/src/game use it, from advance_attack, advance_attack_step, advance_attack_step_sub_80F7F7C,
+    advance_move_step, advance_throw, aiAttackObject_commitApproach_80FD7A8, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_StepTimer' bn6f | grep -v '//
+    symdb:'
+  result: '2726 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aiAttack_windUpAndFlashTick_8014B98 and battle_aiAttackFireStep_8014D70 subtract 1 from the
+    timer each tick, and when it goes negative or zero they run the attack's firing or wind-up end path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Several functions load a fixed value such as 6, 10, 0x14 or 0x1e into the timer when a step
+    starts, so each step has its own delay.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_stepMoveAttackToTargetPanel and ai_panelLineAttackStep branch on the timer after storing
+    it, so the step only fires when the countdown has finished.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502 copies ChargeCycles into StepTimer,
+    which shows the timer is the live countdown for the current wait.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_StepTimer in bn6f and cport/src/game;
+  claude haiku description)

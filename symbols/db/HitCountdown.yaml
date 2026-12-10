@@ -1,0 +1,42 @@
+name: HitCountdown
+address: '0x26'
+kind: struct-field
+status: probable
+summary: A frame countdown for a pending hit on the object. While it runs, the object's collision state
+  is marked as active.
+struct: CollisionData
+offset: '0x26'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_HitCountdown is a 2-byte field at offset 0x26 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitCountdown[[:space:]].*loc=0x26$' bn6f/include/structs/CollisionData.inc
+  result: "137:\tu16 HitCountdown // loc=0x26"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from battle_objectClearPendingHitIfCollisionProcessed_8010198,
+    battle_object_clear_pending_hit_if_collision_processed, battle_resetCollisionState, battle_resetCollisionState_80101C4,
+    battle_startHitCountdown, battle_tickCollisionTimer_8010162, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitCountdown' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_startHitCountdown stores a value here and sets the OBJECT_FLAGS_UNK_4 flag. battle_resetCollisionState_80101C4
+    writes 0 here and clears the same flag bit 4.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_tickCollisionTimer_8010162 and tick_collision_timer count this field down once per tick.
+    When it hits zero, the code plays sound 0x94 and toggles flag bit 4 on each call.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_objectClearPendingHitIfCollisionProcessed_8010198 and battle_object_clear_pending_hit_if_collision_processed
+    read the field and zero it, but only when the collision actually produced effect flags.
+open_questions:
+- What sound 0x94 is, and what the repeated toggle of flag bit 4 represents.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_HitCountdown in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,43 @@
+name: LoopAddress
+address: '0x4'
+kind: struct-field
+status: probable
+summary: Script position to jump back to when an animation loops. It is set from a pointer in the script
+  data when a loop point is reached.
+struct: GFXAnimState
+offset: '0x4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGFXAnimState_LoopAddress is a 4-byte field at offset 0x4 of struct GFXAnimState.
+  refs:
+  - bn6f/include/structs/GFXAnimState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LoopAddress[[:space:]].*loc=0x4$' bn6f/include/structs/GFXAnimState.inc
+  result: "9:\tu32 LoopAddress // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from LoadGFXAnim, ProcessGFXAnims, load_gfx_anim,
+    step_gfx_anim.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGFXAnimState_LoopAddress' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: LoadGFXAnim and load_gfx_anim store an initial value into LoopAddress at the same time as CommandPos,
+    so each new animation starts with it set.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ProcessGFXAnims reads LoopAddress and jumps to it as the current command position when the script
+    reaches a loop point. It also stores a new loop address from the entry word at offset 4 (the setLoopAddressAndJump
+    path).
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: step_gfx_anim writes LoopAddress from its entry value and reads it back to resume the script
+    at that position.
+open_questions:
+- The exact script command that sets the loop address is not fully shown. The initial value stored by
+  LoadGFXAnim comes from r0, and its meaning when it is zero is not stated.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGFXAnimState_LoopAddress in bn6f and cport/src/game;
+  claude haiku description)

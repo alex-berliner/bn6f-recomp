@@ -1,0 +1,42 @@
+name: FuturePanelX
+address: '0x14'
+kind: struct-field
+status: probable
+summary: The column of the panel a battle object has reserved as its next destination. It is copied into
+  PanelX when the object lands.
+struct: BattleObject
+offset: '0x14'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_FuturePanelX is a 1-byte field at offset 0x14 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FuturePanelX[[:space:]].*loc=0x14$' bn6f/include/structs/BattleObject.inc
+  result: "70:\tu8 FuturePanelX // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 531 lines in bn6f and cport/src/game use it, from advance_attack_step, advance_move_step, advance_one_panel,
+    advance_throw, aiAttackObject_commitApproach_80FD7A8, aiAttackStepChooseMovePanel_80FEE44, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_FuturePanelX' bn6f | grep -v
+    '// symdb:'
+  result: '428 lines in 6 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s,
+    and 2 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_commitMoveLanding_8014B18 loads FuturePanelX and stores it into PanelX, then does
+    the same for FuturePanelY. Landing commits the reserved panel as the current one.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_initBurrowedPhase copies PanelX into FuturePanelX, reserving the current panel while
+    the object is burrowed. This is the reverse of the landing copy.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnEnemyObject stores FuturePanelX next to PanelX at spawn, so a new object starts
+    with its destination equal to its position.
+open_questions:
+- The valid value range is not shown in this context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_FuturePanelX in bn6f and cport/src/game;
+  claude haiku description)

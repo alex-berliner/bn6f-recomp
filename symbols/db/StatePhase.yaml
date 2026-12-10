@@ -1,0 +1,40 @@
+name: StatePhase
+address: '0x2'
+kind: struct-field
+status: probable
+summary: A sub-step within the current battle state. It selects which phase handler runs.
+struct: BattleState
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_StatePhase is a 1-byte field at offset 0x2 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StatePhase[[:space:]].*loc=0x2$' bn6f/include/structs/BattleState.inc
+  result: "10:\tu8 StatePhase // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 40 lines in bn6f and cport/src/game use it, from battle_DispatchStatePhase_800945C, battle_advanceIndexFromPauseIntro_80099E0,
+    battle_cueThenSetState4_800799C, battle_dispatchPhaseHandler, battle_dispatchPhase_8007978, battle_dispatchStatePhase,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_StatePhase' bn6f | grep -v '//
+    symdb:'
+  result: '23 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_dispatchPhase_8007978, battle_runFrame_8007B9C, battle_dispatchStatePhase_80092A0, battle_DispatchStatePhase_800945C
+    and sub_8007F4E each load this byte and use it to index a jump table of phase handlers.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_cueThenSetState4_800799C stores 4, battle_state_endPhaseWithEffect_80079A8 stores 8,
+    and battle_state_finishBattlePhase_80079d0 stores 0xc into it, so each function advances the phase.
+    battle_runBattleIntroSpawnStep_80091F0 tests this byte for zero before doing its spawn work, and stores
+    4 after that step.
+open_questions:
+- The context does not say what each phase value does, or what the zero phase in the intro spawn step
+  must have completed before it runs.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_StatePhase in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,38 @@
+name: CutsceneScript1PauseTimer
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: Pause countdown, in interpreter ticks, for the cutscene script that is currently active.
+struct: CutsceneState
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneState_CutsceneScript1PauseTimer is a 1-byte field at offset 0xc of struct CutsceneState.
+  refs:
+  - bn6f/include/structs/CutsceneState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CutsceneScript1PauseTimer[[:space:]].*loc=0xc$' bn6f/include/structs/CutsceneState.inc
+  result: "13:\tu8 CutsceneScript1PauseTimer // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from CutsceneCmd_pause, cutscene_cmd_pause.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_CutsceneScript1PauseTimer' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCmd_pause adds this offset to the WhichCutsceneScript index and stores a pause count
+    into that byte with strb, so each active script gets its own timer slot.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCmd_pause loads the same byte at the same computed index, subtracts 1, and writes it
+    back, so the timer counts down one step per tick.
+open_questions:
+- 'The name may be wrong: The name says script 1, but the code adds WhichCutsceneScript to the offset,
+  so this is the base of a per-script timer array, not a timer for script 1 only.'
+- The bytes for the other script slots are not in the context, so their exact offsets relative to 0xc
+  are unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_CutsceneScript1PauseTimer in bn6f
+  and cport/src/game; claude haiku description)

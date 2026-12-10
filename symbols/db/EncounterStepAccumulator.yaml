@@ -1,0 +1,39 @@
+name: EncounterStepAccumulator
+address: '0x12'
+kind: struct-field
+status: probable
+summary: A 16-bit counter of overworld progress toward the next random battle check. It is cleared on
+  warps, on cutscene end, and by the encounter check.
+struct: S2001c04
+offset: '0x12'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2001c04_EncounterStepAccumulator is a 2-byte field at offset 0x12 of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+EncounterStepAccumulator[[:space:]].*loc=0x12$' bn6f/include/structs/S2001c04.inc
+  result: "16:\tu16 EncounterStepAccumulator // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 9 lines in bn6f and cport/src/game use it, from battle_tryEncounter_80AA4C0, cutscene_end_8036ED4,
+    map_triggerEnterMapOnWarp_8005C04, trigger_enter_map_on_warp, try_encounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_EncounterStepAccumulator' bn6f |
+    grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Warp handling and cutscene end set this halfword to 0, so the counter restarts when the map
+    changes or a cutscene is aborted.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: try_encounter reads it into a local step_acc, uses it in the encounter check, then sets it back
+    to 0. battle_tryEncounter_80AA4C0 also reads it, shifts it right by 6, and compares the result with
+    0x11.
+open_questions:
+- The exact unit (steps or frames) and the meaning of the shift and the 0x11 threshold are not confirmed
+  by the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2001c04_EncounterStepAccumulator in bn6f and cport/src/game;
+  claude haiku description)

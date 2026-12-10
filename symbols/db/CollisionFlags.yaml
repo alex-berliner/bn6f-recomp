@@ -1,0 +1,39 @@
+name: CollisionFlags
+address: '0x6c'
+kind: struct-field
+status: probable
+summary: A 32-bit status word for a battle object's collision state. Its barrier bits (mask 0xA20) control
+  barrier status, and collision type bits are merged into it.
+struct: CollisionData
+offset: '0x6c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_CollisionFlags is a 4-byte field at offset 0x6c of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CollisionFlags[[:space:]].*loc=0x6c$' bn6f/include/structs/CollisionData.inc
+  result: "157:\tu32 CollisionFlags // loc=0x6c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from battleObject_updateBarrierStatus_801A802, sub_3007692,
+    update_barrier_status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_CollisionFlags' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 loads the field and tests it against the constant 0xa20,
+    branching on the result to decide barrier handling for the frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: update_barrier_status tests the same 0xA20 mask on the field, so the barrier code reads these
+    bits the same way as the per-frame updater.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_3007692 loads the field, ORs in the object's SelfCollisionTypeFlags, and stores the result
+    back, so the field collects collision type bits for the object.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_CollisionFlags in bn6f and cport/src/game;
+  claude haiku description)

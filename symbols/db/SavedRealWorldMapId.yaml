@@ -1,0 +1,48 @@
+name: SavedRealWorldMapId
+address: '0x44'
+kind: struct-field
+status: probable
+summary: The map ID of the real-world map the player was on when the position was last saved, used as
+  the target map when the player returns from the internet.
+struct: GameState
+offset: '0x44'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_SavedRealWorldMapId is a 4-byte field at offset 0x44 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedRealWorldMapId[[:space:]].*loc=0x44$' bn6f/include/structs/GameState.inc
+  result: "62:\tu32 SavedRealWorldMapId // loc=0x44"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from MapScriptCmd_jump_if_game_state_44_equals,
+    MapScriptCmd_jump_if_game_state_44_not_equal, dispatch_internet_group_hook, initNewGameData_8004DF0,
+    init_new_game_data, map_dispatchInternetGroupHook, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_SavedRealWorldMapId' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 4 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: saveRealWorldPos_8001092 stores the current map ID into this field with a str, next to the saved
+    real-world Z and facing direction. The C version save_real_world_position does the same.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: map_triggerEnterMapOnWarp_8005C04 and trigger_enter_map_on_warp load this field into the target
+    map value during a warp. This is the map the warp goes to.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initNewGameData_8004DF0 and init_new_game_data set the field to the starting map value (0x100)
+    on a new game, along with MapGroup.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: map_dispatchInternetGroupHook shifts the stored value right by 8 and passes the two bytes to
+    a per-group hook. sub_80355EC and the two map script commands compare the value against other map
+    IDs.
+open_questions:
+- How the 4-byte value splits into group and map parts, and whether the starting value 0x100 is a special
+  sentinel or just the first map.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_SavedRealWorldMapId in bn6f and cport/src/game;
+  claude haiku description)

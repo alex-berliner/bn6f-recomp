@@ -1,0 +1,43 @@
+name: EmotionWindowBonusTurns
+address: '0x4f'
+kind: struct-field
+status: hypothesis
+summary: A one byte value at offset 0x4f of the battle navi's stats, read for the Buster-bug-style charge
+  shot damage calculation. Its exact game effect is not shown.
+struct: NaviStats
+offset: '0x4f'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_EmotionWindowBonusTurns is a 1-byte field at offset 0x4f of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+EmotionWindowBonusTurns[[:space:]].*loc=0x4f$' bn6f/include/structs/NaviStats.inc
+  result: "51:\tu8 EmotionWindowBonusTurns // loc=0x4f"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from busterBugChargeShotDamageCalcHappensHere_8011A7E,
+    setup_charge_shot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_EmotionWindowBonusTurns' bn6f |
+    grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: busterBugChargeShotDamageCalcHappensHere_8011A7E computes the charge shot damage, stores it
+    to the AI attack vars Damage field, then reads this byte for the user through GetBattleNaviStatsByte_AllianceFromBattleObject
+    and keeps the result in r4. The rest of the function is cut off, so how r4 changes the damage is not
+    shown.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: setup_charge_shot also reads this byte from the navi's stats through a navi-based getter and
+    stores the result in r0. The context is cut off right after the read, so what it does with the value
+    is not shown.
+open_questions:
+- 'The name may be wrong: The only clear use feeds a damage calculation, and nothing shown relates it
+  to turns or to an emotion window. The name is not supported by the code in the context.'
+- What the byte means in game terms, how r4 changes the charge shot damage, what setup_charge_shot does
+  with its value, and whether the name refers to a turn count or to something else.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_EmotionWindowBonusTurns in bn6f and cport/src/game;
+  claude haiku description)

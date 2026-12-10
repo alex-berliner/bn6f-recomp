@@ -1,0 +1,43 @@
+name: ChoiceSlotCount
+address: '0x80'
+kind: struct-field
+status: probable
+summary: Number of choice entries currently stored in the chatbox option list. It is reset to zero when
+  the message box is cleared.
+struct: Chatbox
+offset: '0x80'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_ChoiceSlotCount is a 1-byte field at offset 0x80 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChoiceSlotCount[[:space:]].*loc=0x80$' bn6f/include/structs/Chatbox.inc
+  result: "104:\tu8 ChoiceSlotCount // loc=0x80"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from Description, chatbox_EB_option, chatbox_F2_clearmsgbox,
+    chatbox_eb_option_run, clear_msgbox.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_ChoiceSlotCount' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: clear_msgbox stores 0 into the field, and chatbox_F2_clearmsgbox also writes it while clearing
+    the current message. Both reset the option list when the text box is cleared.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_eb_option_run loads the field into a count, and stores the count back into the field.
+    This is the option script handler keeping a running count of entries.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_EB_option is described as appending one entry to the option list, and the snippet shows
+    it loading this field's offset to find the list position.
+open_questions:
+- 'The header declares 1 byte, but the code reads and writes it as a 32-bit word (LD32, ST32, str), so
+  the real width should be checked. The context does not show exactly where the count is incremented.
+  The mov r2, #0xa0 value near the first snippet is not explained.'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_ChoiceSlotCount in bn6f and cport/src/game;
+  claude haiku description)

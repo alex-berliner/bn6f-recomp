@@ -1,0 +1,38 @@
+name: JackOutLockState
+address: '0x9'
+kind: struct-field
+status: hypothesis
+summary: A one byte lock flag that is set by the caller to control whether the player is allowed to jack
+  out.
+struct: GameState
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_JackOutLockState is a 1-byte field at offset 0x9 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JackOutLockState[[:space:]].*loc=0x9$' bn6f/include/structs/GameState.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from gameState_setUnk09_8001172, set_jack_out_lock_state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_JackOutLockState' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: gameState_setUnk09_8001172 loads the game state pointer and stores the value passed in r0 into
+    this byte. The function name still says Unk_09, which is the original unnamed label.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: set_jack_out_lock_state in the C source stores its lock_state argument into the same byte, so
+    both versions write the caller value directly.
+open_questions:
+- No function in the context reads this byte, so its effect on jack out is not shown. The exact values
+  that lock or unlock jack out are unknown. The meaning in the description is taken from the Unk_09 label
+  and not confirmed by code shown here.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_JackOutLockState in bn6f and cport/src/game;
+  claude haiku description)

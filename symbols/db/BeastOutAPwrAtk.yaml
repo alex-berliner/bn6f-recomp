@@ -1,0 +1,43 @@
+name: BeastOutAPwrAtk
+address: '0x11'
+kind: struct-field
+status: probable
+summary: Attack power or attack ID that a battle object's AI fires for its BeastOut or power attack. The
+  value 0xFF means none is set.
+struct: AIData
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_BeastOutAPwrAtk is a 1-byte field at offset 0x11 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BeastOutAPwrAtk[[:space:]].*loc=0x11$' bn6f/include/structs/AIData.inc
+  result: "25:\tu8 BeastOutAPwrAtk // loc=0x11"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 13 lines use it, from DeterminePowerAttackChargeTime, aiTrySelectChipFromHand_801336C, ai_init_from_navi_stats,
+    ai_init_from_table_row, ai_refreshNaviAiDataFromStats_800FF5E, battleObject_initAIData_800FEEC, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_BeastOutAPwrAtk' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The player attack routine loads this byte and uses it as the attack to fire for the controlled
+    battle object. try_execute_attack_chip reads it the same way as attack_id.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Init and refresh code write 0xFF as the starting value, and the table-row and Navi-stats init
+    paths write a real value from the table row or the live stats. The charge-time routine falls back
+    to this field when the chip element is none.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The enemy chip selection routine compares the byte against 0xFF and only continues when a real
+    value is set, so 0xFF acts as the unset marker.
+open_questions:
+- The full set of valid values is not shown in the context. It is not clear whether every nonzero value
+  is a chip ID.
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_BeastOutAPwrAtk in bn6f and cport/src/game;
+  claude haiku description)

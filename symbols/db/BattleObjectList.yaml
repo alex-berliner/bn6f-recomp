@@ -1,0 +1,49 @@
+name: BattleObjectList
+address: '0xa0'
+kind: struct-field
+status: probable
+summary: Holds pointers to the battle objects in play (party, enemy and other standard objects), grouped
+  by alliance and slot, so the game can find, draw, and clear them.
+struct: BattleState
+offset: '0xa0'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_BattleObjectList is a 0-byte field at offset 0xa0 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattleObjectList[[:space:]].*loc=0xa0$' bn6f/include/structs/BattleState.inc
+  result: "87:\tu0 BattleObjectList // loc=0xa0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 19 lines in bn6f and cport/src/game use it, from battle_collectStandardObjectIds, battle_findActorSlotOffset,
+    battle_forEachBattleObject, battle_isPlayerThreatenedByEnemyAttack_80FD31C, battle_queuePartyObjectSprites,
+    call_sub_80EFD8C, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BattleObjectList' bn6f | grep
+    -v '// symdb:'
+  result: '10 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: setFieldBattleObject_800F614 computes the slot as alliance and slot type times 8 plus this offset,
+    stores a battle-object pointer there, and zeroes the HP of any object it displaces.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: clearEntryOfBattleStateBattleObjectList_800F656 walks the list and nulls every slot that points
+    at a given battle object, which is how an object is removed from the battle.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_queuePartyObjectSprites and battle_forEachBattleObject read the list as eight entries
+    and act on each one, while battle_collectStandardObjectIds collects the IDs of the standard objects
+    in it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_findActorSlotOffset scans up to the Drop offset at 0xc0, which is 0x20 bytes or eight
+    4-byte pointers after this field, and returns the matching slot offset.
+open_questions:
+- The struct size is listed as 0. clearEntryOfBattleStateBattleObjectList_800F656 describes six slots,
+  but the render and iteration code uses eight, so the true slot count is unclear. Whether a slot with
+  a zero pointer is always empty is also not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_BattleObjectList in bn6f and cport/src/game;
+  claude haiku description)

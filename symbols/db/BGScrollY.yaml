@@ -1,0 +1,44 @@
+name: BGScrollY
+address: '0x12'
+kind: struct-field
+status: probable
+summary: The vertical scroll position of the BG1 background layer, set by the BG1 scroll callbacks and
+  by the camera.
+struct: RenderInfo
+offset: '0x12'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oRenderInfo_BGScrollY is a 2-byte field at offset 0x12 of struct RenderInfo.
+  refs:
+  - bn6f/include/structs/RenderInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BGScrollY[[:space:]].*loc=0x12$' bn6f/include/structs/RenderInfo.inc
+  result: "15:\tu16 BGScrollY // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 25 lines in bn6f and cport/src/game use it, from BGScrollCB_BG1AccelToVeryFastDownScroll, BGScrollCB_BG1Diagonal3to2Scroll,
+    BGScrollCB_BG1DownScroll, BGScrollCB_BG1UpScroll, bg1_diagonal_3to2_scroll_step, camera_CopyScrollToRenderLayers_80302F8,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_BGScrollY' bn6f | grep -v '// symdb:'
+  result: '15 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The BG1 Up and Down callbacks and the Diagonal3to2 callback store a computed value into this
+    field with strh, which moves the battle background vertically.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: BGScrollCB_BG1AccelToVeryFastDownScroll loads this field, subtracts a step that grows each frame
+    up to a fixed maximum, and stores it back, so the background accelerates in the down direction.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_applyDeltaToRenderInfoScroll_8030136 and camera_applyScrollDeltaToBgScroll load this
+    field, add the camera's vertical movement delta to it, and store the result back, so the background
+    follows the camera up and down.
+open_questions:
+- The Down callback is described as scrolling downward while the accelerating Down callback subtracts
+  from the value. The sign convention between those two and the camera delta is not settled from this
+  context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oRenderInfo_BGScrollY in bn6f and cport/src/game;
+  claude haiku description)

@@ -1,0 +1,32 @@
+name: DisplayControlBits
+address: '0xa'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit display control value that the battle scene sets to 0x1F09 on each frame.
+struct: RenderInfo
+offset: '0xa'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oRenderInfo_DisplayControlBits is a 2-byte field at offset 0xa of struct RenderInfo.
+  refs:
+  - bn6f/include/structs/RenderInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DisplayControlBits[[:space:]].*loc=0xa$' bn6f/include/structs/RenderInfo.inc
+  result: "11:\tu16 DisplayControlBits // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_sceneFrameSetup_801DA24.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_DisplayControlBits' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_sceneFrameSetup_801DA24 writes the constant 0x1F09 into this halfword of the render info
+    block on every frame.
+open_questions:
+- Only one function uses this field in the context, and nothing shown reads it. It is not known whether
+  a flush or hardware write consumes it, or whether the value is a DISPCNT-style control word.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oRenderInfo_DisplayControlBits in bn6f and cport/src/game;
+  claude haiku description)

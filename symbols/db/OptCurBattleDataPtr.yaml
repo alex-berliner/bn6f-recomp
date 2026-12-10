@@ -1,0 +1,38 @@
+name: OptCurBattleDataPtr
+address: '0x2c'
+kind: struct-field
+status: hypothesis
+summary: Optional pointer to battle data for the encounter. It may be NULL, and a NULL value causes the
+  encounter to be skipped.
+struct: S2001c04
+offset: '0x2c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2001c04_OptCurBattleDataPtr is a 4-byte field at offset 0x2c of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OptCurBattleDataPtr[[:space:]].*loc=0x2c$' bn6f/include/structs/S2001c04.inc
+  result: '27:  u32 OptCurBattleDataPtr // loc=0x2c'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_tryEncounter_80AA4C0, try_encounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_OptCurBattleDataPtr' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battle_tryEncounter_80AA4C0 the field is loaded into r0, tested with tst r0, r0, and beq
+    branches to loc_80AA54E when it is zero. This is a NULL check that treats the field as a pointer that
+    may be absent.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In try_encounter the field is read with LD32 into a local variable named battle_data, which
+    is then used as battle data. This shows it holds a pointer to battle data.
+open_questions:
+- The context does not show whether this pointer is copied into oGameState_CurBattleDataPtr or what the
+  code does with it after the NULL check.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2001c04_OptCurBattleDataPtr in bn6f and cport/src/game;
+  claude haiku description)

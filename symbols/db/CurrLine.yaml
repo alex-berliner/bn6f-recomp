@@ -1,0 +1,47 @@
+name: CurrLine
+address: '0x2'
+kind: struct-field
+status: hypothesis
+summary: A per-message byte that the dialog drawer uses while printing, reset to zero when a new script
+  starts or a message is cleared, and used as a map destination by one script command.
+struct: Chatbox
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_CurrLine is a 1-byte field at offset 0x2 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurrLine[[:space:]].*loc=0x2$' bn6f/include/structs/Chatbox.inc
+  result: "15:\tu8 CurrLine // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 20 lines in bn6f and cport/src/game use it, from chatbox_80425A0, chatbox_8043164, chatbox_804330C,
+    chatbox_80434E0, chatbox_80436E8, chatbox_80438EC, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_CurrLine' bn6f | grep -v '// symdb:'
+  result: '14 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_interpreteAndDrawDialogChar and its variant write the byte from the box graphics load
+    state and read it back to pass to the custom box tile drawer.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_config_80408D0 and chatbox_F2_clearmsgbox set the byte to zero when a script starts
+    or a message is cleared.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_80425A0 reads the byte and passes it to startMapTransition, so the script treats it
+    as the destination.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The number entry functions chatbox_8043164, chatbox_804330C and chatbox_80434E0 set the byte
+    to zero when they close.
+open_questions:
+- 'The name may be wrong: The name suggests a text line index, but chatbox_80425A0 uses the byte as a
+  map transition destination and the number entry menus zero it on close, so the name only partly fits.'
+- The context does not show exactly what the dialog drawer does with the value, or whether the map destination
+  use is a separate meaning that shares the same byte.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_CurrLine in bn6f and cport/src/game; claude
+  haiku description)

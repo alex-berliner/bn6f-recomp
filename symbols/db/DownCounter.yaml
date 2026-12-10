@@ -1,0 +1,35 @@
+name: DownCounter
+address: '0x4'
+kind: struct-field
+status: probable
+summary: Frame countdown for the game-over sequence, starting at 0xB4 and ticking down to zero.
+struct: S200F348
+offset: '0x4'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS200F348_DownCounter is a 2-byte field at offset 0x4 of struct S200F348.
+  refs:
+  - bn6f/include/structs/S200F348.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DownCounter[[:space:]].*loc=0x4$' bn6f/include/structs/S200F348.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from game_over_setup, playGameOver_803FB9C, play_game_over,
+    scene_gameOverSetup_803FB64.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200F348_DownCounter' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The setup routine stores 0xB4 into DownCounter when the game-over screen starts.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The per-frame routine loads DownCounter, subtracts 1, and stores it back, then plays the game-over
+    jingle when the value reaches 0xAF and starts the next step when it reaches zero.
+open_questions:
+- The context does not say why the jingle is tied to 0xAF or what the exact next step is on expiry beyond
+  starting a transition.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS200F348_DownCounter in bn6f and cport/src/game;
+  claude haiku description)

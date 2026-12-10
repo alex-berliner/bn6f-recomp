@@ -1,0 +1,45 @@
+name: XVelocity
+address: '0x40'
+kind: struct-field
+status: probable
+summary: Per-frame velocity along the X (panel column) axis, stored as a fixed-point value and added to
+  the X position each frame while the object moves.
+struct: BattleObject
+offset: '0x40'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_XVelocity is a 4-byte field at offset 0x40 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+XVelocity[[:space:]].*loc=0x40$' bn6f/include/structs/BattleObject.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 593 lines in bn6f and cport/src/game use it, from advance_move_step, advance_object_x_and_maybe_destroy,
+    aiAttack_beginSlideMove_8113350, aiAttack_glideToChosenPanel_80FE130, aiAttack_slideToTargetPanel_81098C4,
+    ai_advanceAttackMoveStage, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_XVelocity' bn6f | grep -v '//
+    symdb:'
+  result: '460 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battleObject_landOnDestinationPanel_8016D8C, battleObject_applyVerticalMovement_8017992,
+    sub_8017D64, and sub_8017F38 the field is loaded, added to the X position, and stored back to X, so
+    it moves the object by its velocity each frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battleObject_initMoveStep_80178D4, ai_beginPanelSlideMove, and object_continuePanelMoveStep
+    the field is set to the step direction multiplied by 0xa0000 before a panel move starts, so the direction
+    chooses the sign and the constant sets the speed.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battle_launchObjectAtPanel the field receives the horizontal component returned by math_getPolarVector,
+    and it is zeroed in another branch of the same routine.
+open_questions:
+- The fixed-point scale behind 0xa0000 is not confirmed. The launch description says horizontal speed
+  8, but in one branch the value 8 is stored to ZVelocity instead of XVelocity.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_XVelocity in bn6f and cport/src/game;
+  claude haiku description)

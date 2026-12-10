@@ -1,0 +1,37 @@
+name: ColorCountOrDepth
+address: '0x2'
+kind: struct-field
+status: probable
+summary: Number of colors (or possibly depth) for the palette slot, set by the caller and stored unchanged.
+struct: Palette20097a0
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPalette20097a0_ColorCountOrDepth is a 1-byte field at offset 0x2 of struct Palette20097a0.
+  refs:
+  - bn6f/include/structs/Palette20097a0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ColorCountOrDepth[[:space:]].*loc=0x2$' bn6f/include/structs/Palette20097a0.inc
+  result: "8:\tu8 ColorCountOrDepth // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from getPalleteAndTransition_80023E0, get_palette_and_transition,
+    palette_fillSoftwareSlot_8002378, set_palette_slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPalette20097a0_ColorCountOrDepth' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: palette_fillSoftwareSlot_8002378 stores r2 here and only fills the slot when r2 is nonzero,
+    which suggests a count.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: set_palette_slot writes it from a parameter named color_count, and get_palette_and_transition
+    reads it back as byte_count.
+open_questions:
+- It is not confirmed whether the value is a color count or a bit depth, and the context does not show
+  how getPalleteAndTransition_80023E0 uses the value after loading it into r6.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPalette20097a0_ColorCountOrDepth in bn6f and cport/src/game;
+  claude haiku description)

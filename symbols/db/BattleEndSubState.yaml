@@ -1,0 +1,44 @@
+name: BattleEndSubState
+address: '0x14'
+kind: struct-field
+status: probable
+summary: Phase number for the battle ending sequence. Each battle end handler writes the next phase value
+  to move from victory, loss, or the end countdown to the following step.
+struct: GameState
+offset: '0x14'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_BattleEndSubState is a 1-byte field at offset 0x14 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattleEndSubState[[:space:]].*loc=0x14$' bn6f/include/structs/GameState.inc
+  result: "45:\tu8 BattleEndSubState // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 19 lines in bn6f and cport/src/game use it, from battle_battleEndCountdownTick, battle_battleEndDelayStep,
+    battle_battleEndDelayStep_impl, battle_effectWaitDispatch, battle_runLoseSequence, battle_runLoserSequence_800825A,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_BattleEndSubState' bn6f | grep -v
+    '// symdb:'
+  result: '15 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runVictorySequence_80081A4 and battle_runLoserSequence_800825A write the field with strb
+    and then call eStruct200A008_setUnk02, so each phase change updates both the sub state and the battle
+    flag.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: e_battleEndWaitCountdown sets the field to 1 when its 30-frame delay expires, and battle_battleEndCountdownTick
+    sets it to 7 when its countdown expires. Both then flag the next step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateLoseSequence follows the same pattern as the victory and loss handlers, writing
+    the field and then calling eStruct200A008_setUnk02.
+open_questions:
+- The meaning of each numeric phase value other than 1 and 7 is not in the context. The context also shows
+  no code that reads this field.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_BattleEndSubState in bn6f and cport/src/game;
+  claude haiku description)

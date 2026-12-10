@@ -1,0 +1,41 @@
+name: CollisionRadius_ZReach
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit value that npc_createInteractionAreas uses as a radius when it rebuilds the NPC's interaction
+  areas (footprint and talk range).
+struct: OverworldNPCObject
+offset: '0xc'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_CollisionRadius_ZReach is a 2-byte field at offset 0xc of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CollisionRadius_ZReach[[:space:]].*loc=0xc$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "50:\t\tu16 CollisionRadius_ZReach // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from npc_createInteractionAreas_809F526.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CollisionRadius_ZReach'
+    bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The assembly loads this field with a 16-bit load (ldrh) at offset 0xc and passes the value on
+    for the interaction areas.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C version reads the same field with LD16 into a variable named radius, which is then used
+    when building the interaction areas. Both versions are in the same function, so this counts as one
+    user.
+open_questions:
+- 'The name may be wrong: The name says Z reach, but the only function that reads it treats the whole
+  16-bit value as a radius. Because the field is 16 bits at 0xc, the byte at 0xd (ZReach) is probably
+  its high byte, which is an inference from little-endian ARM and not shown directly.'
+- How the 16-bit value splits into a radius part and a z reach part, and whether the low and high bytes
+  are ever used on their own.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CollisionRadius_ZReach in bn6f
+  and cport/src/game; claude haiku description)

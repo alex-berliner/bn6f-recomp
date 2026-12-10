@@ -1,0 +1,47 @@
+name: MapGroupTransitionType
+address: '0x12'
+kind: struct-field
+status: probable
+summary: Holds the kind of map group transition for the warp, which decides whether the internet to real
+  world crossing path runs.
+struct: Warp2011bb0
+offset: '0x12'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oWarp2011bb0_MapGroupTransitionType is a 1-byte field at offset 0x12 of struct Warp2011bb0.
+  refs:
+  - bn6f/include/structs/Warp2011bb0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MapGroupTransitionType[[:space:]].*loc=0x12$' bn6f/include/structs/Warp2011bb0.inc
+  result: "19:\tu8 MapGroupTransitionType // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from arm_pending_transition, check_map_warp_start,
+    get_current_warp_entry, map_triggerEnterMapOnWarp_8005C04, owMap_checkWarpTrigger_80058D0, trigger_enter_map_on_warp,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oWarp2011bb0_MapGroupTransitionType' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owMap_checkWarpTrigger_80058D0 writes 0 to this field when a warp trigger fires, setting a default
+    transition type.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: warp_ArmPendingTransition_8005EEC stores the transition type passed in register r2 into this
+    field when arming a warp.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: warp_getCurrentWarpEntry_8005f32 loads the field and returns it as the transition type of the
+    current warp entry.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: map_triggerEnterMapOnWarp_8005C04 loads the field and branches to the internet to real world
+    path when it equals MAP_GROUP_TRANSITION_TYPE_INTERNET_TO_REAL_WORLD.
+open_questions:
+- The numeric values of the other transition types and the exact meaning of the value 0 are not in the
+  context, and the code paths for values other than the internet to real world type are not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oWarp2011bb0_MapGroupTransitionType in bn6f and cport/src/game;
+  claude haiku description)

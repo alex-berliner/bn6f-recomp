@@ -1,0 +1,47 @@
+name: ChoiceNumOptions
+address: '0xa'
+kind: struct-field
+status: hypothesis
+summary: Mugshot state byte in the chatbox. The portrait loader compares it to 3, the mugshot script command
+  writes it, and the mugshot display code reads it.
+struct: Chatbox
+offset: '0xa'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_ChoiceNumOptions is a 1-byte field at offset 0xa of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ChoiceNumOptions[[:space:]].*loc=0xa$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from chatbox_F5_mugshot, chatbox_loadMugshotPortrait_8040B3A,
+    chatbox_process_mugshot, showMugshotInChatbox.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_ChoiceNumOptions' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_loadMugshotPortrait_8040B3A loads the byte and compares it to 3, branching to a different
+    path when it does not match.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_F5_mugshot stores a value from r7 into this byte while it sets up the portrait.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: showMugshotInChatbox reads the byte and names the local variable chatboxState, which suggests
+    it holds a state value rather than a count.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_process_mugshot writes an extra_byte argument into this byte, so the caller chooses
+    the value.
+open_questions:
+- 'The name may be wrong: The name suggests a number of choices, but the mugshot code uses the byte as
+  a state or mode value. showMugshotInChatbox even calls it chatboxState.'
+- What the individual values mean, and what the value 3 selects in the portrait loader, is not shown in
+  the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_ChoiceNumOptions in bn6f and cport/src/game;
+  claude haiku description)

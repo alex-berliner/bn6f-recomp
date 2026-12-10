@@ -1,0 +1,31 @@
+name: DamageMultiplier
+address: '0x75'
+kind: struct-field
+status: hypothesis
+summary: A one-byte total of the secondary element weakness multiplier for a collision hit, stored with
+  a bias of minus one.
+struct: CollisionData
+offset: '0x75'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_DamageMultiplier is a 1-byte field at offset 0x75 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DamageMultiplier[[:space:]].*loc=0x75$' bn6f/include/structs/CollisionData.inc
+  result: "160:\tu8 DamageMultiplier // loc=0x75"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from battle_processCollisionHit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_DamageMultiplier' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_processCollisionHit adds the result of getSecondaryElementWeaknessMultipler_30074e2 into
+    an accumulator, then stores the accumulator minus one into this byte, the same pattern used for the
+    adjacent field at offset 0x74.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_DamageMultiplier in bn6f and cport/src/game;
+  claude haiku description)

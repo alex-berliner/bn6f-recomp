@@ -1,0 +1,38 @@
+name: UnkCallback_1c
+address: '0x1c'
+kind: struct-field
+status: probable
+summary: Per-map callback that runs after the map tiles are decompressed and copied into VRAM.
+struct: MapTilesState200be70
+offset: '0x1c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_UnkCallback_1c is a 4-byte field at offset 0x1c of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+UnkCallback_1c[[:space:]].*loc=0x1c$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "17:\tu32 UnkCallback_1c // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from decompAndCopyMapTiles_8030472, decomp_and_copy_map_tiles,
+    initMapTilesState_803037c.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_UnkCallback_1c' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initMapTilesState_803037c copies the pointer from the map descriptor at offset 4 into this field.
+    decompAndCopyMapTiles_8030472 then loads it after the LZ77 decompress into the destination and calls
+    it with bx r0.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: decomp_and_copy_map_tiles reads the same field from the state and passes it to run_map_load_callback,
+    so the field is treated as the post-load callback in both places.
+open_questions:
+- What each map's callback actually does, and whether the Unk prefix can be replaced with a more specific
+  role name.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_UnkCallback_1c in bn6f and
+  cport/src/game; claude haiku description)

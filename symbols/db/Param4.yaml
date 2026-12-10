@@ -1,0 +1,48 @@
+name: Param4
+address: '0x7'
+kind: struct-field
+status: hypothesis
+summary: A one-byte value in the battle object that counts down and gates phase changes. It can also select
+  a palette or color shader offset for the object sprite.
+struct: BattleObject
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_Param4 is a 1-byte field at offset 0x7 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Param4[[:space:]].*loc=0x7$' bn6f/include/structs/BattleObject.inc
+  result: "32:\tu8 Param4 // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 206 lines in bn6f and cport/src/game use it, from advance_animation, advance_one_panel, ai_commitBackwardStepPhase,
+    ai_random_move_step, apply_param4_color_shader, attack_panel_in_front, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Param4' bn6f | grep -v '// symdb:'
+  result: '141 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_phaseWaitParam4Zero keeps the object in its current phase while this byte is nonzero
+    and moves it to phase 8 once it reaches zero, so it acts as a wait gate.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_blinkOutHandler sets this byte to 0x1f when the blink starts and then subtracts 2 each
+    frame, which makes it a countdown for the blink.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_commitBackwardStepPhase clears this byte and then tests it, branching while it is nonzero,
+    so the step waits for it to reach zero.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_applyParam4ColorShader uses this byte to build the argument for sprite_setColor, and
+    battle_initNaviSprite_80B8CF8 adds it to a base value for sprite_setPalette, so it also sets a palette
+    or color offset.
+open_questions:
+- 'The name may be wrong: The name is a generic numbered placeholder. The field works as a countdown that
+  gates phases and also picks a palette or color shader offset, so a descriptive name would fit better.'
+- The context does not show what sub_80DAB9C does with the address of this field in battle_phaseAttackPanelInFront,
+  or whether the 0x1f start value and the step of 2 are fixed timings.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_Param4 in bn6f and cport/src/game;
+  claude haiku description)

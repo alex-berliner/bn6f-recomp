@@ -1,0 +1,37 @@
+name: PhaseMessageDelayCounter
+address: '0x1c'
+kind: struct-field
+status: hypothesis
+summary: Step counter for a timed battle message sequence. It goes up by one on each bump and resets to
+  0 when the message timer runs out.
+struct: BattleState
+offset: '0x1c'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_PhaseMessageDelayCounter is a 1-byte field at offset 0x1c of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PhaseMessageDelayCounter[[:space:]].*loc=0x1c$' bn6f/include/structs/BattleState.inc
+  result: "59:\tu8 PhaseMessageDelayCounter // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from battle_bumpTimerAndReloadSubcount_800AE44, battle_updatePhaseState_800AE0C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PhaseMessageDelayCounter' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_bumpTimerAndReloadSubcount_800AE44 loads the byte, adds 1 and stores it back, then reloads
+    MessageTimer with 10.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updatePhaseState_800AE0C compares the byte with PanelSelectedCount each frame, and when
+    MessageTimer is zero it resets this byte to 0 at loc_800AE3E.
+open_questions:
+- The exact message sequence this paces is not shown. The reason the phase update compares it with PanelSelectedCount
+  is also unclear.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_PhaseMessageDelayCounter in bn6f and
+  cport/src/game; claude haiku description)

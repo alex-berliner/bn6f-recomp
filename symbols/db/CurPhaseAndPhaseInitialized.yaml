@@ -1,0 +1,41 @@
+name: CurPhaseAndPhaseInitialized
+address: '0xa'
+kind: struct-field
+status: probable
+summary: A 16-bit field at offset 0xa that combines the CurPhase byte with a phase-initialized flag in
+  the high byte, and is reset to zero when a new action starts or an object is reset.
+struct: BattleObject
+offset: '0xa'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_CurPhaseAndPhaseInitialized is a 2-byte field at offset 0xa of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurPhaseAndPhaseInitialized[[:space:]].*loc=0xa$'
+    bn6f/include/structs/BattleObject.inc
+  result: "45:\tu16 CurPhaseAndPhaseInitialized // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1012 lines in bn6f and cport/src/game use it, from advancePhase3ToPhase4_80C0A6C, advance_battle_object_phase,
+    advance_chip_name_phase, advance_one_panel, advance_phase3_to_phase4, advance_phase_after_timer30,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_CurPhaseAndPhaseInitialized'
+    bn6f | grep -v '// symdb:'
+  result: '722 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setAttack5 and battle_ResetObjectActionState_80165B8 both store 0 with strh into this
+    field to clear the phase when an action starts or resets, and battle_resetObjectToIdle does the same,
+    so three functions treat zero as the reset state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_teardownObject_80165F8, battle_defeatObject, and battleObject_destroy_80170E4 each store
+    4 with strh into this field, which sets the phase to 4 on the way out of the object's life.
+open_questions:
+- The high byte is described as a phase-initialized flag, but no using function in the context reads it,
+  so what it gates is unknown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurPhaseAndPhaseInitialized in bn6f
+  and cport/src/game; claude haiku description)

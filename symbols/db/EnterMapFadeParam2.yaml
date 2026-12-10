@@ -1,0 +1,42 @@
+name: EnterMapFadeParam2
+address: '0x17'
+kind: struct-field
+status: probable
+summary: The second argument of the screen fade used when entering a map, usually set to 0x10 by default
+  and to 0xFF in some menu paths.
+struct: GameState
+offset: '0x17'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_EnterMapFadeParam2 is a 1-byte field at offset 0x17 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+EnterMapFadeParam2[[:space:]].*loc=0x17$' bn6f/include/structs/GameState.inc
+  result: "48:\tu8 EnterMapFadeParam2 // loc=0x17"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 13 lines in bn6f and cport/src/game use it, from EnterMap, MapScriptCutsceneCmd_set_enter_map_screen_fade,
+    enter_map, load_enter_map_entry, map_beginEnterMapOnWarpStep4_80342EC, ow_loadEnterMapEntry, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_EnterMapFadeParam2' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm28_0.s, bn6f/asm/asm33.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: EnterMap reads this byte and passes it to SetScreenFade as the second argument, together with
+    EnterMapFadeParam1.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: scenario_prepareEnterMap_8004D48, EnterMap, map_beginEnterMapOnWarpStep4_80342EC and ow_loadEnterMapEntry
+    all store 0x10 to it, so 0x10 looks like the normal default value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: submenu_subchip_81242AC stores 0xFF here, and the map script command sets it from the script
+    stream, so it can change per map or per menu.
+open_questions:
+- What the value 0x10 and the value 0xFF mean as the second argument of SetScreenFade.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_EnterMapFadeParam2 in bn6f and cport/src/game;
+  claude haiku description)

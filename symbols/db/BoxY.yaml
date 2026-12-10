@@ -1,0 +1,45 @@
+name: BoxY
+address: '0xc'
+kind: struct-field
+status: probable
+summary: Vertical position counter for the chatbox box. It counts down to 0 during the open and hide slide
+  animations and is set to 0 when the box is closed.
+struct: Chatbox
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_BoxY is a 1-byte field at offset 0xc of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BoxY[[:space:]].*loc=0xc$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 16 lines in bn6f and cport/src/game use it, from chatbox_8041090, chatbox_804110C, chatbox_hide_step,
+    chatbox_stepOpenAnimation_804103E, chatbox_step_animation, reset_and_hide_chatbox.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_BoxY' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_stepOpenAnimation_804103E tests BoxY for zero, then subtracts 1 and stores it back on
+    each tick of the open animation.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_8041090 tests BoxY for zero, then subtracts 1 and stores it back, shrinking the box
+    during the hide step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_804110C and reset_and_hide_chatbox both store 0 to BoxY when the box is closed or reset.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_step_animation and chatbox_hide_step both decrement BoxY by 1 each step, matching the
+    open and hide routines.
+open_questions:
+- The context does not show whether BoxY is drawn directly as a screen Y offset. A value of 0 is used
+  both when the box is fully open and when it is closed, so it is unclear which state is reached at each
+  end.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_BoxY in bn6f and cport/src/game; claude
+  haiku description)

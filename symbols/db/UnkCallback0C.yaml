@@ -1,0 +1,39 @@
+name: UnkCallback0C
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: Pointer to the decompressed tilemap buffer for the current overworld map, read as tile data by
+  the tile lookup routines.
+struct: MapTilesState200be70
+offset: '0xc'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_UnkCallback0C is a 4-byte field at offset 0xc of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+UnkCallback0C[[:space:]].*loc=0xc$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "12:\tu32 UnkCallback0C // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from getMapCellTileIds_80305E4, initMapTilesState_803037c,
+    init_map_tiles_state, redraw_from_tilemap, tile_ids_at.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_UnkCallback0C' bn6f |
+    grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_map_tiles_state stores decomp_buffer into this field, and initMapTilesState_803037c writes
+    the register r1 value to it, so it holds the decompressed map data pointer.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: redraw_from_tilemap, tile_ids_at, and getMapCellTileIds_80305E4 each load this field and name
+    the result tilemap, then read tile ids from it for map cells.
+open_questions:
+- 'The name may be wrong: The name says callback, but every using function reads this field as tilemap
+  data and never calls it as code.'
+- The source of decomp_buffer and the internal layout of the tilemap buffer are not shown in this context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_UnkCallback0C in bn6f and cport/src/game;
+  claude haiku description)

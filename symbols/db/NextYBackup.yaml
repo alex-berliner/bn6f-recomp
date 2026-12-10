@@ -1,0 +1,40 @@
+name: NextYBackup
+address: '0x70'
+kind: struct-field
+status: hypothesis
+summary: Next X position for the NPC during a walking step, with the step held in the upper half word.
+  The walk routine copies it into the X position when the step ends.
+struct: OverworldNPCObject
+offset: '0x70'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_NextYBackup is a 4-byte field at offset 0x70 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NextYBackup[[:space:]].*loc=0x70$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "117:\tu32 NextYBackup // loc=0x70"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from npc_nonCutsceneMovementInit_809E704, npc_nonCutsceneMovementUpdate_809E7D8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_NextYBackup' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_nonCutsceneMovementInit_809E704 computes the value as the current X plus the signed step
+    shifted left by 16 bits, and stores it in this field. The asm comment before the store says it is
+    for the new X coordinate.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_nonCutsceneMovementUpdate_809E7D8 loads this field and stores it into the X position field
+    when the step ends. The Y value is loaded from another field (Unk_74) right after.
+open_questions:
+- 'The name may be wrong: The name says Y, but both functions treat this field as the X target. A name
+  like NextX would match the code.'
+- Whether Unk_74 is the matching Y target, and why the field is named Backup, are not explained in the
+  context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_NextYBackup in bn6f and cport/src/game;
+  claude haiku description)

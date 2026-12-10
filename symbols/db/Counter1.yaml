@@ -1,0 +1,40 @@
+name: Counter1
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: The running vertical scroll position used by the diagonal background scrolls, in subpixel units.
+  It moves down by 4 per frame and is divided by 16 for the scroll slot.
+struct: BGScrollCBCounters
+offset: '0x4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBGScrollCBCounters_Counter1 is a 4-byte field at offset 0x4 of struct BGScrollCBCounters.
+  refs:
+  - bn6f/include/structs/BGScrollCallbackCounters.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Counter1[[:space:]].*loc=0x4$' bn6f/include/structs/BGScrollCallbackCounters.inc
+  result: "7:\tu32 Counter1 // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from BGScrollCB_BG1Diagonal3to2Scroll, BGScrollCB_BG3Diagonal3to2Scroll,
+    bg1_diagonal_3to2_scroll_step, scroll_bg3_diagonal_3to2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBGScrollCBCounters_Counter1' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Both assembly diagonal callbacks subtract 4 from this field each call, then shift it right by
+    4 before sending it on, which is the Y side of the 3:2 diagonal.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C functions bg1_diagonal_3to2_scroll_step and scroll_bg3_diagonal_3to2 each read this field,
+    subtract 4, and store it back, matching the assembly.
+open_questions:
+- 'The name may be wrong: Counter1 is a generic name. It does not say that the field is the vertical scroll
+  position of the diagonal effect.'
+- The C versions show only the update, not the render slot they feed, so the target of the Y value is
+  not confirmed in the context.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBGScrollCBCounters_Counter1 in bn6f and cport/src/game;
+  claude haiku description)

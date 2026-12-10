@@ -1,0 +1,36 @@
+name: PanelParameters
+address: '0x18'
+kind: struct-field
+status: hypothesis
+summary: A four byte parameter word for the panel that is stored into the panel data from a parameter
+  value in both places that use it.
+struct: PanelData
+offset: '0x18'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_PanelParameters is a 4-byte field at offset 0x18 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelParameters[[:space:]].*loc=0x18$' bn6f/include/structs/PanelData.inc
+  result: "33:\tu32 PanelParameters // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from panel_800BFC4, update_battle_panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_PanelParameters' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: panel_800BFC4 calls object_getPanelParameters and stores the returned word into this field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: update_battle_panels writes a params value into this field with a 32 bit store, which treats
+    it the same way as panel_800BFC4.
+open_questions:
+- The context does not show what the bits of the parameter word mean or how object_getPanelParameters
+  builds the value.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPanelData_PanelParameters in bn6f and cport/src/game;
+  claude haiku description)

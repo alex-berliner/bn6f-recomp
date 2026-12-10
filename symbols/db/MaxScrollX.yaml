@@ -1,0 +1,40 @@
+name: MaxScrollX
+address: '0x1c'
+kind: struct-field
+status: probable
+summary: Upper limit for the camera X position, in 16.16 fixed point, derived from the map width.
+struct: Camera
+offset: '0x1c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_MaxScrollX is a 4-byte field at offset 0x1c of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MaxScrollX[[:space:]].*loc=0x1c$' bn6f/include/structs/Camera.inc
+  result: "20:\tu32 MaxScrollX // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battle_clampCameraToBounds_80300AC, camera_init,
+    camera_init_802FF4C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_MaxScrollX' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_init_802FF4C subtracts 0x1e from a size value, shifts it left by 0x12, and stores the
+    result here, so the limit is computed from the map size.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clampCameraToBounds_80300AC compares the next X position against this field and clamps
+    it when it is higher, so it acts as the upper X bound.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_init in the C port stores x_limit directly into this field, which is the same value that
+    is negated for the lower limit.
+open_questions:
+- It is unknown what the 0x1e offset represents, such as a screen width in tiles. The reason this limit
+  is kept separately from the negated lower limit is also not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCamera_MaxScrollX in bn6f and cport/src/game; claude
+  haiku description)

@@ -1,0 +1,43 @@
+name: CurAnimCopy
+address: '0x11'
+kind: struct-field
+status: probable
+summary: Animation ID currently loaded into the sprite. It is set to 0xFF to force a reload when a new
+  animation is requested.
+struct: BattleObject
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleObject_CurAnimCopy is a 1-byte field at offset 0x11 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CurAnimCopy[[:space:]].*loc=0x11$' bn6f/include/structs/BattleObject.inc
+  result: "57:\tu8 CurAnimCopy // loc=0x11"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 390 lines in bn6f and cport/src/game use it, from UpdateBattleObjectSprite, aiAttackVars_runKeyItemTrapStep_8109DEC,
+    ai_attackPanelStrikeStep, ai_attackRapidBuster, ai_attackRushForward, ai_attackStepSpawnEffectLoop,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_CurAnimCopy' bn6f | grep -v '//
+    symdb:'
+  result: '290 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateSprite_8016E64 skips the work when CurAnim equals CurAnimCopy and otherwise
+    loads the animation data and copies CurAnim into CurAnimCopy.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setAnimation and battleObject_initSpriteAndCollision_8011504 write 0xFF to CurAnimCopy
+    right after they set CurAnim, which forces the next update to load the animation.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_actionFlinch_80174FE and battleObject_initNaviObject_8016F56 also write 0xFF to
+    CurAnimCopy after setting an animation, so the same reload trigger is used during flinch and init.
+open_questions:
+- It is not stated whether 0xFF only means no animation is loaded or whether it also resets other sprite
+  state.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurAnimCopy in bn6f and cport/src/game;
+  claude haiku description)

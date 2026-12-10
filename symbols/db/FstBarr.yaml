@@ -1,0 +1,33 @@
+name: FstBarr
+address: '0x6'
+kind: struct-field
+status: hypothesis
+summary: Default value copied into the navi battle stats block when a navi is initialized, taken from
+  byte 5 of that navi's 16-byte table entry.
+struct: NaviStats
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_FstBarr is a 1-byte field at offset 0x6 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FstBarr[[:space:]].*loc=0x6$' bn6f/include/structs/NaviStats.inc
+  result: "12:\tu8 FstBarr // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from init_8013B64.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_FstBarr' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_8013B64 loads byte 5 of a per-navi table entry (ldrb r0, [r6,#5]) and stores it into the
+    stats block at oNaviStats_FstBarr. The neighboring byte at offset 6 goes to oNaviStats_MegaLevel in
+    the same routine. Only this one function uses the field in the given context.
+open_questions:
+- The context does not say what FstBarr stands for or what game value it controls. Only one using function
+  is shown, so its game-level role is still unconfirmed.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_FstBarr in bn6f and cport/src/game; claude
+  haiku description)

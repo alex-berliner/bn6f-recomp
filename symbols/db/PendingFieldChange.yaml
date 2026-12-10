@@ -1,0 +1,42 @@
+name: PendingFieldChange
+address: '0x15'
+kind: struct-field
+status: probable
+summary: A one-byte value received from the linked player that, when nonzero, causes the battle to set
+  a flag that likely signals a pending field change.
+struct: BattleState
+offset: '0x15'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_PendingFieldChange is a 1-byte field at offset 0x15 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PendingFieldChange[[:space:]].*loc=0x15$' bn6f/include/structs/BattleState.inc
+  result: "52:\tu8 PendingFieldChange // loc=0x15"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from battle_link_exchange, battle_setUnk20349A5Flag_802A210,
+    sub_801FF18, sub_801FFD6.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PendingFieldChange' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm01.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801FF18 and sub_801FFD6 both store byte 6 of the received input record into oBattleState_PendingFieldChange,
+    the same way they fill BackgroundType.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_link_exchange copies recvBase byte 6 into oBattleState_PendingFieldChange, matching the
+    two assembly builders.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_setUnk20349A5Flag_802A210 reads the field and returns early when it is zero; when it
+    is nonzero it writes 0xFF to byte_20349A5.
+open_questions:
+- What byte_20349A5 controls, and what the nonzero 0xFF write triggers in the field logic. The exact field
+  change is not shown.
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_PendingFieldChange in bn6f and cport/src/game;
+  claude haiku description)
