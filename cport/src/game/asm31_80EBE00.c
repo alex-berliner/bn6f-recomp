@@ -7758,6 +7758,56 @@ Next ai_defaultAttackElement(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnHitImpactSprite ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r5, r6; } call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitImpactSprite;
+/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
+static inline call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitImpactSprite call_getBattleArmPositionMaybe_8018810_battle_spawnHitImpactSprite(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(getBattleArmPositionMaybe_8018810);
+    return (call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitImpactSprite){ R0, R1, R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r5, r6, r7; } call_battle_spawnObject6B_linkRelated_80E8124_result;
+/* register form: generated wrapper: battle_spawnObject6B_linkRelated_80E8124 has no typed C interface yet */
+static inline call_battle_spawnObject6B_linkRelated_80E8124_result call_battle_spawnObject6B_linkRelated_80E8124(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObject6B_linkRelated_80E8124);
+    return (call_battle_spawnObject6B_linkRelated_80E8124_result){ R2, R3, R5, R6, R7 };
+}
+
+/* Arm attachment point requested from getBattleArmPositionMaybe for the impact. */
+#define HIT_IMPACT_ARM_POINT 5
+
+/* Spawn the hit-impact sprite at the battle object's arm position. */
+static void spawn_hit_impact_sprite(u32 object) {
+    u32 name_id = LD16(object + oBattleObject_NameID);
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 direction_flip = LD8(object + oBattleObject_DirectionFlip);
+
+    call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitImpactSprite position =
+        call_getBattleArmPositionMaybe_8018810_battle_spawnHitImpactSprite(name_id, HIT_IMPACT_ARM_POINT,
+                                               alliance, direction_flip);
+
+    /* The spawner takes the two position values in 16.16 fixed point. */
+    call_battle_spawnObject6B_linkRelated_80E8124(position.r0 << 16, 0,
+                                                  position.r1 << 16, 0,
+                                                  position.r5);
+}
+
+/* battle_spawnHitImpactSprite(r5 = battle object) */
+Next battle_spawnHitImpactSprite(void) {
+    spawn_hit_impact_sprite(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_object_updateByState_80F2330 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_sub_80F2330;

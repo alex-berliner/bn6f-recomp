@@ -22946,6 +22946,36 @@ Next battle_sinkObjectByParam2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnEffect0AtSelf ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_spawn_t1_0x0_EffectObject_result_battle_spawnEffect0AtSelf;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnEffect0AtSelf call_spawn_t1_0x0_EffectObject_battle_spawnEffect0AtSelf(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_battle_spawnEffect0AtSelf){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn effect #0x12 (a type-1 EffectObject) at this battle object's position.
+ * The third coordinate passed to the spawner is a fixed 16.0 (16.16 fixed point). */
+static void spawn_effect_at_object(u32 object) {
+    u32 x = LD32(object + oBattleObject_X);
+    u32 y = LD32(object + oBattleObject_Y);
+
+    call_spawn_t1_0x0_EffectObject_battle_spawnEffect0AtSelf(x, y, 0x10 << 16, 0x12);
+}
+
+/* battle_spawnEffect0AtSelf(r5 = battle object); r4 is preserved */
+Next battle_spawnEffect0AtSelf(void) {
+    u32 saved_r4 = R4;
+    spawn_effect_at_object(R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initObjAE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_initObjAE;

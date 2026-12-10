@@ -2529,6 +2529,75 @@ Next battle_advancePhase14Wipe(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnEnemyDecompressSprite ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: enemy_getStruct1 has no typed C interface yet */
+static inline u32 call_enemy_getStruct1(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(enemy_getStruct1);
+    return R0;
+}
+
+typedef struct { u32 r0, r4, r6, r8, r9, r12; } call_sprite_decompress_result;
+/* register form: generated wrapper: sprite_decompress has no typed C interface yet */
+static inline call_sprite_decompress_result call_sprite_decompress(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_decompress);
+    return (call_sprite_decompress_result){ R0, R4, R6, R8, R9, R12 };
+}
+
+typedef struct { u32 r0, r3, r4, r7; } call_battle_spawnEnemyObject_result;
+/* register form: generated wrapper: battle_spawnEnemyObject has no typed C interface yet */
+static inline call_battle_spawnEnemyObject_result call_battle_spawnEnemyObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_spawnEnemyObject);
+    return (call_battle_spawnEnemyObject_result){ R0, R3, R4, R7 };
+}
+
+typedef struct {
+    u32 object;       /* r0: result of battle_spawnEnemyObject */
+    u32 sprite;       /* r1: sprite value, as battle_spawnEnemyObject hands it back in r7 */
+} SpawnedEnemy;
+
+/* Decompress the enemy's sprite, then spawn its battle object. */
+static SpawnedEnemy spawn_enemy_decompress_sprite(u32 enemy_id) {
+    /* The first two bytes of the enemy's struct select its sprite. */
+    u32 enemy_info = call_enemy_getStruct1(enemy_id);
+    u32 sprite_arg1 = LD8(enemy_info + 1);
+    u32 sprite_arg0 = LD8(enemy_info);
+    call_sprite_decompress_result decompressed =
+        call_sprite_decompress(sprite_arg0, sprite_arg1);
+
+    /* r4 is whatever sprite_decompress left; r6 and r7 carry the id and sprite result. */
+    call_battle_spawnEnemyObject_result spawned =
+        call_battle_spawnEnemyObject(enemy_id, 2, 2, 0, decompressed.r4, 0,
+                                     enemy_id, decompressed.r0);
+
+    SpawnedEnemy result = { spawned.r0, spawned.r7 };
+    return result;
+}
+
+/* battle_spawnEnemyDecompressSprite(r0 = enemy id) -> r0 = spawn result, r1 = sprite result.
+ * r5-r7 are used to pass arguments to the callees, so they are saved and restored here. */
+Next battle_spawnEnemyDecompressSprite(void) {
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SpawnedEnemy result = spawn_enemy_decompress_sprite(R0);
+    R0 = result.object;
+    R1 = result.sprite;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getEnemySpriteBySlot ── */
 /* Look up the enemy sprite for the object's current slot:
  * the byte at +5 selects an entry in the word table starting at +0x30. */

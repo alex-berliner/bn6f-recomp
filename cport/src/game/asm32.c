@@ -9024,6 +9024,53 @@ Next battle_pickAllianceParamPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnLinkedObj27AtOwnPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_battle_spawnObj27LinkedToR5_result;
+/* register form: generated wrapper: battle_spawnObj27LinkedToR5 has no typed C interface yet */
+static inline call_battle_spawnObj27LinkedToR5_result call_battle_spawnObj27LinkedToR5(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObj27LinkedToR5);
+    return (call_battle_spawnObj27LinkedToR5_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Extra vars of the spawning object */
+#define SPAWNER_PANEL_X      0x64  /* panel column recorded at spawn time */
+#define SPAWNER_PANEL_Y      0x65  /* panel row recorded at spawn time */
+#define SPAWNER_STATE_66     0x66  /* cleared before spawning */
+#define SPAWNER_LINKED_OBJ   (oBattleObject_ExtraVars + 8)
+
+/* Record the object's current panel in its extra vars, then spawn an object #27
+ * linked to it and remember that object's address. r3 and r4 are passed through
+ * to the spawn routine. The flags and r0-r3 are left as the spawn routine set them. */
+static void spawn_linked_obj27_at_own_panel(u32 self, u32 r3, u32 r4) {
+    ST32(self + oBattleObject_ExtraVars, 0);
+
+    u8 panel_x = LD8(self + oBattleObject_PanelX);
+    u8 panel_y = LD8(self + oBattleObject_PanelY);
+    ST8(self + SPAWNER_PANEL_X, panel_x);
+    ST8(self + SPAWNER_PANEL_Y, panel_y);
+    ST8(self + SPAWNER_STATE_66, 0);
+
+    call_battle_spawnObj27LinkedToR5_result spawned =
+        call_battle_spawnObj27LinkedToR5(0, 0, r3, r4, self);
+
+    /* stored through r5 as the spawn routine returns it */
+    ST32(spawned.r5 + SPAWNER_LINKED_OBJ, spawned.r0);
+}
+
+/* battle_spawnLinkedObj27AtOwnPanel(r5 = object, r3, r4 = spawn arguments) */
+Next battle_spawnLinkedObj27AtOwnPanel(void) {
+    u32 self = R5;
+    spawn_linked_obj27_at_own_panel(self, R3, R4);
+    R5 = self;  /* the caller's object pointer is preserved */
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setStaminaDamageDisablerFromAiVersion ── */
 /* Look up the stamina damage counter disabler for the object's AI version and
  * store it on the battle object. Returns the stored value. */

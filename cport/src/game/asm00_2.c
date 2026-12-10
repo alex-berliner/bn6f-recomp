@@ -4620,6 +4620,47 @@ Next battleObject_spawnLinkedRelatedObject2_8010F7A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnDelayedObject56 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnDelayedObject56;
+/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
+static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnDelayedObject56 call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnDelayedObject56(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
+    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnDelayedObject56){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Low byte of the spawn parameters used for the delayed variant of object 56. */
+enum { DELAYED_OBJECT56_PARAM = 0xB };
+
+/* Spawn a delayed type-56 object linked to the owner and remember it as the
+ * owner's second related object. value is moved into the upper halfword, both
+ * for the spawner's r2 and for the spawn parameters (r4).
+ * Returns the spawner's r0, which is what gets stored in the owner. */
+static u32 spawn_delayed_object56(u32 r1, u32 value, u32 r3, u32 owner) {
+    u32 shifted_value = value << 16;
+    u32 spawn_params = DELAYED_OBJECT56_PARAM + shifted_value;
+
+    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnDelayedObject56 spawned =
+        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnDelayedObject56(r1, shifted_value, r3, spawn_params, owner);
+
+    /* the original stores through r5 as the spawner leaves it */
+    ST32(spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+    return spawned.r0;
+}
+
+/* battle_spawnDelayedObject56(r1, r2 = value, r3, r5 = owner) -> r0 = spawned object */
+Next battle_spawnDelayedObject56(void) {
+    u32 saved_r4 = R4;   /* the spawner call loads r4; the caller's value must survive */
+    R0 = spawn_delayed_object56(R1, R2, R3, R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnObject56IntoRelatedObject2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56IntoRelatedObject2;
