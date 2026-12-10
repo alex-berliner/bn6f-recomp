@@ -13318,6 +13318,58 @@ Next e_isEvent218Set(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_eventFlag219 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_get_eventFlag219;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_get_eventFlag219 call_TestEventFlagFromImmediate_get_eventFlag219(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_get_eventFlag219){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Is event flag 219 set? Returns 1 if it is, 0 if not. */
+static u32 is_event_flag_219_set(void) {
+    /* TestEventFlagFromImmediate takes the flag number split into high and low bytes;
+     * Z is clear when the flag is set. */
+    if (call_TestEventFlagFromImmediate_get_eventFlag219(EVENT_219 >> 8, EVENT_219 & 0xFF).z)
+        return 0;
+    return 1;
+}
+
+/* get_eventFlag219() -> r0 (r4 is saved and restored, so it is left untouched) */
+Next get_eventFlag219(void) {
+    R0 = is_event_flag_219_set();
+    RETURN_TO_CALLER();
+}
+
+/* ── get_eventFlag222 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_get_eventFlag222;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_get_eventFlag222 call_TestEventFlagFromImmediate_get_eventFlag222(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_get_eventFlag222){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Whether event flag 0x222 is set: 1 if so, 0 if not. */
+static u32 is_event_222_set(void) {
+    /* The flag number is passed split into its high and low bytes.
+     * TestEventFlag leaves Z clear when the flag is set. */
+    if (call_TestEventFlagFromImmediate_get_eventFlag222(EVENT_222 >> 8, EVENT_222 & 0xFF).z)
+        return 0;
+    return 1;
+}
+
+/* get_eventFlag222() -> r0 (r4 is left as on entry) */
+Next get_eventFlag222(void) {
+    R0 = is_event_222_set();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getEnemyIconFlags_80AA824 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_enemy_getStruct2_result;

@@ -2687,6 +2687,65 @@ Next ow_getAreaMapTilesOffset(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── groundmanMinigame_getCountdownStart_8143BFC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool v; } call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getCountdownStart_8143BFC;
+/* register form: generated wrapper: GetGroundmanMinigameMapIndex has no typed C interface yet */
+static inline call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getCountdownStart_8143BFC call_GetGroundmanMinigameMapIndex_groundmanMinigame_getCountdownStart_8143BFC(void) {
+    GUEST_CALL(GetGroundmanMinigameMapIndex);
+    return (call_GetGroundmanMinigameMapIndex_result_groundmanMinigame_getCountdownStart_8143BFC){ R0, OVERFLOW_FLAG() };
+}
+
+/* Countdown start value for the current GroundMan minigame map
+ * (table byte_8143C10, one word per map). */
+static u32 groundman_countdown_start(void) {
+    u32 map_index = call_GetGroundmanMinigameMapIndex_groundmanMinigame_getCountdownStart_8143BFC().r0;
+    return LD32(A_byte_8143C10 + map_index * 4);
+}
+
+/* groundmanMinigame_getCountdownStart_8143BFC() -> r0 */
+Next groundmanMinigame_getCountdownStart_8143BFC(void) {
+    R0 = groundman_countdown_start();
+    RETURN_TO_CALLER();
+}
+
+/* ── get_groundmanMinigameMapId ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool v; } call_GetGroundmanMinigameMapIndex_result_get_groundmanMinigameMapId;
+/* register form: generated wrapper: GetGroundmanMinigameMapIndex has no typed C interface yet */
+static inline call_GetGroundmanMinigameMapIndex_result_get_groundmanMinigameMapId call_GetGroundmanMinigameMapIndex_get_groundmanMinigameMapId(void) {
+    GUEST_CALL(GetGroundmanMinigameMapIndex);
+    return (call_GetGroundmanMinigameMapIndex_result_get_groundmanMinigameMapId){ R0, OVERFLOW_FLAG() };
+}
+
+/* Result of the GroundMan minigame map lookup. */
+typedef struct {
+    u32 map_id;     /* map group/number of the current minigame stage */
+    u32 map_table;  /* address of the map ID table (the original leaves it in r1) */
+    u32 index;      /* stage index, needed for the flags of the original's index * 2 */
+} GroundmanMapLookup;
+
+/* Look up the map ID for the current GroundMan minigame stage in a table of u16 IDs. */
+static GroundmanMapLookup lookup_groundman_minigame_map(void) {
+    GroundmanMapLookup lookup;
+
+    lookup.index = call_GetGroundmanMinigameMapIndex_get_groundmanMinigameMapId().r0;
+    lookup.map_table = A_dword_8143C2C;
+    lookup.map_id = LD16(lookup.map_table + lookup.index * 2);
+    return lookup;
+}
+
+/* get_groundmanMinigameMapId() -> r0 = map ID, r1 = map ID table */
+Next get_groundmanMinigameMapId(void) {
+    GroundmanMapLookup lookup = lookup_groundman_minigame_map();
+    R0 = lookup.map_id;
+    R1 = lookup.map_table;
+    /* N, Z, C as from `lsl index, #1`. This also clears V, whereas the original keeps the
+     * callee's V; the two agree as long as GetGroundmanMinigameMapIndex returns with V clear. */
+    SET_FLAGS_ADD(lookup.index, lookup.index);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetGroundmanMinigameGridOffsetsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_GetGroundmanMinigameMapIndex_result;
@@ -2718,6 +2777,38 @@ Next GetGroundmanMinigameGridOffsetsForMap(void) {
     GroundmanGridOffsets offsets = get_groundman_grid_offsets();
     R0 = offsets.first;
     R1 = offsets.second;
+    RETURN_TO_CALLER();
+}
+
+/* ── groundmanMinigameGetPlayerGridIndex ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex call_ReadOWPlayerObjectCoords_groundmanMinigameGetPlayerGridIndex(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex){ R0, R1, R2, R3 };
+}
+
+/* register form: generated wrapper: groundmanMinigamePosToGridIndex has no typed C interface yet */
+static inline u32 call_groundmanMinigamePosToGridIndex(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(groundmanMinigamePosToGridIndex);
+    return R0;
+}
+
+/* Grid cell of the GroundMan minigame that the overworld player is standing on. */
+static u32 groundman_player_grid_index(void) {
+    call_ReadOWPlayerObjectCoords_result_groundmanMinigameGetPlayerGridIndex coords = call_ReadOWPlayerObjectCoords_groundmanMinigameGetPlayerGridIndex();
+
+    /* r0/r1 of the coordinates are the position on the ground plane */
+    return call_groundmanMinigamePosToGridIndex(coords.r0, coords.r1);
+}
+
+/* groundmanMinigameGetPlayerGridIndex() -> r0 = grid index
+ * r2 is left as the callees leave it; r5 and r7 are untouched. */
+Next groundmanMinigameGetPlayerGridIndex(void) {
+    R0 = groundman_player_grid_index();
     RETURN_TO_CALLER();
 }
 
@@ -2763,6 +2854,18 @@ Next e_resetEffectStruct(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_eStruct2001010Field10 ── */
+/* Return the word at offset 0x10 of eStruct2001010. */
+static u32 read_struct2001010_field10(void) {
+    return LD32(A_dword_2001020);
+}
+
+/* get_eStruct2001010Field10() -> r0 (r6 passes through unchanged) */
+Next get_eStruct2001010Field10(void) {
+    R0 = read_struct2001010_field10();
+    RETURN_TO_CALLER();
+}
+
 /* ── e_setFieldC ── */
 /* Set the word at offset 0xC of eStruct2001010 (dword_200101C). */
 static void set_struct2001010_field_c(u32 value) {
@@ -2795,6 +2898,53 @@ static void decrement_countdown(u32 owner) {
 /* e_decrementCountdown(r5 = owner structure) */
 Next e_decrementCountdown(void) {
     decrement_countdown(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── groundmanMinigame_getCountdownScaled40_8143F90 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_sub_8143F72_result;
+/* register form: generated wrapper: sub_8143F72 has no typed C interface yet */
+static inline call_sub_8143F72_result call_sub_8143F72(void) {
+    GUEST_CALL(sub_8143F72);
+    return (call_sub_8143F72_result){ R0, R5 };
+}
+
+typedef struct { u32 r0, r4; } call_groundmanMinigame_getCountdownStart_8143BFC_result;
+/* register form: generated wrapper: groundmanMinigame_getCountdownStart_8143BFC has no typed C interface yet */
+static inline call_groundmanMinigame_getCountdownStart_8143BFC_result call_groundmanMinigame_getCountdownStart_8143BFC(void) {
+    GUEST_CALL(groundmanMinigame_getCountdownStart_8143BFC);
+    return (call_groundmanMinigame_getCountdownStart_8143BFC_result){ R0, R4 };
+}
+
+/* 40.0 in 16.16 fixed point */
+#define COUNTDOWN_SCALE_FIXED (0x28 << 16)
+
+/* BIOS Div (svc 6): signed numerator / denominator, quotient in r0. */
+static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Rescale the Groundman minigame countdown so that its starting value maps to
+ * 40.0 (16.16 fixed point): (40 << 16) / start * current. */
+static u32 groundman_countdown_scaled_40(void) {
+    u32 current = call_sub_8143F72().r0;
+    u32 start = call_groundmanMinigame_getCountdownStart_8143BFC().r0;
+
+    return bios_div(COUNTDOWN_SCALE_FIXED, start) * current;
+}
+
+/* groundmanMinigame_getCountdownScaled40_8143F90(r10) -> r0, r5 */
+Next groundmanMinigame_getCountdownScaled40_8143F90(void) {
+    /* the callees write r4/r5; the original restores both before returning */
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    R0 = groundman_countdown_scaled_40();
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

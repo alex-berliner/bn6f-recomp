@@ -8667,6 +8667,59 @@ Next battle_spawnType13LinkedCopy(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ho_80BB170 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_ho_80BB170;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_ho_80BB170 call_object_getFrontDirection_ho_80BB170(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_ho_80BB170){ R0 };
+}
+
+typedef struct { u32 r2, r3, r5; } call_sub_80BB23E_result;
+/* register form: generated wrapper: sub_80BB23E has no typed C interface yet */
+static inline call_sub_80BB23E_result call_sub_80BB23E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80BB23E);
+    return (call_sub_80BB23E_result){ R2, R3, R5 };
+}
+
+/* register form: the phase handlers are reached through a jump table and receive the front
+ * direction in r6; the original restores the caller's r4, r6 and r7 afterwards. */
+static void run_phase_handler_ho_80BB170(u32 handler, u32 phaseOffset, u32 object, u32 frontDirection) {
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    u32 savedR7 = R7;
+
+    R0 = phaseOffset;
+    R1 = handler;
+    R5 = object;
+    R6 = frontDirection;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+}
+
+/* Per-frame update of a battle object: run the handler for its current phase, then sub_80BB23E.
+ * The phase byte is a byte offset into the handler table. */
+static void update_object_phase_ho_80BB170(u32 object) {
+    u32 frontDirection = call_object_getFrontDirection_ho_80BB170(object).r0;
+    u32 phaseOffset = LD8(object + oBattleObject_PhaseInitialized);
+    u32 handler = LD32(A_jt_80BB18C + phaseOffset);
+
+    run_phase_handler_ho_80BB170(handler, phaseOffset, object, frontDirection);
+    call_sub_80BB23E(object);
+}
+
+/* ho_80BB170(r5 = battle object) */
+Next ho_80BB170(void) {
+    update_object_phase_ho_80BB170(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objectCountdownPhaseAdvance ── */
 /* Outcome of one countdown step, with the values the adapter needs for r0, r1 and flags. */
 struct CountdownResult_battle_objectCountdownPhaseAdvance {

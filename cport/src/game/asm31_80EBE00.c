@@ -4599,6 +4599,26 @@ Next dollThunderAttack_80EE0BC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── initAiAttackVars ── */
+/* Reset the AI attack variables before a new attack: one charge cycle,
+ * cleared scratch value, hit element 4.
+ * Returns the last value written (4), which the original leaves in r0. */
+static u32 init_ai_attack_vars(u32 attack_vars) {
+    const u32 hit_element = 4;
+
+    ST16(attack_vars + oAIAttackVars_ChargeCycles, 1);
+    ST32(attack_vars + oAIAttackVars_ScratchVar, 0);
+    ST16(attack_vars + oAIAttackVars_HitElement, hit_element);
+    return hit_element;
+}
+
+/* initAiAttackVars(r7 = AIAttackVars) -> r0, nz */
+Next initAiAttackVars(void) {
+    R0 = init_ai_attack_vars(R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_clearTempAttackObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_battle_clearTempAttackObject;

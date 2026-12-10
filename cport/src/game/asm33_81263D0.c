@@ -5774,6 +5774,28 @@ Next battle_queueHpUpdate_8128C20(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── init_loadEventGfxData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_decompAndCopyData_result_init_loadEventGfxData;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_init_loadEventGfxData call_decompAndCopyData_init_loadEventGfxData(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_init_loadEventGfxData){ R3, R4, R5, R6, R7 };
+}
+
+/* Unpack the event graphics: byte_8128F38 is the list of compressed blocks
+ * (initRefs) that decompAndCopyData decompresses and copies into place. */
+static void load_event_gfx_data(void) {
+    call_decompAndCopyData_init_loadEventGfxData(A_byte_8128F38);
+}
+
+/* init_loadEventGfxData() -> r5 is whatever decompAndCopyData leaves there */
+Next init_loadEventGfxData(void) {
+    load_event_gfx_data();
+    RETURN_TO_CALLER();
+}
+
 /* ── HandleCommMenu81291E8 ── */
 /* register form: tail-call dispatch through CommMenuJumpTable81291FC.
    The handler address is loaded from the jump table at runtime (indexed by

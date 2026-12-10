@@ -1814,6 +1814,80 @@ Next GetTitleScreenIconCount(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── init_saveFresh ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_toolkit_initAndVerifyWorkArea_0803F838_result;
+/* register form: generated wrapper: toolkit_initAndVerifyWorkArea_0803F838 has no typed C interface yet */
+static inline call_toolkit_initAndVerifyWorkArea_0803F838_result call_toolkit_initAndVerifyWorkArea_0803F838(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(toolkit_initAndVerifyWorkArea_0803F838);
+    return (call_toolkit_initAndVerifyWorkArea_0803F838_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R1, R3 };
+}
+
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_save_writeAndVerifyEWRAMToSRAM_803F79E_result;
+/* register form: generated wrapper: save_writeAndVerifyEWRAMToSRAM_803F79E has no typed C interface yet */
+static inline call_save_writeAndVerifyEWRAMToSRAM_803F79E_result call_save_writeAndVerifyEWRAMToSRAM_803F79E(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(save_writeAndVerifyEWRAMToSRAM_803F79E);
+    return (call_save_writeAndVerifyEWRAMToSRAM_803F79E_result){ R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set up a fresh save: initialise and verify the work area and, if that succeeds
+ * (Z set), set the two new-game event flags, record `saveValue` in the S2001c04
+ * struct and write the save from EWRAM to SRAM.
+ * r7, r8, r9, r11 and r12 are only handed on to the callees. */
+static void init_fresh_save(u32 saveValue, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_toolkit_initAndVerifyWorkArea_0803F838_result work =
+        call_toolkit_initAndVerifyWorkArea_0803F838(r7, r8, r9, r11, r12);
+    if (!work.z)
+        return;
+
+    call_SetEventFlagFromImmediate(EVENT_E00 >> 8, EVENT_E00 & 0xFF);
+    call_SetEventFlagFromImmediate_result flag =
+        call_SetEventFlagFromImmediate(EVENT_1001 >> 8, EVENT_1001 & 0xFF);
+
+    u32 saveState = LD32(work.r10 + oToolkit_S2001c04_Ptr);
+    ST32(saveState + 0x18, saveValue);
+
+    call_save_writeAndVerifyEWRAMToSRAM_803F79E(
+        flag.r1, work.r2, flag.r3, saveValue, work.r5, work.r6, work.r7,
+        work.r8, work.r9, work.r11, work.r12);
+}
+
+/* init_saveFresh(r0 = value stored at S2001c04 + 0x18); r4-r7 are preserved */
+Next init_saveFresh(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    init_fresh_save(R0, R7, R8, R9, R11, R12);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── updatePlayerGameState_800107A ── */
 /* Copy the overworld player's position and facing from its object into the
  * game state. Position fields are 32-bit fixed-point values. */

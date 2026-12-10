@@ -1052,6 +1052,67 @@ Next menuSelectElement_803AE98(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── menuClearElementSelection ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_menuClearElementSelection;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_menuClearElementSelection call_PlaySoundEffect_menuClearElementSelection(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_menuClearElementSelection){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    MENU_SELECTION_OFFSET = 0x08,        /* byte: selected element, or NONE */
+    MENU_SELECTION_AUX_OFFSET = 0x13,    /* byte: reset along with the selection */
+    MENU_ELEMENT_NONE = 0x3F
+};
+
+typedef struct {
+    u32 selection;      /* r0 on return: always MENU_ELEMENT_NONE */
+    u32 nzValue;        /* value whose N/Z flags the function leaves behind */
+    u32 carryOverflow;  /* x such that x + x produces the C/V flags left behind */
+} ClearSelectionResult;
+
+/* Encode a C/V flag pair as an operand: adding it to itself yields exactly those flags. */
+static u32 carry_overflow_operand(bool c, bool v) {
+    return ((u32)c << 31) | ((u32)(c ^ v) << 30);
+}
+
+/* Cancel the menu's current element selection, with a cursor sound.
+ * Does nothing if no element is selected. */
+static ClearSelectionResult clear_element_selection(u32 menu, u32 r2) {
+    ClearSelectionResult result;
+    result.selection = MENU_ELEMENT_NONE;
+
+    if (LD8(menu + MENU_SELECTION_OFFSET) == MENU_ELEMENT_NONE) {
+        /* flags of the "already empty" comparison: equal, so Z and C set, V clear */
+        result.nzValue = 0;
+        result.carryOverflow = carry_overflow_operand(true, false);
+        return result;
+    }
+
+    call_PlaySoundEffect_result_menuClearElementSelection sound = call_PlaySoundEffect_menuClearElementSelection(SOUND_CUR_MOVE_80, r2);
+
+    ST8(menu + MENU_SELECTION_AUX_OFFSET, 0);
+    ST8(menu + MENU_SELECTION_OFFSET, MENU_ELEMENT_NONE);
+
+    /* N/Z come from loading NONE; C/V are whatever the sound call left */
+    result.nzValue = MENU_ELEMENT_NONE;
+    result.carryOverflow = carry_overflow_operand(sound.c, sound.v);
+    return result;
+}
+
+/* menuClearElementSelection(r5 = menu state, r2 = passed to PlaySoundEffect) */
+Next menuClearElementSelection(void) {
+    ClearSelectionResult result = clear_element_selection(R5, R2);
+    R0 = result.selection;
+    SET_FLAGS_ADD(result.carryOverflow, result.carryOverflow); /* C and V */
+    SET_FLAGS_NZ(result.nzValue);                              /* then N and Z */
+    RETURN_TO_CALLER();
+}
+
 /* ── playCurMoveSfxAndMarkObject_803AED8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_sub_803AED8;

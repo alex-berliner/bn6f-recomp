@@ -57,6 +57,36 @@ Next copy_setHeaderTemplateRow1(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_areAllKeyIconsEarned ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5; } call_GetTitleScreenIconCount_result;
+/* register form: generated wrapper: GetTitleScreenIconCount has no typed C interface yet */
+static inline call_GetTitleScreenIconCount_result call_GetTitleScreenIconCount(void) {
+    GUEST_CALL(GetTitleScreenIconCount);
+    return (call_GetTitleScreenIconCount_result){ R1, R2, R3, R4, R5 };
+}
+
+/* Icon bits that must all be present for every key icon to count as earned. */
+#define KEY_ICONS_MASK 0xF6
+
+/* Sets byte 4 of the caller's work area to 1 if all key title-screen icons are
+ * earned, else 0. Returns the earned key-icon bits. */
+static u32 check_all_key_icons_earned(u32 work) {
+    u32 key_icons = call_GetTitleScreenIconCount().r1 & KEY_ICONS_MASK;
+    bool all_earned = key_icons == KEY_ICONS_MASK;
+
+    ST8(work + 4, all_earned);
+    return key_icons;
+}
+
+/* get_areAllKeyIconsEarned(r5 = work area) -> r1 = earned key-icon bits, r0 = 0, Z set */
+Next get_areAllKeyIconsEarned(void) {
+    R1 = check_all_key_icons_earned(R5);
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── cutscene_runObjectTextScript_8098370 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result;

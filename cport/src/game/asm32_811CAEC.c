@@ -1900,6 +1900,54 @@ Next battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── groundmanMinigame_placeCountdownMarker_811E980 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_groundmanMinigame_getCountdownScaled40_8143F90_result;
+/* register form: generated wrapper: groundmanMinigame_getCountdownScaled40_8143F90 has no typed C interface yet */
+static inline call_groundmanMinigame_getCountdownScaled40_8143F90_result call_groundmanMinigame_getCountdownScaled40_8143F90(void) {
+    GUEST_CALL(groundmanMinigame_getCountdownScaled40_8143F90);
+    return (call_groundmanMinigame_getCountdownScaled40_8143F90_result){ R0, R5 };
+}
+
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_groundmanMinigame_placeCountdownMarker_811E980(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_groundmanMinigame_placeCountdownMarker_811E980;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_groundmanMinigame_placeCountdownMarker_811E980 call_sprite_update_groundmanMinigame_placeCountdownMarker_811E980(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_groundmanMinigame_placeCountdownMarker_811E980){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    COUNTDOWN_MARKER_X = 0xE0,      /* screen x of the marker */
+    COUNTDOWN_MARKER_BASE_Y = 0x42, /* screen y when the scaled countdown is 0 */
+};
+
+/* Position the Groundman minigame's countdown marker and animate it.
+ * The marker rises by the integer part (upper halfword) of the scaled countdown. */
+static void place_countdown_marker(void) {
+    /* r0 = scaled countdown (16.16), r5 = the marker's object */
+    call_groundmanMinigame_getCountdownScaled40_8143F90_result countdown =
+        call_groundmanMinigame_getCountdownScaled40_8143F90();
+    u32 rise = countdown.r0 >> 16;
+
+    call_sprite_setCoordinates_groundmanMinigame_placeCountdownMarker_811E980(COUNTDOWN_MARKER_X, COUNTDOWN_MARKER_BASE_Y - rise, countdown.r5);
+    call_sprite_update_groundmanMinigame_placeCountdownMarker_811E980(countdown.r5);
+}
+
+/* groundmanMinigame_placeCountdownMarker_811E980(r10) -> r2, r3, r5 (as left by the callees) */
+Next groundmanMinigame_placeCountdownMarker_811E980(void) {
+    place_countdown_marker();
+    RETURN_TO_CALLER();
+}
+
 /* ── TestPETMenuDataFlag ── */
 /* Results of TestPETMenuDataFlag: the flags byte read from ePETMenuData, the
  * base address it was read from, and the masked test result that sets N/Z. */

@@ -3345,6 +3345,22 @@ Next copy_queue8Bytes(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_bg2ScrollXTile ── */
+/* The tile column just past the one BG2's horizontal scroll is in:
+ * scroll position in pixels / 8 (the tile width), plus one. */
+static u32 bg2_scroll_x_tile(u32 toolkit) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u16 scroll_x = LD16(render_info + oRenderInfo_BG2ScrollX);
+
+    return (scroll_x >> 3) + 1;
+}
+
+/* get_bg2ScrollXTile(r10 = toolkit) -> r0 */
+Next get_bg2ScrollXTile(void) {
+    R0 = bg2_scroll_x_tile(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── bg_copyTilesIfRequested ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r7; } call_CopyBackgroundTiles_result_bg_copyTilesIfRequested;

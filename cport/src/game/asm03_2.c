@@ -6513,6 +6513,167 @@ Next ChipTraderControl(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── menu_processFrameInput ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_menu_processFrameInput;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_menu_processFrameInput call_IsScreenFadeActive_menu_processFrameInput(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_menu_processFrameInput){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r5, r10; bool z, n; } call_pet_menuCancel_result;
+/* register form: generated wrapper: pet_menuCancel has no typed C interface yet */
+static inline call_pet_menuCancel_result call_pet_menuCancel(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(pet_menuCancel);
+    return (call_pet_menuCancel_result){ R2, R5, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; bool z, n; } call_submenu_toggleStateStartOrB_result;
+/* register form: generated wrapper: submenu_toggleStateStartOrB has no typed C interface yet */
+static inline call_submenu_toggleStateStartOrB_result call_submenu_toggleStateStartOrB(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(submenu_toggleStateStartOrB);
+    return (call_submenu_toggleStateStartOrB_result){ R2, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result call_IsButtonPressed(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_menu_processFrameInput;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_menu_processFrameInput call_PlaySoundEffect_menu_processFrameInput(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_menu_processFrameInput){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r5, r10; bool z, n; } call_submenu_confirmSelection_result;
+/* register form: generated wrapper: submenu_confirmSelection has no typed C interface yet */
+static inline call_submenu_confirmSelection_result call_submenu_confirmSelection(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_confirmSelection);
+    return (call_submenu_confirmSelection_result){ R5, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r12; } call_menu_adjustCursorOrValue_811F7F8_result;
+/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
+static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
+    return (call_menu_adjustCursorOrValue_811F7F8_result){ R4, R5, R6, R7, R8, R9, R10, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_drawChipSelectNameAndIconRows_result_menu_processFrameInput;
+/* register form: generated wrapper: battle_drawChipSelectNameAndIconRows has no typed C interface yet */
+static inline call_battle_drawChipSelectNameAndIconRows_result_menu_processFrameInput call_battle_drawChipSelectNameAndIconRows_menu_processFrameInput(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_drawChipSelectNameAndIconRows);
+    return (call_battle_drawChipSelectNameAndIconRows_result_menu_processFrameInput){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_menuCopyBackgroundTiles_804A7C0_result_menu_processFrameInput;
+/* register form: generated wrapper: menuCopyBackgroundTiles_804A7C0 has no typed C interface yet */
+static inline call_menuCopyBackgroundTiles_804A7C0_result_menu_processFrameInput call_menuCopyBackgroundTiles_804A7C0_menu_processFrameInput(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menuCopyBackgroundTiles_804A7C0);
+    return (call_menuCopyBackgroundTiles_804A7C0_result_menu_processFrameInput){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_804A9A0_result_menu_processFrameInput;
+/* register form: generated wrapper: sub_804A9A0 has no typed C interface yet */
+static inline call_sub_804A9A0_result_menu_processFrameInput call_sub_804A9A0_menu_processFrameInput(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_804A9A0);
+    return (call_sub_804A9A0_result_menu_processFrameInput){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_menu_queueScrollKnob_804AA58_result_menu_processFrameInput;
+/* register form: generated wrapper: menu_queueScrollKnob_804AA58 has no typed C interface yet */
+static inline call_menu_queueScrollKnob_804AA58_result_menu_processFrameInput call_menu_queueScrollKnob_804AA58_menu_processFrameInput(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menu_queueScrollKnob_804AA58);
+    return (call_menu_queueScrollKnob_804AA58_result_menu_processFrameInput){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the submenu state block (r5) */
+enum {
+    MENU_STATE_menu_processFrameInput       = 0x00,
+    MENU_SUBSTATE    = 0x01,
+    MENU_ACTION      = 0x03,
+    MENU_CURSOR_FLAG = 0x28  /* halfword; nonzero while there is a cursor/value to adjust */
+};
+
+/* Handle cancel, Start/B, Right and confirm for this frame.
+ * Returns true if cursor movement should still be processed, false if one of the
+ * buttons already took the menu elsewhere. `menu` follows any change the callees
+ * make to the state block pointer. */
+static bool menu_handleButtons(u32 *menu, u32 r2) {
+    ST8(*menu + MENU_ACTION, 0);
+
+    call_pet_menuCancel_result cancel = call_pet_menuCancel(r2, *menu);
+    *menu = cancel.r5;
+    if (!cancel.z)
+        return false;
+
+    call_submenu_toggleStateStartOrB_result toggle =
+        call_submenu_toggleStateStartOrB(cancel.r2, *menu);
+    *menu = toggle.r5;
+    if (!toggle.z)
+        return false;
+
+    if (!call_IsButtonPressed(JOYPAD_RIGHT).z) {
+        /* Right: play the sound and switch the menu to state 0x18 */
+        call_PlaySoundEffect_menu_processFrameInput(0x9C, toggle.r2);
+        ST8(*menu + MENU_STATE_menu_processFrameInput, 0x18);
+        ST8(*menu + MENU_SUBSTATE, 0);
+        return false;
+    }
+
+    ST8(*menu + MENU_ACTION, 4);
+    *menu = call_submenu_confirmSelection(*menu).r5;
+    return true;
+}
+
+/* Per-frame input handling and redraw of the menu. Input is ignored while a
+ * screen fade is running, but the cursor and the graphics are still updated. */
+static void menu_updateInputAndDraw(u32 r2, u32 menu, u32 toolkit) {
+    bool moveCursor = true;
+
+    if (!call_IsScreenFadeActive_menu_processFrameInput().z)
+        moveCursor = menu_handleButtons(&menu, r2);
+
+    if (moveCursor && LD16(menu + MENU_CURSOR_FLAG) != 0) {
+        u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+        u32 heldKeys = LD16(joypad + oJoypad_LowSensitivityHeld);
+        call_menu_adjustCursorOrValue_811F7F8(heldKeys, 7, 0, 0xA, menu);
+    }
+
+    call_battle_drawChipSelectNameAndIconRows_menu_processFrameInput(menu);
+    call_menuCopyBackgroundTiles_804A7C0_menu_processFrameInput(menu);
+    call_sub_804A9A0_menu_processFrameInput(menu);
+    call_menu_queueScrollKnob_804AA58_menu_processFrameInput(menu);
+}
+
+/* menu_processFrameInput(r2, r5 = menu state, r10 = toolkit) */
+Next menu_processFrameInput(void) {
+    menu_updateInputAndDraw(R2, R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── e_giveChipStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_battle_drawChipSelectNameAndIconRows_result;
@@ -6792,6 +6953,168 @@ Next chatbox_startFadeOnIdle(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── menuCopyBackgroundTiles_804A7C0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_battle_drawChipSelectFighterNames_81200EC_result_menuCopyBackgroundTiles_804A7C0;
+/* register form: generated wrapper: battle_drawChipSelectFighterNames_81200EC has no typed C interface yet */
+static inline call_battle_drawChipSelectFighterNames_81200EC_result_menuCopyBackgroundTiles_804A7C0 call_battle_drawChipSelectFighterNames_81200EC_menuCopyBackgroundTiles_804A7C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_drawChipSelectFighterNames_81200EC);
+    return (call_battle_drawChipSelectFighterNames_81200EC_result_menuCopyBackgroundTiles_804A7C0){ R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7; bool c, v; } call_CopyBackgroundTiles_result_menuCopyBackgroundTiles_804A7C0;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_menuCopyBackgroundTiles_804A7C0 call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_menuCopyBackgroundTiles_804A7C0){ R1, R2, R3, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r7; } call_battle_loadFolderChipGfx_8120390_result;
+/* register form: generated wrapper: battle_loadFolderChipGfx_8120390 has no typed C interface yet */
+static inline call_battle_loadFolderChipGfx_8120390_result call_battle_loadFolderChipGfx_8120390(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_loadFolderChipGfx_8120390);
+    return (call_battle_loadFolderChipGfx_8120390_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_buildChipFolderOamPack_81203E4_result;
+/* register form: generated wrapper: battle_buildChipFolderOamPack_81203E4 has no typed C interface yet */
+static inline call_battle_buildChipFolderOamPack_81203E4_result call_battle_buildChipFolderOamPack_81203E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_buildChipFolderOamPack_81203E4);
+    return (call_battle_buildChipFolderOamPack_81203E4_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result_menuCopyBackgroundTiles_804A7C0;
+/* register form: generated wrapper: battle_loadChipIconSlots_8120458 has no typed C interface yet */
+static inline call_battle_loadChipIconSlots_8120458_result_menuCopyBackgroundTiles_804A7C0 call_battle_loadChipIconSlots_8120458_menuCopyBackgroundTiles_804A7C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_loadChipIconSlots_8120458);
+    return (call_battle_loadChipIconSlots_8120458_result_menuCopyBackgroundTiles_804A7C0){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_fillChipPackEntries_81204C4_result;
+/* register form: generated wrapper: battle_fillChipPackEntries_81204C4 has no typed C interface yet */
+static inline call_battle_fillChipPackEntries_81204C4_result call_battle_fillChipPackEntries_81204C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_fillChipPackEntries_81204C4);
+    return (call_battle_fillChipPackEntries_81204C4_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_decodePanelTiles_8120618_result;
+/* register form: generated wrapper: battle_decodePanelTiles_8120618 has no typed C interface yet */
+static inline call_battle_decodePanelTiles_8120618_result call_battle_decodePanelTiles_8120618(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_decodePanelTiles_8120618);
+    return (call_battle_decodePanelTiles_8120618_result){ R7 };
+}
+
+/* The list columns are built as tile maps and then copied to this background tile block,
+ * each one 14 tiles tall starting at row 4. */
+#define BG_TILE_BLOCK   2
+#define PANEL_ROW       4
+#define PANEL_HEIGHT    0xE
+
+/* Argument in r5 of the list-drawing routines */
+#define LIST_ROWS       7
+
+/* Tile map entry: palette number in the top 4 bits, first tile number below */
+#define TILE_ENTRY(palette, tile) (((palette) << 12) | (tile))
+
+/* Panel columns are given as 0x1E (the screen width in tiles) past the visible column */
+#define PANEL_COLUMN(x) ((x) - 0x1E)
+
+/* Halfword of the menu state passed to every list-drawing routine */
+#define MENU_LIST_POSITION(menu) LD16((menu) + 0x2E)
+
+/* Draw each column of the chip list menu and copy it to the background. */
+static void copy_menu_background_tiles(u32 menu) {
+    /* fighter names */
+    call_battle_drawChipSelectFighterNames_81200EC_menuCopyBackgroundTiles_804A7C0(
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds20345FC, 0xB, LIST_ROWS);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x21), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds20345FC, 8, PANEL_HEIGHT);
+
+    /* folder chip graphics */
+    call_battle_loadFolderChipGfx_8120390(
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds20346DC, A_byte_804A264,
+        0x6007600, LIST_ROWS);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x1F), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds20346DC, 2, PANEL_HEIGHT);
+
+    /* chip folder / pack column */
+    call_battle_buildChipFolderOamPack_81203E4(
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds2034714, TILE_ENTRY(0xA, 0x35C),
+        0x6006B80, LIST_ROWS);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x29), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds2034714, 2, PANEL_HEIGHT);
+
+    /* chip icons */
+    call_battle_loadChipIconSlots_8120458_menuCopyBackgroundTiles_804A7C0(
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds203474C, TILE_ENTRY(0xB, 0x216),
+        LIST_ROWS);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x2B), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds203474C, 1, PANEL_HEIGHT);
+
+    /* pack entries */
+    call_battle_fillChipPackEntries_81204C4(
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds2034768, TILE_ENTRY(9, 0x34F),
+        LIST_ROWS);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x2C), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds2034768, 2, PANEL_HEIGHT);
+
+    /* last panel column */
+    call_battle_decodePanelTiles_8120618(
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds20347A0, TILE_ENTRY(0xB, 0x200),
+        LIST_ROWS);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x2E), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds20347A0, 2, PANEL_HEIGHT);
+}
+
+/* menuCopyBackgroundTiles_804A7C0(r5 = menu state)
+ * r1-r3 and C/V are left as the last copy set them; r4 and r5 are restored. */
+Next menuCopyBackgroundTiles_804A7C0(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    copy_menu_background_tiles(R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_drawChipSelectNameAndIconRows ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r7; } call_battle_drawChipSelectFighterNames_81200EC_result;
@@ -6871,6 +7194,40 @@ Next battle_drawChipSelectNameAndIconRows(void) {
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── menu_queueScrollKnob_804AA58 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_queueOamEntryPacked_result;
+/* register form: generated wrapper: object_queueOamEntryPacked has no typed C interface yet */
+static inline call_object_queueOamEntryPacked_result call_object_queueOamEntryPacked(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(object_queueOamEntryPacked);
+    return (call_object_queueOamEntryPacked_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* The original builds this as 0x182 - (0x1E << 3). */
+#define SCROLL_KNOB_OAM_ARG0 (0x182 - (0x1E << 3))
+#define SCROLL_KNOB_OAM_ARG1 0x1C
+#define SCROLL_KNOB_OAM_ARG2 0x28
+#define SCROLL_KNOB_OAM_ARG3 0x2E
+
+/* Queue the sprite for the menu's scroll bar knob. `context` is the caller's r5,
+ * which the OAM queue routine reads. */
+static void queue_scroll_knob(u32 context) {
+    call_object_queueOamEntryPacked(SCROLL_KNOB_OAM_ARG0, SCROLL_KNOB_OAM_ARG1,
+                                    SCROLL_KNOB_OAM_ARG2, SCROLL_KNOB_OAM_ARG3,
+                                    context);
+}
+
+/* menu_queueScrollKnob_804AA58(r5 = context); r0-r3 and flags are left by the queue call */
+Next menu_queueScrollKnob_804AA58(void) {
+    queue_scroll_knob(R5);
     RETURN_TO_CALLER();
 }
 

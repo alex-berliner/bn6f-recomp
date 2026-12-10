@@ -659,6 +659,61 @@ Next byte_8099E2C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── mysteryData_gatherForNavi ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_getMysteryDataId_result;
+/* register form: generated wrapper: getMysteryDataId has no typed C interface yet */
+static inline call_getMysteryDataId_result call_getMysteryDataId(void) {
+    GUEST_CALL(getMysteryDataId);
+    return (call_getMysteryDataId_result){ R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r12; bool c, v; } call_mysteryData_lookupForNavi_809FC96_result;
+/* register form: generated wrapper: mysteryData_lookupForNavi_809FC96 has no typed C interface yet */
+static inline call_mysteryData_lookupForNavi_809FC96_result call_mysteryData_lookupForNavi_809FC96(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(mysteryData_lookupForNavi_809FC96);
+    return (call_mysteryData_lookupForNavi_809FC96_result){ R0, R1, R2, R3, R5, R6, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Byte offsets used by the mystery data gather step */
+enum {
+    GATHER_SOURCE_DATA_ID  = 0x90, /* mystery data ID, in the record from getMysteryDataId */
+    GATHER_TOOLKIT_STATE   = 0x2C, /* toolkit slot pointing to the state that receives the result */
+    GATHER_STATE_DATA_ID   = 0x4C,
+    GATHER_STATE_CONTENT_0 = 0x54, /* first word of the looked-up contents */
+    GATHER_STATE_CONTENT_1 = 0x58, /* second word of the looked-up contents */
+    GATHER_OBJECT_RESULT   = 0x04, /* byte in the caller's object */
+};
+
+/* A Navi picks up a mystery data: record which one it is, look up what it holds for this
+ * Navi, and store the contents for later use. Always returns 0. */
+static u32 gather_mystery_data_for_navi(u32 object, u32 toolkit) {
+    u32 record = call_getMysteryDataId().r7;
+    u32 data_id = LD32(record + GATHER_SOURCE_DATA_ID);
+
+    u32 state = LD32(toolkit + GATHER_TOOLKIT_STATE);
+    ST32(state + GATHER_STATE_DATA_ID, data_id);
+
+    call_mysteryData_lookupForNavi_809FC96_result found =
+        call_mysteryData_lookupForNavi_809FC96(data_id);
+    ST32(state + GATHER_STATE_CONTENT_0, found.r0);
+    ST32(state + GATHER_STATE_CONTENT_1, found.r1);
+    ST8(object + GATHER_OBJECT_RESULT, found.r2);
+
+    return 0;
+}
+
+/* mysteryData_gatherForNavi(r5 = object, r10 = toolkit) -> r0 = 0
+ * r1-r3, r12, C and V are left as the content lookup returns them. */
+Next mysteryData_gatherForNavi(void) {
+    u32 saved_r7 = R7; /* getMysteryDataId returns its record in r7 */
+    R0 = gather_mystery_data_for_navi(R5, R10);
+    R7 = saved_r7;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── e_playPetEffectStoreBugFragsAndSetFlag ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7, r10; } call_doPETEffect_8033fc0_result_e_playPetEffectStoreBugFragsAndSetFlag;
@@ -743,6 +798,28 @@ static void play_pet_effect_store_bugfrags(u32 r2) {
 Next e_playPetEffectStoreBugFragsAndSetFlag(void) {
     play_pet_effect_store_bugfrags(R2);
     SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
+/* ── loadTwoCompressedAssets ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_loadTwoCompressedAssets;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_loadTwoCompressedAssets call_decompAndCopyData_loadTwoCompressedAssets(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_loadTwoCompressedAssets){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* Decompress the two compressed assets listed in initRefs_809A318
+ * (comp_86C7980 and comp_86C73D8) and copy each to its destination. */
+static void load_two_compressed_assets(void) {
+    call_decompAndCopyData_loadTwoCompressedAssets(A_initRefs_809A318);
+}
+
+/* loadTwoCompressedAssets() */
+Next loadTwoCompressedAssets(void) {
+    load_two_compressed_assets();
     RETURN_TO_CALLER();
 }
 
