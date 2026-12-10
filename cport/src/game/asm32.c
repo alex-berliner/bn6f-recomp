@@ -1987,6 +1987,46 @@ Next ai_spawnAttackEffect(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_clearRegionIfCollided ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion_object_clearRegionIfCollided(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_hoverBobObjectUpdate_result;
+/* register form: generated wrapper: battle_hoverBobObjectUpdate has no typed C interface yet */
+static inline call_battle_hoverBobObjectUpdate_result call_battle_hoverBobObjectUpdate(u32 r5, u32 r7, u32 r8) {
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(battle_hoverBobObjectUpdate);
+    return (call_battle_hoverBobObjectUpdate_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Collision flags that make the object give up its claimed collision region. */
+#define REGION_CLEARING_COLLISION_FLAGS 0x0C000000
+
+/* If the object collided with something that matches the mask above, clear its
+ * collision region. Then run the usual hover-bob update in every case. */
+static void clear_region_if_collided(u32 object, u32 r7, u32 r8) {
+    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 hitFlags = LD32(collisionData + oCollisionData_FlagsFromCollision);
+
+    if (hitFlags & REGION_CLEARING_COLLISION_FLAGS)
+        call_object_clearCollisionRegion_object_clearRegionIfCollided(object);
+
+    /* Its registers and flags are also what this function hands back. */
+    call_battle_hoverBobObjectUpdate(object, r7, r8);
+}
+
+/* object_clearRegionIfCollided(r5 = battle object, r7, r8 passed to the hover-bob update) */
+Next object_clearRegionIfCollided(void) {
+    clear_region_if_collided(R5, R7, R8);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_actorStateDispatch ── */
 /* register form: the state handler is called through a code address from a jump table.
  * It takes the script id in r0 and its own address in r1, as the original leaves them.

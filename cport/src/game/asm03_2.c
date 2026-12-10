@@ -4716,9 +4716,10 @@ static inline void call_renderInfo_8001788_sub_804900C(void) {
     GUEST_CALL(renderInfo_8001788);
 }
 
-/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+void clear_render_mosaic_size(u32 toolkit);
+/* register form: generated wrapper: renderInfo_80017A0 runs its typed function clear_render_mosaic_size directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_renderInfo_80017A0_sub_804900C(void) {
-    GUEST_CALL(renderInfo_80017A0);
+    clear_render_mosaic_size(R10);
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result_sub_804900C;
@@ -4737,24 +4738,28 @@ static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsSta
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_803BEC0_result_sub_804900C;
-/* register form: generated wrapper: chatbox_buildTextRecordTable_803BEC0 has no typed C interface yet */
+void build_text_records(void);
+/* register form: generated wrapper: chatbox_buildTextRecordTable_803BEC0 runs its typed function build_text_records directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_803BEC0_result_sub_804900C call_sub_803BEC0_sub_804900C(void) {
-    GUEST_CALL(chatbox_buildTextRecordTable_803BEC0);
+    build_text_records();
     return (call_sub_803BEC0_result_sub_804900C){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sub_8049CBC_result_sub_804900C;
-/* register form: generated wrapper: sub_8049CBC has no typed C interface yet */
+void fill_block_status(u32 block);
+/* register form: generated wrapper: sub_8049CBC runs its typed function fill_block_status directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8049CBC_result_sub_804900C call_sub_8049CBC_sub_804900C(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8049CBC);
+    fill_block_status(R5);
     return (call_sub_8049CBC_result_sub_804900C){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { bool z, n; } call_sub_8049D42_result_sub_804900C;
-/* register form: generated wrapper: sub_8049D42 has no typed C interface yet */
+u32 load_status_byte(void);
+/* register form: generated wrapper: sub_8049D42 runs its typed function load_status_byte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8049D42_result_sub_804900C call_sub_8049D42_sub_804900C(void) {
-    GUEST_CALL(sub_8049D42);
+    R0 = load_status_byte();
+    SET_FLAGS_NZ(R0);
     return (call_sub_8049D42_result_sub_804900C){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 

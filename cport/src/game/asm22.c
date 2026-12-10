@@ -210,7 +210,7 @@ static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
  * r5 is a pointer to the per-cutscene state struct; its register value is
  * preserved (only memory through r5 is written). */
 
-static void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
+void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
     /* --- first invocation: state byte 1 clear --- */
     if (LD8(state + 1) == 0) {
         u32 bbs = call_reqBBS_81409F4();
@@ -341,7 +341,7 @@ static inline call_StartCutscene_result_battle_beastSpStartCutscene call_StartCu
 /* Start the beast special-attack cutscene. Picks one of two scripts depending on
  * whether the object's byte at +0xC matches its byte at +6 (adjusted down by 0x28
  * when that value is 0x32 or more). Returns r5 as StartCutscene leaves it. */
-static u32 battle_beast_sp_start_cutscene(u32 obj) {
+u32 battle_beast_sp_start_cutscene(u32 obj) {
     u32 param = LD8(obj + 0xC);
     u32 compare = LD8(obj + 6);
     u32 script;
@@ -371,7 +371,7 @@ Next battle_beastSpStartCutscene(void) {
 
 /* Return the panel Y coordinate of the AI's current action, read through
  * toolkit -> AI data -> current action record. */
-static u8 ai_get_cur_action_panel_y(u32 toolkit) {
+u8 ai_get_cur_action_panel_y(u32 toolkit) {
     u32 ai_data = LD32(toolkit + TOOLKIT_AI_DATA_PTR_OFFSET);
     u32 action  = LD32(ai_data + AI_DATA_CUR_ACTION_PTR_OFFSET);
     return LD8(action + ACTION_PANEL_Y_OFFSET);
@@ -436,7 +436,7 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
  * coordinate history. Each older entry moves one slot up and the oldest
  * is dropped. Copying runs from the highest slot downward, so no source
  * slot is overwritten before it is read. */
-static void refresh_coord_history(u32 object) {
+void refresh_coord_history(u32 object) {
     for (int slot = COORD_HISTORY_SLOTS - 2; slot >= 0; slot--) {
         u32 src = object + COORD_HISTORY_OFFSET + slot * COORD_SLOT_SIZE;
         u32 dst = src + COORD_SLOT_SIZE;

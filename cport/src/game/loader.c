@@ -11,11 +11,12 @@
 /* ── ACDCTown_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result call_initMapTilesState_803037c(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result){ R5, R8, R9, R12 };
 }
 
@@ -41,17 +42,19 @@ static inline call_camera_init_802FF4C_result call_camera_init_802FF4C(u32 r0, u
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result call_decompAndCopyMapTiles_8030472(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result call_initUncompSpriteState_80028d4(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result){ R5 };
 }
 
@@ -71,10 +74,11 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result call_chatbox_unc
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; bool v; } call_ACDCTown_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: ACDCTown_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_acdc_town_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: ACDCTown_SpawnMapObjectsForMap runs its typed function spawn_acdc_town_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ACDCTown_SpawnMapObjectsForMap_result call_ACDCTown_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(ACDCTown_SpawnMapObjectsForMap);
+    spawn_acdc_town_map_objects(R10, R5);
     return (call_ACDCTown_SpawnMapObjectsForMap_result){ R2, R3, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
@@ -169,7 +173,7 @@ static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0,
 
 /* Spawn the map objects of the current ACDC Town map.
  * The callee's register and flag results are what the caller sees. */
-static void spawn_acdc_town_map_objects(u32 toolkit, u32 r5)
+void spawn_acdc_town_map_objects(u32 toolkit, u32 r5)
 {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
@@ -365,11 +369,12 @@ Next CentralTown_SpawnMapObjectsForMap(void) {
 /* ── CyberAcademy_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_CyberAcademy_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_CyberAcademy_EnterMapGroup call_initMapTilesState_803037c_CyberAcademy_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_CyberAcademy_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -395,17 +400,19 @@ static inline call_camera_init_802FF4C_result_CyberAcademy_EnterMapGroup call_ca
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_CyberAcademy_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_CyberAcademy_EnterMapGroup call_decompAndCopyMapTiles_8030472_CyberAcademy_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_CyberAcademy_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_CyberAcademy_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_CyberAcademy_EnterMapGroup call_initUncompSpriteState_80028d4_CyberAcademy_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_CyberAcademy_EnterMapGroup){ R5 };
 }
 
@@ -425,10 +432,11 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_CyberAcademy_Ent
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; bool v; } call_CyberAcademy_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: CyberAcademy_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_cyber_academy_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: CyberAcademy_SpawnMapObjectsForMap runs its typed function spawn_cyber_academy_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_CyberAcademy_SpawnMapObjectsForMap_result call_CyberAcademy_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(CyberAcademy_SpawnMapObjectsForMap);
+    spawn_cyber_academy_map_objects(R10, R5);
     return (call_CyberAcademy_SpawnMapObjectsForMap_result){ R2, R3, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
@@ -521,7 +529,7 @@ static inline call_SpawnObjectsFromList_result_CyberAcademy_SpawnMapObjectsForMa
  * (GameState.MapNumber) indexes the table of per-map spawn lists at
  * off_8052808, and the chosen list goes to SpawnObjectsFromList.
  * Its registers and flags are left as SpawnObjectsFromList leaves them. */
-static void spawn_cyber_academy_map_objects(u32 toolkit, u32 r5) {
+void spawn_cyber_academy_map_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_off_8052808 + map_number * 4);
@@ -538,11 +546,12 @@ Next CyberAcademy_SpawnMapObjectsForMap(void) {
 /* ── SeasideTown_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_SeasideTown_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_SeasideTown_EnterMapGroup call_initMapTilesState_803037c_SeasideTown_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_SeasideTown_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -568,17 +577,19 @@ static inline call_camera_init_802FF4C_result_SeasideTown_EnterMapGroup call_cam
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_SeasideTown_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_SeasideTown_EnterMapGroup call_decompAndCopyMapTiles_8030472_SeasideTown_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_SeasideTown_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_SeasideTown_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_SeasideTown_EnterMapGroup call_initUncompSpriteState_80028d4_SeasideTown_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_SeasideTown_EnterMapGroup){ R5 };
 }
 
@@ -598,10 +609,11 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_SeasideTown_Ente
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; bool v; } call_SeasideTown_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: SeasideTown_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_seaside_town_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: SeasideTown_SpawnMapObjectsForMap runs its typed function spawn_seaside_town_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_SeasideTown_SpawnMapObjectsForMap_result call_SeasideTown_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(SeasideTown_SpawnMapObjectsForMap);
+    spawn_seaside_town_map_objects(R10, R5);
     return (call_SeasideTown_SpawnMapObjectsForMap_result){ R2, R3, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
@@ -695,7 +707,7 @@ static inline call_SpawnObjectsFromList_result_SeasideTown_SpawnMapObjectsForMap
 /* Spawn the map objects of the current Seaside Town map.
  * The map number indexes a table of spawn-data lists. All result registers and
  * flags are the ones SpawnObjectsFromList leaves behind. */
-static void spawn_seaside_town_map_objects(u32 toolkit, u32 r5) {
+void spawn_seaside_town_map_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_off_80596E0 + map_number * 4);
@@ -712,11 +724,12 @@ Next SeasideTown_SpawnMapObjectsForMap(void) {
 /* ── GreenTown_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_GreenTown_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_GreenTown_EnterMapGroup call_initMapTilesState_803037c_GreenTown_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_GreenTown_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -742,17 +755,19 @@ static inline call_camera_init_802FF4C_result_GreenTown_EnterMapGroup call_camer
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_GreenTown_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_GreenTown_EnterMapGroup call_decompAndCopyMapTiles_8030472_GreenTown_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_GreenTown_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_GreenTown_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_GreenTown_EnterMapGroup call_initUncompSpriteState_80028d4_GreenTown_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_GreenTown_EnterMapGroup){ R5 };
 }
 
@@ -772,10 +787,11 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_GreenTown_EnterM
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; bool v; } call_GreenTown_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: GreenTown_SpawnMapObjectsForMap has no typed C interface yet */
+void green_town_spawn_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: GreenTown_SpawnMapObjectsForMap runs its typed function green_town_spawn_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GreenTown_SpawnMapObjectsForMap_result call_GreenTown_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(GreenTown_SpawnMapObjectsForMap);
+    green_town_spawn_map_objects(R10, R5);
     return (call_GreenTown_SpawnMapObjectsForMap_result){ R2, R3, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
@@ -873,7 +889,7 @@ static inline call_SpawnObjectsFromList_result_GreenTown_SpawnMapObjectsForMap c
 /* Spawn the map objects of the current Green Town map.
  * SpawnObjectsFromList leaves r0-r12 and the flags as this function's
  * results; nothing is done after it, so they pass through untouched. */
-static void green_town_spawn_map_objects(u32 toolkit, u32 r5) {
+void green_town_spawn_map_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u8 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(GREEN_TOWN_SPAWN_LIST_TABLE + map_number * 4);
@@ -889,11 +905,12 @@ Next GreenTown_SpawnMapObjectsForMap(void) {
 /* ── SkyTown_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_SkyTown_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_SkyTown_EnterMapGroup call_initMapTilesState_803037c_SkyTown_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_SkyTown_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -919,17 +936,19 @@ static inline call_camera_init_802FF4C_result_SkyTown_EnterMapGroup call_camera_
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_SkyTown_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_SkyTown_EnterMapGroup call_decompAndCopyMapTiles_8030472_SkyTown_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_SkyTown_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_SkyTown_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_SkyTown_EnterMapGroup call_initUncompSpriteState_80028d4_SkyTown_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_SkyTown_EnterMapGroup){ R5 };
 }
 
@@ -949,10 +968,11 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_SkyTown_EnterMap
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_SkyTown_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: SkyTown_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_sky_town_map_objects(u32 toolkit, u32 object_ctx);
+/* register form: generated wrapper: SkyTown_SpawnMapObjectsForMap runs its typed function spawn_sky_town_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_SkyTown_SpawnMapObjectsForMap_result call_SkyTown_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(SkyTown_SpawnMapObjectsForMap);
+    spawn_sky_town_map_objects(R10, R5);
     return (call_SkyTown_SpawnMapObjectsForMap_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -1038,7 +1058,7 @@ static inline call_SpawnObjectsFromList_result_SkyTown_SpawnMapObjectsForMap cal
 /* Spawn the map objects of the current Sky Town map.
  * pt_8060464 holds one spawn-data list pointer per map number.
  * object_ctx is the caller's r5, handed straight on to the spawner. */
-static void spawn_sky_town_map_objects(u32 toolkit, u32 object_ctx) {
+void spawn_sky_town_map_objects(u32 toolkit, u32 object_ctx) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_pt_8060464 + map_number * 4);
@@ -1055,11 +1075,12 @@ Next SkyTown_SpawnMapObjectsForMap(void) {
 /* ── ExpoSite_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_ExpoSite_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_ExpoSite_EnterMapGroup call_initMapTilesState_803037c_ExpoSite_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_ExpoSite_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -1085,17 +1106,19 @@ static inline call_camera_init_802FF4C_result_ExpoSite_EnterMapGroup call_camera
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_ExpoSite_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_ExpoSite_EnterMapGroup call_decompAndCopyMapTiles_8030472_ExpoSite_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_ExpoSite_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_ExpoSite_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_ExpoSite_EnterMapGroup call_initUncompSpriteState_80028d4_ExpoSite_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_ExpoSite_EnterMapGroup){ R5 };
 }
 
@@ -1115,10 +1138,11 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_ExpoSite_EnterMa
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_ExpoSite_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: ExpoSite_SpawnMapObjectsForMap has no typed C interface yet */
+void expo_site_spawn_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: ExpoSite_SpawnMapObjectsForMap runs its typed function expo_site_spawn_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ExpoSite_SpawnMapObjectsForMap_result call_ExpoSite_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(ExpoSite_SpawnMapObjectsForMap);
+    expo_site_spawn_map_objects(R10, R5);
     return (call_ExpoSite_SpawnMapObjectsForMap_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -1225,7 +1249,7 @@ static inline call_SpawnObjectsFromList_result_ExpoSite_SpawnMapObjectsForMap ca
 /* Spawn the map objects of the current Expo Site map: look up the spawn list
  * for the game state's map number and hand it to SpawnObjectsFromList.
  * Registers the callee leaves behind (r1-r3, r5, r8-r12) are left as it set them. */
-static void expo_site_spawn_map_objects(u32 toolkit, u32 r5) {
+void expo_site_spawn_map_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u8 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(EXPO_SITE_SPAWN_LIST_TABLE + map_number * 4);
@@ -1242,18 +1266,20 @@ Next ExpoSite_SpawnMapObjectsForMap(void) {
 /* ── RobotControlComp_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_RobotControlComp_LoadBGAnim_result;
-/* register form: generated wrapper: RobotControlComp_LoadBGAnim has no typed C interface yet */
+void load_robot_control_comp_bg_anim(u32 toolkit);
+/* register form: generated wrapper: RobotControlComp_LoadBGAnim runs its typed function load_robot_control_comp_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_RobotControlComp_LoadBGAnim_result call_RobotControlComp_LoadBGAnim(void) {
-    GUEST_CALL(RobotControlComp_LoadBGAnim);
+    load_robot_control_comp_bg_anim(R10);
     return (call_RobotControlComp_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_RobotControlComp_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_RobotControlComp_EnterMapGroup call_initMapTilesState_803037c_RobotControlComp_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_RobotControlComp_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -1279,17 +1305,19 @@ static inline call_camera_init_802FF4C_result_RobotControlComp_EnterMapGroup cal
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_RobotControlComp_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_RobotControlComp_EnterMapGroup call_decompAndCopyMapTiles_8030472_RobotControlComp_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_RobotControlComp_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_RobotControlComp_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_RobotControlComp_EnterMapGroup call_initUncompSpriteState_80028d4_RobotControlComp_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_RobotControlComp_EnterMapGroup){ R5 };
 }
 
@@ -1316,9 +1344,10 @@ static inline call_RobotControlComp_SpawnMapObjectsForMap_result call_RobotContr
     return (call_RobotControlComp_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_RobotControlComp_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Set up everything for the map group/number held in the game state: warp data,
@@ -1435,7 +1464,7 @@ static inline call_LoadBGAnimData_result_RobotControlComp_LoadBGAnim call_LoadBG
 /* Set up the Robot Control Comp's animated background for the current map:
  * install its scroll callbacks, turn on the LCD control bits it needs and
  * load its background animation. */
-static void load_robot_control_comp_bg_anim(u32 toolkit) {
+void load_robot_control_comp_bg_anim(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
 
     /* Per-map table of scroll callbacks and LCD control flags */
@@ -2520,11 +2549,12 @@ static inline call_PavilionComp_LoadBGAnim_result call_PavilionComp_LoadBGAnim(v
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_PavilionComp_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_PavilionComp_EnterMapGroup call_initMapTilesState_803037c_PavilionComp_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_PavilionComp_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -2550,17 +2580,19 @@ static inline call_camera_init_802FF4C_result_PavilionComp_EnterMapGroup call_ca
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_PavilionComp_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_PavilionComp_EnterMapGroup call_decompAndCopyMapTiles_8030472_PavilionComp_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_PavilionComp_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_PavilionComp_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_PavilionComp_EnterMapGroup call_initUncompSpriteState_80028d4_PavilionComp_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_PavilionComp_EnterMapGroup){ R5 };
 }
 
@@ -2580,16 +2612,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_PavilionComp_Ent
 }
 
 typedef struct { u32 r8, r9, r10, r11, r12; } call_PavilionComp_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: PavilionComp_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_pavilion_comp_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: PavilionComp_SpawnMapObjectsForMap runs its typed function spawn_pavilion_comp_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_PavilionComp_SpawnMapObjectsForMap_result call_PavilionComp_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(PavilionComp_SpawnMapObjectsForMap);
+    spawn_pavilion_comp_map_objects(R10, R5);
     return (call_PavilionComp_SpawnMapObjectsForMap_result){ R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_PavilionComp_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Load everything for the current map in the Pavilion/computer map groups: warp data,
@@ -2780,7 +2814,7 @@ static inline call_SpawnObjectsFromList_result_PavilionComp_SpawnMapObjectsForMa
 
 /* Spawn the map objects of the current Pavilion comp map: the map number picks
  * one of the object spawn lists in the table. */
-static void spawn_pavilion_comp_map_objects(u32 toolkit, u32 r5) {
+void spawn_pavilion_comp_map_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_off_806AD18 + map_number * 4);
@@ -4988,11 +5022,12 @@ static inline call_Underground_LoadBGAnim_result call_Underground_LoadBGAnim(voi
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_Underground_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_Underground_EnterMapGroup call_initMapTilesState_803037c_Underground_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_Underground_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -5018,17 +5053,19 @@ static inline call_camera_init_802FF4C_result_Underground_EnterMapGroup call_cam
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_Underground_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_Underground_EnterMapGroup call_decompAndCopyMapTiles_8030472_Underground_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_Underground_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_Underground_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_Underground_EnterMapGroup call_initUncompSpriteState_80028d4_Underground_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_Underground_EnterMapGroup){ R5 };
 }
 
@@ -5048,16 +5085,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_Underground_Ente
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_Underground_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: Underground_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_underground_map_objects(u32 toolkit, u32 r5_context);
+/* register form: generated wrapper: Underground_SpawnMapObjectsForMap runs its typed function spawn_underground_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_Underground_SpawnMapObjectsForMap_result call_Underground_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(Underground_SpawnMapObjectsForMap);
+    spawn_underground_map_objects(R10, R5);
     return (call_Underground_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Underground_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Load everything for the map named in the game state: warp data, background
@@ -5261,7 +5300,7 @@ static inline call_SpawnObjectsFromList_result_Underground_SpawnMapObjectsForMap
 /* Spawn the overworld map objects listed for the current map of the Underground area.
  * The per-map pointer table holds one spawn list for each map number.
  * `r5_context` is not used here; it is handed on to the spawner as it arrived. */
-static void spawn_underground_map_objects(u32 toolkit, u32 r5_context) {
+void spawn_underground_map_objects(u32 toolkit, u32 r5_context) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_pt_80794A4 + map_number * 4);
@@ -5605,11 +5644,12 @@ static inline call_Undernet_LoadBGAnim_result call_Undernet_LoadBGAnim(void) {
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_Undernet_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_Undernet_EnterMapGroup call_initMapTilesState_803037c_Undernet_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_Undernet_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -5635,17 +5675,19 @@ static inline call_camera_init_802FF4C_result_Undernet_EnterMapGroup call_camera
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_Undernet_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_Undernet_EnterMapGroup call_decompAndCopyMapTiles_8030472_Undernet_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_Undernet_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_Undernet_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_Undernet_EnterMapGroup call_initUncompSpriteState_80028d4_Undernet_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_Undernet_EnterMapGroup){ R5 };
 }
 
@@ -5665,16 +5707,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_Undernet_EnterMa
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_Undernet_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: Undernet_SpawnMapObjectsForMap has no typed C interface yet */
+void undernet_spawn_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: Undernet_SpawnMapObjectsForMap runs its typed function undernet_spawn_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_Undernet_SpawnMapObjectsForMap_result call_Undernet_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(Undernet_SpawnMapObjectsForMap);
+    undernet_spawn_map_objects(R10, R5);
     return (call_Undernet_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undernet_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Set up an Undernet map on entry: warp data, BG animation, map tiles and coord events,
@@ -5896,7 +5940,7 @@ static inline call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap ca
  * for the map number in the game state and hand it to SpawnObjectsFromList.
  * The callee's registers and flags are the function's results, left in place
  * by the wrapper's call. */
-static void undernet_spawn_map_objects(u32 toolkit, u32 r5) {
+void undernet_spawn_map_objects(u32 toolkit, u32 r5) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u8 mapNumber = LD8(gameState + oGameState_MapNumber);
     u32 spawnList = LD32(UNDERNET_SPAWN_LIST_TABLE + mapNumber * 4);
@@ -5920,11 +5964,12 @@ static inline call_GraveyardImmortalArea_LoadBGAnim_result call_GraveyardImmorta
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_GraveyardImmortalArea_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_GraveyardImmortalArea_EnterMapGroup call_initMapTilesState_803037c_GraveyardImmortalArea_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_GraveyardImmortalArea_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -5950,17 +5995,19 @@ static inline call_camera_init_802FF4C_result_GraveyardImmortalArea_EnterMapGrou
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_GraveyardImmortalArea_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_GraveyardImmortalArea_EnterMapGroup call_decompAndCopyMapTiles_8030472_GraveyardImmortalArea_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_GraveyardImmortalArea_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_GraveyardImmortalArea_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_GraveyardImmortalArea_EnterMapGroup call_initUncompSpriteState_80028d4_GraveyardImmortalArea_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_GraveyardImmortalArea_EnterMapGroup){ R5 };
 }
 
@@ -5980,16 +6027,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_GraveyardImmorta
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GraveyardImmortalArea_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: GraveyardImmortalArea_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_graveyard_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: GraveyardImmortalArea_SpawnMapObjectsForMap runs its typed function spawn_graveyard_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GraveyardImmortalArea_SpawnMapObjectsForMap_result call_GraveyardImmortalArea_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(GraveyardImmortalArea_SpawnMapObjectsForMap);
+    spawn_graveyard_map_objects(R10, R5);
     return (call_GraveyardImmortalArea_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GraveyardImmortalArea_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Set up everything for entering a map of the Graveyard / Immortal Area map group:
@@ -6183,7 +6232,7 @@ static inline call_SpawnObjectsFromList_result_GraveyardImmortalArea_SpawnMapObj
 
 /* Spawn the map objects for the current Graveyard / Immortal Area map.
  * pt_807EEAC holds one MapObjectSpawnData list per map number. */
-static void spawn_graveyard_map_objects(u32 toolkit, u32 r5) {
+void spawn_graveyard_map_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_pt_807EEAC + map_number * 4);

@@ -139,7 +139,7 @@ Next battle_findTargetablePanelInOffsets_8026450(void) {
  * outputs.  No typed call can pass that state through, so the guest registers
  * are driven directly around the single indirect call.
  */
-static void run_lockon_check(u32 x, u32 y, u32 mode) {
+void run_lockon_check(u32 x, u32 y, u32 mode) {
     /* Coordinates outside the playfield fall back to check 0. */
     if ((s32)x < 1 || (s32)x > 6 || (s32)y < 1 || (s32)y > 3)
         mode = 0;

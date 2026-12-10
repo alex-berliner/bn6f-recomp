@@ -625,10 +625,11 @@ static inline call_sub_8123E08_result call_sub_8123E08(u32 r5) {
 }
 
 typedef struct { u32 r2, r5, r6; } call_sub_8123D54_result;
-/* register form: generated wrapper: sub_8123D54 has no typed C interface yet */
+void spawn_records_from_selected_table(u32 selector);
+/* register form: generated wrapper: sub_8123D54 runs its typed function spawn_records_from_selected_table directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8123D54_result call_sub_8123D54(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8123D54);
+    spawn_records_from_selected_table(R0);
     return (call_sub_8123D54_result){ R2, R5, R6 };
 }
 
@@ -654,7 +655,8 @@ static inline call_submenu_moveGridCursor_result call_submenu_moveGridCursor(u32
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7, r10; } call_menu_moveCursorLeftRight_811FA0C_result;
-/* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C has no typed C interface yet */
+void move_cursor_left_right(u32 flags, u32 stack_arg);
+/* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C runs its typed function move_cursor_left_right directly (the adapter's statements, no GUEST_CALL) */
 static inline call_menu_moveCursorLeftRight_811FA0C_result call_menu_moveCursorLeftRight_811FA0C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -664,26 +666,28 @@ static inline call_menu_moveCursorLeftRight_811FA0C_result call_menu_moveCursorL
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(menu_moveCursorLeftRight_811FA0C);
+    move_cursor_left_right(R2, R3);
     return (call_menu_moveCursorLeftRight_811FA0C_result){ R0, R4, R5, R6, R7, R10 };
 }
 
 typedef struct { u32 r5, r6, r7; } call_refreshChipUseStats_8123A80_result;
-/* register form: generated wrapper: refreshChipUseStats_8123A80 has no typed C interface yet */
+void refresh_chip_stats(u32 me_addr);
+/* register form: generated wrapper: refreshChipUseStats_8123A80 runs its typed function refresh_chip_stats directly (the adapter's statements, no GUEST_CALL) */
 static inline call_refreshChipUseStats_8123A80_result call_refreshChipUseStats_8123A80(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(refreshChipUseStats_8123A80);
+    refresh_chip_stats(R5);
     return (call_refreshChipUseStats_8123A80_result){ R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r6, r7; } call_drawBattleBackground_8123AB8_result;
-/* register form: generated wrapper: drawBattleBackground_8123AB8 has no typed C interface yet */
+void draw_battle_background(u32 battle_obj);
+/* register form: generated wrapper: drawBattleBackground_8123AB8 runs its typed function draw_battle_background directly (the adapter's statements, no GUEST_CALL) */
 static inline call_drawBattleBackground_8123AB8_result call_drawBattleBackground_8123AB8(u32 r5) {
     R5 = r5;
-    GUEST_CALL(drawBattleBackground_8123AB8);
+    draw_battle_background(R5);
     return (call_drawBattleBackground_8123AB8_result){ R5, R6, R7 };
 }
 
@@ -1461,7 +1465,7 @@ static u8 navi_stats_byte(u32 navi_id, u32 stat_index) {
 /* Refresh a chip-use record: stamp the battle field/order list with the current
  * PET navi's slot id, then store the sum of the Atk-byte and Next-byte stats
  * for that navi into the +0x64 field of the chip-use struct passed in r5. */
-static void refresh_chip_stats(u32 me_addr) {
+void refresh_chip_stats(u32 me_addr) {
     u8 slot = LD8(me_addr + 0xC);
     call_sub_811FCB8(slot, gBattleFieldState, 1, gBattleOrderList);
 
@@ -1570,7 +1574,7 @@ static void call_copy_tiles(u32 j, u32 i, u32 tile_ids, u32 j_size, u32 i_size) 
 /* Build the five battle-background tile regions for the current field.
  * Each region: read tileset ID → call a prep routine (decompresses tile data
  * into a staging buffer) → call CopyBackgroundTiles to blit into tile block 2. */
-static void draw_battle_background(u32 battle_obj) {
+void draw_battle_background(u32 battle_obj) {
     call_prep_wide(get_tileset_id(battle_obj), battle_obj);
     call_copy_tiles(0xE, 8, A_unk_201D6E0, 8, 0xA);
 
@@ -1845,7 +1849,7 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battl
 /* Spawn E-struct records from one of two tables. A nonzero selector picks
  * byte_81233F8; zero picks byte_81233F0. The callee's results (r1, r2, r4-r7,
  * flags) stay in the registers, so nothing is returned. */
-static void spawn_records_from_selected_table(u32 selector) {
+void spawn_records_from_selected_table(u32 selector) {
     u32 table = (selector != 0) ? A_byte_81233F8 : A_byte_81233F0;
     call_battle_spawnEStructRecordsFromTable_80465A0(table);
 }

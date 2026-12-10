@@ -1621,28 +1621,32 @@ static inline call_doPETEffect_8033fc0_result call_doPETEffect_8033fc0(u32 r0, u
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
-/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+void init_effect_state(void);
+/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
+    init_effect_state();
     return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result;
-/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+void init_struct_2001010(void);
+/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
-    GUEST_CALL(zeroFill_8003AB2);
+    init_struct_2001010();
     return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A has no typed C interface yet */
+void clear_effect_active_flag(void);
+/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A runs its typed function clear_effect_active_flag directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_scenario_ClearEffectActiveFlag_800399A(void) {
-    GUEST_CALL(scenario_ClearEffectActiveFlag_800399A);
+    clear_effect_active_flag();
 }
 
 typedef struct { u32 r1; } call_event_ackNewFlagByte_8003AEA_result;
-/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
+u32 ack_new_flag_byte(void);
+/* register form: generated wrapper: event_ackNewFlagByte_8003AEA runs its typed function ack_new_flag_byte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_event_ackNewFlagByte_8003AEA_result call_event_ackNewFlagByte_8003AEA(void) {
-    GUEST_CALL(event_ackNewFlagByte_8003AEA);
+    R1 = ack_new_flag_byte();
     return (call_event_ackNewFlagByte_8003AEA_result){ R1 };
 }
 

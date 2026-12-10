@@ -228,35 +228,40 @@ Next sub_80896B0(void) {
 /* ── battle_scenarioEffectInputStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r7, r10; bool z, n; } call_battleObject_scenarioEffectInputHandler_8089704_result;
-/* register form: generated wrapper: battleObject_scenarioEffectInputHandler_8089704 has no typed C interface yet */
+u32 handle_scenario_effect_input(u32 toolkit, u32 r2);
+/* register form: generated wrapper: battleObject_scenarioEffectInputHandler_8089704 runs its typed function handle_scenario_effect_input directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_battleObject_scenarioEffectInputHandler_8089704(u32 r2) {
     R2 = r2;
-    GUEST_CALL(battleObject_scenarioEffectInputHandler_8089704);
+    R0 = handle_scenario_effect_input(R10, R2);
+    SET_FLAGS_NZ(R0);
     return (call_battleObject_scenarioEffectInputHandler_8089704_result){ R0, R1, R2, R3, R5, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 typedef struct { u32 r2, r5; } call_camera_startCutsceneScript_result;
-/* register form: generated wrapper: camera_startCutsceneScript has no typed C interface yet */
+void start_cutscene_script(u32 cameraState, u32 mapObjectTrio);
+/* register form: generated wrapper: camera_startCutsceneScript runs its typed function start_cutscene_script directly (the adapter's statements, no GUEST_CALL) */
 static inline call_camera_startCutsceneScript_result call_camera_startCutsceneScript(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(camera_startCutsceneScript);
+    start_cutscene_script(R5, R7);
     return (call_camera_startCutsceneScript_result){ R2, R5 };
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep;
-/* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC has no typed C interface yet */
+u32 clear_entry_and_make_unscalable(u32 index, u32 saved_r5);
+/* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC runs its typed function clear_entry_and_make_unscalable directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_scenarioEffectInputStep(u32 r0) {
     R0 = r0;
-    GUEST_CALL(battle_clearEntryFlagAndMakeUnscalable_80468EC);
+    R5 = clear_entry_and_make_unscalable(R0, R5);
     return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep){ R1, R2, R3, R5 };
 }
 
 typedef struct { u32 r1, r2, r3; } call_cutscene_startCameraScript_result;
-/* register form: generated wrapper: cutscene_startCameraScript has no typed C interface yet */
+void start_cutscene_camera_script(void);
+/* register form: generated wrapper: cutscene_startCameraScript runs its typed function start_cutscene_camera_script directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_startCameraScript_result call_cutscene_startCameraScript(u32 r5) {
     R5 = r5;
-    GUEST_CALL(cutscene_startCameraScript);
+    start_cutscene_camera_script();
     return (call_cutscene_startCameraScript_result){ R1, R2, R3 };
 }
 
@@ -353,7 +358,7 @@ static inline void call_e_setScenarioEffectStateB(u32 r0) {
  *
  * Returns an action code: 0 = nothing / blocked, 1 = shoulder cycled,
  * 2 = A advanced, 3 = B unselected.  The caller tests Z on the return. */
-static u32 handle_scenario_effect_input(u32 toolkit, u32 r2) {
+u32 handle_scenario_effect_input(u32 toolkit, u32 r2) {
     u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
     u16 held   = LD16(joypad + 2);
 
@@ -874,9 +879,10 @@ static inline call_battle_tickChipLockout_8089CB4_result_battle_handleChipLockou
 }
 
 typedef struct { u32 r0, r4, r5, r7; } call_battle_getSoulWeaponBase_81427CE_result;
-/* register form: generated wrapper: battle_getSoulWeaponBase_81427CE has no typed C interface yet */
+u32 soul_weapon_base_value(void);
+/* register form: generated wrapper: battle_getSoulWeaponBase_81427CE runs its typed function soul_weapon_base_value directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_getSoulWeaponBase_81427CE_result call_battle_getSoulWeaponBase_81427CE(void) {
-    GUEST_CALL(battle_getSoulWeaponBase_81427CE);
+    R0 = soul_weapon_base_value();
     return (call_battle_getSoulWeaponBase_81427CE_result){ R0, R4, R5, R7 };
 }
 
@@ -896,9 +902,10 @@ static inline call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipL
 }
 
 typedef struct { u32 r5; } call_e_clearScenarioEffectValue_result;
-/* register form: generated wrapper: e_clearScenarioEffectValue has no typed C interface yet */
+void clear_scenario_effect_value(void);
+/* register form: generated wrapper: e_clearScenarioEffectValue runs its typed function clear_scenario_effect_value directly (the adapter's statements, no GUEST_CALL) */
 static inline call_e_clearScenarioEffectValue_result call_e_clearScenarioEffectValue(void) {
-    GUEST_CALL(e_clearScenarioEffectValue);
+    clear_scenario_effect_value();
     return (call_e_clearScenarioEffectValue_result){ R5 };
 }
 
@@ -926,16 +933,18 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
 }
 
 typedef struct { u32 r0, r4, r5, r6; } call_GetSoulWeaponsMapIndex_result;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+u32 get_soul_weapons_map_index(u32 toolkit);
+/* register form: generated wrapper: GetSoulWeaponsMapIndex runs its typed function get_soul_weapons_map_index directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
+    R0 = get_soul_weapons_map_index(R10);
     return (call_GetSoulWeaponsMapIndex_result){ R0, R4, R5, R6 };
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_sprite_loadBeastSpAnims_result;
-/* register form: generated wrapper: sprite_loadBeastSpAnims has no typed C interface yet */
+u32 load_beast_sp_anims(void);
+/* register form: generated wrapper: sprite_loadBeastSpAnims runs its typed function load_beast_sp_anims directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_loadBeastSpAnims_result call_sprite_loadBeastSpAnims(void) {
-    GUEST_CALL(sprite_loadBeastSpAnims);
+    R0 = load_beast_sp_anims();
     return (call_sprite_loadBeastSpAnims_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -1515,7 +1524,7 @@ static inline call_SetCutsceneCameraScript_result_cutscene_startCameraScript cal
  * setup for it, and set the flag at +0x13. The object comes from the
  * battleObject call (r5 is overwritten there, so it is not an input).
  */
-static void start_cutscene_camera_script(void) {
+void start_cutscene_camera_script(void) {
     call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result init =
         call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA();
     u32 object = init.r5;
@@ -1561,7 +1570,7 @@ static inline call_battle_initAIChipQueueSlot3_result_camera_startCutsceneScript
 
 /* Point the camera state at the cutscene script, mark it active, free the
  * map object trio, and reset the AI chip queue. */
-static void start_cutscene_script(u32 cameraState, u32 mapObjectTrio) {
+void start_cutscene_script(u32 cameraState, u32 mapObjectTrio) {
     ST32(cameraState + 0x3C, A_byte_808948A);   /* script pointer */
     call_SetCutsceneCameraScript(A_byte_808948A);
     ST8(cameraState + 0x13, 1);                 /* cutscene active flag */

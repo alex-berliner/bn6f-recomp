@@ -4800,35 +4800,40 @@ static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsSta
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result;
-/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C has no typed C interface yet */
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C runs its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (the adapter's statements, no GUEST_CALL) */
 static inline call_runSetupStepAndClearWorkArea_8005F6C_result call_runSetupStepAndClearWorkArea_8005F6C_mainState_resetGameAndGoto28_8005524(void) {
-    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
     return (call_runSetupStepAndClearWorkArea_8005F6C_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 has no typed C interface yet */
+void init_battle_fade_gfx_state(void);
+/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 runs its typed function init_battle_fade_gfx_state directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sprite_initBattleFadeGfxState_80027C4(void) {
-    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
+    init_battle_fade_gfx_state();
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result;
-/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
+void zero_fill_struct200a6a0(void);
+/* register form: generated wrapper: zeroFill_80024A2 runs its typed function zero_fill_struct200a6a0 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_80024A2_result call_zeroFill_80024A2_mainState_resetGameAndGoto28_8005524(void) {
-    GUEST_CALL(zeroFill_80024A2);
+    zero_fill_struct200a6a0();
     return (call_zeroFill_80024A2_result){ R2, R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
-/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+void init_effect_state(void);
+/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962_mainState_resetGameAndGoto28_8005524(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
+    init_effect_state();
     return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_zeroFill_8003AB2_result;
-/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+void init_struct_2001010(void);
+/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2_mainState_resetGameAndGoto28_8005524(void) {
-    GUEST_CALL(zeroFill_8003AB2);
+    init_struct_2001010();
     return (call_zeroFill_8003AB2_result){ R4, R5, R6, R7 };
 }
 
@@ -6523,29 +6528,33 @@ static inline call_PlaySoundEffect_result_gamestate_openPetMenuOnStartPress_8005
     return (call_PlaySoundEffect_result_gamestate_openPetMenuOnStartPress_8005AF4){ R2, R4, R5, R6, R7, R10 };
 }
 
-/* register form: generated wrapper: updatePlayerGameState_800107A has no typed C interface yet */
+void copy_overworld_player_to_game_state(void);
+/* register form: generated wrapper: updatePlayerGameState_800107A runs its typed function copy_overworld_player_to_game_state directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_updatePlayerGameState_800107A_gamestate_openPetMenuOnStartPress_8005AF4(void) {
-    GUEST_CALL(updatePlayerGameState_800107A);
+    copy_overworld_player_to_game_state();
 }
 
 typedef struct { u32 r5; } call_pet_initMenu_811EC10_result;
-/* register form: generated wrapper: pet_initMenu_811EC10 has no typed C interface yet */
+void init_pet_menu_pet_initMenu_811EC10(u32 toolkit);
+/* register form: generated wrapper: pet_initMenu_811EC10 runs its typed function init_pet_menu_pet_initMenu_811EC10 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_pet_initMenu_811EC10_result call_pet_initMenu_811EC10(void) {
-    GUEST_CALL(pet_initMenu_811EC10);
+    init_pet_menu_pet_initMenu_811EC10(R10);
     return (call_pet_initMenu_811EC10_result){ R5 };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result_gamestate_openPetMenuOnStartPress_8005AF4;
-/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+void init_effect_state(void);
+/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_scenario_initEffectState_8003962_result_gamestate_openPetMenuOnStartPress_8005AF4 call_scenario_initEffectState_8003962_gamestate_openPetMenuOnStartPress_8005AF4(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
+    init_effect_state();
     return (call_scenario_initEffectState_8003962_result_gamestate_openPetMenuOnStartPress_8005AF4){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result_gamestate_openPetMenuOnStartPress_8005AF4;
-/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+void init_struct_2001010(void);
+/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_8003AB2_result_gamestate_openPetMenuOnStartPress_8005AF4 call_zeroFill_8003AB2_gamestate_openPetMenuOnStartPress_8005AF4(void) {
-    GUEST_CALL(zeroFill_8003AB2);
+    init_struct_2001010();
     return (call_zeroFill_8003AB2_result_gamestate_openPetMenuOnStartPress_8005AF4){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 

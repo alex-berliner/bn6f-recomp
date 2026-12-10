@@ -19,9 +19,10 @@ Next bgScroll_ResetScrollCBCounters_8080D90(void) {
 
 /* ── battle_initBGScrollAndAnimForPuzzleField_8080DA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8081308 has no typed C interface yet */
+u32 weather_comp_status(u32 toolkit);
+/* register form: generated wrapper: sub_8081308 runs its typed function weather_comp_status directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_sub_8081308(void) {
-    GUEST_CALL(sub_8081308);
+    R0 = weather_comp_status(R10);
     return R0;
 }
 
@@ -35,9 +36,10 @@ static inline call_SetBGScrollCallbacks_result call_SetBGScrollCallbacks(u32 r0,
     return (call_SetBGScrollCallbacks_result){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 toolkit);
+/* register form: generated wrapper: GetRenderInfoLCDControl runs its typed function get_render_info_lcd_control directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_GetRenderInfoLCDControl(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
+    R0 = get_render_info_lcd_control(R10);
     return R0;
 }
 
@@ -69,15 +71,17 @@ static inline u32 call_GetBattleMode(void) {
     return R0;
 }
 
-/* register form: generated wrapper: map_rearmEvent28ByMapGroup_803537C has no typed C interface yet */
+void apply_autoinc_event_28(u32 tool);
+/* register form: generated wrapper: map_rearmEvent28ByMapGroup_803537C runs its typed function apply_autoinc_event_28 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sub_803537C(void) {
-    GUEST_CALL(map_rearmEvent28ByMapGroup_803537C);
+    apply_autoinc_event_28(R10);
 }
 
 typedef struct { u32 r8, r9, r10, r11, r12; } call_battle_loadDeathAnims_8035424_result;
-/* register form: generated wrapper: battle_loadDeathAnims_8035424 has no typed C interface yet */
+void gate_load_death_gfx_anims(void);
+/* register form: generated wrapper: battle_loadDeathAnims_8035424 runs its typed function gate_load_death_gfx_anims directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_loadDeathAnims_8035424_result call_battle_loadDeathAnims_8035424(void) {
-    GUEST_CALL(battle_loadDeathAnims_8035424);
+    gate_load_death_gfx_anims();
     return (call_battle_loadDeathAnims_8035424_result){ R8, R9, R10, R11, R12 };
 }
 
@@ -129,7 +133,7 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
 /* Determine the weather-computron puzzle status for the current map.
  * Returns: 7 (not a qualifying map), the battle-settings byte (non-battle path),
  * 0x10 (puzzle solved / not found), or 0x15 (puzzle event flag still unset). */
-static u32 weather_comp_status(u32 toolkit) {
+u32 weather_comp_status(u32 toolkit) {
     /* If the battle-settings byte at +4 isn't 0xFF we're in a non-standard
      * battle; return that byte unchanged. */
     u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);

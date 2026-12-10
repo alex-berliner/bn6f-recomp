@@ -1147,7 +1147,7 @@ Next ai_getTargetObjectPos(void) {
 /* ── battle_flagAiTarget_80E1654 ── */
 /* Mark the AI's current target as ... (the target object at r5's AIData gets
  * flagged: word 1 at +0x64 and byte 1 at +0x10), returning the target pointer. */
-static u32 flag_ai_target(u32 battleObject) {
+u32 flag_ai_target(u32 battleObject) {
     u32 aiData   = LD32(battleObject + oBattleObject_AIDataPtr);
     u32 target   = LD32(aiData + oAIData_TargetObjectPtr);
 
@@ -7173,6 +7173,32 @@ Next ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_chipNameScreenStep ── */
+/* Call a chip name screen phase handler through its code address.
+ * The handler gets the action offset in r0 and its own address in r1, as in the
+ * original dispatch; it reads the battle object from r5. */
+static void call_chip_name_screen_phase(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = action;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run one frame of the chip name screen. The object's current action selects the phase:
+ * dim the screen, draw the chip name, front panel phase, then undim the screen.
+ * CurAction is already a byte offset into the handler table (0, 4, 8, 12). */
+static void chip_name_screen_step(u32 object) {
+    u32 action = LD8(object + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80E7658 + action);
+
+    call_chip_name_screen_phase(action, handler);
+}
+
+/* object_chipNameScreenStep(r5 = battle object); outputs are whatever the phase handler leaves */
+Next object_chipNameScreenStep(void) {
+    chip_name_screen_step(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateTimedDespawn ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_updateTimedDespawn;
@@ -8841,10 +8867,11 @@ Next battle_commitPanelMove(void) {
 /* ── battleObject_slashBeastWaveUpdate_80EAE28 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_battle_flagAiTarget_80E1654_result;
-/* register form: generated wrapper: battle_flagAiTarget_80E1654 has no typed C interface yet */
+u32 flag_ai_target(u32 battleObject);
+/* register form: generated wrapper: battle_flagAiTarget_80E1654 runs its typed function flag_ai_target directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_flagAiTarget_80E1654_result call_battle_flagAiTarget_80E1654(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_flagAiTarget_80E1654);
+    R1 = flag_ai_target(R5);
     return (call_battle_flagAiTarget_80E1654_result){ R1 };
 }
 
@@ -8892,18 +8919,20 @@ static inline u32 call_object_getFlag(u32 r5) {
     return R0;
 }
 
-/* register form: generated wrapper: battle_objectCheckGuardAction_80EAF1A has no typed C interface yet */
+u32 get_action_result(u32 object);
+/* register form: generated wrapper: battle_objectCheckGuardAction_80EAF1A runs its typed function get_action_result directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_objectCheckGuardAction_80EAF1A(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_objectCheckGuardAction_80EAF1A);
+    R0 = get_action_result(R5);
     return R0;
 }
 
-/* register form: generated wrapper: getSlashBeastWaveAttackLockonTypeMaybe_80EAF26 has no typed C interface yet */
+u32 get_lockon_type(u32 objectPtr, u32 aiVarsPtr);
+/* register form: generated wrapper: getSlashBeastWaveAttackLockonTypeMaybe_80EAF26 runs its typed function get_lockon_type directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_getSlashBeastWaveAttackLockonTypeMaybe_80EAF26(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(getSlashBeastWaveAttackLockonTypeMaybe_80EAF26);
+    R0 = get_lockon_type(R5, R7);
     return R0;
 }
 
@@ -8924,14 +8953,15 @@ static inline call_ai_getTargetObjectPos_result call_ai_getTargetObjectPos(u32 r
 }
 
 typedef struct { u32 r0, r1, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_beastJumpLockOn_8026554_result;
-/* register form: generated wrapper: battle_beastJumpLockOn_8026554 has no typed C interface yet */
+void run_lockon_check(u32 x, u32 y, u32 mode);
+/* register form: generated wrapper: battle_beastJumpLockOn_8026554 runs its typed function run_lockon_check directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_beastJumpLockOn_8026554_result call_battle_beastJumpLockOn_8026554(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(battle_beastJumpLockOn_8026554);
+    run_lockon_check(R0, R1, R2);
     return (call_battle_beastJumpLockOn_8026554_result){ R0, R1, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -8956,11 +8986,12 @@ static inline u32 call_GetBattlePanelColumnPattern_battleObject_slashBeastWaveUp
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_800F2FC_result_battleObject_slashBeastWaveUpdate_80EAE28;
-/* register form: generated wrapper: battleObject_faceTargetObject_800F2FC has no typed C interface yet */
+void face_target(u32 targetObj, u32 obj);
+/* register form: generated wrapper: battleObject_faceTargetObject_800F2FC runs its typed function face_target directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_800F2FC_result_battleObject_slashBeastWaveUpdate_80EAE28 call_sub_800F2FC_battleObject_slashBeastWaveUpdate_80EAE28(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battleObject_faceTargetObject_800F2FC);
+    face_target(R0, R5);
     return (call_sub_800F2FC_result_battleObject_slashBeastWaveUpdate_80EAE28){ R4, R5, R6, R7 };
 }
 
@@ -9109,7 +9140,7 @@ Next battleObject_slashBeastWaveUpdate_80EAE28(void) {
 /* ── battle_objectCheckGuardAction_80EAF1A ── */
 /* Check the battle object's current action: return 0xC when the object is
  * performing action 0x52 (guard/shield-style action), otherwise 0. */
-static u32 get_action_result(u32 object) {
+u32 get_action_result(u32 object) {
     if (LD8(object + oBattleObject_CurAction) == 0x52)
         return 0xC;
     return 0;
@@ -9124,7 +9155,7 @@ Next battle_objectCheckGuardAction_80EAF1A(void) {
 /* ── getSlashBeastWaveAttackLockonTypeMaybe_80EAF26 ── */
 /* If the object's current action is "slash beast wave attack" (0x41), return the
  * lock-on type from a per-AI-difficulty lookup table; otherwise return 0. */
-static u32 get_lockon_type(u32 objectPtr, u32 aiVarsPtr) {
+u32 get_lockon_type(u32 objectPtr, u32 aiVarsPtr) {
     if (LD8(objectPtr + oBattleObject_CurAction) != 0x41)
         return 0;
     return LD8(A_byte_80EB028 + LD8(aiVarsPtr + oAIAttackVars_AiDifficultyTier));

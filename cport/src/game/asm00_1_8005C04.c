@@ -339,35 +339,40 @@ static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsSta
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result;
-/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C has no typed C interface yet */
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C runs its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (the adapter's statements, no GUEST_CALL) */
 static inline call_runSetupStepAndClearWorkArea_8005F6C_result call_runSetupStepAndClearWorkArea_8005F6C(void) {
-    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
     return (call_runSetupStepAndClearWorkArea_8005F6C_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 has no typed C interface yet */
+void init_battle_fade_gfx_state(void);
+/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 runs its typed function init_battle_fade_gfx_state directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sprite_initBattleFadeGfxState_80027C4(void) {
-    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
+    init_battle_fade_gfx_state();
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result_clear_gameStateForNewScene;
-/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
+void zero_fill_struct200a6a0(void);
+/* register form: generated wrapper: zeroFill_80024A2 runs its typed function zero_fill_struct200a6a0 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_80024A2_result_clear_gameStateForNewScene call_zeroFill_80024A2_clear_gameStateForNewScene(void) {
-    GUEST_CALL(zeroFill_80024A2);
+    zero_fill_struct200a6a0();
     return (call_zeroFill_80024A2_result_clear_gameStateForNewScene){ R2, R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
-/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+void init_effect_state(void);
+/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
+    init_effect_state();
     return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_zeroFill_8003AB2_result;
-/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+void init_struct_2001010(void);
+/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
-    GUEST_CALL(zeroFill_8003AB2);
+    init_struct_2001010();
     return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7 };
 }
 
@@ -450,35 +455,40 @@ static inline call_resetAllGraphicsState_8005F40_result_init_resetGameState call
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result_init_resetGameState;
-/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C has no typed C interface yet */
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C runs its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (the adapter's statements, no GUEST_CALL) */
 static inline call_runSetupStepAndClearWorkArea_8005F6C_result_init_resetGameState call_runSetupStepAndClearWorkArea_8005F6C_init_resetGameState(void) {
-    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
     return (call_runSetupStepAndClearWorkArea_8005F6C_result_init_resetGameState){ R2, R3, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 has no typed C interface yet */
+void init_battle_fade_gfx_state(void);
+/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 runs its typed function init_battle_fade_gfx_state directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sprite_initBattleFadeGfxState_80027C4_init_resetGameState(void) {
-    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
+    init_battle_fade_gfx_state();
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result_init_resetGameState;
-/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
+void zero_fill_struct200a6a0(void);
+/* register form: generated wrapper: zeroFill_80024A2 runs its typed function zero_fill_struct200a6a0 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_80024A2_result_init_resetGameState call_zeroFill_80024A2_init_resetGameState(void) {
-    GUEST_CALL(zeroFill_80024A2);
+    zero_fill_struct200a6a0();
     return (call_zeroFill_80024A2_result_init_resetGameState){ R2, R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result_init_resetGameState;
-/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+void init_effect_state(void);
+/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_scenario_initEffectState_8003962_result_init_resetGameState call_scenario_initEffectState_8003962_init_resetGameState(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
+    init_effect_state();
     return (call_scenario_initEffectState_8003962_result_init_resetGameState){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_8003AB2_result_init_resetGameState;
-/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+void init_struct_2001010(void);
+/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_8003AB2_result_init_resetGameState call_zeroFill_8003AB2_init_resetGameState(void) {
-    GUEST_CALL(zeroFill_8003AB2);
+    init_struct_2001010();
     return (call_zeroFill_8003AB2_result_init_resetGameState){ R2, R4, R5, R6, R7 };
 }
 
@@ -687,16 +697,16 @@ Next warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
 }
 
 /* ── warp_LoadCurrentAndReadUnk10_8005F28 ── */
-/* Returns the WarpState byte of the warp object pointed to by the toolkit.
+/* Returns the WarpState byte of the current warp object.
  * Reads Toolkit->Warp2011bb0_Ptr, then its WarpState byte. */
-static u32 read_warp_state(u32 toolkit) {
-    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
+static u32 read_warp_state(void) {
+    u32 warp = LD32(A_eToolkit + oToolkit_Warp2011bb0_Ptr);
     return LD8(warp + oWarp2011bb0_WarpState);
 }
 
-/* warp_LoadCurrentAndReadUnk10_8005F28(r10 = toolkit) -> flags from comparing WarpState with 0 */
+/* warp_LoadCurrentAndReadUnk10_8005F28() -> flags from comparing the current WarpState with 0 */
 Next warp_LoadCurrentAndReadUnk10_8005F28(void) {
-    u32 warp_state = read_warp_state(R10);
+    u32 warp_state = read_warp_state();
     SET_FLAGS_CMP(warp_state, 0);
     RETURN_TO_CALLER();
 }
@@ -712,19 +722,19 @@ typedef struct {
     u32 transitionType;
 } WarpEntry;
 
-static WarpEntry get_current_warp_entry(u32 toolkit) {
+static WarpEntry get_current_warp_entry(void) {
     WarpEntry entry;
-    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
+    u32 warpState = LD32(A_eToolkit + oToolkit_Warp2011bb0_Ptr);
 
-    entry.warpData = LD32(warp + oWarp2011bb0_WarpDataPtr);
-    entry.warpIndex = (u32)LD8(warp + oWarp2011bb0_WarpIndex) - 1;
-    entry.transitionType = LD8(warp + oWarp2011bb0_MapGroupTransitionType);
+    entry.warpData = LD32(warpState + oWarp2011bb0_WarpDataPtr);
+    entry.warpIndex = (u32)LD8(warpState + oWarp2011bb0_WarpIndex) - 1;
+    entry.transitionType = LD8(warpState + oWarp2011bb0_MapGroupTransitionType);
     return entry;
 }
 
-/* warp_getCurrentWarpEntry_8005f32(r10 = toolkit) -> r0 r1 r2 */
+/* warp_getCurrentWarpEntry_8005f32(toolkit = A_eToolkit) -> r0 r1 r2 */
 Next warp_getCurrentWarpEntry_8005f32(void) {
-    WarpEntry entry = get_current_warp_entry(R10);
+    WarpEntry entry = get_current_warp_entry();
 
     R0 = entry.warpData;
     R1 = entry.warpIndex;
@@ -2560,7 +2570,7 @@ static inline call_battle_rollRandomItemDrops_80AA88C_result call_battle_rollRan
 /* battle_SpawnEnemyObjects_8007358: spawns the enemy objects listed in the battle's
  * enemy setup array, then rolls the random item drops. The results of both callees
  * are left in the guest registers by their wrappers, so nothing is returned here. */
-static void spawn_enemy_objects(u32 battle_state, u32 r4_in, u32 r7_in) {
+void spawn_enemy_objects(u32 battle_state, u32 r4_in, u32 r7_in) {
     u32 battle_settings = LD32(battle_state + oBattleState_BattleSettings);
     u32 enemy_setup_arr = LD32(battle_settings + oBattleSettings_EnemySetupArrPtr);
 
@@ -3237,20 +3247,19 @@ Next modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(void) {
 }
 
 /* ── RemoveGivenAliveBattleActorFromList ── */
-/* RemoveGivenAliveBattleActorFromList (080077B4): clears every slot of the
- * battle state's alive-player-actor list that holds the given actor ID.
- * Ends with the list pointer just past the last slot and the value that was
- * last read from the final slot (0 if that slot was just cleared). */
+/* Clears every slot of the battle state's alive-player-actor list that holds
+ * actor_id. Returns the pointer just past the last slot and the value that
+ * was last read from the final slot (0 if that slot was just cleared). */
 typedef struct {
     u32 end_ptr;
     u32 last_value;
 } RemoveActorScan;
 
-static RemoveActorScan remove_alive_actor(u32 actor_id, u32 toolkit) {
-    u32 slot = LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_AlivePlayerActors;
+static RemoveActorScan remove_alive_actor(u32 actor_id) {
+    u32 slot = LD32(A_eToolkit + oToolkit_BattleStatePtr) + oBattleState_AlivePlayerActors;
     u32 last_value = 0;
 
-    for (u32 i = 0; i < 8; i++, slot += 4) {
+    for (u32 i = 0; i < 8; i++, slot += 4) {   /* 8 entries, 4 bytes each */
         last_value = LD32(slot);
         if (last_value == actor_id) {
             ST32(slot, 0);
@@ -3264,9 +3273,9 @@ static RemoveActorScan remove_alive_actor(u32 actor_id, u32 toolkit) {
     return scan;
 }
 
-/* RemoveGivenAliveBattleActorFromList(r0 = actor ID, r10 = toolkit) -> r1, r2, r3, flags */
+/* RemoveGivenAliveBattleActorFromList(r0 = actor ID) -> r1, r2, r3, flags */
 Next RemoveGivenAliveBattleActorFromList(void) {
-    RemoveActorScan scan = remove_alive_actor(R0, R10);
+    RemoveActorScan scan = remove_alive_actor(R0);
     R1 = scan.end_ptr;
     R2 = scan.last_value;
     R3 = 8;                      /* loop counter ends at 8 */

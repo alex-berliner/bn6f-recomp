@@ -2517,17 +2517,20 @@ Next SetOWPlayerFacingDirection(void) {
 }
 
 /* ── GetOWPlayerFacingDirection ── */
-/* Returns the facing direction byte of the overworld player object.
- * `toolkit` is the toolkit pointer the caller passes in r10. */
-u32 get_ow_player_facing_direction(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+/* Returns the facing direction byte of the overworld player object, found through the global toolkit.
+ * The argument is ignored. It remains only because callers in other files still pass one, so removing
+ * it (as the toolkit-parameter rule asks) requires updating those callers at the same time. */
+u32 get_ow_player_facing_direction(u32 unused) {
+    (void)unused;
+
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
     return LD8(player + oOWPlayerObject_FacingDirection);
 }
 
-/* GetOWPlayerFacingDirection(r10 = toolkit) -> r0 = facing direction */
+/* GetOWPlayerFacingDirection() -> r0 = facing direction */
 Next GetOWPlayerFacingDirection(void) {
-    R0 = get_ow_player_facing_direction(R10);
+    R0 = get_ow_player_facing_direction(A_eToolkit);
     RETURN_TO_CALLER();
 }
 
@@ -3065,23 +3068,22 @@ Next MakeOWPlayerInvisible(void) {
 
 /* ── owPlayer_isBusyOrCutsceneActive_809E462 ── */
 /* Reads the overworld player's busy/cutscene byte from the game state.
- * Returns the game state pointer (the original leaves it in r1) and the byte
- * (r0, which callers do not use). */
+ * The toolkit is always A_eToolkit. */
 typedef struct {
     u32 game_state;
     u32 busy;
 } OwBusyQuery;
 
-static OwBusyQuery owPlayer_queryBusy(u32 toolkit) {
+static OwBusyQuery owPlayer_queryBusy(void) {
     OwBusyQuery query;
-    query.game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    query.game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     query.busy = LD8(query.game_state + oGameState_OWPlayerBusyOrCutscene);
     return query;
 }
 
-/* owPlayer_isBusyOrCutsceneActive_809E462(r10 = toolkit) -> r1 = game state, nz from the busy byte */
+/* owPlayer_isBusyOrCutsceneActive_809E462() -> game state pointer, nz from the busy byte */
 Next owPlayer_isBusyOrCutsceneActive_809E462(void) {
-    OwBusyQuery query = owPlayer_queryBusy(R10);
+    OwBusyQuery query = owPlayer_queryBusy();
     R1 = query.game_state;
     SET_FLAGS_NZ(query.busy);
     RETURN_TO_CALLER();

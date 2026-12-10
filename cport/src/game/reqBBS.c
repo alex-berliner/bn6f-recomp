@@ -264,17 +264,19 @@ static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
 }
 
 typedef struct { u32 r5; } call_reqBBS_813FDA8_result;
-/* register form: generated wrapper: reqBBS_813FDA8 has no typed C interface yet */
+u32 reqBBS_813FDA8_init(u32 r5_in);
+/* register form: generated wrapper: reqBBS_813FDA8 runs its typed function reqBBS_813FDA8_init directly (the adapter's statements, no GUEST_CALL) */
 static inline call_reqBBS_813FDA8_result call_reqBBS_813FDA8(void) {
-    GUEST_CALL(reqBBS_813FDA8);
+    R5 = reqBBS_813FDA8_init(R5);
     return (call_reqBBS_813FDA8_result){ R5 };
 }
 
 typedef struct { u32 r5; } call_reqBBS_813FE54_result;
-/* register form: generated wrapper: reqBBS_813FE54 has no typed C interface yet */
+void load_request_entries(u32 menu);
+/* register form: generated wrapper: reqBBS_813FE54 runs its typed function load_request_entries directly (the adapter's statements, no GUEST_CALL) */
 static inline call_reqBBS_813FE54_result call_reqBBS_813FE54(u32 r5) {
     R5 = r5;
-    GUEST_CALL(reqBBS_813FE54);
+    load_request_entries(R5);
     return (call_reqBBS_813FE54_result){ R5 };
 }
 
@@ -287,10 +289,11 @@ static inline call_reqBBS_813FEB0_result call_reqBBS_813FEB0(u32 r5) {
 }
 
 typedef struct { u32 r5; } call_reqBBS_copyTextDataToRAM_result;
-/* register form: generated wrapper: reqBBS_copyTextDataToRAM has no typed C interface yet */
+u32 copy_text_data(u32 object);
+/* register form: generated wrapper: reqBBS_copyTextDataToRAM runs its typed function copy_text_data directly (the adapter's statements, no GUEST_CALL) */
 static inline call_reqBBS_copyTextDataToRAM_result call_reqBBS_copyTextDataToRAM(u32 r5) {
     R5 = r5;
-    GUEST_CALL(reqBBS_copyTextDataToRAM);
+    R5 = copy_text_data(R5);
     return (call_reqBBS_copyTextDataToRAM_result){ R5 };
 }
 
@@ -315,9 +318,10 @@ static inline void call_renderInfo_8001788(void) {
     GUEST_CALL(renderInfo_8001788);
 }
 
-/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+void clear_render_mosaic_size(u32 toolkit);
+/* register form: generated wrapper: renderInfo_80017A0 runs its typed function clear_render_mosaic_size directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_renderInfo_80017A0(void) {
-    GUEST_CALL(renderInfo_80017A0);
+    clear_render_mosaic_size(R10);
 }
 
 /* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
@@ -1394,7 +1398,7 @@ static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompR
 /* reqBBS_copyTextDataToRAM: 0813F964-0813F9A0 THUMB, bn6f reqBBS.s:2651.
  * Decompresses the three text blobs for the text slot named by byte [object+4]
  * into their RAM buffers. Returns object unchanged (r5 is preserved). */
-static u32 copy_text_data(u32 object) {
+u32 copy_text_data(u32 object) {
     u32 slot = LD8(object + 4);
     u32 entry = A_off_813F378 + (slot << 3);   /* each slot is two compressed pointers */
 
@@ -1789,7 +1793,7 @@ static inline call_sub_8046664_result call_sub_8046664(void) {
  * The original pushes r5 around the calls and pops it back, so r5 comes out
  * exactly as it went in. r10 is untouched throughout.
  */
-static u32 reqBBS_813FDA8_init(u32 r5_in) {
+u32 reqBBS_813FDA8_init(u32 r5_in) {
     call_zeroFillVRAM();
     call_ZeroFill_byte_3001960();
 
@@ -1862,7 +1866,7 @@ static void process_request_entry(u32 entry_id, u32 menu, u32 slot) {
 
 /* Build the request board's entry list (in reverse of the source order), then
  * count how many of the board's 0x30 event flags are set. */
-static void load_request_entries(u32 menu) {
+void load_request_entries(u32 menu) {
     call_ByteFill_reqBBS_813FE54(A_reqBBS_eRequestEntriesIDs, REQUEST_SLOTS, REQUEST_NO_ENTRY);
 
     u32 board = LD32(menu + BBS_BOARD_INFO);

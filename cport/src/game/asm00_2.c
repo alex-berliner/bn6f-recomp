@@ -501,7 +501,7 @@ static inline call_battleRefreshTrackedObjectArmPos_801DBD4_result call_battleRe
 /* battleObject_refreshSpriteAndArm_800F2C6: refresh the object's sprite flip and arm.
  * If its AI actor type is 2, drive the custom gauge bar with a forward-step delta;
  * otherwise refresh the tracked arm position. */
-static void refresh_sprite_and_arm(u32 object) {
+void refresh_sprite_and_arm(u32 object) {
     u32 flip = call_object_getFlip(object).r0;
     call_sprite_setFlip(flip, object);
 
@@ -791,7 +791,7 @@ static inline u32 call_GetBattlePanelColumnPattern(void) {
 /* Returns 0 if the battle panel column pattern is one that blocks a direction flip
  * (0x38, 0x30 or 0x3C); otherwise returns the object's DirectionFlip byte.
  * Original: battle_checkEmergeDirectionFlip, 0x0800F46C. */
-static u32 check_emerge_direction_flip(u32 battleObject) {
+u32 check_emerge_direction_flip(u32 battleObject) {
     u32 columnPattern = call_GetBattlePanelColumnPattern();
 
     if (columnPattern == 0x38 || columnPattern == 0x30 || columnPattern == 0x3C)
@@ -5546,7 +5546,7 @@ static void enter_detach_handler(u32 handler) {
 
 /* Dispatch on the object type. There is no bounds check: entries past the end of
  * the table read whatever bytes follow it, exactly as the original does. */
-static void detach_related_object_dispatch(u32 type_index) {
+void detach_related_object_dispatch(u32 type_index) {
     u32 handler = LD32(A_off_8011398 + (type_index << 2));
     enter_detach_handler(handler);
 }

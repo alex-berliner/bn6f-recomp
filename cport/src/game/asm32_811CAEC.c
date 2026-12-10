@@ -2077,7 +2077,7 @@ static inline call_battle_resetEStructRecords_8046664_result call_battle_resetES
  * raises the menu-data flag, sets up the menu's animation table and resets
  * the E-structure records. Input: toolkit (r10). No outputs of its own; r5 is
  * left as battle_resetEStructRecords_8046664 leaves it. */
-static void init_pet_menu_pet_initMenu_811EC10(u32 toolkit) {
+void init_pet_menu_pet_initMenu_811EC10(u32 toolkit) {
     u32 menu = A_ePETMenuData;
 
     call_ZeroFillByWord_pet_initMenu_811EC10(LD32(toolkit + oToolkit_SubmenuPtr), 0x80);
@@ -4028,15 +4028,15 @@ Next SubMenuControl(void) {
 
 /* ── IsButtonPressed ── */
 /* Joypad state: the Pressed field of the joypad block that the toolkit points to.
- * Returns the 16-bit pressed-button bitmask (the original leaves it in r1). */
-static u32 read_pressed_buttons(u32 toolkit) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+ * Returns the 16-bit pressed-button bitmask. */
+static u32 read_pressed_buttons(void) {
+    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
     return LD16(joypad + oJoypad_Pressed);
 }
 
-/* IsButtonPressed(r0 = button mask, r10 = toolkit) -> r1 = pressed buttons, flags from r0 & r1 */
+/* IsButtonPressed(button mask) -> pressed buttons, flags from mask & pressed */
 Next IsButtonPressed(void) {
-    R1 = read_pressed_buttons(R10);
+    R1 = read_pressed_buttons();
     SET_FLAGS_NZ(R0 & R1);
     RETURN_TO_CALLER();
 }
@@ -4191,7 +4191,7 @@ Next menu_adjustCursorOrValue_811F7F8(void) {
 /* register form: the shared body menu_moveCursor_811FA36 takes its parameters in a
  * guest stack frame built here, and itself releases that frame and pops r4-r7 and
  * the return address from it. */
-static void move_cursor_left_right(u32 flags, u32 stack_arg) {
+void move_cursor_left_right(u32 flags, u32 stack_arg) {
     u32 return_address = LR;
 
     /* saved registers, popped by the shared body */

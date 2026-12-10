@@ -2900,10 +2900,11 @@ Next battle_beastOutInit_80A5AF8(void) {
 /* ── battle_beastOutTick_80A5B70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5, r6, r7, r10, r11; } call_battle_ai_checkBeastOutTrigger_80A5C74_result;
-/* register form: generated wrapper: battle_ai_checkBeastOutTrigger_80A5C74 has no typed C interface yet */
+u32 battle_ai_checkBeastOutTrigger(u32 obj);
+/* register form: generated wrapper: battle_ai_checkBeastOutTrigger_80A5C74 runs its typed function battle_ai_checkBeastOutTrigger directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_ai_checkBeastOutTrigger_80A5C74_result call_battle_ai_checkBeastOutTrigger_80A5C74(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_ai_checkBeastOutTrigger_80A5C74);
+    R0 = battle_ai_checkBeastOutTrigger(R5);
     return (call_battle_ai_checkBeastOutTrigger_80A5C74_result){ R0, R5, R6, R7, R10, R11 };
 }
 
@@ -2949,16 +2950,18 @@ static inline call_TestEventFlagFromImmediate_result_battle_beastOutTick_80A5B70
 }
 
 typedef struct { u32 r4; } call_e_setFlagFromIndexTable_result;
-/* register form: generated wrapper: e_setFlagFromIndexTable has no typed C interface yet */
+void set_event_flag_from_index(u32 entry);
+/* register form: generated wrapper: e_setFlagFromIndexTable runs its typed function set_event_flag_from_index directly (the adapter's statements, no GUEST_CALL) */
 static inline call_e_setFlagFromIndexTable_result call_e_setFlagFromIndexTable_battle_beastOutTick_80A5B70(u32 r5) {
     R5 = r5;
-    GUEST_CALL(e_setFlagFromIndexTable);
+    set_event_flag_from_index(R5);
     return (call_e_setFlagFromIndexTable_result){ R4 };
 }
 
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+void set_event_flag_e17_b0_f7(void);
+/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 runs its typed function set_event_flag_e17_b0_f7 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
-    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+    set_event_flag_e17_b0_f7();
 }
 
 typedef struct { u32 r0, r5, r6, r10, r11; } call_sprite_initFromObject_result;
@@ -2981,11 +2984,12 @@ static inline call_sub_80A5EC8_result call_sub_80A5EC8(u32 r5, u32 r6) {
 }
 
 typedef struct { u32 r5; } call_battleObject_loadAIDataEntry_80A6014_result;
-/* register form: generated wrapper: battleObject_loadAIDataEntry_80A6014 has no typed C interface yet */
+void load_ai_data_entry(u32 battleObject, u32 aiData);
+/* register form: generated wrapper: battleObject_loadAIDataEntry_80A6014 runs its typed function load_ai_data_entry directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_loadAIDataEntry_80A6014_result call_battleObject_loadAIDataEntry_80A6014(u32 r5, u32 r6) {
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(battleObject_loadAIDataEntry_80A6014);
+    load_ai_data_entry(R5, R6);
     return (call_battleObject_loadAIDataEntry_80A6014_result){ R5 };
 }
 
@@ -3137,7 +3141,7 @@ static inline call_checkCoordinateTrigger_8031a7a_result_battle_ai_checkBeastOut
 
 /* Returns 1 and sets the object's trigger field when the beast-out gauge
  * matches the coordinate trigger; otherwise returns 0 and leaves the field alone. */
-static u32 battle_ai_checkBeastOutTrigger(u32 obj) {
+u32 battle_ai_checkBeastOutTrigger(u32 obj) {
     u32 gauge = call_reqBBS_81409F4();
     if ((s32)gauge < BEAST_GAUGE_THRESHOLD)
         return 0;
@@ -3415,7 +3419,7 @@ static inline call_SetEventFlag_result_e_setFlagFromIndexTable call_SetEventFlag
 /* Set the event flag whose id is looked up in the table at byte_80A5EB8.
  * The table index is the byte at offset 4 of the entry that r5 points to.
  * The table holds 32-bit flag ids, so the index is scaled by 4. */
-static void set_event_flag_from_index(u32 entry) {
+void set_event_flag_from_index(u32 entry) {
     u32 table_index = LD8(entry + 4);
     u32 flag_id = LD32(A_byte_80A5EB8 + table_index * 4);
     call_SetEventFlag_e_setFlagFromIndexTable(flag_id);
@@ -3537,7 +3541,7 @@ Next battle_loadBeastOutFormParams(void) {
  *   +0x12 + slot <- object byte 6
  * Then three words from the AI data block (+0x88, +0x8C, +0x90) are copied
  * into the table's global words dword_2000F94/F98/F9C. */
-static void load_ai_data_entry(u32 battleObject, u32 aiData) {
+void load_ai_data_entry(u32 battleObject, u32 aiData) {
     const u32 table = A_byte_2000EC0;
     u32 slot = LD8(battleObject + 4);
 
@@ -4510,16 +4514,20 @@ Next battleObject_dispatchAIData_80A72B4(void) {
 /* ── battleObject_updateFromCurAction_80A7354 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateFromCurAction_80A7354;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 has no typed C interface yet */
+u32 cutscene_isAtOriginalScriptPos(u32 toolkit);
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 runs its typed function cutscene_isAtOriginalScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateFromCurAction_80A7354 call_cutscene_checkOriginalCutsceneScriptPos_8036F40_battleObject_updateFromCurAction_80A7354(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F40);
+    R2 = cutscene_isAtOriginalScriptPos(R10);
+    SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateFromCurAction_80A7354){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 has no typed C interface yet */
+u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit);
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 runs its typed function cutscene_checkOriginalCutsceneScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354 call_cutscene_checkOriginalCutsceneScriptPos_8036F58_battleObject_updateFromCurAction_80A7354(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F58);
+    R2 = cutscene_checkOriginalCutsceneScriptPos(R10);
+    SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -4542,10 +4550,11 @@ static inline call_req_stepBoardCutsceneAnim_result call_req_stepBoardCutsceneAn
 }
 
 typedef struct { u32 r5, r6; } call_battleObject_beastStepUpdate_80A73A0_result;
-/* register form: generated wrapper: battleObject_beastStepUpdate_80A73A0 has no typed C interface yet */
+void beast_step_update(u32 obj);
+/* register form: generated wrapper: battleObject_beastStepUpdate_80A73A0 runs its typed function beast_step_update directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_beastStepUpdate_80A73A0_result call_battleObject_beastStepUpdate_80A73A0(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_beastStepUpdate_80A73A0);
+    beast_step_update(R5);
     return (call_battleObject_beastStepUpdate_80A73A0_result){ R5, R6 };
 }
 
@@ -4566,11 +4575,12 @@ static inline call_sprite_update_result_battleObject_updateFromCurAction_80A7354
     return (call_sprite_update_result_battleObject_updateFromCurAction_80A7354){ R2, R4, R5 };
 }
 
-/* register form: generated wrapper: battle_beastsp_setAITemplateStats_80A775C has no typed C interface yet */
+void store_ai_template_stats(u32 src, u32 tmpl);
+/* register form: generated wrapper: battle_beastsp_setAITemplateStats_80A775C runs its typed function store_ai_template_stats directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_beastsp_setAITemplateStats_80A775C(u32 r5, u32 r6) {
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(battle_beastsp_setAITemplateStats_80A775C);
+    store_ai_template_stats(R5, R6);
 }
 
 /* battleObject_updateFromCurAction_80A7354: 080A7354-080A7398 THUMB, bn6f asm29.s:4250
@@ -4668,39 +4678,44 @@ static inline call_sub_8003694_result call_sub_8003694(u32 r0) {
     return (call_sub_8003694_result){ R2, R4, R5, R6, R7, R8, R9 };
 }
 
-/* register form: generated wrapper: battleObject_checkPanelMatch_80A743C has no typed C interface yet */
+u32 battleObject_panelsMatch(u32 obj);
+/* register form: generated wrapper: battleObject_checkPanelMatch_80A743C runs its typed function battleObject_panelsMatch directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battleObject_checkPanelMatch_80A743C(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_checkPanelMatch_80A743C);
+    R0 = battleObject_panelsMatch(R5);
     return R0;
 }
 
 typedef struct { u32 r5; } call_ow_facePlayerSetAnim_result;
-/* register form: generated wrapper: ow_facePlayerSetAnim has no typed C interface yet */
+void ow_face_player_set_anim(u32 actor);
+/* register form: generated wrapper: ow_facePlayerSetAnim runs its typed function ow_face_player_set_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ow_facePlayerSetAnim_result call_ow_facePlayerSetAnim(u32 r5) {
     R5 = r5;
-    GUEST_CALL(ow_facePlayerSetAnim);
+    ow_face_player_set_anim(R5);
     return (call_ow_facePlayerSetAnim_result){ R5 };
 }
 
-/* register form: generated wrapper: battleObject_loadMapGroupExtents_80A7514 has no typed C interface yet */
+void copy_map_group_extents(u32 obj);
+/* register form: generated wrapper: battleObject_loadMapGroupExtents_80A7514 runs its typed function copy_map_group_extents directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sub_80A7514(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_loadMapGroupExtents_80A7514);
+    copy_map_group_extents(R5);
 }
 
 typedef struct { u32 r5; } call_ow_setAnimFromDirTable_result;
-/* register form: generated wrapper: ow_setAnimFromDirTable has no typed C interface yet */
+void set_anim_from_dir_table(u32 object);
+/* register form: generated wrapper: ow_setAnimFromDirTable runs its typed function set_anim_from_dir_table directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ow_setAnimFromDirTable_result call_ow_setAnimFromDirTable(u32 r5) {
     R5 = r5;
-    GUEST_CALL(ow_setAnimFromDirTable);
+    set_anim_from_dir_table(R5);
     return (call_ow_setAnimFromDirTable_result){ R5 };
 }
 
-/* register form: generated wrapper: battle_ai_selectAIPtrFromTable_80A7590 has no typed C interface yet */
+u32 select_ai_ptr_from_table(u32 battle_obj);
+/* register form: generated wrapper: battle_ai_selectAIPtrFromTable_80A7590 runs its typed function select_ai_ptr_from_table directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_ai_selectAIPtrFromTable_80A7590(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_ai_selectAIPtrFromTable_80A7590);
+    R0 = select_ai_ptr_from_table(R5);
     return R0;
 }
 
@@ -4774,7 +4789,7 @@ static void beast_advance_position(u32 obj, s32 aiStep) {
     }
 }
 
-static void beast_step_update(u32 obj) {
+void beast_step_update(u32 obj) {
     beast_update_anim_variant(obj);
 
     if (call_battleObject_checkPanelMatch_80A743C(obj) == 1)
@@ -4794,7 +4809,7 @@ Next battleObject_beastStepUpdate_80A73A0(void) {
 /* ── battleObject_checkPanelMatch_80A743C ── */
 /* Returns 1 when the object's two stored position pairs match
  * (words at +0x18/+0x0C and +0x1C/+0x10), else 0. */
-static u32 battleObject_panelsMatch(u32 obj) {
+u32 battleObject_panelsMatch(u32 obj) {
     /* First pair: +0x18 vs +0x0C */
     if (LD32(obj + 0x18) != LD32(obj + 0x0C))
         return 0;
@@ -4863,7 +4878,7 @@ static inline void call_sprite_noShadow_ow_facePlayerSetAnim(u32 r5) {
 
 /* Turn the object to face the player and switch to the matching animation.
  * Only the animation is changed if it differs from the current one. */
-static void ow_face_player_set_anim(u32 actor) {
+void ow_face_player_set_anim(u32 actor) {
     /* Direction from this object to the player, reduced to an octant. */
     call_ReadOWPlayerObjectCoords_result_ow_facePlayerSetAnim player = call_ReadOWPlayerObjectCoords_ow_facePlayerSetAnim();
     u32 dx = player.r0 - LD32(actor + 0xC);
@@ -4969,7 +4984,7 @@ static inline void call_sprite_noShadow_ow_setAnimFromDirTable(u32 r5) {
 
 /* Choose the object's next animation from the map's direction table, indexed by
  * its current animation. An empty entry means "pick by where the player is". */
-static void set_anim_from_dir_table(u32 object) {
+void set_anim_from_dir_table(u32 object) {
     u32 current = LD8(object + OW_OBJ_ANIMATION);
     u32 table = call_ow_getMapDirAnimTableEntry_ow_setAnimFromDirTable(object).r0;
     u32 animation = LD8(table + current * 2);
@@ -5032,7 +5047,7 @@ static inline u32 call_get_mapGroupTableEntry(u32 r5) {
 /* Copies the two halfwords of this object's map group table entry into its
  * 0x18 and 0x1C fields, each shifted up to the top 16 bits of a word.
  * The original calls get_mapGroupTableEntry(obj) and reads the entry at r0. */
-static void copy_map_group_extents(u32 obj) {
+void copy_map_group_extents(u32 obj) {
     u32 entry = call_get_mapGroupTableEntry(obj);
 
     u32 first_half  = (u32)LD16(entry) << 16;
@@ -5106,7 +5121,7 @@ Next get_mapGroupTableEntry(void) {
 /* Look up the AI pointer for the battle object's AI index in the table at
  * byte_8140C60, store it in the object's AI pointer field, and return it.
  * The word at 0x080A75A0 is the table's base pointer (&byte_8140C60). */
-static u32 select_ai_ptr_from_table(u32 battle_obj) {
+u32 select_ai_ptr_from_table(u32 battle_obj) {
     u32 table_index = LD32(battle_obj + 0x2C);
     u32 table_base = LD32(0x080A75A0);
     u32 ai_ptr = LD32(table_base + (table_index << 2));
@@ -5243,7 +5258,7 @@ Next owMapObject_event5F1Trigger_80A75DC(void) {
 /* Copy one AI template's stats into the battle-object table at A_byte_2000EC0.
  * src: battle object record (+4 slot index, +5/+6 bytes, +0xC/+0x10 words,
  *      +0x24/+0x2C/+0x30 values); tmpl: AI template (+0xA second index). */
-static void store_ai_template_stats(u32 src, u32 tmpl) {
+void store_ai_template_stats(u32 src, u32 tmpl) {
     u32 table = A_byte_2000EC0;
     u32 slot = LD8(src + 4);
     u32 index = LD8(tmpl + 0xA) + slot;
@@ -9538,16 +9553,20 @@ static inline call_owMapObject_weatherTornado_caught_80A8FA0_result call_owMapOb
 }
 
 typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 has no typed C interface yet */
+u32 cutscene_isAtOriginalScriptPos(u32 toolkit);
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 runs its typed function cutscene_isAtOriginalScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result call_cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F40);
+    R2 = cutscene_isAtOriginalScriptPos(R10);
+    SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 has no typed C interface yet */
+u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit);
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 runs its typed function cutscene_checkOriginalCutsceneScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result call_cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F58);
+    R2 = cutscene_checkOriginalCutsceneScriptPos(R10);
+    SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -9560,11 +9579,12 @@ static inline call_chatbox_mask_eFlags2009F38_result_owMapObject_weatherTornado_
 }
 
 typedef struct { u32 r5, r6, r8, r9, r10, r11, r12; } call_owMapObject_weatherTornado_moveOrPause_80A8F48_result;
-/* register form: generated wrapper: owMapObject_weatherTornado_moveOrPause_80A8F48 has no typed C interface yet */
+void tornado_move_or_pause(u32 r5, u32 r6, u32 r10);
+/* register form: generated wrapper: owMapObject_weatherTornado_moveOrPause_80A8F48 runs its typed function tornado_move_or_pause directly (the adapter's statements, no GUEST_CALL) */
 static inline call_owMapObject_weatherTornado_moveOrPause_80A8F48_result call_owMapObject_weatherTornado_moveOrPause_80A8F48(u32 r5, u32 r6) {
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(owMapObject_weatherTornado_moveOrPause_80A8F48);
+    tornado_move_or_pause(R5, R6, R10);
     return (call_owMapObject_weatherTornado_moveOrPause_80A8F48_result){ R5, R6, R8, R9, R10, R11, R12 };
 }
 
@@ -9575,10 +9595,11 @@ static inline void call_owMapObject_weatherTornado_checkHitPlayer_80A91A4(u32 r5
 }
 
 typedef struct { u32 r5, r6, r8, r9, r10, r11, r12; } call_owMapObject_weatherTornado_setPriority_80A91F4_result;
-/* register form: generated wrapper: owMapObject_weatherTornado_setPriority_80A91F4 has no typed C interface yet */
+void tornado_set_priority(u32 obj);
+/* register form: generated wrapper: owMapObject_weatherTornado_setPriority_80A91F4 runs its typed function tornado_set_priority directly (the adapter's statements, no GUEST_CALL) */
 static inline call_owMapObject_weatherTornado_setPriority_80A91F4_result call_owMapObject_weatherTornado_setPriority_80A91F4(u32 r5) {
     R5 = r5;
-    GUEST_CALL(owMapObject_weatherTornado_setPriority_80A91F4);
+    tornado_set_priority(R5);
     return (call_owMapObject_weatherTornado_setPriority_80A91F4_result){ R5, R6, R8, R9, R10, R11, R12 };
 }
 
@@ -9591,11 +9612,12 @@ static inline call_sprite_update_result_owMapObject_weatherTornado_active_80A8F0
 }
 
 typedef struct { u32 r2; } call_owMapObject_weatherTornado_saveState_80A9218_result;
-/* register form: generated wrapper: owMapObject_weatherTornado_saveState_80A9218 has no typed C interface yet */
+u32 tornado_save_state(u32 map_obj, u32 save_buf);
+/* register form: generated wrapper: owMapObject_weatherTornado_saveState_80A9218 runs its typed function tornado_save_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_owMapObject_weatherTornado_saveState_80A9218_result call_owMapObject_weatherTornado_saveState_80A9218(u32 r5, u32 r6) {
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(owMapObject_weatherTornado_saveState_80A9218);
+    R2 = tornado_save_state(R5, R6);
     return (call_owMapObject_weatherTornado_saveState_80A9218_result){ R2 };
 }
 
@@ -9726,7 +9748,7 @@ static void tornado_pause_countdown(u32 obj) {
  *
  * r10 is received but consumed implicitly by the isBlocked / repickDirection
  * wrappers (they read R10 from the register file). */
-static void tornado_move_or_pause(u32 r5, u32 r6, u32 r10) {
+void tornado_move_or_pause(u32 r5, u32 r6, u32 r10) {
     (void)r10;
     u32 phase = LD8(r5 + TORNADO_PHASE);
 
@@ -10221,7 +10243,7 @@ static inline call_applyLayerEffectToOWObject_8035694_result_owMapObject_weather
  * applyLayerEffectToOWObject on the layer-effect path; the wrapper call
  * already leaves them in the guest registers, and on the flag-set path the
  * original leaves them unchanged, so nothing needs to be written here. */
-static void tornado_set_priority(u32 obj) {
+void tornado_set_priority(u32 obj) {
     if (call_TestEventFlagFromImmediate_owMapObject_weatherTornado_setPriority_80A91F4(0xB, 0xE6).z) {   /* EVENT_BE6: bank 11, flag 0xE6; Z set = flag clear */
         /* Tornado not overlaying: let the layer effect decide the priority. */
         call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_setPriority_80A91F4 effect =
@@ -10243,7 +10265,7 @@ Next owMapObject_weatherTornado_setPriority_80A91F4(void) {
 /* ── owMapObject_weatherTornado_saveState_80A9218 ── */
 /* Copy weather tornado map object state fields into the save buffer,
  * indexed by the object's slot number. Returns the halfword stride (slot * 2). */
-static u32 tornado_save_state(u32 map_obj, u32 save_buf) {
+u32 tornado_save_state(u32 map_obj, u32 save_buf) {
     u32 slot = LD8(map_obj + 4);  /* slot index within the save buffer */
 
     /* Five byte-sized state fields */

@@ -3765,7 +3765,7 @@ static void set_event_flag_immediate(u32 flag) {
 /* Scan the EVENT_28 auto-increment table: if the current map group has an entry whose
  * event flag is set, re-arm EVENT_28 (which we cleared first so this routine can also
  * be the trigger). tool is the value the caller had in r10 (toolkit pointer). */
-static void apply_autoinc_event_28(u32 tool) {
+void apply_autoinc_event_28(u32 tool) {
     u32 game_state = LD32(tool + oToolkit_GameStatePtr);
     u16 map_group = LD16(game_state + oGameState_MapGroup);
 
@@ -3801,7 +3801,7 @@ static inline call_LoadGFXAnims_result_sprite_loadBeastSpAnims call_LoadGFXAnims
 /* sprite_loadBeastSpAnims: 08035408-08035424 THUMB, bn6f asm03_1_0.s:3241
  * Loads the beast sprite animation script table. The callee's register results
  * are left in place by the wrapper call; only r0 = 0 is returned here. */
-static u32 load_beast_sp_anims(void) {
+u32 load_beast_sp_anims(void) {
     call_LoadGFXAnims_sprite_loadBeastSpAnims(A_off_8035418);
     return 0;
 }
@@ -3835,7 +3835,7 @@ static void load_gfx_anims(u32 gfx_anim_data) {
 
 /* Load death-animation GFX scripts only when EVENT_28 is active
  * and no battle-effect flag bit 3 (value 8) is set. */
-static void gate_load_death_gfx_anims(void) {
+void gate_load_death_gfx_anims(void) {
     if (!event_28_active())
         return;
     if (get_battle_effects_sub_8035424() & 8)

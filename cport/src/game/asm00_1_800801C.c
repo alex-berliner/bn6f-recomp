@@ -1188,12 +1188,13 @@ static inline call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_r
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0;
-/* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 has no typed C interface yet */
+void spawn_enemy_objects(u32 battle_state, u32 r4_in, u32 r7_in);
+/* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 runs its typed function spawn_enemy_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0 call_battle_SpawnEnemyObjects_8007358_battle_runBattleIntroSpawnStep_80091F0(u32 r4, u32 r5, u32 r7) {
     R4 = r4;
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(battle_SpawnEnemyObjects_8007358);
+    spawn_enemy_objects(R5, R4, R7);
     return (call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -1202,9 +1203,10 @@ static inline void call_PauseBattle_battle_runBattleIntroSpawnStep_80091F0(void)
     GUEST_CALL(PauseBattle);
 }
 
-/* register form: generated wrapper: battle_applyNaviStatTableEntry_8014178 has no typed C interface yet */
+void apply_navi_stat_table_entry(void);
+/* register form: generated wrapper: battle_applyNaviStatTableEntry_8014178 runs its typed function apply_navi_stat_table_entry directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_applyNaviStatTableEntry_8014178_battle_runBattleIntroSpawnStep_80091F0(void) {
-    GUEST_CALL(battle_applyNaviStatTableEntry_8014178);
+    apply_navi_stat_table_entry();
 }
 
 typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlayMusic_result_battle_runBattleIntroSpawnStep_80091F0;
@@ -1217,15 +1219,17 @@ static inline call_PlayMusic_result_battle_runBattleIntroSpawnStep_80091F0 call_
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_task484_RunFrame_800927C_result;
-/* register form: generated wrapper: task484_RunFrame_800927C has no typed C interface yet */
+void run_task484_frame(void);
+/* register form: generated wrapper: task484_RunFrame_800927C runs its typed function run_task484_frame directly (the adapter's statements, no GUEST_CALL) */
 static inline call_task484_RunFrame_800927C_result call_task484_RunFrame_800927C(void) {
-    GUEST_CALL(task484_RunFrame_800927C);
+    run_task484_frame();
     return (call_task484_RunFrame_800927C_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+u32 read_alliance_permission_flags(u32 toolkit);
+/* register form: generated wrapper: battle_getStateUnk5c_800139A runs its typed function read_alliance_permission_flags directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_getStateUnk5c_800139A_battle_runBattleIntroSpawnStep_80091F0(void) {
-    GUEST_CALL(battle_getStateUnk5c_800139A);
+    R0 = read_alliance_permission_flags(R10);
     return R0;
 }
 
@@ -1398,7 +1402,7 @@ static inline call_battle_eStruct2035280_postEvent_801E0A0_result_task484_RunFra
  * Runs one frame of task 0x484: sets its request bits, dispatches it, runs the
  * battle scene init and frame setup, then posts an event with arguments (0, 0).
  * The outputs come from the last callee and are left in place by its wrapper. */
-static void run_task484_frame(void) {
+void run_task484_frame(void) {
     call_eStruct2035280_SetRequestBits_801BECC(0x484);
     call_dispatch_801DA48(0x484);
     call_battle_initSceneStart_801E5F8();
@@ -3361,12 +3365,13 @@ static inline call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_i
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_battle_SpawnEnemyObjects_8007358_result_battle_initBattlePhase;
-/* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 has no typed C interface yet */
+void spawn_enemy_objects(u32 battle_state, u32 r4_in, u32 r7_in);
+/* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 runs its typed function spawn_enemy_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_SpawnEnemyObjects_8007358_result_battle_initBattlePhase call_battle_SpawnEnemyObjects_8007358_battle_initBattlePhase(u32 r4, u32 r5, u32 r7) {
     R4 = r4;
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(battle_SpawnEnemyObjects_8007358);
+    spawn_enemy_objects(R5, R4, R7);
     return (call_battle_SpawnEnemyObjects_8007358_result_battle_initBattlePhase){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -3375,9 +3380,10 @@ static inline void call_PauseBattle_battle_initBattlePhase(void) {
     GUEST_CALL(PauseBattle);
 }
 
-/* register form: generated wrapper: battle_applyNaviStatTableEntry_8014178 has no typed C interface yet */
+void apply_navi_stat_table_entry(void);
+/* register form: generated wrapper: battle_applyNaviStatTableEntry_8014178 runs its typed function apply_navi_stat_table_entry directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_applyNaviStatTableEntry_8014178_battle_initBattlePhase(void) {
-    GUEST_CALL(battle_applyNaviStatTableEntry_8014178);
+    apply_navi_stat_table_entry();
 }
 
 typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlayMusic_result_battle_initBattlePhase;
@@ -3390,15 +3396,17 @@ static inline call_PlayMusic_result_battle_initBattlePhase call_PlayMusic_battle
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_battle_transitionFrameStep_result;
-/* register form: generated wrapper: battle_transitionFrameStep has no typed C interface yet */
+void run_transition_frame(void);
+/* register form: generated wrapper: battle_transitionFrameStep runs its typed function run_transition_frame directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_transitionFrameStep_result call_battle_transitionFrameStep(void) {
-    GUEST_CALL(battle_transitionFrameStep);
+    run_transition_frame();
     return (call_battle_transitionFrameStep_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+u32 read_alliance_permission_flags(u32 toolkit);
+/* register form: generated wrapper: battle_getStateUnk5c_800139A runs its typed function read_alliance_permission_flags directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_getStateUnk5c_800139A_battle_initBattlePhase(void) {
-    GUEST_CALL(battle_getStateUnk5c_800139A);
+    R0 = read_alliance_permission_flags(R10);
     return R0;
 }
 
@@ -3551,7 +3559,7 @@ static inline call_battle_eStruct2035280_postEvent_801E0A0_result_battle_transit
 /* Per-frame update while a battle transition is running: request and dispatch
  * the transition's elements, set up the battle scene for this frame, then post
  * event 0 to the eStruct2035280 handler. */
-static void run_transition_frame(void) {
+void run_transition_frame(void) {
     call_eStruct2035280_SetRequestBits_801BECC_battle_transitionFrameStep(TRANSITION_REQUEST_BITS);
     call_dispatch_801DA48_battle_transitionFrameStep(TRANSITION_REQUEST_BITS);
     call_battle_sceneFrameSetup_801DA24_battle_transitionFrameStep();

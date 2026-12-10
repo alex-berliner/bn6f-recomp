@@ -2278,6 +2278,158 @@ Next object_breakPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_breakPanel_dup2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_breakPanel_dup2;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_breakPanel_dup2 call_object_getPanelDataOffset_object_breakPanel_dup2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_breakPanel_dup2){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_object_breakPanel_dup2;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_breakPanel_dup2 call_PlaySoundEffect_object_breakPanel_dup2(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_breakPanel_dup2){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define PANEL_FLAG_SOLID_object_breakPanel_dup2      0x10        /* panel has a floor that can be broken */
+#define PANEL_FLAG_CRACKED_object_breakPanel_dup2    0x40
+#define PANEL_OCCUPIED_MASK   0x0F880080  /* something is on the panel, so it can't become a hole */
+#define PANEL_BREAK_CLEAR     0x3F5F      /* flag bits replaced when the panel breaks */
+#define PANEL_CRACK_CLEAR     0x3F0F      /* flag bits replaced when the panel only cracks */
+#define PANEL_TYPE_BROKEN_object_breakPanel_dup2     1
+#define PANEL_TYPE_CRACKED_object_breakPanel_dup2    3
+#define SOUND_PANEL_BREAK     0x97
+
+/* register form: callers read r1/r2 afterwards, and r1 must already hold the panel flags
+ * when PlaySoundEffect is called (its wrapper does not take r1).
+ *
+ * Break the panel at (panel_x, panel_y). An occupied panel is only cracked.
+ * Returns 1 if the panel was changed, 0 if there is no solid panel there. */
+static u32 break_panel(u32 panel_x, u32 panel_y) {
+    u32 panel = call_object_getPanelDataOffset_object_breakPanel_dup2(panel_x, panel_y).r0;
+    if (panel == 0)
+        return 0;
+
+    u32 flags = LD32(panel + oPanelData_Flags);
+    if (!(flags & PANEL_FLAG_SOLID_object_breakPanel_dup2)) {
+        R1 = flags;
+        R2 = PANEL_FLAG_SOLID_object_breakPanel_dup2;
+        return 0;
+    }
+
+    u32 type;
+    if (flags & PANEL_OCCUPIED_MASK) {
+        type = PANEL_TYPE_CRACKED_object_breakPanel_dup2;
+        flags = ((flags | PANEL_FLAG_CRACKED_object_breakPanel_dup2) & ~PANEL_CRACK_CLEAR) + type;
+    } else {
+        type = PANEL_TYPE_BROKEN_object_breakPanel_dup2;
+        flags = (flags & ~PANEL_BREAK_CLEAR) + type;
+    }
+
+    /* the low bits of the flags word mirror the panel type */
+    ST32(panel + oPanelData_Flags, flags);
+    ST8(panel + oPanelData_Type, type);
+    ST8(panel + oPanelData_Animation, type);
+
+    R1 = flags;
+    call_PlaySoundEffect_object_breakPanel_dup2(SOUND_PANEL_BREAK, type);
+    return 1;
+}
+
+/* object_breakPanel_dup2(r0 = panel x, r1 = panel y) */
+Next object_breakPanel_dup2(void) {
+    R0 = break_panel(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_breakPanel_dup3 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_breakPanel_dup3;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_breakPanel_dup3 call_object_getPanelDataOffset_object_breakPanel_dup3(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_breakPanel_dup3){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_object_breakPanel_dup3;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_breakPanel_dup3 call_PlaySoundEffect_object_breakPanel_dup3(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_breakPanel_dup3){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define PANEL_FLAG_SOLID_object_breakPanel_dup3      0x10        /* panel can be broken or cracked */
+#define PANEL_FLAGS_OCCUPIED_object_breakPanel_dup3  0x0F880080  /* something is on the panel */
+#define PANEL_TYPE_BROKEN_object_breakPanel_dup3     1
+#define PANEL_TYPE_CRACKED_object_breakPanel_dup3    3
+#define SFX_PANEL_BREAK       0x97
+
+typedef struct {
+    u32 changed;  /* 1 if the panel was broken or cracked, else 0 */
+    u32 r1;       /* leftover r1 and r2, which callers can see */
+    u32 r2;
+} BreakPanelResult;
+
+/* Break the panel at (x, y). A panel with something on it is only cracked. */
+static BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
+    BreakPanelResult result;
+    call_object_getPanelDataOffset_result_object_breakPanel_dup3 lookup = call_object_getPanelDataOffset_object_breakPanel_dup3(x, y);
+    u32 panel = lookup.r0;
+    u32 flags, type;
+    call_PlaySoundEffect_result_object_breakPanel_dup3 sound;
+
+    result.changed = 0;
+    result.r1 = lookup.r1;
+    result.r2 = lookup.r2;
+    if (panel == 0)
+        return result;
+
+    flags = LD32(panel + oPanelData_Flags);
+    if (!(flags & PANEL_FLAG_SOLID_object_breakPanel_dup3)) {
+        result.r1 = flags;
+        result.r2 = PANEL_FLAG_SOLID_object_breakPanel_dup3;
+        return result;
+    }
+
+    if (flags & PANEL_FLAGS_OCCUPIED_object_breakPanel_dup3) {
+        flags = ((flags | 0x40) & ~0x3F0F) + PANEL_TYPE_CRACKED_object_breakPanel_dup3;
+        type = PANEL_TYPE_CRACKED_object_breakPanel_dup3;
+    } else {
+        flags = (flags & ~0x3F5F) + PANEL_TYPE_BROKEN_object_breakPanel_dup3;
+        type = PANEL_TYPE_BROKEN_object_breakPanel_dup3;
+    }
+    ST32(panel + oPanelData_Flags, flags);
+    ST8(panel + oPanelData_Type, type);
+    ST8(panel + oPanelData_Animation, type);
+
+    sound = call_PlaySoundEffect_object_breakPanel_dup3(SFX_PANEL_BREAK, type);
+    result.changed = 1;
+    result.r1 = flags;      /* PlaySoundEffect preserves r1: the new panel flags remain */
+    result.r2 = sound.r2;
+    return result;
+}
+
+/* object_breakPanel_dup3(r0 = panel x, r1 = panel y) -> r0 = 1 if broken or cracked */
+Next object_breakPanel_dup3(void) {
+    BreakPanelResult result = break_or_crack_panel(R0, R1);
+    R0 = result.changed;
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_highlightPanel ── */
 /* object_highlightPanel(r0, r1 = object):
  * If the object stands on a valid panel, fetch its panel data offset and

@@ -2615,7 +2615,7 @@ static bool ai_data_unk36_check(u32 object) {
  * A hit flagged 0x8000 may also set the opposing navi's stats field 0x0E to 0xFF.
  * Returns the value the original leaves in r2, which depends on the path taken;
  * `r2` is the incoming value, kept when the battle is over. */
-static u32 apply_collision_mood(u32 object, u32 r2) {
+u32 apply_collision_mood(u32 object, u32 r2) {
     if (call_battle_isBattleOver_battleObject_onCollision_801A200().r0 != 0)
         return r2;
 
@@ -5191,10 +5191,11 @@ static inline u32 call_object_getFlag_battleObject_processCollisionResultsForEne
 }
 
 typedef struct { u32 r2, r4, r6; } call_battleObject_updateBarrierStatus_801A802_result_battleObject_processCollisionResultsForEnemy_801ABB8;
-/* register form: generated wrapper: battleObject_updateBarrierStatus_801A802 has no typed C interface yet */
+u32 update_barrier_status(u32 obj, u32 r2);
+/* register form: generated wrapper: battleObject_updateBarrierStatus_801A802 runs its typed function update_barrier_status directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_updateBarrierStatus_801A802_result_battleObject_processCollisionResultsForEnemy_801ABB8 call_battleObject_updateBarrierStatus_801A802_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_updateBarrierStatus_801A802);
+    R2 = update_barrier_status(R5, R2);
     return (call_battleObject_updateBarrierStatus_801A802_result_battleObject_processCollisionResultsForEnemy_801ABB8){ R2, R4, R6 };
 }
 
@@ -5207,10 +5208,11 @@ static inline call_object_updatePoisonPanelStatus_801A186_result_battleObject_pr
 }
 
 typedef struct { u32 r2, r4, r7; } call_object_tickIcePanelFreeze_801A36A_result_battleObject_processCollisionResultsForEnemy_801ABB8;
-/* register form: generated wrapper: object_tickIcePanelFreeze_801A36A has no typed C interface yet */
+void ice_panel_freeze_tick(u32 object);
+/* register form: generated wrapper: object_tickIcePanelFreeze_801A36A runs its typed function ice_panel_freeze_tick directly (the adapter's statements, no GUEST_CALL) */
 static inline call_object_tickIcePanelFreeze_801A36A_result_battleObject_processCollisionResultsForEnemy_801ABB8 call_object_tickIcePanelFreeze_801A36A_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
     R5 = r5;
-    GUEST_CALL(object_tickIcePanelFreeze_801A36A);
+    ice_panel_freeze_tick(R5);
     return (call_object_tickIcePanelFreeze_801A36A_result_battleObject_processCollisionResultsForEnemy_801ABB8){ R2, R4, R7 };
 }
 
@@ -5232,10 +5234,11 @@ static inline call_battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A_result call
 }
 
 typedef struct { u32 r4; } call_battle_aiAddCounterFromCollision_8013B20_result;
-/* register form: generated wrapper: battle_aiAddCounterFromCollision_8013B20 has no typed C interface yet */
+void add_counter_from_collision(u32 battle_obj);
+/* register form: generated wrapper: battle_aiAddCounterFromCollision_8013B20 runs its typed function add_counter_from_collision directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_aiAddCounterFromCollision_8013B20_result call_battle_aiAddCounterFromCollision_8013B20(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_aiAddCounterFromCollision_8013B20);
+    add_counter_from_collision(R5);
     return (call_battle_aiAddCounterFromCollision_8013B20_result){ R4 };
 }
 
@@ -5278,10 +5281,11 @@ static inline void call_battleObject_applyStatusEffect_801A554_battleObject_proc
     GUEST_CALL(battleObject_applyStatusEffect_801A554);
 }
 
-/* register form: generated wrapper: battleObject_clearChipSelectionOnAirShoe_801A2CC has no typed C interface yet */
+void clear_chip_selection_on_air_shoe(u32 obj);
+/* register form: generated wrapper: battleObject_clearChipSelectionOnAirShoe_801A2CC runs its typed function clear_chip_selection_on_air_shoe directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battleObject_clearChipSelectionOnAirShoe_801A2CC_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_clearChipSelectionOnAirShoe_801A2CC);
+    clear_chip_selection_on_air_shoe(R5);
 }
 
 typedef struct { u32 r5, r6; } call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_processCollisionResultsForEnemy_801ABB8;
@@ -5309,10 +5313,11 @@ static inline call_battleObject_tickCounterTimer_801A420_result_battleObject_pro
 }
 
 typedef struct { u32 r3; } call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_processCollisionResultsForEnemy_801ABB8;
-/* register form: generated wrapper: battle_objectClearPendingHitIfCollisionProcessed_8010198 has no typed C interface yet */
+u32 battle_object_clear_pending_hit_if_collision_processed(u32 battle_object);
+/* register form: generated wrapper: battle_objectClearPendingHitIfCollisionProcessed_8010198 runs its typed function battle_object_clear_pending_hit_if_collision_processed directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_processCollisionResultsForEnemy_801ABB8 call_battle_objectClearPendingHitIfCollisionProcessed_8010198_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_objectClearPendingHitIfCollisionProcessed_8010198);
+    R3 = battle_object_clear_pending_hit_if_collision_processed(R5);
     return (call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_processCollisionResultsForEnemy_801ABB8){ R3 };
 }
 
@@ -6118,10 +6123,11 @@ static inline call_object_subtractHP_result call_object_subtractHP(u32 r0, u32 r
 }
 
 typedef struct { u32 r5; } call_battleObject_killIfBubbleFlag_801B9BC_result;
-/* register form: generated wrapper: battleObject_killIfBubbleFlag_801B9BC has no typed C interface yet */
+u32 battleObject_killIfBubbleFlag(u32 object);
+/* register form: generated wrapper: battleObject_killIfBubbleFlag_801B9BC runs its typed function battleObject_killIfBubbleFlag directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_killIfBubbleFlag_801B9BC_result call_battleObject_killIfBubbleFlag_801B9BC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_killIfBubbleFlag_801B9BC);
+    R5 = battleObject_killIfBubbleFlag(R5);
     return (call_battleObject_killIfBubbleFlag_801B9BC_result){ R5 };
 }
 
@@ -6135,10 +6141,11 @@ static inline call_object_setFlag2_result_battle_801B1C4 call_object_setFlag2_ba
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6; } call_battleObject_onCollision_801A200_result;
-/* register form: generated wrapper: battleObject_onCollision_801A200 has no typed C interface yet */
+u32 apply_collision_mood(u32 object, u32 r2);
+/* register form: generated wrapper: battleObject_onCollision_801A200 runs its typed function apply_collision_mood directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_onCollision_801A200_result call_battleObject_onCollision_801A200(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_onCollision_801A200);
+    R2 = apply_collision_mood(R5, R2);
     return (call_battleObject_onCollision_801A200_result){ R2, R3, R4, R5, R6 };
 }
 
@@ -6174,10 +6181,11 @@ static inline call_battle_object_postAction4CheckClearFlags_801BA92_result call_
 }
 
 typedef struct { u32 r3, r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_dispatchAIDispatchByType_80166B6_result;
-/* register form: generated wrapper: battle_dispatchAIDispatchByType_80166B6 has no typed C interface yet */
+void dispatch_ai_handler_by_type(u32 battle_object);
+/* register form: generated wrapper: battle_dispatchAIDispatchByType_80166B6 runs its typed function dispatch_ai_handler_by_type directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_dispatchAIDispatchByType_80166B6_result call_battle_dispatchAIDispatchByType_80166B6(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_dispatchAIDispatchByType_80166B6);
+    dispatch_ai_handler_by_type(R5);
     return (call_battle_dispatchAIDispatchByType_80166B6_result){ R3, R4, R5, R6, R8, R9, R10, R11, R12 };
 }
 
@@ -6215,17 +6223,19 @@ static inline void call_battle_applyStateSpriteColorShader_801690A(u32 r5) {
 }
 
 typedef struct { u32 r4; } call_battleObject_updateColorShader_8016860_result;
-/* register form: generated wrapper: battleObject_updateColorShader_8016860 has no typed C interface yet */
+void pulse_object_color_shader(u32 obj);
+/* register form: generated wrapper: battleObject_updateColorShader_8016860 runs its typed function pulse_object_color_shader directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_updateColorShader_8016860_result call_battleObject_updateColorShader_8016860(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_updateColorShader_8016860);
+    pulse_object_color_shader(R5);
     return (call_battleObject_updateColorShader_8016860_result){ R4 };
 }
 
-/* register form: generated wrapper: battle_applyStatusSpriteTint_80168C8 has no typed C interface yet */
+void apply_status_sprite_tint(u32 object);
+/* register form: generated wrapper: battle_applyStatusSpriteTint_80168C8 runs its typed function apply_status_sprite_tint directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_applyStatusSpriteTint_80168C8(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_applyStatusSpriteTint_80168C8);
+    apply_status_sprite_tint(R5);
 }
 
 /* register form: generated wrapper: object_applyTintIfFlag16_80168F0 has no typed C interface yet */
@@ -6723,7 +6733,7 @@ static inline u32 call_object_getFlag_battleObject_killIfBubbleFlag_801B9BC(u32 
 /* Kills the object (HP = 0) when its bubble source has flag 0x100 set,
  * but only while its AI data has DisableCounterDecrement == 1.
  * Returns the object pointer unchanged. */
-static u32 battleObject_killIfBubbleFlag(u32 object) {
+u32 battleObject_killIfBubbleFlag(u32 object) {
     u32 aiData = LD32(object + oBattleObject_AIDataPtr);
     if (aiData == 0)
         return object;

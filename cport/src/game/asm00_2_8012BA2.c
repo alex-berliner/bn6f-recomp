@@ -1693,16 +1693,16 @@ Next GetBattleNaviStatsHword(void) {
 /* Writes the low byte of `value` into the navi-stats record at `field`.
  * `flag` is normalized to 0 or 1 and selects which record is used
  * (records are oNaviStats_Size bytes apart). Returns that record's address. */
-static u32 set_navi_stats_byte(u32 flag, u32 field, u8 value, u32 toolkit) {
+static u32 set_navi_stats_byte(u32 flag, u32 field, u8 value) {
     u32 record_index = (flag != 0);
-    u32 record = LD32(toolkit + oToolkit_NaviStatsPtr) + record_index * oNaviStats_Size;
+    u32 record = LD32(A_eToolkit + oToolkit_NaviStatsPtr) + record_index * oNaviStats_Size;
     ST8(record + field, value);
     return record;
 }
 
-/* SetNaviStatsByte(r0 = flag, r1 = field, r2 = value, r10 = Toolkit) -> r3 = record address */
+/* SetNaviStatsByte(r0 = flag, r1 = field, r2 = value) -> r3 = record address */
 Next SetNaviStatsByte(void) {
-    R3 = set_navi_stats_byte(R0, R1, (u8)R2, R10);
+    R3 = set_navi_stats_byte(R0, R1, (u8)R2);
     RETURN_TO_CALLER();
 }
 
@@ -1849,22 +1849,23 @@ typedef struct {
 
 /* Look up the current PET navi's stats record and store one byte at the given offset into it.
  * Returns the addresses involved so the adapter can set the flags and registers. */
-static NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 toolkit, u32 offset, u8 value) {
+static NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value) {
     NaviStatsSlot slot;
     u32 navi_index = call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsByte(navi_arg);
 
     slot.scaled = navi_index * oNaviStats_Size;
-    slot.base = LD32(toolkit + oToolkit_NaviStatsPtr);
+    slot.base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
     slot.entry = slot.base + slot.scaled;
     ST8(slot.entry + offset, value);
     return slot;
 }
 
-/* SetCurPETNaviStatsByte(r0 = navi arg, r1 = byte offset, r2 = value, r10 = Toolkit)
- * Outputs: r0 = scaled index, r3 = record address, flags from r3 = base + scaled.
- * r1 and r2 are preserved. */
+/* SetCurPETNaviStatsByte: the navi arg, byte offset and value arrive as the adapter's inputs;
+ * the toolkit is always A_eToolkit.
+ * Outputs: the scaled index, the record address, and flags from base + scaled.
+ * The offset and value are preserved. */
 Next SetCurPETNaviStatsByte(void) {
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(R0, R10, R1, (u8)R2);
+    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(R0, R1, (u8)R2);
     R0 = slot.scaled;
     R3 = slot.entry;
     SET_FLAGS_ADD(slot.base, slot.scaled);
@@ -1882,31 +1883,30 @@ static inline u32 call_GetNaviStatsIndexGivenCurPETNavi(u32 r0) {
 }
 
 /* GetCurPETNaviStatsByte: returns the byte at byte_offset inside the NaviStats entry
- * of the PET's current navi. Leaves the entry address in r3 and the flags from the
- * final ADDS (table + entry_offset). lr and r1 are not written here: lr is left by the
- * call, and r1 is preserved by the typed function. */
+ * of the PET's current navi, along with the entry address and the operands of the
+ * final table + entry_offset addition, which set the condition flags. */
 
 typedef struct {
-    u32 value;         /* r0: the byte read from the entry */
-    u32 entry;         /* r3: address of the NaviStats entry */
+    u32 value;         /* the byte read from the entry */
+    u32 entry;         /* address of the NaviStats entry */
     u32 table;         /* NaviStats table pointer (first operand of the flag-setting add) */
     u32 entry_offset;  /* index * oNaviStats_Size (second operand of the flag-setting add) */
 } NaviStatsByteResult;
 
-static NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi_arg, u32 byte_offset, u32 toolkit) {
+static NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset) {
     NaviStatsByteResult res;
 
     /* The index lookup runs first and may change memory, so the table pointer is read after it. */
-    res.entry_offset = call_GetNaviStatsIndexGivenCurPETNavi(pet_navi_arg) * oNaviStats_Size;
-    res.table = LD32(toolkit + oToolkit_NaviStatsPtr);
+    res.entry_offset = call_GetNaviStatsIndexGivenCurPETNavi(pet_navi) * oNaviStats_Size;
+    res.table = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
     res.entry = res.table + res.entry_offset;
     res.value = LD8(res.entry + byte_offset);
     return res;
 }
 
-/* GetCurPETNaviStatsByte(r0 = arg, r1 = byte offset, r10 = toolkit) -> r0, r3, c, v */
+/* GetCurPETNaviStatsByte(navi arg, byte offset) -> value, entry address, flags */
 Next GetCurPETNaviStatsByte(void) {
-    NaviStatsByteResult res = find_curpet_navi_stats_byte(R0, R1, R10);
+    NaviStatsByteResult res = find_curpet_navi_stats_byte(R0, R1);
     R0 = res.value;
     R3 = res.entry;
     SET_FLAGS_ADD(res.table, res.entry_offset);
@@ -1933,22 +1933,22 @@ typedef struct {
 
 /* Store the low halfword of value at field_offset inside the current PET navi's stats entry.
  * Returns the computed offset and addresses so the adapter can set r0, r3 and the flags. */
-static NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value, u32 toolkit) {
+static NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value) {
     NaviStatsEntryAddr loc;
 
     u32 navi_index = call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsHword(navi);
     loc.byte_offset = navi_index * oNaviStats_Size;
-    loc.stats_base = LD32(toolkit + oToolkit_NaviStatsPtr);
+    loc.stats_base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
     loc.entry_addr = loc.stats_base + loc.byte_offset;
 
     ST16(loc.entry_addr + field_offset, (u16)value);
     return loc;
 }
 
-/* SetCurPETNaviStatsHword(r0 = navi, r1 = field offset, r2 = value, r10 = Toolkit)
+/* SetCurPETNaviStatsHword(r0 = navi, r1 = field offset, r2 = value)
  * Flags come from the final ADDS (stats_base + byte_offset); r1 and r2 are preserved. */
 Next SetCurPETNaviStatsHword(void) {
-    NaviStatsEntryAddr loc = set_cur_pet_navi_stats_hword(R0, R1, R2, R10);
+    NaviStatsEntryAddr loc = set_cur_pet_navi_stats_hword(R0, R1, R2);
     R0 = loc.byte_offset;
     R3 = loc.entry_addr;
     SET_FLAGS_ADD(loc.stats_base, loc.byte_offset);
@@ -1965,28 +1965,29 @@ static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_GetCurPETNaviStatsHword(
     return R0;
 }
 
-/* Result of GetCurPETNaviStatsHword. The original leaves the address of the
- * selected stat entry (stats block base + navi index * entry size) in r3. */
+/* Result of get_cur_pet_navi_stats_hword: the stat value and the address of the
+ * selected stat entry (stats block base + navi index * entry size). */
 typedef struct {
     u32 value;
     u32 entry_addr;
 } NaviStatHword;
 
 /* Returns Toolkit->NaviStatsPtr[navi_index * oNaviStats_Size + which_stat],
- * where navi_index comes from the current PET navi. toolkit is r10. */
-static NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat, u32 toolkit) {
+ * where navi_index comes from the current PET navi. */
+static NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat) {
     NaviStatHword result;
     u32 navi_index = call_GetNaviStatsIndexGivenCurPETNavi_GetCurPETNaviStatsHword(which_navi);
-    u32 stats_base = LD32(toolkit + oToolkit_NaviStatsPtr);
+    u32 stats_base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
 
     result.entry_addr = stats_base + navi_index * oNaviStats_Size;
     result.value = LD16(result.entry_addr + which_stat);
     return result;
 }
 
-/* GetCurPETNaviStatsHword(r0 = which_navi, r1 = which_stat) -> r0 (u16), r3 = entry address */
+/* GetCurPETNaviStatsHword: which_navi and which_stat come in; the stat value
+ * and the entry address go out. */
 Next GetCurPETNaviStatsHword(void) {
-    NaviStatHword lookup = get_cur_pet_navi_stats_hword(R0, R1, R10);
+    NaviStatHword lookup = get_cur_pet_navi_stats_hword(R0, R1);
     R0 = lookup.value;
     R3 = lookup.entry_addr;
     RETURN_TO_CALLER();
@@ -2460,7 +2461,7 @@ Next applyChipAllianceEffect_8013AE4(void) {
 #define COLLISION_KIND_COUNTER_HIT 0x18
 #define COUNTER_HIT_CHAIN_MAX     7
 
-static void add_counter_from_collision(u32 battle_obj) {
+void add_counter_from_collision(u32 battle_obj) {
     u32 collision_data = LD32(battle_obj + oBattleObject_CollisionDataPtr);
     u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
 
@@ -3365,7 +3366,7 @@ static inline void call_battle_setEnemyCountFromNaviStats_801DF8C(u32 r0) {
  * and passes it to battle_setEnemyCountFromNaviStats_801DF8C.
  * Index = stat1 * 3 + stat0, where stat0 = GetBattleNaviStatsByte(0, 8)
  * and stat1 = GetBattleNaviStatsByte(1, 8). */
-static void apply_navi_stat_table_entry(void) {
+void apply_navi_stat_table_entry(void) {
     u32 first_stat = call_GetBattleNaviStatsByte(0, 8).r0;
     u32 second_stat = call_GetBattleNaviStatsByte(1, 8).r0;
     u32 table_index = second_stat * 3 + first_stat;
@@ -3803,7 +3804,7 @@ static void resetAIState(u32 battleObject) {
     ST32(aiData + oAIData_AIScriptCounter, 0);
 }
 
-static void battleObject_markUsedAction(u32 battleObject) {
+void battleObject_markUsedAction(u32 battleObject) {
     markNaviActionUsed(battleObject);
     resetAIState(battleObject);
 }
@@ -5691,11 +5692,12 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchDetachRelatedObject_8011384_result;
-/* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 has no typed C interface yet */
+void detach_related_object_dispatch(u32 type_index);
+/* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 runs its typed function detach_related_object_dispatch directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_dispatchDetachRelatedObject_8011384_result call_battle_dispatchDetachRelatedObject_8011384(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battle_dispatchDetachRelatedObject_8011384);
+    detach_related_object_dispatch(R0);
     return (call_battle_dispatchDetachRelatedObject_8011384_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -5811,11 +5813,12 @@ static inline call_PlaySoundEffect_result_battle_ai_attackVars_step3_8014E08 cal
     return (call_PlaySoundEffect_result_battle_ai_attackVars_step3_8014E08){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
-/* register form: generated wrapper: battle_setObjectTextId_8015B22 has no typed C interface yet */
+void set_object_text_id(u32 battleObject, u32 textId);
+/* register form: generated wrapper: battle_setObjectTextId_8015B22 runs its typed function set_object_text_id directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_setObjectTextId_8015B22(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battle_setObjectTextId_8015B22);
+    set_object_text_id(R5, R0);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011268_result;
@@ -5848,10 +5851,11 @@ static inline call_battleObject_setCustomGaugeBarAnimate_801DC06_result call_bat
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;
-/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+void forward_battle_emotion(u32 alliance);
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 runs its typed function forward_battle_emotion directly (the adapter's statements, no GUEST_CALL) */
 static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
     R0 = r0;
-    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    forward_battle_emotion(R0);
     return (call_callPossiblyGetBattleEmotion_8015B54_result){ R0, R2, R3, R4, R5, R6 };
 }
 
@@ -5867,10 +5871,11 @@ static inline call_battle_beginTurnOpenProcess_80144C0_result call_battle_beginT
 }
 
 typedef struct { u32 r2; } call_battleObject_markUsedAction_80143A6_result;
-/* register form: generated wrapper: battleObject_markUsedAction_80143A6 has no typed C interface yet */
+void battleObject_markUsedAction(u32 battleObject);
+/* register form: generated wrapper: battleObject_markUsedAction_80143A6 runs its typed function battleObject_markUsedAction directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_markUsedAction_80143A6_result call_battleObject_markUsedAction_80143A6(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_markUsedAction_80143A6);
+    battleObject_markUsedAction(R5);
     return (call_battleObject_markUsedAction_80143A6_result){ R2 };
 }
 
@@ -7246,18 +7251,20 @@ static inline call_object_updateCollisionPanels_result call_object_updateCollisi
     return (call_object_updateCollisionPanels_result){ R1, R2, R3, R4, R6 };
 }
 
-/* register form: generated wrapper: battle_checkEmergeDirectionFlip has no typed C interface yet */
+u32 check_emerge_direction_flip(u32 battleObject);
+/* register form: generated wrapper: battle_checkEmergeDirectionFlip runs its typed function check_emerge_direction_flip directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_checkEmergeDirectionFlip(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_checkEmergeDirectionFlip);
+    R0 = check_emerge_direction_flip(R5);
     return R0;
 }
 
 typedef struct { u32 r5, r6, r7; } call_battleObject_refreshSpriteAndArm_800F2C6_result;
-/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+void refresh_sprite_and_arm(u32 object);
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 runs its typed function refresh_sprite_and_arm directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_refreshSpriteAndArm_800F2C6_result call_battleObject_refreshSpriteAndArm_800F2C6(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    refresh_sprite_and_arm(R5);
     return (call_battleObject_refreshSpriteAndArm_800F2C6_result){ R5, R6, R7 };
 }
 
@@ -7298,11 +7305,12 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_att
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchDetachRelatedObject_8011384_result_ai_attackEmergeAtTargetPanel;
-/* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 has no typed C interface yet */
+void detach_related_object_dispatch(u32 type_index);
+/* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 runs its typed function detach_related_object_dispatch directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_dispatchDetachRelatedObject_8011384_result_ai_attackEmergeAtTargetPanel call_battle_dispatchDetachRelatedObject_8011384_ai_attackEmergeAtTargetPanel(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battle_dispatchDetachRelatedObject_8011384);
+    detach_related_object_dispatch(R0);
     return (call_battle_dispatchDetachRelatedObject_8011384_result_ai_attackEmergeAtTargetPanel){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -7372,10 +7380,11 @@ static inline void call_sprite_setFlip_ai_attackEmergeAtTargetPanel(u32 r0, u32 
 }
 
 typedef struct { u32 r4, r5, r6; } call_ai_attackEmergeSetNaviStatsFlag_result;
-/* register form: generated wrapper: ai_attackEmergeSetNaviStatsFlag has no typed C interface yet */
+void attack_emerge_set_navi_stats_flag(u32 object);
+/* register form: generated wrapper: ai_attackEmergeSetNaviStatsFlag runs its typed function attack_emerge_set_navi_stats_flag directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ai_attackEmergeSetNaviStatsFlag_result call_ai_attackEmergeSetNaviStatsFlag(u32 r5) {
     R5 = r5;
-    GUEST_CALL(ai_attackEmergeSetNaviStatsFlag);
+    attack_emerge_set_navi_stats_flag(R5);
     return (call_ai_attackEmergeSetNaviStatsFlag_result){ R4, R5, R6 };
 }
 
@@ -7389,11 +7398,12 @@ static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_att
     return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_attackEmergeAtTargetPanel){ R6, R7 };
 }
 
-/* register form: generated wrapper: battle_setObjectTextId_8015B22 has no typed C interface yet */
+void set_object_text_id(u32 battleObject, u32 textId);
+/* register form: generated wrapper: battle_setObjectTextId_8015B22 runs its typed function set_object_text_id directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_setObjectTextId_8015B22_ai_attackEmergeAtTargetPanel(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battle_setObjectTextId_8015B22);
+    set_object_text_id(R5, R0);
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_beginTurnOpenProcess_80144C0_result_ai_attackEmergeAtTargetPanel;
@@ -7687,18 +7697,20 @@ static inline call_sub_8011450_result call_sub_8011450(u32 r5) {
     return (call_sub_8011450_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: battle_checkEmergeDirectionFlip has no typed C interface yet */
+u32 check_emerge_direction_flip(u32 battleObject);
+/* register form: generated wrapper: battle_checkEmergeDirectionFlip runs its typed function check_emerge_direction_flip directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_checkEmergeDirectionFlip_ai_attackRushForward(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_checkEmergeDirectionFlip);
+    R0 = check_emerge_direction_flip(R5);
     return R0;
 }
 
 typedef struct { u32 r5, r6, r7; } call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_attackRushForward;
-/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+void refresh_sprite_and_arm(u32 object);
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 runs its typed function refresh_sprite_and_arm directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_attackRushForward call_battleObject_refreshSpriteAndArm_800F2C6_ai_attackRushForward(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    refresh_sprite_and_arm(R5);
     return (call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_attackRushForward){ R5, R6, R7 };
 }
 
@@ -7739,11 +7751,12 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_att
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchDetachRelatedObject_8011384_result_ai_attackRushForward;
-/* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 has no typed C interface yet */
+void detach_related_object_dispatch(u32 type_index);
+/* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 runs its typed function detach_related_object_dispatch directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_dispatchDetachRelatedObject_8011384_result_ai_attackRushForward call_battle_dispatchDetachRelatedObject_8011384_ai_attackRushForward(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battle_dispatchDetachRelatedObject_8011384);
+    detach_related_object_dispatch(R0);
     return (call_battle_dispatchDetachRelatedObject_8011384_result_ai_attackRushForward){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -7822,11 +7835,12 @@ static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_att
     return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_attackRushForward){ R6, R7 };
 }
 
-/* register form: generated wrapper: battle_setObjectTextId_8015B22 has no typed C interface yet */
+void set_object_text_id(u32 battleObject, u32 textId);
+/* register form: generated wrapper: battle_setObjectTextId_8015B22 runs its typed function set_object_text_id directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_setObjectTextId_8015B22_ai_attackRushForward(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battle_setObjectTextId_8015B22);
+    set_object_text_id(R5, R0);
 }
 
 typedef struct { u32 r2, r4, r5, r6; } call_battle_setPlayerNaviStatsField0E_8015BEC_result_ai_attackRushForward;
@@ -8093,7 +8107,7 @@ static inline call_battle_setPoisonDamagePerTick_result call_battle_setPoisonDam
 
 /* Run as an attack emerges: set the NaviStats flag for the object's alliance, then,
  * outside battle mode 1, apply a follow-up that depends on NaviStats byte 0x2C. */
-static void attack_emerge_set_navi_stats_flag(u32 object) {
+void attack_emerge_set_navi_stats_flag(u32 object) {
     u32 alliance = LD8(object + oBattleObject_Alliance);
     u32 navi_stats = call_GetBattleNaviStatsAddr_ai_attackEmergeSetNaviStatsFlag(alliance).r0;
 
@@ -8565,7 +8579,7 @@ Next sub_8015A38(void) {
 #define TEXT_ID_NAME_OFFSET    0x1AB
 
 /* Stores the name id for a battle object's text id (the original's r0 = text id, r5 = object). */
-static void set_object_text_id(u32 battleObject, u32 textId) {
+void set_object_text_id(u32 battleObject, u32 textId) {
     u16 nameId;
     if (textId == 0)
         nameId = DEFAULT_NAME_ID;
@@ -10363,7 +10377,7 @@ static void call_ai_handler(u32 ai_type, u32 handler) { /* register form: calls 
 }
 
 /* Looks up the handler for the battle object's AI type and calls it. */
-static void dispatch_ai_handler_by_type(u32 battle_object) {
+void dispatch_ai_handler_by_type(u32 battle_object) {
     u32 ai_type = LD8(battle_object + oBattleObject_AIType);
     u32 handler = LD32(A_off_80166C8 + ai_type);
     call_ai_handler(ai_type, handler);
@@ -10832,7 +10846,7 @@ static void sprite_set_color_shader(u32 value) {
  * left 5 bits -- or used unshifted in battle mode 1.  The pulse is skipped
  * for alliances 0x17..0x18, for actions 0 and 0x56, and when the object's
  * flag bit 0x8 is clear. */
-static void pulse_object_color_shader(u32 obj) {
+void pulse_object_color_shader(u32 obj) {
     s32 alliance = (s32)get_battle_navi_stats_byte(0x2C /* alliance field */);
     if (alliance >= 0x17 && alliance <= 0x18)
         return;                        /* these alliances never pulse */
@@ -10890,7 +10904,7 @@ static inline call_sprite_setColorShader_result call_sprite_setColorShader(u32 r
  * The colour is a halfword from a two-entry table at dword_80168EC, picked by bit 1 of
  * the battle state (index 0 or 2). The table address is the constant the original's
  * literal-pool load yields, so it is used directly. */
-static void apply_status_sprite_tint(u32 object) {
+void apply_status_sprite_tint(u32 object) {
     if ((call_object_getFlag_battle_applyStatusSpriteTint_80168C8(object) & STATUS_TINT_FLAG) == 0)
         return;
 

@@ -1712,26 +1712,29 @@ Next areaState_resetAndSetStoryFlags_8086E70(void) {
 
 /* ── battle_beastSpUpdateStep_8086EA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_aiGetCurActionPanelY_8087140 has no typed C interface yet */
+u8 ai_get_cur_action_panel_y(u32 toolkit);
+/* register form: generated wrapper: battle_aiGetCurActionPanelY_8087140 runs its typed function ai_get_cur_action_panel_y directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_battle_aiGetCurActionPanelY_8087140(void) {
-    GUEST_CALL(battle_aiGetCurActionPanelY_8087140);
+    R0 = ai_get_cur_action_panel_y(R10);
     return R0;
 }
 
 typedef struct { u32 r2, r5; } call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result;
-/* register form: generated wrapper: battle_beastSpRefreshAIDataFromBattleObject_8087184 has no typed C interface yet */
+void refresh_coord_history(u32 object);
+/* register form: generated wrapper: battle_beastSpRefreshAIDataFromBattleObject_8087184 runs its typed function refresh_coord_history directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result call_battle_beastSpRefreshAIDataFromBattleObject_8087184(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_beastSpRefreshAIDataFromBattleObject_8087184);
+    refresh_coord_history(R5);
     return (call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result){ R2, R5 };
 }
 
 typedef struct { u32 r5; } call_startScreen_runBeastCutscene_8086FD8_result;
-/* register form: generated wrapper: startScreen_runBeastCutscene_8086FD8 has no typed C interface yet */
+void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in);
+/* register form: generated wrapper: startScreen_runBeastCutscene_8086FD8 runs its typed function beast_cutscene_transition directly (the adapter's statements, no GUEST_CALL) */
 static inline call_startScreen_runBeastCutscene_8086FD8_result call_startScreen_runBeastCutscene_8086FD8(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(startScreen_runBeastCutscene_8086FD8);
+    beast_cutscene_transition(R5, R10, R2);
     return (call_startScreen_runBeastCutscene_8086FD8_result){ R5 };
 }
 
@@ -1745,10 +1748,11 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
 }
 
 typedef struct { u32 r5; } call_battle_beastSpStartCutscene_result;
-/* register form: generated wrapper: battle_beastSpStartCutscene has no typed C interface yet */
+u32 battle_beast_sp_start_cutscene(u32 obj);
+/* register form: generated wrapper: battle_beastSpStartCutscene runs its typed function battle_beast_sp_start_cutscene directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_beastSpStartCutscene_result call_battle_beastSpStartCutscene(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_beastSpStartCutscene);
+    R5 = battle_beast_sp_start_cutscene(R5);
     return (call_battle_beastSpStartCutscene_result){ R5 };
 }
 

@@ -997,7 +997,7 @@ Next e_setScenarioEffectStateB(void) {
 /* ── battle_getScenarioEffectStateField_81421D0 ── */
 /* Read the scenario-effect state byte at 0x200078B (base 0x2000780 + offset 0xB).
  * Returns it zero-extended. r4-r6 are restored by the original's pop, so they are untouched. */
-static u32 read_scenario_effect_state_byte(void) {
+u32 read_scenario_effect_state_byte(void) {
     return LD8(A_eScenarioEffectState2000780 + 0xB);
 }
 
@@ -1011,7 +1011,7 @@ Next battle_getScenarioEffectStateField_81421D0(void) {
 /* Address of scenario effect state 2000780, offset 0x18 into the struct.
  * The original loads the base address from a literal pool and adds 0x18;
  * it saves and restores r4-r7 around this, so the adapter leaves them alone. */
-static u32 scenario_effect_state_addr(void) {
+u32 scenario_effect_state_addr(void) {
     return A_eScenarioEffectState2000780 + 0x18;
 }
 
@@ -1121,7 +1121,7 @@ Next battleObject_perFrameUpdate_8142248(void) {
  * (dword_2000790). The original saves and restores r4-r7 and lr around this,
  * so r5 is back to its entry value on return. r0 is clobbered and needs no
  * final value. */
-static void clear_scenario_effect_value(void) {
+void clear_scenario_effect_value(void) {
     ST32(A_dword_2000790, 0);
 }
 
@@ -2156,7 +2156,7 @@ static inline call_sub_8142816_result call_sub_8142816(u32 r0, u32 r1) {
 /* ow_getPlayerTileMapIndex_8142990: fetch the overworld player object's coordinates, then hand the
  * first two of them to ow_getCursorMapTileIndex and return its result.
  * r4-r7 are only saved/restored around the calls, so they end unchanged. */
-static u32 get_player_coords_and_process(void) {
+u32 get_player_coords_and_process(void) {
     call_ReadOWPlayerObjectCoords_result coords = call_ReadOWPlayerObjectCoords();
     return call_sub_8142816(coords.r0, coords.r1).r0;
 }
@@ -2207,9 +2207,10 @@ Next get_isAdjacentPos(void) {
 /* ── battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5; } call_battleObject_scenarioEffectStateAddr_81421D8_result;
-/* register form: generated wrapper: battleObject_scenarioEffectStateAddr_81421D8 has no typed C interface yet */
+u32 scenario_effect_state_addr(void);
+/* register form: generated wrapper: battleObject_scenarioEffectStateAddr_81421D8 runs its typed function scenario_effect_state_addr directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_scenarioEffectStateAddr_81421D8_result call_battleObject_scenarioEffectStateAddr_81421D8(void) {
-    GUEST_CALL(battleObject_scenarioEffectStateAddr_81421D8);
+    R0 = scenario_effect_state_addr();
     return (call_battleObject_scenarioEffectStateAddr_81421D8_result){ R0, R4, R5 };
 }
 
@@ -2223,16 +2224,18 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord_battleObject_scenar
 }
 
 typedef struct { u32 r0, r5, r6, r7; } call_sub_8142990_result;
-/* register form: generated wrapper: ow_getPlayerTileMapIndex_8142990 has no typed C interface yet */
+u32 get_player_coords_and_process(void);
+/* register form: generated wrapper: ow_getPlayerTileMapIndex_8142990 runs its typed function get_player_coords_and_process directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8142990_result call_sub_8142990(void) {
-    GUEST_CALL(ow_getPlayerTileMapIndex_8142990);
+    R0 = get_player_coords_and_process();
     return (call_sub_8142990_result){ R0, R5, R6, R7 };
 }
 
 typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA;
-/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 has no typed C interface yet */
+u32 read_scenario_effect_state_byte(void);
+/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 runs its typed function read_scenario_effect_state_byte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
-    GUEST_CALL(battle_getScenarioEffectStateField_81421D0);
+    R0 = read_scenario_effect_state_byte();
     return (call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA){ R0, R4, R5, R6 };
 }
 

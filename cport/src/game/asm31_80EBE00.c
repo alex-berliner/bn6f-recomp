@@ -8629,9 +8629,9 @@ Next ai_attackStepTimerExpire(void) {
 }
 
 /* ── aiAttack_woodElementStep ── */
-/* r0 on return (N/Z follow it), plus operands whose CMP yields the exit C and V. */
+/* Value on return (N/Z follow it), plus operands whose CMP yields the exit C and V. */
 typedef struct {
-    u32 r0;
+    u32 value;
     u32 cmp_lhs;
     u32 cmp_rhs;
 } WoodStepResult;
@@ -8656,7 +8656,7 @@ static WoodStepResult wood_element_step(u32 vars, bool carry, bool overflow) {
     if (LD8(vars + oAIAttackVars_AttackElement) == 0) {
         ST8(vars + oAIAttackVars_AttackElement, 4);
         ST16(vars + oAIAttackVars_StepTimer, 30);
-        result.r0 = 30;
+        result.value = 30;
         /* nothing here changes carry or overflow */
         operands_for_carry_overflow(carry, overflow, &result);
         return result;
@@ -8669,11 +8669,11 @@ static WoodStepResult wood_element_step(u32 vars, bool carry, bool overflow) {
     /* carry and overflow come from the countdown subtraction */
     result.cmp_lhs = timer;
     result.cmp_rhs = 1;
-    result.r0 = remaining;
+    result.value = remaining;
 
     if ((s32)timer <= 1) {
-        result.r0 = 0x10;
-        ST16(vars + oAIAttackVars_HitElement, result.r0);
+        result.value = 0x10;
+        ST16(vars + oAIAttackVars_HitElement, result.value);
     }
     return result;
 }
@@ -8681,9 +8681,66 @@ static WoodStepResult wood_element_step(u32 vars, bool carry, bool overflow) {
 /* aiAttack_woodElementStep(r7 = AI attack vars) -> r0, flags */
 Next aiAttack_woodElementStep(void) {
     WoodStepResult result = wood_element_step(R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    R0 = result.value;
     SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.value);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_checkPanelOppositeFacing ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getEnemyDirection_result_object_checkPanelOppositeFacing;
+/* register form: generated wrapper: object_getEnemyDirection has no typed C interface yet */
+static inline call_object_getEnemyDirection_result_object_checkPanelOppositeFacing call_object_getEnemyDirection_object_checkPanelOppositeFacing(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getEnemyDirection);
+    return (call_object_getEnemyDirection_result_object_checkPanelOppositeFacing){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5; bool c, v; } call_object_checkPanelParameters_result_object_checkPanelOppositeFacing;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_object_checkPanelOppositeFacing call_object_checkPanelParameters_object_checkPanelOppositeFacing(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_object_checkPanelOppositeFacing){ R0, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* The check always looks at the middle row of the 3-row battlefield. */
+#define OPPOSITE_FACING_CHECK_ROW 2
+
+typedef struct {
+    u32 column;      /* the checked column, or 0 if the panel failed the check */
+    u32 checkResult; /* object_checkPanelParameters' result, which sets the N/Z flags */
+} OppositePanelCheck;
+
+/* Step one column from `column` against the direction toward the enemy, and test
+ * the middle-row panel there against the required/forbidden panel flags.
+ * C and V are left as object_checkPanelParameters set them. */
+static OppositePanelCheck check_panel_opposite_facing(u32 column, u32 requiredFlags,
+                                                      u32 forbiddenFlags, u32 object) {
+    u32 enemyDirection = call_object_getEnemyDirection_object_checkPanelOppositeFacing(object).r0;
+    u32 targetColumn = column - enemyDirection;
+    OppositePanelCheck check;
+
+    check.checkResult = call_object_checkPanelParameters_object_checkPanelOppositeFacing(targetColumn, OPPOSITE_FACING_CHECK_ROW,
+                                                         requiredFlags, forbiddenFlags).r0;
+    if (check.checkResult != 0)
+        check.column = targetColumn;
+    else
+        check.column = 0;
+    return check;
+}
+
+/* object_checkPanelOppositeFacing(r0 = column, r2 = required flags, r3 = forbidden flags,
+ *                                 r5 = battle object) -> r0 = column or 0, r1 = row */
+Next object_checkPanelOppositeFacing(void) {
+    OppositePanelCheck check = check_panel_opposite_facing(R0, R2, R3, R5);
+    R0 = check.column;
+    R1 = OPPOSITE_FACING_CHECK_ROW;
+    SET_FLAGS_NZ(check.checkResult);
     RETURN_TO_CALLER();
 }
 
@@ -13024,6 +13081,59 @@ static void attack_step_timer_hit_flags(u32 object, u32 attack_vars) {
 /* ai_attackStepTimerHitCFlags(r5 = battle object, r7 = AI attack vars) -> r1 (from object_setFlag1) */
 Next ai_attackStepTimerHitCFlags(void) {
     attack_step_timer_hit_flags(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_checkPanelBehindObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_object_checkPanelBehindObject;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_object_checkPanelBehindObject call_object_getFrontDirection_object_checkPanelBehindObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_object_checkPanelBehindObject){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r5; bool c, v; } call_object_checkPanelParameters_result_object_checkPanelBehindObject;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_object_checkPanelBehindObject call_object_checkPanelParameters_object_checkPanelBehindObject(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_object_checkPanelBehindObject){ R0, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct {
+    u32 x;   /* panel column behind the object, or 0 if the panel fails the check */
+    u32 y;   /* panel row of the object */
+} PanelBehindObject;
+
+/* Check the panel directly behind a battle object against the given panel
+ * parameter masks. `position` supplies the panel coordinates to start from;
+ * `object` is the battle object whose facing decides which side is "behind". */
+static PanelBehindObject check_panel_behind_object(u32 position, u32 required_flags,
+                                                   u32 forbidden_flags, u32 object) {
+    PanelBehindObject panel;
+
+    /* one column against the facing direction */
+    u32 front = call_object_getFrontDirection_object_checkPanelBehindObject(object).r0;
+    panel.x = LD8(position + oBattleObject_PanelX) - front;
+    panel.y = LD8(position + oBattleObject_PanelY);
+
+    if (call_object_checkPanelParameters_object_checkPanelBehindObject(panel.x, panel.y, required_flags, forbidden_flags).r0 == 0)
+        panel.x = 0;
+
+    return panel;
+}
+
+/* object_checkPanelBehindObject(r0 = object holding the panel position, r2, r3 = panel
+ * parameter masks, r5 = battle object) -> r0 = panel X or 0, r1 = panel Y */
+Next object_checkPanelBehindObject(void) {
+    PanelBehindObject panel = check_panel_behind_object(R0, R2, R3, R5);
+    R0 = panel.x;
+    R1 = panel.y;
     RETURN_TO_CALLER();
 }
 
@@ -21191,7 +21301,7 @@ Next ai_attackSweepTick(void) {
 
 /* ── ai_attackElementStep ── */
 typedef struct {
-    u32 r0;           /* value left in r0 */
+    u32 result_value; /* value the step hands back to the caller */
     bool counted;     /* true if the step timer was decremented this call */
     u32 timer_before; /* step timer before the decrement */
 } AttackElementStepResult;
@@ -21204,7 +21314,7 @@ static AttackElementStepResult attack_element_step_ai_attackElementStep(u32 atta
     if (LD8(attack_vars + oAIAttackVars_AttackElement) == 0) {
         ST8(attack_vars + oAIAttackVars_AttackElement, 4);
         ST16(attack_vars + oAIAttackVars_StepTimer, 0xA);
-        result.r0 = 0xA;
+        result.result_value = 0xA;
         return result;
     }
 
@@ -21212,11 +21322,11 @@ static AttackElementStepResult attack_element_step_ai_attackElementStep(u32 atta
     ST16(attack_vars + oAIAttackVars_StepTimer, timer - 1);
     result.counted = true;
     result.timer_before = timer;
-    result.r0 = timer - 1;
+    result.result_value = timer - 1;
 
     if ((s32)timer <= 1) {
         ST16(attack_vars + oAIAttackVars_HitElement, 0x10);
-        result.r0 = 0x10;
+        result.result_value = 0x10;
     }
     return result;
 }
@@ -21225,18 +21335,18 @@ static AttackElementStepResult attack_element_step_ai_attackElementStep(u32 atta
  * but come from the timer decrement on the other paths, so setting them depends on the path. */
 Next ai_attackElementStep(void) {
     AttackElementStepResult result = attack_element_step_ai_attackElementStep(R7);
-    R0 = result.r0;
+    R0 = result.result_value;
     if (result.counted)
         SET_FLAGS_CMP(result.timer_before, 1);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.result_value);
     RETURN_TO_CALLER();
 }
 
 /* ── ai_tickChargedAttack ── */
-/* r0 plus what the adapter needs to leave the flags as the original does:
+/* The return value plus what the adapter needs to leave the flags as the original does:
  * N/Z come from nzValue, C/V from the comparison cmpLeft - cmpRight. */
 typedef struct {
-    u32 r0;
+    u32 returnValue;
     u32 nzValue;
     u32 cmpLeft;
     u32 cmpRight;
@@ -21266,7 +21376,7 @@ static ChargeTickResult tick_charged_attack(u32 attackVars, bool carryIn, bool o
         duration = LD16(attackVars + oAIAttackVars_AttackDuration);
         ST16(attackVars + oAIAttackVars_StepTimer, duration);
 
-        result.r0 = duration;
+        result.returnValue = duration;
         result.nzValue = 4;
         keep_carry_overflow(&result, carryIn, overflowIn); /* C/V are untouched here */
     } else {
@@ -21275,23 +21385,23 @@ static ChargeTickResult tick_charged_attack(u32 attackVars, bool carryIn, bool o
 
         ST16(attackVars + oAIAttackVars_StepTimer, remaining);
 
-        result.r0 = remaining;
+        result.returnValue = remaining;
         if ((s32)timer <= 1) {
             /* charge time is over */
-            result.r0 = 0x24;
-            ST16(attackVars + oAIAttackVars_HitElement, result.r0);
+            result.returnValue = 0x24;
+            ST16(attackVars + oAIAttackVars_HitElement, result.returnValue);
         }
-        result.nzValue = result.r0;
+        result.nzValue = result.returnValue;
         result.cmpLeft = timer;
         result.cmpRight = 1;
     }
     return result;
 }
 
-/* ai_tickChargedAttack(r7 = AI attack vars) -> r0, nzcv */
+/* ai_tickChargedAttack(AI attack vars pointer) -> return value, nzcv */
 Next ai_tickChargedAttack(void) {
     ChargeTickResult result = tick_charged_attack(R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    R0 = result.returnValue;
     SET_FLAGS_CMP(result.cmpLeft, result.cmpRight);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
@@ -21331,7 +21441,7 @@ Next ai_attackStepTimerClearHitElement(void) {
 #define DELAYED_STRIKE_HIT_ELEMENT 0x2C
 
 typedef struct {
-    u32 r0;           /* value left in r0 */
+    u32 returnValue;  /* value handed back to the caller */
     u32 nzValue;      /* value that N and Z reflect */
     u32 cmpLeft;      /* a comparison cmpLeft - cmpRight yields the final C and V */
     u32 cmpRight;
@@ -21351,7 +21461,7 @@ static DelayedStrikeResult delayed_element_strike(u32 attackVars, bool carryIn, 
         duration = LD16(attackVars + oAIAttackVars_AttackDuration);
         ST16(attackVars + oAIAttackVars_StepTimer, duration);
 
-        result.r0 = duration;
+        result.returnValue = duration;
         result.nzValue = 4;
 
         /* Pick operands whose comparison reproduces the incoming C and V */
@@ -21368,16 +21478,16 @@ static DelayedStrikeResult delayed_element_strike(u32 attackVars, bool carryIn, 
 
         ST16(attackVars + oAIAttackVars_StepTimer, remaining);
 
-        result.r0 = remaining;
+        result.returnValue = remaining;
         result.cmpLeft = timer;
         result.cmpRight = 1;
 
         if ((s32)timer <= 1) {
             ST16(attackVars + oAIAttackVars_HitElement, DELAYED_STRIKE_HIT_ELEMENT);
-            result.r0 = DELAYED_STRIKE_HIT_ELEMENT;
+            result.returnValue = DELAYED_STRIKE_HIT_ELEMENT;
         }
-        /* N and Z follow the last value placed in r0 */
-        result.nzValue = result.r0;
+        /* N and Z follow the value handed back to the caller */
+        result.nzValue = result.returnValue;
     }
 
     return result;
@@ -21386,7 +21496,7 @@ static DelayedStrikeResult delayed_element_strike(u32 attackVars, bool carryIn, 
 /* ai_delayedElementStrike(r7 = AI attack vars) -> r0, nz, c, v */
 Next ai_delayedElementStrike(void) {
     DelayedStrikeResult result = delayed_element_strike(R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    R0 = result.returnValue;
     SET_FLAGS_CMP(result.cmpLeft, result.cmpRight);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();

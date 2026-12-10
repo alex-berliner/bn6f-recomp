@@ -1903,7 +1903,7 @@ Next init_saveFresh(void) {
  * oOWPlayerObject_FacingDirection, following the naming of oOWPlayerObject_Y
  * and oOWPlayerObject_Z. Neither name is in the offset list supplied for this
  * part, so both must exist in the bn6f struct headers for this to compile. */
-static void copy_overworld_player_to_game_state(void) {
+void copy_overworld_player_to_game_state(void) {
     u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
 
@@ -1940,24 +1940,24 @@ Next saveRealWorldPos_8001092(void) {
 }
 
 /* ── GetCurPETNavi ── */
-/* GetCurPETNavi: returns the currently equipped PET navi (u8) and leaves the
- * game-state pointer in r3, as the original does. */
+/* GetCurPETNavi: returns the currently equipped PET navi (u8) and the
+ * game-state pointer that the caller uses next. */
 typedef struct {
     u8 navi;
     u32 game_state;
 } CurPETNaviInfo;
 
-/* toolkit: address of the toolkit struct (the original's r10). */
-static CurPETNaviInfo read_cur_pet_navi(u32 toolkit) {
+/* Reads the equipped navi from the game state, which the toolkit points to. */
+static CurPETNaviInfo read_cur_pet_navi(void) {
     CurPETNaviInfo info;
-    info.game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    info.game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     info.navi = LD8(info.game_state + oGameState_CurPETNavi);
     return info;
 }
 
-/* GetCurPETNavi() -> r0 = navi, r3 = game-state pointer */
+/* GetCurPETNavi() -> navi and game-state pointer, delivered in the output registers */
 Next GetCurPETNavi(void) {
-    CurPETNaviInfo info = read_cur_pet_navi(R10);
+    CurPETNaviInfo info = read_cur_pet_navi();
     R0 = info.navi;
     R3 = info.game_state;
     RETURN_TO_CALLER();
@@ -2951,22 +2951,22 @@ Next render_flushDisplayRegisters_800172C(void) {
 /* ── SetRenderInfoLCDControl ── */
 /* SetRenderInfoLCDControl: stores the LCD control value into the render info
  * block that the toolkit points to. Returns that render info pointer. */
-static u32 set_render_info_lcd_control(u16 lcd_control, u32 toolkit) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+static u32 set_render_info_lcd_control(u16 lcd_control) {
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_LCDControl, lcd_control);
     return render_info;
 }
 
-/* SetRenderInfoLCDControl(r0 = LCD control, r10 = toolkit) -> r1 = render info */
+/* SetRenderInfoLCDControl(r0 = LCD control) -> r1 = render info */
 Next SetRenderInfoLCDControl(void) {
-    R1 = set_render_info_lcd_control((u16)R0, R10);
+    R1 = set_render_info_lcd_control((u16)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── GetRenderInfoLCDControl ── */
 /* Read the LCD control value from the render info block that the toolkit
  * points to (oToolkit_RenderInfoPtr). */
-static u16 get_render_info_lcd_control(u32 toolkit) {
+u16 get_render_info_lcd_control(u32 toolkit) {
     u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
     return LD16(render_info + oRenderInfo_LCDControl);
 }
@@ -2979,10 +2979,15 @@ Next GetRenderInfoLCDControl(void) {
 
 /* ── renderInfo_8001788 ── */
 /* renderInfo_8001788: zero the render-entry counts and BG scroll registers
- * in the RenderInfo block pointed to by the toolkit (r10).
- * Leaves no results; r0 and r1 are scratch. */
-void clear_render_info(u32 toolkit) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+ * in the toolkit's RenderInfo block, so the frame starts from a clean state.
+ *
+ * Signature conflict: files outside this part call clear_render_info(u32), so
+ * the parameter has to stay until those callers change with it. It is unused;
+ * the toolkit is read from its fixed address. */
+void clear_render_info(u32 unused_toolkit) {
+    (void)unused_toolkit;
+
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
 
     ST16(render_info + oRenderInfo_RenderEntryCountA, 0);
     ST16(render_info + oRenderInfo_RenderEntryCountB, 0);
@@ -2994,9 +2999,9 @@ void clear_render_info(u32 toolkit) {
     ST16(render_info + oRenderInfo_BG2ScrollX, 0);
 }
 
-/* renderInfo_8001788(r10 = toolkit) -> () */
+/* renderInfo_8001788() -> () */
 Next renderInfo_8001788(void) {
-    clear_render_info(R10);
+    clear_render_info(A_eToolkit);
     RETURN_TO_CALLER();
 }
 

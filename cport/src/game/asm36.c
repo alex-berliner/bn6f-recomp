@@ -5450,19 +5450,21 @@ static inline call_PlaySoundEffect_result_sub_8134ADC call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_8134ADC){ R3, R4, R5, R6, R7, R10 };
 }
 
-/* register form: generated wrapper: battleObject_releaseIfIdMatches_8134F88 has no typed C interface yet */
+void release_object_if_id_matches(u32 id, u32 obj);
+/* register form: generated wrapper: battleObject_releaseIfIdMatches_8134F88 runs its typed function release_object_if_id_matches directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sub_8134F88_sub_8134ADC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battleObject_releaseIfIdMatches_8134F88);
+    release_object_if_id_matches(R0, R5);
 }
 
 typedef struct { u32 r2, r5, r6, r7; } call_sub_8134FB0_result_sub_8134ADC;
-/* register form: generated wrapper: sub_8134FB0 has no typed C interface yet */
+u32 update_status_bits(u32 key, u32 obj);
+/* register form: generated wrapper: sub_8134FB0 runs its typed function update_status_bits directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8134FB0_result_sub_8134ADC call_sub_8134FB0_sub_8134ADC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8134FB0);
+    R2 = update_status_bits(R0, R5);
     return (call_sub_8134FB0_result_sub_8134ADC){ R2, R5, R6, R7 };
 }
 
@@ -5482,20 +5484,22 @@ static inline call_CopyByEightWords_result_sub_8134ADC call_CopyByEightWords(u32
 }
 
 typedef struct { u32 r0, r1; } call_sub_8135244_result_sub_8134ADC;
-/* register form: generated wrapper: tickDualTimer_8135244 has no typed C interface yet */
+void tick_countdowns(u32 obj);
+/* register form: generated wrapper: tickDualTimer_8135244 runs its typed function tick_countdowns directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8135244_result_sub_8134ADC call_sub_8135244_sub_8134ADC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(tickDualTimer_8135244);
+    tick_countdowns(R5);
     return (call_sub_8135244_result_sub_8134ADC){ R0, R1 };
 }
 
 typedef struct { u32 r2, r5; } call_battle_copyStateSlotsAndZeroNext_813527C_result_sub_8134ADC;
-/* register form: generated wrapper: battle_copyStateSlotsAndZeroNext_813527C has no typed C interface yet */
+void copy_then_zero_fill(u32 src, u32 dst, u32 count);
+/* register form: generated wrapper: battle_copyStateSlotsAndZeroNext_813527C runs its typed function copy_then_zero_fill directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_copyStateSlotsAndZeroNext_813527C_result_sub_8134ADC call_battle_copyStateSlotsAndZeroNext_813527C_sub_8134ADC(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(battle_copyStateSlotsAndZeroNext_813527C);
+    copy_then_zero_fill(R0, R1, R2);
     return (call_battle_copyStateSlotsAndZeroNext_813527C_result_sub_8134ADC){ R2, R5 };
 }
 
@@ -5506,11 +5510,12 @@ static inline void call_chatbox_clampScrollToTextEnd_813525C_sub_8134ADC(u32 r5)
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7; } call_sub_8134F40_result_sub_8134ADC;
-/* register form: generated wrapper: battle_incHitCounter_8134F40 has no typed C interface yet */
+u32 bump_matching_slots(u32 key, u32 owner);
+/* register form: generated wrapper: battle_incHitCounter_8134F40 runs its typed function bump_matching_slots directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8134F40_result_sub_8134ADC call_sub_8134F40_sub_8134ADC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battle_incHitCounter_8134F40);
+    R0 = bump_matching_slots(R0, R5);
     return (call_sub_8134F40_result_sub_8134ADC){ R0, R4, R5, R6, R7 };
 }
 
@@ -7342,19 +7347,21 @@ static inline call_IsButtonPressed_result_navicust_handleBoardInput call_IsButto
 }
 
 typedef struct { u32 r5, r10; } call_object_setState30IfAnyUnk2004190EntryActive_result;
-/* register form: generated wrapper: object_setState30IfAnyUnk2004190EntryActive has no typed C interface yet */
+void set_state30_if_entry_active(u32 obj);
+/* register form: generated wrapper: object_setState30IfAnyUnk2004190EntryActive runs its typed function set_state30_if_entry_active directly (the adapter's statements, no GUEST_CALL) */
 static inline call_object_setState30IfAnyUnk2004190EntryActive_result call_object_setState30IfAnyUnk2004190EntryActive(u32 r5) {
     R5 = r5;
-    GUEST_CALL(object_setState30IfAnyUnk2004190EntryActive);
+    set_state30_if_entry_active(R5);
     return (call_object_setState30IfAnyUnk2004190EntryActive_result){ R5, R10 };
 }
 
 typedef struct { u32 r5, r10; } call_navicust_boardCursorUp_result;
-/* register form: generated wrapper: navicust_boardCursorUp has no typed C interface yet */
+void navicust_board_cursor_up(u32 sound_arg2, u32 board);
+/* register form: generated wrapper: navicust_boardCursorUp runs its typed function navicust_board_cursor_up directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_boardCursorUp_result call_navicust_boardCursorUp(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(navicust_boardCursorUp);
+    navicust_board_cursor_up(R2, R5);
     return (call_navicust_boardCursorUp_result){ R5, R10 };
 }
 
@@ -7385,10 +7392,11 @@ static inline call_navicust_boardInputCancelExit_result call_navicust_boardInput
 }
 
 typedef struct { u32 r5, r10; } call_navicust_handleBoardConfirm_result;
-/* register form: generated wrapper: navicust_handleBoardConfirm has no typed C interface yet */
+void handle_board_confirm(u32 menu);
+/* register form: generated wrapper: navicust_handleBoardConfirm runs its typed function handle_board_confirm directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_handleBoardConfirm_result call_navicust_handleBoardConfirm(u32 r5) {
     R5 = r5;
-    GUEST_CALL(navicust_handleBoardConfirm);
+    handle_board_confirm(R5);
     return (call_navicust_handleBoardConfirm_result){ R5, R10 };
 }
 
@@ -7423,10 +7431,11 @@ static inline call_sub_813660C_result_navicust_handleBoardInput call_sub_813660C
 }
 
 typedef struct { u32 r2, r5, r6, r7; } call_navicust_drawBoardTilemap_result_navicust_handleBoardInput;
-/* register form: generated wrapper: navicust_drawBoardTilemap has no typed C interface yet */
+u32 draw_board_tilemap(u32 arg, u32 toolkit);
+/* register form: generated wrapper: navicust_drawBoardTilemap runs its typed function draw_board_tilemap directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_drawBoardTilemap_result_navicust_handleBoardInput call_navicust_drawBoardTilemap_navicust_handleBoardInput(u32 r0) {
     R0 = r0;
-    GUEST_CALL(navicust_drawBoardTilemap);
+    R2 = draw_board_tilemap(R0, R10);
     return (call_navicust_drawBoardTilemap_result_navicust_handleBoardInput){ R2, R5, R6, R7 };
 }
 
@@ -7442,11 +7451,12 @@ static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCurso
     return (call_menu_adjustCursorOrValue_811F7F8_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
 }
 
-/* register form: generated wrapper: navicust_getMoveDir has no typed C interface yet */
+u32 navicust_moveDirCode(u32 flagArg, u32 obj);
+/* register form: generated wrapper: navicust_getMoveDir runs its typed function navicust_moveDirCode directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_navicust_getMoveDir(u32 r1, u32 r5) {
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(navicust_getMoveDir);
+    R0 = navicust_moveDirCode(R1, R5);
     return R0;
 }
 
@@ -8276,7 +8286,7 @@ Next battle_collectKeyItemSurplus(void) {
  * Returns 0xC when the flag argument is set (the object is not read in that case),
  * 0xC when the move is exactly 4 units, 0 when the positions are equal,
  * 8 when the first is greater, else 4. */
-static u32 navicust_moveDirCode(u32 flagArg, u32 obj) {
+u32 navicust_moveDirCode(u32 flagArg, u32 obj) {
     u32 from, to, distance;
 
     /* A nonzero flag argument short-circuits before the object is read. */
@@ -8644,18 +8654,21 @@ Next navicust_handlePlacementCursorInput(void) {
 
 /* ── navicust_handleBoardConfirm ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
+u32 beastsp_code_entry_address(u32 index);
+/* register form: generated wrapper: beastsp_getCodeEntry runs its typed function beastsp_code_entry_address directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_beastsp_getCodeEntry_navicust_handleBoardConfirm(u32 r0) {
     R0 = r0;
-    GUEST_CALL(beastsp_getCodeEntry);
+    R0 = beastsp_code_entry_address(R0);
     return R0;
 }
 
 typedef struct { u32 r2, r5, r6, r7; bool z, n; } call_navicust_hasBoardJackInKeyItem_result;
-/* register form: generated wrapper: navicust_hasBoardJackInKeyItem has no typed C interface yet */
+u32 board_jack_key_item_held(u32 position);
+/* register form: generated wrapper: navicust_hasBoardJackInKeyItem runs its typed function board_jack_key_item_held directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_hasBoardJackInKeyItem_result call_navicust_hasBoardJackInKeyItem(u32 r0) {
     R0 = r0;
-    GUEST_CALL(navicust_hasBoardJackInKeyItem);
+    R0 = board_jack_key_item_held(R0);
+    SET_FLAGS_NZ(R0);
     return (call_navicust_hasBoardJackInKeyItem_result){ R2, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -8675,10 +8688,11 @@ static inline call_sub_813660C_result_navicust_handleBoardConfirm call_sub_81366
 }
 
 typedef struct { u32 r2, r5, r6, r7; } call_navicust_drawBoardTilemap_result_navicust_handleBoardConfirm;
-/* register form: generated wrapper: navicust_drawBoardTilemap has no typed C interface yet */
+u32 draw_board_tilemap(u32 arg, u32 toolkit);
+/* register form: generated wrapper: navicust_drawBoardTilemap runs its typed function draw_board_tilemap directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_drawBoardTilemap_result_navicust_handleBoardConfirm call_navicust_drawBoardTilemap_navicust_handleBoardConfirm(u32 r0) {
     R0 = r0;
-    GUEST_CALL(navicust_drawBoardTilemap);
+    R2 = draw_board_tilemap(R0, R10);
     return (call_navicust_drawBoardTilemap_result_navicust_handleBoardConfirm){ R2, R5, R6, R7 };
 }
 
@@ -8691,15 +8705,17 @@ static inline call_PlaySoundEffect_result_navicust_handleBoardConfirm call_PlayS
     return (call_PlaySoundEffect_result_navicust_handleBoardConfirm){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: object_beastOutSetup has no typed C interface yet */
+void setup_beast_out_object(u32 obj, u32 toolkit);
+/* register form: generated wrapper: object_beastOutSetup runs its typed function setup_beast_out_object directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_object_beastOutSetup(u32 r5) {
     R5 = r5;
-    GUEST_CALL(object_beastOutSetup);
+    setup_beast_out_object(R5, R10);
 }
 
-/* register form: generated wrapper: sub_813677C has no typed C interface yet */
+void copy_state_to_work_buffer(void);
+/* register form: generated wrapper: sub_813677C runs its typed function copy_state_to_work_buffer directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sub_813677C(void) {
-    GUEST_CALL(sub_813677C);
+    copy_state_to_work_buffer();
 }
 
 /* Menu state fields (offsets from the r5 menu struct) */
@@ -8716,7 +8732,7 @@ static inline void call_sub_813677C(void) {
 
 /* Handle confirming the selected entry: reject it, open its board,
  * or start the Beast Out sequence. */
-static void handle_board_confirm(u32 menu) {
+void handle_board_confirm(u32 menu) {
     u32 index = LD16(menu + MENU_LIST_CURSOR) + LD16(menu + MENU_LIST_SCROLL);
     u32 entry = call_beastsp_getCodeEntry_navicust_handleBoardConfirm(index);
     u32 code = LD16(entry);
@@ -8754,7 +8770,7 @@ Next navicust_handleBoardConfirm(void) {
 /* ── beastsp_getCodeEntry ── */
 /* Address of the code entry for index: word_201DA80 + index * 4.
  * Index is a word index, so it is scaled by 4 before the base is added. */
-static u32 beastsp_code_entry_address(u32 index) {
+u32 beastsp_code_entry_address(u32 index) {
     return (index << 2) + A_word_201DA80;
 }
 
@@ -8787,7 +8803,7 @@ static inline call_npc_checkKeyItemTrampoline_803D138_result call_npc_checkKeyIt
 /* Key-item check for the battle object at (position - 0x90). The key-item id is
  * the position rounded down to a multiple of 4. Returns the callee's r0, which
  * is nonzero when the key item is held. */
-static u32 board_jack_key_item_held(u32 position) {
+u32 board_jack_key_item_held(u32 position) {
     u32 object = call_battleObject_getByIndex_813B780_navicust_hasBoardJackInKeyItem(position - 0x90).r0;
     u32 key_item = position & ~3u;
     u32 object_byte = LD8(object + 3);   /* byte 3 of the battle object */
@@ -9448,7 +9464,7 @@ static inline call_CopyBytes_result_sub_813677C call_CopyBytes_sub_813677C(u32 r
 }
 
 /* Copy the 8-byte buffer at 0x2022B70 (battle state slot) to 0x2000090 (work buffer). */
-static void copy_state_to_work_buffer(void) {
+void copy_state_to_work_buffer(void) {
     call_CopyBytes_sub_813677C(A_eBattleState_TrackedObjectTags, A_unk_2000090, 8);
 }
 
@@ -9481,7 +9497,7 @@ static inline call_PlaySoundEffect_result_navicust_boardCursorUp call_PlaySoundE
  * slot minus 1 on the clamped one. The refresh timer at +0xC is set to 12
  * and the menu-select sound plays. r2 reaches the sound call untouched, and
  * r5/r10 end up as PlaySoundEffect leaves them. */
-static void navicust_board_cursor_up(u32 sound_arg2, u32 board) {
+void navicust_board_cursor_up(u32 sound_arg2, u32 board) {
     u32 slot = LD16(board + BOARD_CURSOR_SLOT);
 
     u32 target;
@@ -9574,7 +9590,7 @@ static void finish_state30(u32 obj, u32 entryR2) {
 }
 
 /* Looks for the first active entry slot and finishes the state change if one is found. */
-static void set_state30_if_entry_active(u32 obj) {
+void set_state30_if_entry_active(u32 obj) {
     for (u32 slot = 0; slot < ENTRY_SLOT_COUNT; slot++) {
         call_toolkit_getUnk2004190EntryPtr_813B9FC_result_object_setState30IfAnyUnk2004190EntryActive entry =
             call_toolkit_getUnk2004190EntryPtr_813B9FC_object_setState30IfAnyUnk2004190EntryActive(slot);
@@ -9669,7 +9685,7 @@ static inline void call_copy_loadBackgroundChunk_object_beastOutSetup(u32 r0, u3
 
 /* Sets up the beast-out object: its state fields, the toolkit's sprite,
  * render and background records, and loads the background chunk. */
-static void setup_beast_out_object(u32 obj, u32 toolkit) {
+void setup_beast_out_object(u32 obj, u32 toolkit) {
     /* Object state */
     ST8(obj + 3, 0);
     ST8(obj + 0x12, 8);
@@ -12750,5 +12766,42 @@ static void run_credits_scene_mode(void) {
 /* cb_81382AC: credits scene callback */
 Next cb_81382AC(void) {
     run_credits_scene_mode();
+    RETURN_TO_CALLER();
+}
+
+/* ── object_clearType25AndAdvance ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_object_freeAllOfType25_result;
+/* register form: generated wrapper: object_freeAllOfType25 has no typed C interface yet */
+static inline call_object_freeAllOfType25_result call_object_freeAllOfType25(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_freeAllOfType25);
+    return (call_object_freeAllOfType25_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Offsets in the controlling structure (r5) */
+#define CLEAR25_STATE_OFFSET   0x01
+#define CLEAR25_RESULT_OFFSET  0x18
+#define CLEAR25_NEXT_STATE     0x0C
+
+/* Move the controller to state 0xC, free every type 25 object, then record the
+ * callee's r3 result plus one in the controller. Always returns 1.
+ * r4, r6 and r7 are only handed through to the free routine. */
+static u32 clear_type25_and_advance(u32 r4, u32 controller, u32 r6, u32 r7) {
+    ST8(controller + CLEAR25_STATE_OFFSET, CLEAR25_NEXT_STATE);
+
+    call_object_freeAllOfType25_result freed =
+        call_object_freeAllOfType25(r4, controller, r6, r7);
+
+    ST32(freed.r5 + CLEAR25_RESULT_OFFSET, freed.r3 + 1);
+    return 1;
+}
+
+/* object_clearType25AndAdvance(r4, r5 = controller, r6, r7) -> r0 = 1 */
+Next object_clearType25AndAdvance(void) {
+    R0 = clear_type25_and_advance(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }

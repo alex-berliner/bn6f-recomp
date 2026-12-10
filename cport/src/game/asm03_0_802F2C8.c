@@ -702,43 +702,37 @@ Next GetCameraXYZ(void) {
 }
 
 /* ── SetCameraXYZ ── */
-/* Camera position offsets within the camera object. */
-#define CAMERA_X_OFFSET 0x30
-#define CAMERA_Y_OFFSET 0x34
-#define CAMERA_Z_OFFSET 0x38
-
 /* Store a new X/Y/Z camera position into the camera object that the
- * toolkit points to. Returns the camera object pointer (the original
- * leaves it in r3). */
-static u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z, u32 toolkit) {
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+ * active toolkit points to. Returns the camera object pointer. */
+static u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z) {
+    u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
 
-    ST32(camera + CAMERA_X_OFFSET, camera_x);
-    ST32(camera + CAMERA_Y_OFFSET, camera_y);
-    ST32(camera + CAMERA_Z_OFFSET, camera_z);
+    ST32(camera + oCamera_X, camera_x);
+    ST32(camera + oCamera_Y, camera_y);
+    ST32(camera + oCamera_Z, camera_z);
     return camera;
 }
 
-/* SetCameraXYZ(r0 = x, r1 = y, r2 = z, r10 = toolkit) -> r3 = camera pointer */
+/* SetCameraXYZ: x, y, z in; the camera object pointer is returned in the output. */
 Next SetCameraXYZ(void) {
-    R3 = set_camera_xyz(R0, R1, R2, R10);
+    R3 = set_camera_xyz(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── camera_initShakeEffect_80302a8 ── */
-/* Start a camera shake: the camera is reached through the toolkit pointer.
+/* Start a camera shake: the camera is reached through the toolkit.
  * Stores the shake magnitude and duration into the camera struct.
- * Returns the camera pointer, which the original leaves in r2. */
-static u32 camera_initShakeEffect(u32 toolkit, u16 magnitude, u16 duration) {
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+ * Returns the camera pointer. */
+static u32 camera_initShakeEffect(u16 magnitude, u16 duration) {
+    u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
     ST16(camera + oCamera_ShakeMagnitude, magnitude);
     ST16(camera + oCamera_ShakeDuration, duration);
     return camera;
 }
 
-/* camera_initShakeEffect_80302a8(r0 = magnitude, r1 = duration, r10 = toolkit) -> r2 */
+/* camera_initShakeEffect_80302a8(r0 = magnitude, r1 = duration) -> r2 */
 Next camera_initShakeEffect_80302a8(void) {
-    R2 = camera_initShakeEffect(R10, (u16)R0, (u16)R1);
+    R2 = camera_initShakeEffect((u16)R0, (u16)R1);
     RETURN_TO_CALLER();
 }
 
