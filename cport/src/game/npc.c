@@ -2772,3 +2772,15 @@ Next npc_checkProximityDiamond_809F942(void) {
     R3 = check_npc_collision(R10);
     RETURN_TO_CALLER();
 }
+
+/* ── getMysteryDataId ── */
+/* Read the current mystery data id: the word at offset 8 of the block at byte_2000210. */
+static u32 get_mystery_data_id(void) {
+    return LD32(A_byte_2000210 + 8);
+}
+
+/* getMysteryDataId() -> r7 */
+Next getMysteryDataId(void) {
+    R7 = get_mystery_data_id();
+    RETURN_TO_CALLER();
+}

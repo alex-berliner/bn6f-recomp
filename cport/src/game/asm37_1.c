@@ -2720,3 +2720,97 @@ Next GetGroundmanMinigameGridOffsetsForMap(void) {
     R1 = offsets.second;
     RETURN_TO_CALLER();
 }
+
+/* ── e_resetEffectStruct ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r6, r7; } call_initMinigameEffect_8003a64_result;
+/* register form: generated wrapper: initMinigameEffect_8003a64 has no typed C interface yet */
+static inline call_initMinigameEffect_8003a64_result call_initMinigameEffect_8003a64(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(initMinigameEffect_8003a64);
+    return (call_initMinigameEffect_8003a64_result){ R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result_e_resetEffectStruct;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_e_resetEffectStruct call_ZeroFillByWord_e_resetEffectStruct(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_e_resetEffectStruct){ R1, R2, R3 };
+}
+
+enum {
+    EFFECT_RESET_EFFECT_ID = 5,       /* minigame effect started by the reset */
+    EFFECT_STRUCT_WORK_OFFSET = 8,    /* start of the work area in eStruct2001010 */
+    EFFECT_STRUCT_WORK_SIZE = 0x40
+};
+
+/* Reset the effect struct: set up minigame effect 5, then clear the struct's work area. */
+static void reset_effect_struct(void) {
+    call_initMinigameEffect_8003a64(EFFECT_RESET_EFFECT_ID);
+    call_ZeroFillByWord_e_resetEffectStruct(A_eStruct2001010 + EFFECT_STRUCT_WORK_OFFSET, EFFECT_STRUCT_WORK_SIZE);
+}
+
+/* e_resetEffectStruct() */
+Next e_resetEffectStruct(void) {
+    /* initMinigameEffect overwrites r4, r6 and r7, which this function's callers expect to keep */
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    reset_effect_struct();
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── e_setFieldC ── */
+/* Set the word at offset 0xC of eStruct2001010 (dword_200101C). */
+static void set_struct2001010_field_c(u32 value) {
+    ST32(A_dword_200101C, value);
+}
+
+/* e_setFieldC(r0 = value)
+ * r4 and r5 are left as the caller had them, so there is nothing to write back. */
+Next e_setFieldC(void) {
+    set_struct2001010_field_c(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_decrementCountdown ── */
+/* Tick down the countdown at eStruct2001010+0xC by one, stopping at zero.
+ * It only runs while byte 9 of the caller's r5 structure is zero. */
+static void decrement_countdown(u32 owner) {
+    u32 countdownAddr = A_dword_200101C;
+    s32 remaining;
+
+    if (LD8(owner + 9) != 0)
+        return;
+
+    /* Signed test: zero and negative values are left untouched. */
+    remaining = (s32)LD32(countdownAddr);
+    if (remaining > 0)
+        ST32(countdownAddr, (u32)(remaining - 1));
+}
+
+/* e_decrementCountdown(r5 = owner structure) */
+Next e_decrementCountdown(void) {
+    decrement_countdown(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_resetStateFields ── */
+/* Initial value of the state word at eStruct2001010 + 0x1C. */
+#define STATE_FIELD_1C_INITIAL 0x2000
+
+/* Reset three consecutive state words in eStruct2001010 (+0x14, +0x18, +0x1C). */
+static void reset_state_fields(void) {
+    ST32(A_dword_2001024, 0);
+    ST32(A_dword_2001028, 0);
+    ST32(A_dword_200102C, STATE_FIELD_1C_INITIAL);
+}
+
+/* e_resetStateFields() -> r5 unchanged (saved and restored by the original) */
+Next e_resetStateFields(void) {
+    reset_state_fields();
+    RETURN_TO_CALLER();
+}

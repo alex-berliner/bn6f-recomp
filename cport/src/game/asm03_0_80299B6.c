@@ -2613,6 +2613,29 @@ Next battle_getEnemySpriteBySlot(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── decomp_802B060 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_decompAndCopyData_result;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result){ R3, R4, R5, R6, R7 };
+}
+
+/* Load this screen's assets from the zero-terminated list at initRefs_802B070:
+ * background and sprite tiles, two 0x20-byte palettes and a text script.
+ * Each entry is (source, destination, work buffer or size). */
+static void load_screen_assets(void) {
+    call_decompAndCopyData(A_initRefs_802B070);
+}
+
+/* decomp_802B060() -> r4-r7 as left by decompAndCopyData */
+Next decomp_802B060(void) {
+    load_screen_assets();
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_queueFourOamFromFixedTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;
@@ -2662,6 +2685,52 @@ Next battleObject_queueFourOamFromFixedTable(void) {
     u32 saved_r4 = R4;  /* the calls pass their table-row argument in r4 */
     queue_four_fixed_oam(R5);
     R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── getEventFlagList ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ByteFill has no typed C interface yet */
+static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(ByteFill);
+}
+
+typedef struct { bool z, n; } call_TestEventFlag_result_getEventFlagList;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_getEventFlagList call_TestEventFlag_getEventFlagList(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_getEventFlagList){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define EVENT_FLAG_LIST_SLOTS 0x1B   /* number of entries in the flag table and the list */
+#define EVENT_FLAG_LIST_BASE  0x197  /* flag that is listed as ID 1 */
+
+/* Build a list of which of 27 event flags are set. Each flag has its own halfword slot
+ * in `list`: a set flag stores its 1-based ID, a clear one leaves the slot at 0xFFFF.
+ * Returns the number of slots (not the number of flags that are set). */
+static u32 get_event_flag_list(u32 list) {
+    u32 slot;
+
+    call_ByteFill(list, EVENT_FLAG_LIST_SLOTS * 2, 0xFF);
+
+    for (slot = 0; slot < EVENT_FLAG_LIST_SLOTS; slot++) {
+        /* the flag numbers are a word table in ROM */
+        u32 flag_entry = A_byte_802B2E0 + slot * 4;
+
+        if (!call_TestEventFlag_getEventFlagList(LD32(flag_entry)).z)   /* Z clear when the flag is set */
+            ST16(list + slot * 2, LD32(flag_entry) - EVENT_FLAG_LIST_BASE + 1);
+    }
+
+    return slot;
+}
+
+/* getEventFlagList(r0 = halfword list to fill) -> r0 = slot count */
+Next getEventFlagList(void) {
+    R0 = get_event_flag_list(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3245,6 +3314,34 @@ static void wait_crossnet_ready_fallback(u32 state) {
 /* comm_waitCrossNetReadyFallback(r5 = comm state block) */
 Next comm_waitCrossNetReadyFallback(void) {
     wait_crossnet_ready_fallback(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── copy_queue8Bytes ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_copy_queue8Bytes;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_copy_queue8Bytes call_QueueEightWordAlignedGFXTransfer_copy_queue8Bytes(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_copy_queue8Bytes){ R4, R5, R6, R7 };
+}
+
+/* Queue the transfer of one 8-byte entry of byte_802BA48 into the buffer at unk_3001AA0. */
+static void queue_8byte_entry_copy(u32 index) {
+    u32 source = A_byte_802BA48 + index * 8;
+    call_QueueEightWordAlignedGFXTransfer_copy_queue8Bytes(source, A_unk_3001AA0, 8);
+}
+
+/* copy_queue8Bytes(r0 = entry index); r1-r3 are preserved, r4-r6 are left as the queue call sets them */
+Next copy_queue8Bytes(void) {
+    u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
+    queue_8byte_entry_copy(R0);
+    R1 = saved_r1;
+    R2 = saved_r2;
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 

@@ -3001,6 +3001,62 @@ Next mail_redrawSelectedEntry_804758C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── drawChipListRowGfx ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result){ R6, R8, R9, R10, R11, R12 };
+}
+
+#define CHIP_ROW_GFX_SIZE   0x400      /* tile bytes per chip list row */
+#define CHIP_NAME_LENGTH    8          /* characters drawn for the chip name */
+#define CHIP_NAME_VRAM      0x6008400
+#define CHIP_SUFFIX_VRAM    0x6008600  /* directly after the name's 8 characters */
+#define CHIP_SUFFIX_ENTRY   0x10       /* script entry drawn after the name */
+#define oListState_SuffixTextScript 0x24
+
+/* Render the text tiles for one row of the chip list: the chip's name, then the
+ * single character that follows it (presumably the chip code).
+ * nameIndexX4 is the name's index in the text script, times 4. */
+static void draw_chip_list_row(u32 row, u32 nameIndexX4, u32 listState) {
+    u32 rowOffset = row * CHIP_ROW_GFX_SIZE;
+
+    call_renderTextGfx_8045F8C(A_TextScript873EA50, nameIndexX4 >> 2,
+                               A_eDecompBuffer2013A00 + rowOffset,
+                               CHIP_NAME_VRAM + rowOffset,
+                               CHIP_NAME_LENGTH, 1,
+                               A_textFontGlyphTiles_86A5D60, 0);
+
+    u32 suffixScript = LD32(listState + oListState_SuffixTextScript);
+    call_renderTextGfx_8045F8C(suffixScript, CHIP_SUFFIX_ENTRY,
+                               A_unk_2013C00 + rowOffset,
+                               CHIP_SUFFIX_VRAM + rowOffset,
+                               1, 1,
+                               A_textFontGlyphTiles_86A5D60, 0);
+}
+
+/* drawChipListRowGfx(r0 = row, r1 = name index * 4, r5 = list state); keeps r0, r5, r7 */
+Next drawChipListRowGfx(void) {
+    u32 row = R0;
+    u32 listState = R5;
+    u32 savedR7 = R7;
+    draw_chip_list_row(row, R1, listState);
+    R0 = row;
+    R5 = listState;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── background_LoadAreaTiles_8047800 ── */
 /* background_LoadAreaTiles_8047800(r5 = background state struct):
  * Redraw both background layers for the area whose id is stored at state+8.
@@ -6454,6 +6510,206 @@ static void update_chip_trader_preserving_regs(void) {
 
 Next ChipTraderControl(void) {
     update_chip_trader_preserving_regs();
+    RETURN_TO_CALLER();
+}
+
+/* ── e_giveChipStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_battle_drawChipSelectNameAndIconRows_result;
+/* register form: generated wrapper: battle_drawChipSelectNameAndIconRows has no typed C interface yet */
+static inline call_battle_drawChipSelectNameAndIconRows_result call_battle_drawChipSelectNameAndIconRows(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_drawChipSelectNameAndIconRows);
+    return (call_battle_drawChipSelectNameAndIconRows_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_menuCopyBackgroundTiles_804A7C0_result;
+/* register form: generated wrapper: menuCopyBackgroundTiles_804A7C0 has no typed C interface yet */
+static inline call_menuCopyBackgroundTiles_804A7C0_result call_menuCopyBackgroundTiles_804A7C0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menuCopyBackgroundTiles_804A7C0);
+    return (call_menuCopyBackgroundTiles_804A7C0_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_804A9A0_result;
+/* register form: generated wrapper: sub_804A9A0 has no typed C interface yet */
+static inline call_sub_804A9A0_result call_sub_804A9A0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_804A9A0);
+    return (call_sub_804A9A0_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_menu_queueScrollKnob_804AA58_result_e_giveChipStep;
+/* register form: generated wrapper: menu_queueScrollKnob_804AA58 has no typed C interface yet */
+static inline call_menu_queueScrollKnob_804AA58_result_e_giveChipStep call_menu_queueScrollKnob_804AA58_e_giveChipStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menu_queueScrollKnob_804AA58);
+    return (call_menu_queueScrollKnob_804AA58_result_e_giveChipStep){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_e_giveChipStep;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_e_giveChipStep call_IsScreenFadeActive_e_giveChipStep(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_e_giveChipStep){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_e_giveChipStep;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result_e_giveChipStep call_battle_resetEStructRecords_8046664_e_giveChipStep(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result_e_giveChipStep){ R2, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 has no typed C interface yet */
+static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
+    GUEST_CALL(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122);
+}
+
+typedef struct { u32 r3, r5; } call_next_exitToMap_811F728_result;
+/* register form: generated wrapper: next_exitToMap_811F728 has no typed C interface yet */
+static inline call_next_exitToMap_811F728_result call_next_exitToMap_811F728(void) {
+    GUEST_CALL(next_exitToMap_811F728);
+    return (call_next_exitToMap_811F728_result){ R3, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_pack_addAllFolderChipsToPack_result;
+/* register form: generated wrapper: pack_addAllFolderChipsToPack has no typed C interface yet */
+static inline call_pack_addAllFolderChipsToPack_result call_pack_addAllFolderChipsToPack(void) {
+    GUEST_CALL(pack_addAllFolderChipsToPack);
+    return (call_pack_addAllFolderChipsToPack_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
+/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962(void) {
+    GUEST_CALL(scenario_initEffectState_8003962);
+    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result;
+/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
+    GUEST_CALL(zeroFill_8003AB2);
+    return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A has no typed C interface yet */
+static inline void call_scenario_ClearEffectActiveFlag_800399A(void) {
+    GUEST_CALL(scenario_ClearEffectActiveFlag_800399A);
+}
+
+typedef struct { u32 r1; } call_event_ackNewFlagByte_8003AEA_result;
+/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
+static inline call_event_ackNewFlagByte_8003AEA_result call_event_ackNewFlagByte_8003AEA(void) {
+    GUEST_CALL(event_ackNewFlagByte_8003AEA);
+    return (call_event_ackNewFlagByte_8003AEA_result){ R1 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_req_takeOrderedChips_result;
+/* register form: generated wrapper: req_takeOrderedChips has no typed C interface yet */
+static inline call_req_takeOrderedChips_result call_req_takeOrderedChips(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(req_takeOrderedChips);
+    return (call_req_takeOrderedChips_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r4, r5, r6, r7, r8, r9; } call_chipTraderRollReward_result;
+/* register form: generated wrapper: chipTraderRollReward has no typed C interface yet */
+static inline call_chipTraderRollReward_result call_chipTraderRollReward(void) {
+    GUEST_CALL(chipTraderRollReward);
+    return (call_chipTraderRollReward_result){ R0, R1, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_GiveChips_result;
+/* register form: generated wrapper: GiveChips has no typed C interface yet */
+static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(GiveChips);
+    return (call_GiveChips_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_sub_803F798_result;
+/* register form: generated wrapper: sub_803F798 has no typed C interface yet */
+static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_803F798);
+    return (call_sub_803F798_result){ R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Value of the menu state's first byte that selects the chip trader exit
+ * (take the ordered chips and hand out the rolled reward). */
+#define GIVE_CHIP_MENU_CHIP_TRADER 0x10
+
+/* Offsets into eS200AC80, from its labels. */
+#define S200AC80_CHIP_ID    (A_word_200AC84 - A_eS200AC80)
+#define S200AC80_CHIP_CODE  (S200AC80_CHIP_ID + 2)
+#define S200AC80_DWORD_30   (A_dword_200ACB0 - A_eS200AC80)
+
+/* Last step of the "give chip" menu: keep drawing the chip window until the screen
+ * fade finishes, then leave the menu. The chip trader path also gives the player
+ * the rolled reward chip.
+ * r4, r6, r11 and r12 are only handed on to sub_803F798. */
+static void give_chip_step(u32 r4, u32 menu, u32 r6, u32 r11, u32 r12) {
+    call_battle_drawChipSelectNameAndIconRows(menu);
+    call_menuCopyBackgroundTiles_804A7C0(menu);
+    call_sub_804A9A0(menu);
+    call_menu_queueScrollKnob_804AA58_e_giveChipStep(menu);
+
+    if (call_IsScreenFadeActive_e_giveChipStep().z)
+        return;
+
+    call_battle_resetEStructRecords_8046664_e_giveChipStep();
+    call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122();
+    call_next_exitToMap_811F728();
+    call_pack_addAllFolderChipsToPack();
+
+    if (LD8(menu) != GIVE_CHIP_MENU_CHIP_TRADER) {
+        /* No reward: clear the chip and reset the scenario effect state. */
+        ST32(A_eS200AC80 + S200AC80_DWORD_30, 0);
+        ST16(A_eS200AC80 + S200AC80_CHIP_ID, 0);
+        ST16(A_eS200AC80 + S200AC80_CHIP_CODE, 0);
+        call_scenario_initEffectState_8003962();
+        call_zeroFill_8003AB2();
+        call_scenario_ClearEffectActiveFlag_800399A();
+        call_event_ackNewFlagByte_8003AEA();
+        return;
+    }
+
+    /* Chip trader: consume the ordered chips and give one copy of the reward. */
+    call_req_takeOrderedChips(menu);
+    call_chipTraderRollReward_result reward = call_chipTraderRollReward();
+    ST16(A_eS200AC80 + S200AC80_CHIP_ID, reward.r0);
+    ST16(A_eS200AC80 + S200AC80_CHIP_CODE, reward.r1);
+    call_GiveChips_result given = call_GiveChips(reward.r0, reward.r1, 1);
+
+    call_sub_803F798_result after = call_sub_803F798(given.r1, given.r2, given.r3, r4, menu, r6,
+                                                     A_eS200AC80, reward.r8, reward.r9, r11, r12);
+
+    u32 game_state = LD32(after.r10 + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_EnterMapFadeParam1, 0xC);
+}
+
+/* e_giveChipStep(r5 = menu state); r4-r7 are preserved, r10 and r11 are left as the callees leave them */
+Next e_giveChipStep(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    give_chip_step(saved_r4, saved_r5, saved_r6, R11, R12);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

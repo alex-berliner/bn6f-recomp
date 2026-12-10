@@ -7219,6 +7219,30 @@ Next battle_updateTimedDespawn(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── cornfiestaObject_80E7E9C ── */
+/* Run one state handler of the Cornfiesta object through its code address.
+ * The handler is entered with r0 = state offset and r1 = its own address, as in the original. */
+static void call_cornfiesta_state(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of the Cornfiesta time-freeze object: dispatch on its current state
+ * (0: time freeze begins, 4: the attack itself, 8: time freeze ends). */
+static void update_cornfiesta_object(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);   /* byte offset into the handler table */
+    u32 handler = LD32(A_off_80E7EB0 + state);
+
+    call_cornfiesta_state(state, handler);
+}
+
+/* cornfiestaObject_80E7E9C(r5 = battle object); outputs are whatever the state handler leaves */
+Next cornfiestaObject_80E7E9C(void) {
+    update_cornfiesta_object(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnType4Init ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnType4Init;
@@ -7280,6 +7304,31 @@ Next battle_spawnType4Init(void) {
     R3 = spawn.element;
     R5 = spawn.parent;
     SET_FLAGS_ADD(spawn.object, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── dblHeroSetupObject_t4_0x6a_80E7FDC ── */
+/* Run one state handler of the object. The handler receives the state offset in r0 and its own
+ * address in r1, as the original dispatch leaves them; r5 still points to the object. */
+static void call_state_handler_dblHeroSetupObject_t4_0x6a_80E7FDC(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Hero-setup effect object (type 4, 0x6A): dispatch on its current state.
+ * States: time-freeze begin, the setup step (sub_80E7FFC), time-freeze end.
+ * CurState is already a byte offset into the pointer table. */
+static void update_hero_setup_object(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E7FF0 + state);
+
+    call_state_handler_dblHeroSetupObject_t4_0x6a_80E7FDC(state, handler);
+}
+
+/* dblHeroSetupObject_t4_0x6a_80E7FDC(r5 = battle object); registers and flags are the handler's */
+Next dblHeroSetupObject_t4_0x6a_80E7FDC(void) {
+    update_hero_setup_object(R5);
     RETURN_TO_CALLER();
 }
 

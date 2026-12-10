@@ -8,6 +8,55 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── copyOamEntryToHeader ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_copyOamEntry_80AA004_result;
+/* register form: generated wrapper: copyOamEntry_80AA004 has no typed C interface yet */
+static inline call_copyOamEntry_80AA004_result call_copyOamEntry_80AA004(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(copyOamEntry_80AA004);
+    return (call_copyOamEntry_80AA004_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Copy OAM entry 0 into the header. The original ends with `mov r0, #0`, and
+ * callers branch on the flags from it, so that 0 is returned.
+ * r1-r5 and r7 are left exactly as copyOamEntry_80AA004 leaves them. */
+static u32 copy_first_oam_entry_to_header(void) {
+    call_copyOamEntry_80AA004(0);
+    return 0;
+}
+
+/* copyOamEntryToHeader() -> N/Z flags (always zero) */
+Next copyOamEntryToHeader(void) {
+    u32 result = copy_first_oam_entry_to_header();
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
+/* ── copy_setHeaderTemplateRow1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_copyOamEntry_80AA004_result_copy_setHeaderTemplateRow1;
+/* register form: generated wrapper: copyOamEntry_80AA004 has no typed C interface yet */
+static inline call_copyOamEntry_80AA004_result_copy_setHeaderTemplateRow1 call_copyOamEntry_80AA004_copy_setHeaderTemplateRow1(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(copyOamEntry_80AA004);
+    return (call_copyOamEntry_80AA004_result_copy_setHeaderTemplateRow1){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Copy header template row 1 (through copyOamEntry_80AA004).
+ * Returns 0, which callers see as the Z flag set. */
+static u32 set_header_template_row1(void) {
+    call_copyOamEntry_80AA004_copy_setHeaderTemplateRow1(1);
+    return 0;
+}
+
+/* copy_setHeaderTemplateRow1() -> r0 = 0, flags from it; r1-r5, r7 as the copy leaves them */
+Next copy_setHeaderTemplateRow1(void) {
+    R0 = set_header_template_row1();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── cutscene_runObjectTextScript_8098370 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result;

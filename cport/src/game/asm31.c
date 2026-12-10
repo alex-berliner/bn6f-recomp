@@ -2363,6 +2363,33 @@ Next battle_resetObjectPhaseCounter_80B8E58(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getSpawnTablePos ── */
+/* Size of one entry in the spawn table; only its first two bytes are read here. */
+#define SPAWN_ENTRY_SIZE 5
+
+typedef struct {
+    u32 x;
+    u32 y;
+} SpawnPos;
+
+/* Look up the spawn position stored in entry `index` of the spawn table. */
+static SpawnPos get_spawn_table_pos(u32 index) {
+    u32 entry = A_byte_80B8BD4 + index * SPAWN_ENTRY_SIZE;
+    SpawnPos pos;
+
+    pos.x = LD8(entry);
+    pos.y = LD8(entry + 1);
+    return pos;
+}
+
+/* getSpawnTablePos(r0 = entry index) -> r0 = x, r1 = y */
+Next getSpawnTablePos(void) {
+    SpawnPos pos = get_spawn_table_pos(R0);
+    R0 = pos.x;
+    R1 = pos.y;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setObjectAnim ── */
 /* Set the current animation on a battle object and mark its shadow copy
  * dirty (0xFF). Passing a null object pointer leaves the anim value
@@ -13131,6 +13158,41 @@ Next battle_delayedSwapRelatedActor(void) {
     R1 = result.r1;
     SET_FLAGS_ADD(result.addendA, result.addendB);
     SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── dblHeroObject_t1_0x1f_80BCD14 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_dblHeroObject_t1_0x1f_80BCD14;
+/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
+static inline call_object_updateSprite_result_dblHeroObject_t1_0x1f_80BCD14 call_object_updateSprite_dblHeroObject_t1_0x1f_80BCD14(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSprite);
+    return (call_object_updateSprite_result_dblHeroObject_t1_0x1f_80BCD14){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run one state handler through its code address. The handler gets r0 = state offset
+ * and r1 = its own address, as the original's table lookup leaves them.
+ * The object pointer is already in r5. */
+static void call_dbl_hero_state(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of the DblHero object: run the handler for its current state
+ * (init sprite, update, or free memory), then update its sprite. */
+static void update_dbl_hero_object(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);   /* byte offset into the table */
+    u32 handler = LD32(A_off_80BCD2C + state);
+
+    call_dbl_hero_state(state, handler);
+    call_object_updateSprite_dblHeroObject_t1_0x1f_80BCD14(object);
+}
+
+/* dblHeroObject_t1_0x1f_80BCD14(r5 = battle object) */
+Next dblHeroObject_t1_0x1f_80BCD14(void) {
+    update_dbl_hero_object(R5);
     RETURN_TO_CALLER();
 }
 
@@ -34544,6 +34606,32 @@ Next battle_spawnTypeFObjectInitState_80C6548(void) {
         ST32(newObject + oBattleObject_DamageAndStaminaDamageCounterDisabler, damageSet);
     }
 
+    RETURN_TO_CALLER();
+}
+
+/* ── cornfiestaRelatedObject_80C6580 ── */
+/* Call a state handler through its code address. The original leaves the state
+ * offset in r0 and the handler address in r1 when the handler starts. */
+static void call_state_handler_cornfiestaRelatedObject_80C6580(u32 stateOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = stateOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of a Cornfiesta-related object: run the handler for its
+ * current state (spawn panel collision, react to hits, or destroy).
+ * CurState is a byte offset into the table of handler pointers. */
+static void update_cornfiesta_object_cornfiestaRelatedObject_80C6580(u32 object) {
+    u32 stateOffset = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80C6594 + stateOffset);
+
+    call_state_handler_cornfiestaRelatedObject_80C6580(stateOffset, handler);
+}
+
+/* cornfiestaRelatedObject_80C6580(r5 = battle object); results are whatever the
+ * state handler leaves behind. */
+Next cornfiestaRelatedObject_80C6580(void) {
+    update_cornfiesta_object_cornfiestaRelatedObject_80C6580(R5);
     RETURN_TO_CALLER();
 }
 

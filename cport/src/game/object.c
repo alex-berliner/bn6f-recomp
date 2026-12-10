@@ -4714,6 +4714,26 @@ Next IsR2BetweenR0AndR1(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_isValueInRangeInclusive ── */
+/* True if value lies between boundA and boundB, endpoints included.
+ * The bounds may be given in either order (signed comparison). */
+static bool is_value_in_range_inclusive(s32 boundA, s32 boundB, s32 value) {
+    if (value == boundA || value == boundB)
+        return true;
+
+    if (boundA <= boundB)
+        return value > boundA && value <= boundB;
+
+    return value >= boundB && value <= boundA;
+}
+
+/* e_isValueInRangeInclusive(r0 = bound, r1 = bound, r2 = value) -> r0, r3 = 0 or 1 */
+Next e_isValueInRangeInclusive(void) {
+    R0 = is_value_in_range_inclusive((s32)R0, (s32)R1, (s32)R2);
+    R3 = R0;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_tickStatusEffectTimers_800E730 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_getFlag2 has no typed C interface yet */

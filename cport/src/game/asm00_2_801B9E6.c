@@ -4847,6 +4847,62 @@ Next background_applyFixedTilePatch_801E03E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_copyHudTiles ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_CopyBackgroundTiles_result_e_copyHudTiles;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_e_copyHudTiles call_CopyBackgroundTiles_e_copyHudTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_e_copyHudTiles){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles call_flagSetBits_eStruct2035280_801BEB8_e_copyHudTiles(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define HUD_FLAG_TILES_DRAWN 0x800000u   /* bit 23 of the eStruct2035280 flags */
+
+/* Final condition flags, encoded as operands for the adapter. */
+typedef struct {
+    u32 nz_value;    /* has the N and Z left by the flag update */
+    u32 v_operand;   /* adding this to itself gives C = 0 and the tile copy's V */
+} HudCopyFlags;
+
+/* Draw the fixed 6x2 HUD tile block at column 24, row 0 of background block 3,
+ * then mark it in the HUD flags. */
+static HudCopyFlags copy_hud_tiles(void) {
+    HudCopyFlags flags;
+
+    call_CopyBackgroundTiles_result_e_copyHudTiles copy =
+        call_CopyBackgroundTiles_e_copyHudTiles(24, 0, 3, A_hudFixedTileBlock_801EDFC, 6, 2);
+    call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles set =
+        call_flagSetBits_eStruct2035280_801BEB8_e_copyHudTiles(HUD_FLAG_TILES_DRAWN);
+
+    flags.nz_value = ((u32)set.n << 31) | (u32)!set.z;
+    flags.v_operand = (u32)copy.v << 30;
+    return flags;
+}
+
+Next e_copyHudTiles(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    HudCopyFlags flags = copy_hud_tiles();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    SET_FLAGS_ADD(flags.v_operand, flags.v_operand);   /* C and V */
+    SET_FLAGS_NZ(flags.nz_value);                      /* N and Z */
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_eStruct2035280_postEvent_801E0A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result;

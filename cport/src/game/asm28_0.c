@@ -659,6 +659,93 @@ Next byte_8099E2C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_playPetEffectStoreBugFragsAndSetFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7, r10; } call_doPETEffect_8033fc0_result_e_playPetEffectStoreBugFragsAndSetFlag;
+/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
+static inline call_doPETEffect_8033fc0_result_e_playPetEffectStoreBugFragsAndSetFlag call_doPETEffect_8033fc0_e_playPetEffectStoreBugFragsAndSetFlag(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(doPETEffect_8033fc0);
+    return (call_doPETEffect_8033fc0_result_e_playPetEffectStoreBugFragsAndSetFlag){ R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1; } call_sub_802D15E_result;
+/* register form: generated wrapper: sub_802D15E has no typed C interface yet */
+static inline call_sub_802D15E_result call_sub_802D15E(void) {
+    GUEST_CALL(sub_802D15E);
+    return (call_sub_802D15E_result){ R0, R1 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_gameState_getProtectedBugfrags_803D0F4_result;
+/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
+static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_getProtectedBugfrags_803D0F4(void) {
+    GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
+    return (call_gameState_getProtectedBugfrags_803D0F4_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r5; } call_pet_setEffectStateFlagIfActive_8003984_result;
+/* register form: generated wrapper: pet_setEffectStateFlagIfActive_8003984 has no typed C interface yet */
+static inline call_pet_setEffectStateFlagIfActive_8003984_result call_pet_setEffectStateFlagIfActive_8003984(void) {
+    GUEST_CALL(pet_setEffectStateFlagIfActive_8003984);
+    return (call_pet_setEffectStateFlagIfActive_8003984_result){ R1, R5 };
+}
+
+typedef struct { u32 r1; } call_e_setFlag2001010Bit7_result_e_playPetEffectStoreBugFragsAndSetFlag;
+/* register form: generated wrapper: e_setFlag2001010Bit7 has no typed C interface yet */
+static inline call_e_setFlag2001010Bit7_result_e_playPetEffectStoreBugFragsAndSetFlag call_e_setFlag2001010Bit7_e_playPetEffectStoreBugFragsAndSetFlag(void) {
+    GUEST_CALL(e_setFlag2001010Bit7);
+    return (call_e_setFlag2001010Bit7_result_e_playPetEffectStoreBugFragsAndSetFlag){ R1 };
+}
+
+/* register form: sub_809A284 has no generated wrapper. It runs with the r5-r7 that
+ * doPETEffect_8033fc0 set up and hands back its result in r1. r4-r7 are put back
+ * afterwards, as the original's pop does. */
+static u32 get_bugfrag_effect_value(u32 effect, u32 r6, u32 r7) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 value;
+
+    R5 = effect;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_809A284);
+    value = R1;
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return value;
+}
+
+/* Start the PET effect, record the BugFrag count in its state, and set the
+ * related effect and event flags. */
+static void play_pet_effect_store_bugfrags(u32 r2) {
+    call_doPETEffect_8033fc0_result_e_playPetEffectStoreBugFragsAndSetFlag pet = call_doPETEffect_8033fc0_e_playPetEffectStoreBugFragsAndSetFlag(0, r2);
+    u32 effect = pet.r5;
+    u8 kind = get_bugfrag_effect_value(effect, pet.r6, pet.r7);
+    u32 bugfrags;
+
+    ST8(effect + 8, kind);
+    ST8(effect + 4, kind);
+
+    if (LD8(effect + 8) == 0x32)
+        bugfrags = call_sub_802D15E().r0;
+    else
+        bugfrags = call_gameState_getProtectedBugfrags_803D0F4().r0;
+    ST32(effect + 0x70, bugfrags);
+
+    call_pet_setEffectStateFlagIfActive_8003984();
+    call_e_setFlag2001010Bit7_e_playPetEffectStoreBugFragsAndSetFlag();
+}
+
+/* e_playPetEffectStoreBugFragsAndSetFlag(r2) -> Z set */
+Next e_playPetEffectStoreBugFragsAndSetFlag(void) {
+    play_pet_effect_store_bugfrags(R2);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_scriptStepSlideSpriteTriple ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_battle_scriptStepSlideSpriteTriple;

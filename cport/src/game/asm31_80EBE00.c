@@ -4575,6 +4575,30 @@ Next ai_attackDispatchOnHitElement(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── dollThunderAttack_80EE0BC ── */
+/* Call one state handler of the attack through its code address.
+ * The handler receives the state offset in r0 and its own address in r1, as in the original. */
+static void call_doll_thunder_state(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Doll Thunder attack: run the current state's handler (init, update or exit).
+ * The state byte is a byte offset into the handler table. */
+static void doll_thunder_attack(u32 attackVars) {
+    u32 state = LD8(attackVars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_80EE0D0 + state);
+
+    call_doll_thunder_state(state, handler);
+}
+
+/* dollThunderAttack_80EE0BC(r7 = AI attack vars) */
+Next dollThunderAttack_80EE0BC(void) {
+    doll_thunder_attack(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_clearTempAttackObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_battle_clearTempAttackObject;
@@ -20452,6 +20476,29 @@ static u32 colonel_panel_attack_set_timers(u32 actor) {
 /* ai_colonelPanelAttackSetTimers(r5 = actor) -> r0 */
 Next ai_colonelPanelAttackSetTimers(void) {
     R0 = colonel_panel_attack_set_timers(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── getAiAttackDuration ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_sub_800FE28_result_getAiAttackDuration;
+/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+static inline call_sub_800FE28_result_getAiAttackDuration call_sub_800FE28_getAiAttackDuration(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_800FE28);
+    return (call_sub_800FE28_result_getAiAttackDuration){ R0, R2 };
+}
+
+/* Look up how long this object's AI attack lasts. sub_800FE28 selects the value
+ * for `object` from a four-byte duration table (all four entries are 40). */
+static u32 get_ai_attack_duration_getAiAttackDuration(u32 object) {
+    return call_sub_800FE28_getAiAttackDuration(A_dword_81014D0, object).r0;
+}
+
+/* getAiAttackDuration(r5 = battle object) -> r0 = duration */
+Next getAiAttackDuration(void) {
+    R0 = get_ai_attack_duration_getAiAttackDuration(R5);
     RETURN_TO_CALLER();
 }
 

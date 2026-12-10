@@ -129,6 +129,29 @@ Next battleObject_copyBeastSpChipData_813B7EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── copy_reverse7x7Grid ── */
+#define GRID_SIDE 7
+
+/* Copy a 7x7 byte grid rotated by 180 degrees: the first source byte goes to
+ * the last cell of the destination, the last source byte to the first cell. */
+static void copy_grid_7x7_reversed(u32 dest, u32 src) {
+    s32 row_start;
+    s32 col;
+
+    for (row_start = (GRID_SIDE - 1) * GRID_SIDE; row_start >= 0; row_start -= GRID_SIDE) {
+        for (col = GRID_SIDE - 1; col >= 0; col--) {
+            ST8(dest + row_start + col, LD8(src));
+            src++;
+        }
+    }
+}
+
+/* copy_reverse7x7Grid(r4 = destination grid, r7 = source grid); r5 is left as it was */
+Next copy_reverse7x7Grid(void) {
+    copy_grid_7x7_reversed(R4, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── storeWorkByte_813B920 ── */
 /* Store a byte into the work buffer at 0x20096D8. r0 is the value;
  * r1 ends up holding the buffer address, as the original leaves it. */

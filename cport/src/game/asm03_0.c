@@ -1627,6 +1627,126 @@ Next battle_runTutorialDialog_8026FC0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── customScreen_shuffleAnimationTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r6, r7; } call_sub_802983C_result;
+/* register form: generated wrapper: sub_802983C has no typed C interface yet */
+static inline call_sub_802983C_result call_sub_802983C(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_802983C);
+    return (call_sub_802983C_result){ R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_customScreen_shuffleAnimationTick;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_customScreen_shuffleAnimationTick call_getLocOfActiveChips_8027E1C_customScreen_shuffleAnimationTick(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result_customScreen_shuffleAnimationTick){ R0 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_shuffleAnimationTick;
+/* register form: generated wrapper: battleObject_runCustomScreenChipPickerEffect_8028476 has no typed C interface yet */
+static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_shuffleAnimationTick call_battleObject_runCustomScreenChipPickerEffect_8028476_customScreen_shuffleAnimationTick(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_runCustomScreenChipPickerEffect_8028476);
+    return (call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_shuffleAnimationTick){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_8029688_result;
+/* register form: generated wrapper: sub_8029688 has no typed C interface yet */
+static inline call_sub_8029688_result call_sub_8029688(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_8029688);
+    return (call_sub_8029688_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_customScreen_ExitSequence_8028E32_result_customScreen_shuffleAnimationTick;
+/* register form: generated wrapper: customScreen_ExitSequence_8028E32 has no typed C interface yet */
+static inline call_customScreen_ExitSequence_8028E32_result_customScreen_shuffleAnimationTick call_customScreen_ExitSequence_8028E32_customScreen_shuffleAnimationTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(customScreen_ExitSequence_8028E32);
+    return (call_customScreen_ExitSequence_8028E32_result_customScreen_shuffleAnimationTick){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_customScreen_shuffleAnimationTick;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_customScreen_shuffleAnimationTick call_PlaySoundEffect_customScreen_shuffleAnimationTick(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_customScreen_shuffleAnimationTick){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    SHUFFLE_STEP_FRAMES  = 4,           /* one animation step every 4 frames */
+    SHUFFLE_ANIM_STEPS   = 8,           /* steps before the shuffle is committed */
+    SHUFFLE_SOUND_EFFECT = 0x14 + 0xFF,
+};
+
+/* register form: only a waiting frame sets r0, r1 and the flags; on a stepping frame
+ * the values PlaySoundEffect leaves must survive, so the adapter cannot write them. */
+static void leave_waiting_results(u32 frames, u32 phase) {
+    R0 = frames;
+    R1 = phase;
+    SET_FLAGS_ADD(frames - 1, 1);   /* C and V from the frame counter increment */
+    SET_FLAGS_NZ(phase);            /* N and Z from the step phase test */
+}
+
+/* Advance the Custom Screen's chip shuffle animation by one frame.
+ * `screen` is the Custom Screen state; `r2` is passed through to the callees. */
+static void tick_shuffle_animation(u32 r2, u32 screen) {
+    u32 frames = LD32(screen + 0x40) + 1;
+    ST32(screen + 0x40, frames);
+
+    u32 phase = frames % SHUFFLE_STEP_FRAMES;
+    if (phase != 0) {
+        leave_waiting_results(frames, phase);
+        return;
+    }
+
+    if ((s32)(frames / SHUFFLE_STEP_FRAMES) >= SHUFFLE_ANIM_STEPS) {
+        /* animation finished: commit the shuffle */
+        call_sub_802983C_result shuffled = call_sub_802983C(r2, screen);
+        ST8(screen + 0x16, LD8(screen + 0x16) + 1);     /* count this shuffle */
+
+        /* use up one count in active chip entry 8, and flag it when none are left */
+        u32 entry = call_getLocOfActiveChips_8027E1C_customScreen_shuffleAnimationTick(8).r0;
+        u32 remaining = LD8(entry + 4) - 1;
+        u32 used_up = 0;
+        ST8(entry + 4, remaining);
+        if (remaining == 0)
+            used_up = 1;
+        ST8(entry + 7, used_up);
+
+        call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_shuffleAnimationTick effect =
+            call_battleObject_runCustomScreenChipPickerEffect_8028476_customScreen_shuffleAnimationTick(
+                used_up, shuffled.r3, shuffled.r4, screen, shuffled.r6);
+        r2 = effect.r2;
+        screen = effect.r5;
+
+        ST8(screen + 1, 4);     /* move to the next Custom Screen state */
+        ST16(screen + 2, 0);    /* and reset its substates */
+    } else {
+        screen = call_sub_8029688(r2, screen).r5;       /* next animation step */
+    }
+
+    call_customScreen_ExitSequence_8028E32_result_customScreen_shuffleAnimationTick exit_seq =
+        call_customScreen_ExitSequence_8028E32_customScreen_shuffleAnimationTick(screen);
+    call_PlaySoundEffect_customScreen_shuffleAnimationTick(SHUFFLE_SOUND_EFFECT, exit_seq.r2);
+}
+
+Next customScreen_shuffleAnimationTick(void) {
+    tick_shuffle_animation(R2, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_dispatchStateHandler_802728C ── */
 /* Battle chat window object (S20364C0): fields used by the state dispatcher. */
 #define oChatbox_State 2     /* u8: state byte, used as a raw BYTE offset into the
@@ -2057,6 +2177,243 @@ Next chatbox_resetTextStateIfHidden_80273EC(void) {
         ST16(R5 + 2, 0);
     }
     GUEST_CALL(battleObject_chipSelectAnimTick_8029C08); /* self stays in r5 */
+    RETURN_TO_CALLER();
+}
+
+/* ── customScreen_consumeSelectedChipsStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_customScreen_consumeSelectedChipsStep;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_customScreen_consumeSelectedChipsStep call_getLocOfActiveChips_8027E1C_customScreen_consumeSelectedChipsStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result_customScreen_consumeSelectedChipsStep){ R0 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_CopyObjTilesToVramSlot_80281D4_result_customScreen_consumeSelectedChipsStep;
+/* register form: generated wrapper: sprite_CopyObjTilesToVramSlot_80281D4 has no typed C interface yet */
+static inline call_sprite_CopyObjTilesToVramSlot_80281D4_result_customScreen_consumeSelectedChipsStep call_sprite_CopyObjTilesToVramSlot_80281D4_customScreen_consumeSelectedChipsStep(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_CopyObjTilesToVramSlot_80281D4);
+    return (call_sprite_CopyObjTilesToVramSlot_80281D4_result_customScreen_consumeSelectedChipsStep){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6; } call_customScreen_redrawChipSlot_8029CD4_result_customScreen_consumeSelectedChipsStep;
+/* register form: generated wrapper: customScreen_redrawChipSlot_8029CD4 has no typed C interface yet */
+static inline call_customScreen_redrawChipSlot_8029CD4_result_customScreen_consumeSelectedChipsStep call_customScreen_redrawChipSlot_8029CD4_customScreen_consumeSelectedChipsStep(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(customScreen_redrawChipSlot_8029CD4);
+    return (call_customScreen_redrawChipSlot_8029CD4_result_customScreen_consumeSelectedChipsStep){ R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_consumeSelectedChipsStep;
+/* register form: generated wrapper: battleObject_runCustomScreenChipPickerEffect_8028476 has no typed C interface yet */
+static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_consumeSelectedChipsStep call_battleObject_runCustomScreenChipPickerEffect_8028476_customScreen_consumeSelectedChipsStep(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_runCustomScreenChipPickerEffect_8028476);
+    return (call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_consumeSelectedChipsStep){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_customScreen_consumeSelectedChipsStep;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_customScreen_consumeSelectedChipsStep call_PlaySoundEffect_customScreen_consumeSelectedChipsStep(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_customScreen_consumeSelectedChipsStep){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r4, r6; } call_battle_compactFolderChipList_802945A_result;
+/* register form: generated wrapper: battle_compactFolderChipList_802945A has no typed C interface yet */
+static inline call_battle_compactFolderChipList_802945A_result call_battle_compactFolderChipList_802945A(void) {
+    GUEST_CALL(battle_compactFolderChipList_802945A);
+    return (call_battle_compactFolderChipList_802945A_result){ R4, R6 };
+}
+
+/* register form: generated wrapper: battle_refillFolderFromDiscardPile has no typed C interface yet */
+static inline void call_battle_refillFolderFromDiscardPile(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_refillFolderFromDiscardPile);
+}
+
+typedef struct { u32 r2, r3; } call_battle_clearActiveChipState2_result;
+/* register form: generated wrapper: battle_clearActiveChipState2 has no typed C interface yet */
+static inline call_battle_clearActiveChipState2_result call_battle_clearActiveChipState2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_clearActiveChipState2);
+    return (call_battle_clearActiveChipState2_result){ R2, R3 };
+}
+
+/* register form: none needed for the typed code; only the BIOS divide and the adapter touch registers. */
+
+#define CHIP_CONSUME_PERIOD   25       /* frames between two consumed chips */
+#define CHIP_GLOW_FRAMES      0x14     /* how long slot 8 stays highlighted afterwards */
+#define EMPTY_CHIP_SLOT       0xFFFF
+
+/* BIOS Div (svc 6): returns num / den. It also leaves |quotient| in r3, which callers see. */
+static u32 bios_div(u32 num, u32 den) {
+    R0 = num;
+    R1 = den;
+    swi_call(6);
+    return R0;
+}
+
+/* Nothing left to consume: tidy the folder, refill it and advance the screen to state 8. */
+static void finish_chip_consumption(u32 screen) {
+    call_battle_compactFolderChipList_802945A();
+    call_battle_refillFolderFromDiscardPile(screen);
+    call_battle_clearActiveChipState2(screen);
+    ST16(screen + 2, 8);
+}
+
+/* Take the last selected chip out of its slot, record it and redraw the screen.
+ * Returns the screen pointer (r5) as the callees leave it. */
+static u32 consume_chip(u32 screen, u32 chipInfo, u32 toolkit) {
+    if (LD8(chipInfo + 4) & 1) {
+        u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+        ST8(battleState + 0x17, 0);
+    }
+
+    /* empty the chip's folder slot and append the chip to the consumed list */
+    u32 folderSlot = LD32(chipInfo + 8);
+    u32 chip = LD16(folderSlot);
+    ST16(folderSlot, EMPTY_CHIP_SLOT);
+
+    u32 consumedCount = LD8(screen + 0x5F);
+    ST16(screen + 0x60 + consumedCount * 2, chip);
+    ST8(screen + 0x5F, consumedCount + 1);
+
+    u32 selectedCount = LD8(screen + 8) - 1;
+    ST8(screen + 8, selectedCount);
+
+    screen = call_sprite_CopyObjTilesToVramSlot_80281D4_customScreen_consumeSelectedChipsStep(0x1FF, selectedCount).r5;
+
+    call_customScreen_redrawChipSlot_8029CD4_result_customScreen_consumeSelectedChipsStep redraw =
+        call_customScreen_redrawChipSlot_8029CD4_customScreen_consumeSelectedChipsStep(LD8(screen + 8), 0, 0);
+    call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_consumeSelectedChipsStep effect =
+        call_battleObject_runCustomScreenChipPickerEffect_8028476_customScreen_consumeSelectedChipsStep(
+            redraw.r2, redraw.r3, redraw.r4, redraw.r5, redraw.r6);
+    screen = call_PlaySoundEffect_customScreen_consumeSelectedChipsStep(0x97 + 0xFF, effect.r2).r5;
+
+    ST32(screen + 0x44, CHIP_GLOW_FRAMES);
+    return screen;
+}
+
+static void consume_selected_chips_step(u32 screen, u32 toolkit) {
+    u32 frame = LD32(screen + 0x40) + 1;
+    ST32(screen + 0x40, frame);
+
+    u32 remainder = frame - bios_div(frame, CHIP_CONSUME_PERIOD) * CHIP_CONSUME_PERIOD;
+    if (remainder == 0) {
+        u32 selectedCount = LD8(screen + 8);
+        if (selectedCount == 0) {
+            finish_chip_consumption(screen);
+            return;
+        }
+
+        u32 slot = LD8(screen + 0x47 + selectedCount);
+        u32 chipInfo = call_getLocOfActiveChips_8027E1C_customScreen_consumeSelectedChipsStep(slot).r0;
+        if (LD8(chipInfo) != 0) {
+            finish_chip_consumption(screen);
+            return;
+        }
+
+        screen = consume_chip(screen, chipInfo, toolkit);
+    }
+
+    /* highlight slot 8 while the glow timer is running */
+    u32 glowTimer = LD32(screen + 0x44);
+    if (glowTimer != 0) {
+        ST32(screen + 0x44, glowTimer - 1);
+        u32 slotInfo = call_getLocOfActiveChips_8027E1C_customScreen_consumeSelectedChipsStep(8).r0;
+        ST8(slotInfo + 7, 3);
+    } else {
+        u32 slotInfo = call_getLocOfActiveChips_8027E1C_customScreen_consumeSelectedChipsStep(8).r0;
+        ST8(slotInfo + 7, 0);
+    }
+}
+
+Next customScreen_consumeSelectedChipsStep(void) {
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    consume_selected_chips_step(R5, R10);
+    R4 = savedR4;
+    R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
+/* ── customScreen_confirmChipSelection ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_customScreen_confirmChipSelection;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_customScreen_confirmChipSelection call_getLocOfActiveChips_8027E1C_customScreen_confirmChipSelection(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result_customScreen_confirmChipSelection){ R0 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_customScreen_confirmChipSelection;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_customScreen_confirmChipSelection call_PlaySoundEffect_customScreen_confirmChipSelection(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_customScreen_confirmChipSelection){ R2, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_customScreen_ExitSequence_8028E32_result_customScreen_confirmChipSelection;
+/* register form: generated wrapper: customScreen_ExitSequence_8028E32 has no typed C interface yet */
+static inline call_customScreen_ExitSequence_8028E32_result_customScreen_confirmChipSelection call_customScreen_ExitSequence_8028E32_customScreen_confirmChipSelection(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(customScreen_ExitSequence_8028E32);
+    return (call_customScreen_ExitSequence_8028E32_result_customScreen_confirmChipSelection){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Custom screen state, as offsets from the structure in r5 */
+#define CUSTOM_SCREEN_STATE        0x01
+#define CUSTOM_SCREEN_SUBSTATE     0x02  /* halfword */
+#define CUSTOM_SCREEN_CONFIRMS     0x30  /* word: number of confirmed selections */
+
+/* Fields of the active-chips record returned by getLocOfActiveChips */
+#define ACTIVE_CHIPS_COUNTDOWN     0x04
+#define ACTIVE_CHIPS_EXPIRED_FLAG  0x07
+
+#define CUSTOM_SCREEN_STATE_EXIT   4
+#define SOUND_CONFIRM_SELECTION    0x182
+
+/* The player confirms the chosen chips: tick the active-chips countdown,
+ * play the confirm sound and start closing the custom screen. */
+static void confirm_chip_selection(u32 screen) {
+    ST32(screen + CUSTOM_SCREEN_CONFIRMS, LD32(screen + CUSTOM_SCREEN_CONFIRMS) + 1);
+
+    u32 activeChips = call_getLocOfActiveChips_8027E1C_customScreen_confirmChipSelection(8).r0;
+
+    /* The record is marked with 2 on the confirm that brings its countdown to zero */
+    u32 countdown = LD8(activeChips + ACTIVE_CHIPS_COUNTDOWN) - 1;
+    u32 expiredFlag = 0;
+    ST8(activeChips + ACTIVE_CHIPS_COUNTDOWN, countdown);
+    if (countdown == 0)
+        expiredFlag = 2;
+    ST8(activeChips + ACTIVE_CHIPS_EXPIRED_FLAG, expiredFlag);
+
+    ST8(screen + CUSTOM_SCREEN_STATE, CUSTOM_SCREEN_STATE_EXIT);
+    ST16(screen + CUSTOM_SCREEN_SUBSTATE, 0);
+
+    /* PlaySoundEffect also receives r2, which still holds the flag value here */
+    call_PlaySoundEffect_customScreen_confirmChipSelection(SOUND_CONFIRM_SELECTION, expiredFlag);
+    call_customScreen_ExitSequence_8028E32_customScreen_confirmChipSelection(screen);
+}
+
+/* customScreen_confirmChipSelection(r5 = custom screen state) */
+Next customScreen_confirmChipSelection(void) {
+    confirm_chip_selection(R5);
     RETURN_TO_CALLER();
 }
 

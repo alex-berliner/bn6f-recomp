@@ -1512,6 +1512,32 @@ Next Is_eScenarioEffectState2000780_Initialized(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_scenarioEffectStateIdIs ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_Is_eScenarioEffectState2000780_Initialized_result;
+/* register form: generated wrapper: Is_eScenarioEffectState2000780_Initialized has no typed C interface yet */
+static inline call_Is_eScenarioEffectState2000780_Initialized_result call_Is_eScenarioEffectState2000780_Initialized(void) {
+    GUEST_CALL(Is_eScenarioEffectState2000780_Initialized);
+    return (call_Is_eScenarioEffectState2000780_Initialized_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* True (1) if the scenario effect state is initialized and its ID byte equals id. */
+static u32 scenario_effect_state_id_is(u32 id) {
+    if (call_Is_eScenarioEffectState2000780_Initialized().z)    /* Z set: no effect state active */
+        return 0;
+
+    /* byte 1 of eScenarioEffectState2000780 is the effect's ID */
+    return LD8(A_byte_2000781) == id;
+}
+
+/* e_scenarioEffectStateIdIs(r0 = effect ID) -> Z clear if that effect state is active
+ * (r1 is left as Is_eScenarioEffectState2000780_Initialized sets it) */
+Next e_scenarioEffectStateIdIs(void) {
+    R0 = scenario_effect_state_id_is(R0);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_ClearEStruct2001010_8003A58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58;
@@ -5339,6 +5365,237 @@ Next scenario_finalizeFrameOrRestart_8005642(void) {
     R5 = res.r5;
     R7 = res.r7;
     SET_FLAGS_NZ(res.nz_operand);
+    RETURN_TO_CALLER();
+}
+
+/* ── gameState_tickFrameAndHandleFadeTransition ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_80339CC_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: dispatch_80339CC has no typed C interface yet */
+static inline call_dispatch_80339CC_result_gameState_tickFrameAndHandleFadeTransition call_dispatch_80339CC_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(dispatch_80339CC);
+    return (call_dispatch_80339CC_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_scenario_runEffectStateJumptable_80039AA_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: scenario_runEffectStateJumptable_80039AA has no typed C interface yet */
+static inline call_scenario_runEffectStateJumptable_80039AA_result_gameState_tickFrameAndHandleFadeTransition call_scenario_runEffectStateJumptable_80039AA_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(scenario_runEffectStateJumptable_80039AA);
+    return (call_scenario_runEffectStateJumptable_80039AA_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_object_dispatchByType_8003AFA_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: object_dispatchByType_8003AFA has no typed C interface yet */
+static inline call_object_dispatchByType_8003AFA_result_gameState_tickFrameAndHandleFadeTransition call_object_dispatchByType_8003AFA_gameState_tickFrameAndHandleFadeTransition(u32 r4, u32 r6) {
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(object_dispatchByType_8003AFA);
+    return (call_object_dispatchByType_8003AFA_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
+static inline void call_sprite_setRenderFlushState_80027B4_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(sprite_setRenderFlushState_80027B4);
+}
+
+/* register form: generated wrapper: sprite_resetPaletteCount_800286C has no typed C interface yet */
+static inline void call_sprite_resetPaletteCount_800286C_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(sprite_resetPaletteCount_800286C);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_renderAll_8003BF4_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: owMapObject_renderAll_8003BF4 has no typed C interface yet */
+static inline call_owMapObject_renderAll_8003BF4_result_gameState_tickFrameAndHandleFadeTransition call_owMapObject_renderAll_8003BF4_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(owMapObject_renderAll_8003BF4);
+    return (call_owMapObject_renderAll_8003BF4_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 has no typed C interface yet */
+static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(scene_perFrame_paletteGroupRecordInit_8003E98);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
+static inline call_npc_drawSprites_800467C_result_gameState_tickFrameAndHandleFadeTransition call_npc_drawSprites_800467C_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(npc_drawSprites_800467C);
+    return (call_npc_drawSprites_800467C_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 has no typed C interface yet */
+static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(sprite_finalizeBattleSpriteGroupQueue_8004298);
+}
+
+/* register form: generated wrapper: sprite_finishGroup_8004590 has no typed C interface yet */
+static inline void call_sprite_finishGroup_8004590_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(sprite_finishGroup_8004590);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_queueSprites_8004934_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: owMapObject_queueSprites_8004934 has no typed C interface yet */
+static inline call_owMapObject_queueSprites_8004934_result_gameState_tickFrameAndHandleFadeTransition call_owMapObject_queueSprites_8004934_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(owMapObject_queueSprites_8004934);
+    return (call_owMapObject_queueSprites_8004934_result_gameState_tickFrameAndHandleFadeTransition){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_event_runArmedCallback_80024AE_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: event_runArmedCallback_80024AE has no typed C interface yet */
+static inline call_event_runArmedCallback_80024AE_result_gameState_tickFrameAndHandleFadeTransition call_event_runArmedCallback_80024AE_gameState_tickFrameAndHandleFadeTransition(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(event_runArmedCallback_80024AE);
+    return (call_event_runArmedCallback_80024AE_result_gameState_tickFrameAndHandleFadeTransition){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_gameState_tickFrameAndHandleFadeTransition call_IsScreenFadeActive_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_gameState_tickFrameAndHandleFadeTransition){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5; } call_chatbox_8040818_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_gameState_tickFrameAndHandleFadeTransition call_chatbox_8040818_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_gameState_tickFrameAndHandleFadeTransition){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
+static inline call_FreeAllObjectsOfSpecifiedTypes_result_gameState_tickFrameAndHandleFadeTransition call_FreeAllObjectsOfSpecifiedTypes_gameState_tickFrameAndHandleFadeTransition(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+    return (call_FreeAllObjectsOfSpecifiedTypes_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3; } call_npc_clearOverworldNpcStateWord_8004702_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: npc_clearOverworldNpcStateWord_8004702 has no typed C interface yet */
+static inline call_npc_clearOverworldNpcStateWord_8004702_result_gameState_tickFrameAndHandleFadeTransition call_npc_clearOverworldNpcStateWord_8004702_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(npc_clearOverworldNpcStateWord_8004702);
+    return (call_npc_clearOverworldNpcStateWord_8004702_result_gameState_tickFrameAndHandleFadeTransition){ R2, R3 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
+static inline call_resetAllGraphicsState_8005F40_result_gameState_tickFrameAndHandleFadeTransition call_resetAllGraphicsState_8005F40_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(resetAllGraphicsState_8005F40);
+    return (call_resetAllGraphicsState_8005F40_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C has no typed C interface yet */
+static inline call_runSetupStepAndClearWorkArea_8005F6C_result_gameState_tickFrameAndHandleFadeTransition call_runSetupStepAndClearWorkArea_8005F6C_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
+    return (call_runSetupStepAndClearWorkArea_8005F6C_result_gameState_tickFrameAndHandleFadeTransition){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 has no typed C interface yet */
+static inline void call_sprite_initBattleFadeGfxState_80027C4_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
+static inline call_zeroFill_80024A2_result_gameState_tickFrameAndHandleFadeTransition call_zeroFill_80024A2_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(zeroFill_80024A2);
+    return (call_zeroFill_80024A2_result_gameState_tickFrameAndHandleFadeTransition){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+static inline call_scenario_initEffectState_8003962_result_gameState_tickFrameAndHandleFadeTransition call_scenario_initEffectState_8003962_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(scenario_initEffectState_8003962);
+    return (call_scenario_initEffectState_8003962_result_gameState_tickFrameAndHandleFadeTransition){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_zeroFill_8003AB2_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+static inline call_zeroFill_8003AB2_result_gameState_tickFrameAndHandleFadeTransition call_zeroFill_8003AB2_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(zeroFill_8003AB2);
+    return (call_zeroFill_8003AB2_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
+static inline call_RandomizeExtraToolkitPointers_result_gameState_tickFrameAndHandleFadeTransition call_RandomizeExtraToolkitPointers_gameState_tickFrameAndHandleFadeTransition(void) {
+    GUEST_CALL(RandomizeExtraToolkitPointers);
+    return (call_RandomizeExtraToolkitPointers_result_gameState_tickFrameAndHandleFadeTransition){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAndHandleFadeTransition;
+/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
+static inline call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAndHandleFadeTransition call_reloadCurNaviStatBoosts_813c3ac_gameState_tickFrameAndHandleFadeTransition(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
+    return (call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAndHandleFadeTransition){ R2, R3, R4, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define OBJECT_TYPES_TO_FREE_gameState_tickFrameAndHandleFadeTransition    0x21
+#define MAIN_STATE_AFTER_FADE   0x34
+
+/* Run one overworld frame (effects, objects, NPCs, sprites, armed event callback).
+ * When the screen fade check reports Z clear, tear down the overworld and
+ * graphics state and move the main jumptable on to its next state. */
+static void tick_frame_and_handle_fade_transition(void) {
+    /* Per-frame update and sprite drawing. */
+    call_dispatch_80339CC_gameState_tickFrameAndHandleFadeTransition();
+    call_scenario_runEffectStateJumptable_80039AA_result_gameState_tickFrameAndHandleFadeTransition effects =
+        call_scenario_runEffectStateJumptable_80039AA_gameState_tickFrameAndHandleFadeTransition();
+    call_object_dispatchByType_8003AFA_gameState_tickFrameAndHandleFadeTransition(effects.r4, effects.r6);
+    call_sprite_setRenderFlushState_80027B4_gameState_tickFrameAndHandleFadeTransition();
+    call_sprite_resetPaletteCount_800286C_gameState_tickFrameAndHandleFadeTransition();
+    call_owMapObject_renderAll_8003BF4_gameState_tickFrameAndHandleFadeTransition();
+    call_scene_perFrame_paletteGroupRecordInit_8003E98_gameState_tickFrameAndHandleFadeTransition();
+    call_npc_drawSprites_800467C_gameState_tickFrameAndHandleFadeTransition();
+    call_sprite_finalizeBattleSpriteGroupQueue_8004298_gameState_tickFrameAndHandleFadeTransition();
+    call_sprite_finishGroup_8004590_gameState_tickFrameAndHandleFadeTransition();
+    call_owMapObject_queueSprites_8004934_result_gameState_tickFrameAndHandleFadeTransition queued =
+        call_owMapObject_queueSprites_8004934_gameState_tickFrameAndHandleFadeTransition();
+    call_event_runArmedCallback_80024AE_result_gameState_tickFrameAndHandleFadeTransition event =
+        call_event_runArmedCallback_80024AE_gameState_tickFrameAndHandleFadeTransition(queued.r4, queued.r6, queued.r7);
+
+    if (call_IsScreenFadeActive_gameState_tickFrameAndHandleFadeTransition().z)
+        return;
+
+    /* Tear down objects, NPC state, graphics and effect work areas. */
+    call_chatbox_8040818_result_gameState_tickFrameAndHandleFadeTransition chatbox = call_chatbox_8040818_gameState_tickFrameAndHandleFadeTransition();
+    call_FreeAllObjectsOfSpecifiedTypes_result_gameState_tickFrameAndHandleFadeTransition freed =
+        call_FreeAllObjectsOfSpecifiedTypes_gameState_tickFrameAndHandleFadeTransition(OBJECT_TYPES_TO_FREE_gameState_tickFrameAndHandleFadeTransition,
+                                            event.r4, chatbox.r5, event.r6, event.r7);
+    call_npc_clearOverworldNpcStateWord_8004702_gameState_tickFrameAndHandleFadeTransition();
+    call_resetAllGraphicsState_8005F40_gameState_tickFrameAndHandleFadeTransition();
+    call_runSetupStepAndClearWorkArea_8005F6C_gameState_tickFrameAndHandleFadeTransition();
+    call_sprite_initBattleFadeGfxState_80027C4_gameState_tickFrameAndHandleFadeTransition();
+    call_zeroFill_80024A2_gameState_tickFrameAndHandleFadeTransition();
+    call_scenario_initEffectState_8003962_gameState_tickFrameAndHandleFadeTransition();
+    call_zeroFill_8003AB2_gameState_tickFrameAndHandleFadeTransition();
+    call_RandomizeExtraToolkitPointers_result_gameState_tickFrameAndHandleFadeTransition randomized =
+        call_RandomizeExtraToolkitPointers_gameState_tickFrameAndHandleFadeTransition();
+    call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAndHandleFadeTransition reloaded =
+        call_reloadCurNaviStatBoosts_813c3ac_gameState_tickFrameAndHandleFadeTransition(randomized.r4, randomized.r5,
+                                             randomized.r6, randomized.r7,
+                                             freed.r9, freed.r11, freed.r12);
+
+    /* Switch the main loop to the post-fade state. */
+    u32 main_index_ptr = LD32(reloaded.r10 + oToolkit_MainJumptableIndexPtr);
+    ST8(main_index_ptr, MAIN_STATE_AFTER_FADE);
+}
+
+Next gameState_tickFrameAndHandleFadeTransition(void) {
+    tick_frame_and_handle_fade_transition();
     RETURN_TO_CALLER();
 }
 

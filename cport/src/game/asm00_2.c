@@ -4488,6 +4488,61 @@ Next battle_chargePwrAtk_8010C50(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getChipScaleOrRaw ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result_getChipScaleOrRaw;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_getChipScaleOrRaw call_getChip8021DA8_getChipScaleOrRaw(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_getChipScaleOrRaw){ R0 };
+}
+
+typedef struct { u32 r0, r4, r7; } call_memory_bcd_8000D84_result;
+/* register form: generated wrapper: memory_bcd_8000D84 has no typed C interface yet */
+static inline call_memory_bcd_8000D84_result call_memory_bcd_8000D84(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcd_8000D84);
+    return (call_memory_bcd_8000D84_result){ R0, R4, R7 };
+}
+
+/* ChipData halfword at +0x1A: a plain value, or SCALING_CHIP_BASE + n for the
+ * n-th chip whose value scales with a counter. */
+#define CHIP_VALUE_OFFSET   0x1A
+#define SCALING_CHIP_BASE   0x3E9
+#define SCALING_MAX_TIER    10                      /* 10 thresholds, 11 tiers */
+#define SCALING_TIER_COUNT  (SCALING_MAX_TIER + 1)
+
+/* Value of a chip: its raw ChipData value, or for a scaling chip the table entry
+ * for the tier its counter has reached. */
+static u32 chip_scale_or_raw(u32 chip_id) {
+    u32 chip_data = call_getChip8021DA8_getChipScaleOrRaw(chip_id).r0;
+    u32 value = LD16(chip_data + CHIP_VALUE_OFFSET);
+
+    if ((s32)value < SCALING_CHIP_BASE)
+        return value;
+
+    u32 scaling_index = value - SCALING_CHIP_BASE;
+    u32 counter = LD16(A_unk_20018C0 + scaling_index * 2);
+    u32 counter_bcd = call_memory_bcd_8000D84(counter).r0;
+
+    /* The tier is the first BCD threshold the counter does not exceed. */
+    u32 tier = 0;
+    while (tier < SCALING_MAX_TIER &&
+           (s32)counter_bcd > (s32)LD32(A_byte_8010CB8 + tier * 4))
+        tier++;
+
+    /* One row of halfword values per scaling chip, one column per tier. */
+    u32 row_offset = scaling_index * SCALING_TIER_COUNT * 2;
+    return LD16(A_byte_8020E54 + tier * 2 + row_offset);
+}
+
+/* getChipScaleOrRaw(r0 = chip id) -> r0 */
+Next getChipScaleOrRaw(void) {
+    R0 = chip_scale_or_raw(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04;

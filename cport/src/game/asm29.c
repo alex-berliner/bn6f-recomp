@@ -9167,6 +9167,42 @@ Next ow_freeMapObjectThunk(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── dispatchTableCall ── */
+/* register form: the handler is reached through a code address, and it may overwrite
+ * r4-r7, which callers of the dispatcher expect to survive (the original pushes and
+ * pops them around the call). r0/r1 hold the handler and table offset, as in the
+ * original; r2, r5 and r10 pass straight through to the handler. */
+static void call_object_state_handler(u32 handler, u32 stateOffset) {
+    u32 savedR4 = R4;
+    u32 savedR5 = R5;
+    u32 savedR6 = R6;
+    u32 savedR7 = R7;
+
+    R0 = handler;
+    R1 = stateOffset;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
+}
+
+/* Run the handler for the object's current state. The byte at object + 8 is the
+ * state, stored as a byte offset into the handler table (0, 4, 8 or 12). */
+static void dispatch_object_state(u32 object) {
+    u32 stateOffset = LD8(object + 8);
+    u32 handler = LD32(A_off_80A8884 + stateOffset);
+
+    call_object_state_handler(handler, stateOffset);
+}
+
+/* dispatchTableCall(r5 = object) */
+Next dispatchTableCall(void) {
+    dispatch_object_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── owMapObject_weatherTornado_80A8E74 ── */
 /* owMapObject_weatherTornado_80A8E74 — Mr. Weather comp tornado (map object type 0x1A).
  *
@@ -13253,6 +13289,32 @@ Next isEventFlag216Set(void) {
     EventFlag216Result result = check_event_flag_216(R4);
     R0 = result.r0;
     R4 = result.r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── e_isEvent218Set ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_e_isEvent218Set;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_e_isEvent218Set call_TestEventFlagFromImmediate_e_isEvent218Set(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_e_isEvent218Set){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Whether story event flag 0x218 is set: 1 if set, 0 if clear. */
+static u32 is_event_218_set(void) {
+    /* The flag number is passed as two immediates: high byte, then low byte.
+     * TestEventFlagFromImmediate leaves Z set when the flag is clear. */
+    if (call_TestEventFlagFromImmediate_e_isEvent218Set(EVENT_218 >> 8, EVENT_218 & 0xFF).z)
+        return 0;
+    return 1;
+}
+
+/* e_isEvent218Set() -> r0 */
+Next e_isEvent218Set(void) {
+    R0 = is_event_218_set();
     RETURN_TO_CALLER();
 }
 
