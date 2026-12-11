@@ -1620,24 +1620,20 @@ static inline call_doPETEffect_8033fc0_result call_doPETEffect_8033fc0(u32 r0, u
     return (call_doPETEffect_8033fc0_result){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
 void init_effect_state(void);
-/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962(void) {
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962(void) {
     init_effect_state();
-    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result;
 void init_struct_2001010(void);
-/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2(void) {
     init_struct_2001010();
-    return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 void clear_effect_active_flag(void);
-/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A runs its typed function clear_effect_active_flag directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: scenario_ClearEffectActiveFlag_800399A calls its typed function clear_effect_active_flag directly (C values, no guest registers) */
 static inline void call_scenario_ClearEffectActiveFlag_800399A(void) {
     clear_effect_active_flag();
 }

@@ -2535,36 +2535,28 @@ Next navicust_NCP_BustPack(void) {
 
 /* ── navicust_NCP_BodyPack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_navicust_NCP_SuperArmor_result;
 void apply_super_armor_program(void);
-/* register form: generated wrapper: navicust_NCP_SuperArmor runs its typed function apply_super_armor_program directly (the adapter's statements, no GUEST_CALL) */
-static inline call_navicust_NCP_SuperArmor_result call_navicust_NCP_SuperArmor(void) {
+/* generated wrapper: navicust_NCP_SuperArmor calls its typed function apply_super_armor_program directly (C values, no guest registers) */
+static inline void call_navicust_NCP_SuperArmor(void) {
     apply_super_armor_program();
-    return (call_navicust_NCP_SuperArmor_result){ R3 };
 }
 
-typedef struct { u32 r3; } call_navicust_NCP_FlotShoe_result;
 void install_float_shoes(void);
-/* register form: generated wrapper: navicust_NCP_FlotShoe runs its typed function install_float_shoes directly (the adapter's statements, no GUEST_CALL) */
-static inline call_navicust_NCP_FlotShoe_result call_navicust_NCP_FlotShoe(void) {
+/* generated wrapper: navicust_NCP_FlotShoe calls its typed function install_float_shoes directly (C values, no guest registers) */
+static inline void call_navicust_NCP_FlotShoe(void) {
     install_float_shoes();
-    return (call_navicust_NCP_FlotShoe_result){ R3 };
 }
 
-typedef struct { u32 r3; } call_navicust_NCP_AirShoes_result;
 void install_air_shoes(void);
-/* register form: generated wrapper: navicust_NCP_AirShoes runs its typed function install_air_shoes directly (the adapter's statements, no GUEST_CALL) */
-static inline call_navicust_NCP_AirShoes_result call_navicust_NCP_AirShoes(void) {
+/* generated wrapper: navicust_NCP_AirShoes calls its typed function install_air_shoes directly (C values, no guest registers) */
+static inline void call_navicust_NCP_AirShoes(void) {
     install_air_shoes();
-    return (call_navicust_NCP_AirShoes_result){ R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_navicust_NCP_UnderSht_result;
 void set_under_shirt_navi_stat(void);
-/* register form: generated wrapper: navicust_NCP_UnderSht runs its typed function set_under_shirt_navi_stat directly (the adapter's statements, no GUEST_CALL) */
-static inline call_navicust_NCP_UnderSht_result call_navicust_NCP_UnderSht(void) {
+/* generated wrapper: navicust_NCP_UnderSht calls its typed function set_under_shirt_navi_stat directly (C values, no guest registers) */
+static inline void call_navicust_NCP_UnderSht(void) {
     set_under_shirt_navi_stat();
-    return (call_navicust_NCP_UnderSht_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Body Pack: a NaviCust program that grants the effects of four others,
@@ -2584,20 +2576,16 @@ Next navicust_NCP_BodyPack(void) {
 
 /* ── navicust_NCP_FldrPak1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_navicust_NCP_MegFldr1_result;
 void apply_meg_folder_1(void);
-/* register form: generated wrapper: navicust_NCP_MegFldr1 runs its typed function apply_meg_folder_1 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_navicust_NCP_MegFldr1_result call_navicust_NCP_MegFldr1(void) {
+/* generated wrapper: navicust_NCP_MegFldr1 calls its typed function apply_meg_folder_1 directly (C values, no guest registers) */
+static inline void call_navicust_NCP_MegFldr1(void) {
     apply_meg_folder_1();
-    return (call_navicust_NCP_MegFldr1_result){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_navicust_NCP_Custom1_result;
 void apply_custom1_program(void);
-/* register form: generated wrapper: navicust_NCP_Custom1 runs its typed function apply_custom1_program directly (the adapter's statements, no GUEST_CALL) */
-static inline call_navicust_NCP_Custom1_result call_navicust_NCP_Custom1(void) {
+/* generated wrapper: navicust_NCP_Custom1 calls its typed function apply_custom1_program directly (C values, no guest registers) */
+static inline void call_navicust_NCP_Custom1(void) {
     apply_custom1_program();
-    return (call_navicust_NCP_Custom1_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* NaviCust program "FldrPak1": a bundle that grants the effects of

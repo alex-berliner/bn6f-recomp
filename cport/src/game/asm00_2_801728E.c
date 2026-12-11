@@ -4664,13 +4664,10 @@ static inline u32 call_GetBattleMode(void) {
     return R0;
 }
 
-typedef struct { u32 r6; } call_battle_tickAiSelfDrain_8010230_result_battleObject_processCollisionResultsByMode_801AAC0;
 void battle_tickAiSelfDrain(u32 battleObject);
-/* register form: generated wrapper: battle_tickAiSelfDrain_8010230 runs its typed function battle_tickAiSelfDrain directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_tickAiSelfDrain_8010230_result_battleObject_processCollisionResultsByMode_801AAC0 call_battle_tickAiSelfDrain_8010230_battleObject_processCollisionResultsByMode_801AAC0(u32 r5) {
-    R5 = r5;
-    battle_tickAiSelfDrain(R5);
-    return (call_battle_tickAiSelfDrain_8010230_result_battleObject_processCollisionResultsByMode_801AAC0){ R6 };
+/* generated wrapper: battle_tickAiSelfDrain_8010230 calls its typed function battle_tickAiSelfDrain directly (C values, no guest registers) */
+static inline void call_battle_tickAiSelfDrain_8010230_battleObject_processCollisionResultsByMode_801AAC0(u32 battleObject) {
+    battle_tickAiSelfDrain(battleObject);
 }
 
 typedef struct { u32 r5, r6, r7, r10; } call_battleObject_handleImpact_802CFF8_result_battleObject_processCollisionResultsByMode_801AAC0;
@@ -4717,11 +4714,9 @@ static inline call_applyChipAllianceEffect_8013AE4_result call_applyChipAlliance
 }
 
 void apply_hit_modifiers(u32 object, u32 collision);
-/* register form: generated wrapper: battleObject_applyHitModifierFlags_801AEB0 runs its typed function apply_hit_modifiers directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_battleObject_applyHitModifierFlags_801AEB0(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    apply_hit_modifiers(R5, R7);
+/* generated wrapper: battleObject_applyHitModifierFlags_801AEB0 calls its typed function apply_hit_modifiers directly (C values, no guest registers) */
+static inline void call_battleObject_applyHitModifierFlags_801AEB0(u32 object, u32 collision) {
+    apply_hit_modifiers(object, collision);
 }
 
 /* register form: generated wrapper: battle_applyFlattenHitStatus_800EB26 has no typed C interface yet */
@@ -4737,10 +4732,9 @@ static inline void call_battleObject_applyStatusEffect_801A554_battleObject_proc
 }
 
 void clear_chip_selection_on_air_shoe(u32 obj);
-/* register form: generated wrapper: battleObject_clearChipSelectionOnAirShoe_801A2CC runs its typed function clear_chip_selection_on_air_shoe directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_battleObject_clearChipSelectionOnAirShoe_801A2CC(u32 r5) {
-    R5 = r5;
-    clear_chip_selection_on_air_shoe(R5);
+/* generated wrapper: battleObject_clearChipSelectionOnAirShoe_801A2CC calls its typed function clear_chip_selection_on_air_shoe directly (C values, no guest registers) */
+static inline void call_battleObject_clearChipSelectionOnAirShoe_801A2CC(u32 obj) {
+    clear_chip_selection_on_air_shoe(obj);
 }
 
 typedef struct { u32 r5, r6; } call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result;
@@ -4767,13 +4761,10 @@ static inline call_battleObject_tickCounterTimer_801A420_result call_battleObjec
     return (call_battleObject_tickCounterTimer_801A420_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3; } call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_processCollisionResultsByMode_801AAC0;
 u32 battle_object_clear_pending_hit_if_collision_processed(u32 battle_object);
-/* register form: generated wrapper: battle_objectClearPendingHitIfCollisionProcessed_8010198 runs its typed function battle_object_clear_pending_hit_if_collision_processed directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_processCollisionResultsByMode_801AAC0 call_battle_objectClearPendingHitIfCollisionProcessed_8010198_battleObject_processCollisionResultsByMode_801AAC0(u32 r5) {
-    R5 = r5;
-    R3 = battle_object_clear_pending_hit_if_collision_processed(R5);
-    return (call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_processCollisionResultsByMode_801AAC0){ R3 };
+/* generated wrapper: battle_objectClearPendingHitIfCollisionProcessed_8010198 calls its typed function battle_object_clear_pending_hit_if_collision_processed directly (C values, no guest registers) */
+static inline void call_battle_objectClearPendingHitIfCollisionProcessed_8010198_battleObject_processCollisionResultsByMode_801AAC0(u32 battle_object) {
+    battle_object_clear_pending_hit_if_collision_processed(battle_object);
 }
 
 typedef struct { u32 r3; } call_battle_clearInvisFlashTimer_801A648_result_battleObject_processCollisionResultsByMode_801AAC0;
@@ -5532,11 +5523,9 @@ static inline call_sub_80139F6_result call_sub_80139F6(u32 r5, u32 r6, u32 r7, u
 }
 
 void apply_hit_modifiers(u32 object, u32 collision);
-/* register form: generated wrapper: battleObject_applyHitModifierFlags_801AEB0 runs its typed function apply_hit_modifiers directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_sub_801AEB0(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    apply_hit_modifiers(R5, R7);
+/* generated wrapper: battleObject_applyHitModifierFlags_801AEB0 calls its typed function apply_hit_modifiers directly (C values, no guest registers) */
+static inline void call_sub_801AEB0(u32 object, u32 collision) {
+    apply_hit_modifiers(object, collision);
 }
 
 /* register form: generated wrapper: battle_applyFlattenHitStatus_800EB26 has no typed C interface yet */
@@ -5570,10 +5559,9 @@ static inline void call_battleObject_applyStatusEffect_801A554(u32 r5) {
 }
 
 void clear_chip_selection_on_air_shoe(u32 obj);
-/* register form: generated wrapper: battleObject_clearChipSelectionOnAirShoe_801A2CC runs its typed function clear_chip_selection_on_air_shoe directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_sub_801A2CC(u32 r5) {
-    R5 = r5;
-    clear_chip_selection_on_air_shoe(R5);
+/* generated wrapper: battleObject_clearChipSelectionOnAirShoe_801A2CC calls its typed function clear_chip_selection_on_air_shoe directly (C values, no guest registers) */
+static inline void call_sub_801A2CC(u32 obj) {
+    clear_chip_selection_on_air_shoe(obj);
 }
 
 typedef struct { u32 r5, r10; } call_sub_801A324_result;
@@ -5601,10 +5589,9 @@ static inline call_sub_801A420_result call_sub_801A420(u32 r5) {
 }
 
 void run_object_ai(u32 object);
-/* register form: generated wrapper: battle_runObjectAI_80143FC runs its typed function run_object_ai directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_battle_runObjectAI_80143FC(u32 r5) {
-    R5 = r5;
-    run_object_ai(R5);
+/* generated wrapper: battle_runObjectAI_80143FC calls its typed function run_object_ai directly (C values, no guest registers) */
+static inline void call_battle_runObjectAI_80143FC(u32 object) {
+    run_object_ai(object);
 }
 
 typedef struct { u32 r2; } call_sub_80142DC_result;
@@ -5616,13 +5603,10 @@ static inline call_sub_80142DC_result call_sub_80142DC(u32 r5) {
     return (call_sub_80142DC_result){ R2 };
 }
 
-typedef struct { u32 r3; } call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result;
 u32 battle_object_clear_pending_hit_if_collision_processed(u32 battle_object);
-/* register form: generated wrapper: battle_objectClearPendingHitIfCollisionProcessed_8010198 runs its typed function battle_object_clear_pending_hit_if_collision_processed directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result call_battle_objectClearPendingHitIfCollisionProcessed_8010198(u32 r5) {
-    R5 = r5;
-    R3 = battle_object_clear_pending_hit_if_collision_processed(R5);
-    return (call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result){ R3 };
+/* generated wrapper: battle_objectClearPendingHitIfCollisionProcessed_8010198 calls its typed function battle_object_clear_pending_hit_if_collision_processed directly (C values, no guest registers) */
+static inline void call_battle_objectClearPendingHitIfCollisionProcessed_8010198(u32 battle_object) {
+    battle_object_clear_pending_hit_if_collision_processed(battle_object);
 }
 
 typedef struct { u32 r3; } call_battle_clearInvisFlashTimer_801A648_result;

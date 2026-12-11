@@ -1305,13 +1305,10 @@ Next battle_clearEntryFlagAndMakeUnscalable_80468EC(void) {
 
 /* ── sprite_clearScaleOfActiveSlots_8046900 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sprite_clearScaleAndMakeUnscalable_80468E0_result;
 void clear_byte_and_make_unscalable(u32 ptr);
-/* register form: generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 runs its typed function clear_byte_and_make_unscalable directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sprite_clearScaleAndMakeUnscalable_80468E0_result call_sprite_clearScaleAndMakeUnscalable_80468E0(u32 r5) {
-    R5 = r5;
-    clear_byte_and_make_unscalable(R5);
-    return (call_sprite_clearScaleAndMakeUnscalable_80468E0_result){ R2, R3, R4, R5, R6, R7 };
+/* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0(u32 ptr) {
+    clear_byte_and_make_unscalable(ptr);
 }
 
 #define SCALED_SLOT_COUNT 5
@@ -5435,12 +5432,10 @@ static inline call_sub_8049D42_result call_sub_8049D42(void) {
     return (call_sub_8049D42_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_8049D70_result;
 void store_random_seed(void);
-/* register form: generated wrapper: storeNextRngSeed_8049D70 runs its typed function store_random_seed directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_8049D70_result call_sub_8049D70(void) {
+/* generated wrapper: storeNextRngSeed_8049D70 calls its typed function store_random_seed directly (C values, no guest registers) */
+static inline void call_sub_8049D70(void) {
     store_random_seed();
-    return (call_sub_8049D70_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8049D4A_result;
@@ -5492,12 +5487,10 @@ static inline call_ZeroFillGFX30025c0_result_chatbox_closeFadeHandler_80499CE ca
     return (call_ZeroFillGFX30025c0_result_chatbox_closeFadeHandler_80499CE){ R3 };
 }
 
-typedef struct { u32 r2, r3; } call_copyMemory_8001850_result_chatbox_closeFadeHandler_80499CE;
 void copy_init_data_blocks(void);
-/* register form: generated wrapper: copyMemory_8001850 runs its typed function copy_init_data_blocks directly (the adapter's statements, no GUEST_CALL) */
-static inline call_copyMemory_8001850_result_chatbox_closeFadeHandler_80499CE call_copyMemory_8001850_chatbox_closeFadeHandler_80499CE(void) {
+/* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
+static inline void call_copyMemory_8001850_chatbox_closeFadeHandler_80499CE(void) {
     copy_init_data_blocks();
-    return (call_copyMemory_8001850_result_chatbox_closeFadeHandler_80499CE){ R2, R3 };
 }
 
 typedef struct { u32 r1; } call_SetRenderInfoLCDControl_result;
@@ -5530,13 +5523,10 @@ static inline call_battle_resetAndInitScene_result call_battle_resetAndInitScene
     return (call_battle_resetAndInitScene_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_chatbox_closeFadeHandler_80499CE;
 u32 battle_module_init(u32 module_state);
-/* register form: generated wrapper: battle_moduleInit_803A820 runs its typed function battle_module_init directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_moduleInit_803A820_result_chatbox_closeFadeHandler_80499CE call_battle_moduleInit_803A820_chatbox_closeFadeHandler_80499CE(u32 r5) {
-    R5 = r5;
-    R0 = battle_module_init(R5);
-    return (call_battle_moduleInit_803A820_result_chatbox_closeFadeHandler_80499CE){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+/* generated wrapper: battle_moduleInit_803A820 calls its typed function battle_module_init directly (C values, no guest registers) */
+static inline void call_battle_moduleInit_803A820_chatbox_closeFadeHandler_80499CE(u32 module_state) {
+    battle_module_init(module_state);
 }
 
 /* chatbox_closeFadeHandler_80499CE: 080499CE-08049A18 THUMB, bn6f asm03_2.s:6268
@@ -6727,13 +6717,10 @@ static inline call_sub_804A9A0_result call_sub_804A9A0(u32 r5) {
     return (call_sub_804A9A0_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_menu_queueScrollKnob_804AA58_result_e_giveChipStep;
 void queue_scroll_knob(u32 context);
-/* register form: generated wrapper: menu_queueScrollKnob_804AA58 runs its typed function queue_scroll_knob directly (the adapter's statements, no GUEST_CALL) */
-static inline call_menu_queueScrollKnob_804AA58_result_e_giveChipStep call_menu_queueScrollKnob_804AA58_e_giveChipStep(u32 r5) {
-    R5 = r5;
-    queue_scroll_knob(R5);
-    return (call_menu_queueScrollKnob_804AA58_result_e_giveChipStep){ R2, R4, R5, R6, R7 };
+/* generated wrapper: menu_queueScrollKnob_804AA58 calls its typed function queue_scroll_knob directly (C values, no guest registers) */
+static inline void call_menu_queueScrollKnob_804AA58_e_giveChipStep(u32 context) {
+    queue_scroll_knob(context);
 }
 
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_e_giveChipStep;
@@ -6770,34 +6757,28 @@ static inline call_pack_addAllFolderChipsToPack_result call_pack_addAllFolderChi
     return (call_pack_addAllFolderChipsToPack_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
 void init_effect_state(void);
-/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962(void) {
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962(void) {
     init_effect_state();
-    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result;
 void init_struct_2001010(void);
-/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2(void) {
     init_struct_2001010();
-    return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 void clear_effect_active_flag(void);
-/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A runs its typed function clear_effect_active_flag directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: scenario_ClearEffectActiveFlag_800399A calls its typed function clear_effect_active_flag directly (C values, no guest registers) */
 static inline void call_scenario_ClearEffectActiveFlag_800399A(void) {
     clear_effect_active_flag();
 }
 
-typedef struct { u32 r1; } call_event_ackNewFlagByte_8003AEA_result;
 u32 ack_new_flag_byte(void);
-/* register form: generated wrapper: event_ackNewFlagByte_8003AEA runs its typed function ack_new_flag_byte directly (the adapter's statements, no GUEST_CALL) */
-static inline call_event_ackNewFlagByte_8003AEA_result call_event_ackNewFlagByte_8003AEA(void) {
-    R1 = ack_new_flag_byte();
-    return (call_event_ackNewFlagByte_8003AEA_result){ R1 };
+/* generated wrapper: event_ackNewFlagByte_8003AEA calls its typed function ack_new_flag_byte directly (C values, no guest registers) */
+static inline void call_event_ackNewFlagByte_8003AEA(void) {
+    ack_new_flag_byte();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_req_takeOrderedChips_result;

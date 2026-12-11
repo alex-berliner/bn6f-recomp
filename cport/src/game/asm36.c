@@ -5699,11 +5699,9 @@ static inline call_e_recountChipCopies_result call_e_recountChipCopies(u32 r0) {
 }
 
 void release_object_if_id_matches(u32 id, u32 obj);
-/* register form: generated wrapper: battleObject_releaseIfIdMatches_8134F88 runs its typed function release_object_if_id_matches directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_sub_8134F88(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    release_object_if_id_matches(R0, R5);
+/* generated wrapper: battleObject_releaseIfIdMatches_8134F88 calls its typed function release_object_if_id_matches directly (C values, no guest registers) */
+static inline void call_sub_8134F88(u32 id, u32 obj) {
+    release_object_if_id_matches(id, obj);
 }
 
 typedef struct { u32 r2, r5, r6, r7; } call_sub_8134FB0_result;
@@ -5745,13 +5743,10 @@ static inline call_folder_chipMoveError_result call_folder_chipMoveError(u32 r0,
     return (call_folder_chipMoveError_result){ R2, R5, R10 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_sub_8135244_result;
 void tick_countdowns(u32 obj);
-/* register form: generated wrapper: tickDualTimer_8135244 runs its typed function tick_countdowns directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_8135244_result call_sub_8135244(u32 r5) {
-    R5 = r5;
-    tick_countdowns(R5);
-    return (call_sub_8135244_result){ R0, R1, R2 };
+/* generated wrapper: tickDualTimer_8135244 calls its typed function tick_countdowns directly (C values, no guest registers) */
+static inline void call_sub_8135244(u32 obj) {
+    tick_countdowns(obj);
 }
 
 typedef struct { u32 r2, r5; } call_battle_copyStateSlotsAndZeroNext_813527C_result;
@@ -5782,16 +5777,10 @@ static inline call_folder_retargetIndex_result call_folder_retargetIndex(u32 r2,
     return (call_folder_retargetIndex_result){ R4 };
 }
 
-typedef struct { u32 r4, r6; } call_folder_swapCursorIndex_result;
 void folder_swap_cursor_value(u32 base, u32 selector, u32 valueA, u32 valueB);
-/* register form: generated wrapper: folder_swapCursorIndex runs its typed function folder_swap_cursor_value directly (the adapter's statements, no GUEST_CALL) */
-static inline call_folder_swapCursorIndex_result call_folder_swapCursorIndex(u32 r0, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    folder_swap_cursor_value(R5, R0, R2, R3);
-    return (call_folder_swapCursorIndex_result){ R4, R6 };
+/* generated wrapper: folder_swapCursorIndex calls its typed function folder_swap_cursor_value directly (C values, no guest registers) */
+static inline void call_folder_swapCursorIndex(u32 selector, u32 valueA, u32 valueB, u32 base) {
+    folder_swap_cursor_value(base, selector, valueA, valueB);
 }
 
 #define CHIP_ENTRY_SIZE 0x20

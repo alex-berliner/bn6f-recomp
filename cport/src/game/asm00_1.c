@@ -4488,12 +4488,10 @@ Next scene_nextOrUpdate_80053E4(void) {
 
 /* ── pet_menuUpdateAndHandleExit_8005462 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_mapName_runSequence_811EC50_result;
 void run_map_name_sequence(void);
-/* register form: generated wrapper: mapName_runSequence_811EC50 runs its typed function run_map_name_sequence directly (the adapter's statements, no GUEST_CALL) */
-static inline call_mapName_runSequence_811EC50_result call_mapName_runSequence_811EC50(void) {
+/* generated wrapper: mapName_runSequence_811EC50 calls its typed function run_map_name_sequence directly (C values, no guest registers) */
+static inline void call_mapName_runSequence_811EC50(void) {
     run_map_name_sequence();
-    return (call_mapName_runSequence_811EC50_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_80339CC_result_pet_menuUpdateAndHandleExit_8005462;
@@ -4510,24 +4508,20 @@ static inline call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdat
     return (call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdateAndHandleExit_8005462){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_object_dispatchByType_8003AFA_result_pet_menuUpdateAndHandleExit_8005462;
 void dispatch_object_by_type(void);
-/* register form: generated wrapper: object_dispatchByType_8003AFA runs its typed function dispatch_object_by_type directly (the adapter's statements, no GUEST_CALL) */
-static inline call_object_dispatchByType_8003AFA_result_pet_menuUpdateAndHandleExit_8005462 call_object_dispatchByType_8003AFA_pet_menuUpdateAndHandleExit_8005462(u32 r4, u32 r6) {
-    R4 = r4;
-    R6 = r6;
+/* generated wrapper: object_dispatchByType_8003AFA calls its typed function dispatch_object_by_type directly (C values, no guest registers) */
+static inline void call_object_dispatchByType_8003AFA_pet_menuUpdateAndHandleExit_8005462(u32 unused_r4, u32 unused_r6) {
     dispatch_object_by_type();
-    return (call_object_dispatchByType_8003AFA_result_pet_menuUpdateAndHandleExit_8005462){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 void sprite_set_render_flush_state(void);
-/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 runs its typed function sprite_set_render_flush_state directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_setRenderFlushState_80027B4 calls its typed function sprite_set_render_flush_state directly (C values, no guest registers) */
 static inline void call_sprite_setRenderFlushState_80027B4_pet_menuUpdateAndHandleExit_8005462(void) {
     sprite_set_render_flush_state();
 }
 
 void sprite_resetPaletteCount(void);
-/* register form: generated wrapper: sprite_resetPaletteCount_800286C runs its typed function sprite_resetPaletteCount directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_resetPaletteCount_800286C calls its typed function sprite_resetPaletteCount directly (C values, no guest registers) */
 static inline void call_sprite_resetPaletteCount_800286C_pet_menuUpdateAndHandleExit_8005462(void) {
     sprite_resetPaletteCount();
 }
@@ -4552,13 +4546,13 @@ static inline call_npc_drawSprites_800467C_result_pet_menuUpdateAndHandleExit_80
 }
 
 void finalize_battle_sprite_group_queue(void);
-/* register form: generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 runs its typed function finalize_battle_sprite_group_queue directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 calls its typed function finalize_battle_sprite_group_queue directly (C values, no guest registers) */
 static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298_pet_menuUpdateAndHandleExit_8005462(void) {
     finalize_battle_sprite_group_queue();
 }
 
 void finish_sprite_group(void);
-/* register form: generated wrapper: sprite_finishGroup_8004590 runs its typed function finish_sprite_group directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_finishGroup_8004590 calls its typed function finish_sprite_group directly (C values, no guest registers) */
 static inline void call_sprite_finishGroup_8004590_pet_menuUpdateAndHandleExit_8005462(void) {
     finish_sprite_group();
 }
@@ -4588,12 +4582,10 @@ static inline call_IsScreenFadeActive_result_pet_menuUpdateAndHandleExit_8005462
     return (call_IsScreenFadeActive_result_pet_menuUpdateAndHandleExit_8005462){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3; } call_copyMemory_8001850_result;
 void copy_init_data_blocks(void);
-/* register form: generated wrapper: copyMemory_8001850 runs its typed function copy_init_data_blocks directly (the adapter's statements, no GUEST_CALL) */
-static inline call_copyMemory_8001850_result call_copyMemory_8001850_pet_menuUpdateAndHandleExit_8005462(void) {
+/* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
+static inline void call_copyMemory_8001850_pet_menuUpdateAndHandleExit_8005462(void) {
     copy_init_data_blocks();
-    return (call_copyMemory_8001850_result){ R3 };
 }
 
 typedef struct { u32 r3; } call_zeroFill_e2009740_result;
@@ -4799,42 +4791,34 @@ static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsSta
     return (call_resetAllGraphicsState_8005F40_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result;
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
-/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C runs its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (the adapter's statements, no GUEST_CALL) */
-static inline call_runSetupStepAndClearWorkArea_8005F6C_result call_runSetupStepAndClearWorkArea_8005F6C_mainState_resetGameAndGoto28_8005524(void) {
+/* generated wrapper: runSetupStepAndClearWorkArea_8005F6C calls its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (C values, no guest registers) */
+static inline void call_runSetupStepAndClearWorkArea_8005F6C_mainState_resetGameAndGoto28_8005524(void) {
     run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
-    return (call_runSetupStepAndClearWorkArea_8005F6C_result){ R2, R3, R4, R5, R6, R7 };
 }
 
 void init_battle_fade_gfx_state(void);
-/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 runs its typed function init_battle_fade_gfx_state directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
 static inline void call_sprite_initBattleFadeGfxState_80027C4(void) {
     init_battle_fade_gfx_state();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result;
 void zero_fill_struct200a6a0(void);
-/* register form: generated wrapper: zeroFill_80024A2 runs its typed function zero_fill_struct200a6a0 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_80024A2_result call_zeroFill_80024A2_mainState_resetGameAndGoto28_8005524(void) {
+/* generated wrapper: zeroFill_80024A2 calls its typed function zero_fill_struct200a6a0 directly (C values, no guest registers) */
+static inline void call_zeroFill_80024A2_mainState_resetGameAndGoto28_8005524(void) {
     zero_fill_struct200a6a0();
-    return (call_zeroFill_80024A2_result){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
 void init_effect_state(void);
-/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962_mainState_resetGameAndGoto28_8005524(void) {
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962_mainState_resetGameAndGoto28_8005524(void) {
     init_effect_state();
-    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_zeroFill_8003AB2_result;
 void init_struct_2001010(void);
-/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2_mainState_resetGameAndGoto28_8005524(void) {
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2_mainState_resetGameAndGoto28_8005524(void) {
     init_struct_2001010();
-    return (call_zeroFill_8003AB2_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result;
@@ -4929,13 +4913,13 @@ static inline call_object_dispatchByType_8003AFA_result_gamestate_runOverworldSc
 }
 
 void sprite_set_render_flush_state(void);
-/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 runs its typed function sprite_set_render_flush_state directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_setRenderFlushState_80027B4 calls its typed function sprite_set_render_flush_state directly (C values, no guest registers) */
 static inline void call_sprite_setRenderFlushState_80027B4_gamestate_runOverworldSceneStep_80055CE(void) {
     sprite_set_render_flush_state();
 }
 
 void sprite_resetPaletteCount(void);
-/* register form: generated wrapper: sprite_resetPaletteCount_800286C runs its typed function sprite_resetPaletteCount directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_resetPaletteCount_800286C calls its typed function sprite_resetPaletteCount directly (C values, no guest registers) */
 static inline void call_sprite_resetPaletteCount_800286C_gamestate_runOverworldSceneStep_80055CE(void) {
     sprite_resetPaletteCount();
 }
@@ -4960,13 +4944,13 @@ static inline call_npc_drawSprites_800467C_result_gamestate_runOverworldSceneSte
 }
 
 void finalize_battle_sprite_group_queue(void);
-/* register form: generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 runs its typed function finalize_battle_sprite_group_queue directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 calls its typed function finalize_battle_sprite_group_queue directly (C values, no guest registers) */
 static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298_gamestate_runOverworldSceneStep_80055CE(void) {
     finalize_battle_sprite_group_queue();
 }
 
 void finish_sprite_group(void);
-/* register form: generated wrapper: sprite_finishGroup_8004590 runs its typed function finish_sprite_group directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_finishGroup_8004590 calls its typed function finish_sprite_group directly (C values, no guest registers) */
 static inline void call_sprite_finishGroup_8004590_gamestate_runOverworldSceneStep_80055CE(void) {
     finish_sprite_group();
 }
@@ -5029,42 +5013,34 @@ static inline call_resetAllGraphicsState_8005F40_result_gamestate_runOverworldSc
     return (call_resetAllGraphicsState_8005F40_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result_gamestate_runOverworldSceneStep_80055CE;
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
-/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C runs its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (the adapter's statements, no GUEST_CALL) */
-static inline call_runSetupStepAndClearWorkArea_8005F6C_result_gamestate_runOverworldSceneStep_80055CE call_runSetupStepAndClearWorkArea_8005F6C_gamestate_runOverworldSceneStep_80055CE(void) {
+/* generated wrapper: runSetupStepAndClearWorkArea_8005F6C calls its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (C values, no guest registers) */
+static inline void call_runSetupStepAndClearWorkArea_8005F6C_gamestate_runOverworldSceneStep_80055CE(void) {
     run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
-    return (call_runSetupStepAndClearWorkArea_8005F6C_result_gamestate_runOverworldSceneStep_80055CE){ R2, R3, R4, R5, R6, R7 };
 }
 
 void init_battle_fade_gfx_state(void);
-/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 runs its typed function init_battle_fade_gfx_state directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
 static inline void call_sprite_initBattleFadeGfxState_80027C4_gamestate_runOverworldSceneStep_80055CE(void) {
     init_battle_fade_gfx_state();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result_gamestate_runOverworldSceneStep_80055CE;
 void zero_fill_struct200a6a0(void);
-/* register form: generated wrapper: zeroFill_80024A2 runs its typed function zero_fill_struct200a6a0 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_80024A2_result_gamestate_runOverworldSceneStep_80055CE call_zeroFill_80024A2_gamestate_runOverworldSceneStep_80055CE(void) {
+/* generated wrapper: zeroFill_80024A2 calls its typed function zero_fill_struct200a6a0 directly (C values, no guest registers) */
+static inline void call_zeroFill_80024A2_gamestate_runOverworldSceneStep_80055CE(void) {
     zero_fill_struct200a6a0();
-    return (call_zeroFill_80024A2_result_gamestate_runOverworldSceneStep_80055CE){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result_gamestate_runOverworldSceneStep_80055CE;
 void init_effect_state(void);
-/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_scenario_initEffectState_8003962_result_gamestate_runOverworldSceneStep_80055CE call_scenario_initEffectState_8003962_gamestate_runOverworldSceneStep_80055CE(void) {
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962_gamestate_runOverworldSceneStep_80055CE(void) {
     init_effect_state();
-    return (call_scenario_initEffectState_8003962_result_gamestate_runOverworldSceneStep_80055CE){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_zeroFill_8003AB2_result_gamestate_runOverworldSceneStep_80055CE;
 void init_struct_2001010(void);
-/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_8003AB2_result_gamestate_runOverworldSceneStep_80055CE call_zeroFill_8003AB2_gamestate_runOverworldSceneStep_80055CE(void) {
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2_gamestate_runOverworldSceneStep_80055CE(void) {
     init_struct_2001010();
-    return (call_zeroFill_8003AB2_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result_gamestate_runOverworldSceneStep_80055CE;
@@ -5422,13 +5398,13 @@ static inline call_object_dispatchByType_8003AFA_result_gameState_tickFrameAndHa
 }
 
 void sprite_set_render_flush_state(void);
-/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 runs its typed function sprite_set_render_flush_state directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_setRenderFlushState_80027B4 calls its typed function sprite_set_render_flush_state directly (C values, no guest registers) */
 static inline void call_sprite_setRenderFlushState_80027B4_gameState_tickFrameAndHandleFadeTransition(void) {
     sprite_set_render_flush_state();
 }
 
 void sprite_resetPaletteCount(void);
-/* register form: generated wrapper: sprite_resetPaletteCount_800286C runs its typed function sprite_resetPaletteCount directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_resetPaletteCount_800286C calls its typed function sprite_resetPaletteCount directly (C values, no guest registers) */
 static inline void call_sprite_resetPaletteCount_800286C_gameState_tickFrameAndHandleFadeTransition(void) {
     sprite_resetPaletteCount();
 }
@@ -5453,13 +5429,13 @@ static inline call_npc_drawSprites_800467C_result_gameState_tickFrameAndHandleFa
 }
 
 void finalize_battle_sprite_group_queue(void);
-/* register form: generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 runs its typed function finalize_battle_sprite_group_queue directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 calls its typed function finalize_battle_sprite_group_queue directly (C values, no guest registers) */
 static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298_gameState_tickFrameAndHandleFadeTransition(void) {
     finalize_battle_sprite_group_queue();
 }
 
 void finish_sprite_group(void);
-/* register form: generated wrapper: sprite_finishGroup_8004590 runs its typed function finish_sprite_group directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_finishGroup_8004590 calls its typed function finish_sprite_group directly (C values, no guest registers) */
 static inline void call_sprite_finishGroup_8004590_gameState_tickFrameAndHandleFadeTransition(void) {
     finish_sprite_group();
 }
@@ -5522,42 +5498,34 @@ static inline call_resetAllGraphicsState_8005F40_result_gameState_tickFrameAndHa
     return (call_resetAllGraphicsState_8005F40_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result_gameState_tickFrameAndHandleFadeTransition;
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
-/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C runs its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (the adapter's statements, no GUEST_CALL) */
-static inline call_runSetupStepAndClearWorkArea_8005F6C_result_gameState_tickFrameAndHandleFadeTransition call_runSetupStepAndClearWorkArea_8005F6C_gameState_tickFrameAndHandleFadeTransition(void) {
+/* generated wrapper: runSetupStepAndClearWorkArea_8005F6C calls its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (C values, no guest registers) */
+static inline void call_runSetupStepAndClearWorkArea_8005F6C_gameState_tickFrameAndHandleFadeTransition(void) {
     run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
-    return (call_runSetupStepAndClearWorkArea_8005F6C_result_gameState_tickFrameAndHandleFadeTransition){ R2, R3, R4, R5, R6, R7 };
 }
 
 void init_battle_fade_gfx_state(void);
-/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 runs its typed function init_battle_fade_gfx_state directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
 static inline void call_sprite_initBattleFadeGfxState_80027C4_gameState_tickFrameAndHandleFadeTransition(void) {
     init_battle_fade_gfx_state();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result_gameState_tickFrameAndHandleFadeTransition;
 void zero_fill_struct200a6a0(void);
-/* register form: generated wrapper: zeroFill_80024A2 runs its typed function zero_fill_struct200a6a0 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_80024A2_result_gameState_tickFrameAndHandleFadeTransition call_zeroFill_80024A2_gameState_tickFrameAndHandleFadeTransition(void) {
+/* generated wrapper: zeroFill_80024A2 calls its typed function zero_fill_struct200a6a0 directly (C values, no guest registers) */
+static inline void call_zeroFill_80024A2_gameState_tickFrameAndHandleFadeTransition(void) {
     zero_fill_struct200a6a0();
-    return (call_zeroFill_80024A2_result_gameState_tickFrameAndHandleFadeTransition){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result_gameState_tickFrameAndHandleFadeTransition;
 void init_effect_state(void);
-/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_scenario_initEffectState_8003962_result_gameState_tickFrameAndHandleFadeTransition call_scenario_initEffectState_8003962_gameState_tickFrameAndHandleFadeTransition(void) {
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962_gameState_tickFrameAndHandleFadeTransition(void) {
     init_effect_state();
-    return (call_scenario_initEffectState_8003962_result_gameState_tickFrameAndHandleFadeTransition){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_zeroFill_8003AB2_result_gameState_tickFrameAndHandleFadeTransition;
 void init_struct_2001010(void);
-/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_8003AB2_result_gameState_tickFrameAndHandleFadeTransition call_zeroFill_8003AB2_gameState_tickFrameAndHandleFadeTransition(void) {
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2_gameState_tickFrameAndHandleFadeTransition(void) {
     init_struct_2001010();
-    return (call_zeroFill_8003AB2_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result_gameState_tickFrameAndHandleFadeTransition;
@@ -5664,13 +5632,13 @@ static inline call_object_dispatchByType_8003AFA_result call_object_dispatchByTy
 }
 
 void sprite_set_render_flush_state(void);
-/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 runs its typed function sprite_set_render_flush_state directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_setRenderFlushState_80027B4 calls its typed function sprite_set_render_flush_state directly (C values, no guest registers) */
 static inline void call_sprite_setRenderFlushState_80027B4(void) {
     sprite_set_render_flush_state();
 }
 
 void sprite_resetPaletteCount(void);
-/* register form: generated wrapper: sprite_resetPaletteCount_800286C runs its typed function sprite_resetPaletteCount directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_resetPaletteCount_800286C calls its typed function sprite_resetPaletteCount directly (C values, no guest registers) */
 static inline void call_sprite_resetPaletteCount_800286C(void) {
     sprite_resetPaletteCount();
 }
@@ -5695,13 +5663,13 @@ static inline call_npc_drawSprites_800467C_result call_npc_drawSprites_800467C_m
 }
 
 void finalize_battle_sprite_group_queue(void);
-/* register form: generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 runs its typed function finalize_battle_sprite_group_queue directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 calls its typed function finalize_battle_sprite_group_queue directly (C values, no guest registers) */
 static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298(void) {
     finalize_battle_sprite_group_queue();
 }
 
 void finish_sprite_group(void);
-/* register form: generated wrapper: sprite_finishGroup_8004590 runs its typed function finish_sprite_group directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sprite_finishGroup_8004590 calls its typed function finish_sprite_group directly (C values, no guest registers) */
 static inline void call_sprite_finishGroup_8004590(void) {
     finish_sprite_group();
 }

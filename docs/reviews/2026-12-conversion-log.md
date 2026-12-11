@@ -103,7 +103,8 @@ runs on the spare after each batch.
 | 2026-12-10 | 50 earlier results; idiomatic 25; unwrap 40 parts (48 wrappers, 40 end with no GUEST_CALL) | 90 | 90 | 87 | 423k | 31% / 42% -> 36% / 42% | cc-89-333: 123 of 123 | d009ff62 |
 | 2026-12-10 | 50 earlier results; idiomatic 25; unwrap 40 parts (269 wrappers, 5 end with no GUEST_CALL) | 115 | 110 | 107 | 880k | 51% / 43% -> 57% / 44% | cc-90-334: 123 of 123 | b945fc98 |
 | 2026-12-10 | 50 earlier results; idiomatic 25; unwrap 40 parts (179 wrappers, 2 end with no GUEST_CALL) | 115 | 114 | 111 | 710k | 73% / 45% -> 78% / 46% | cc-91-335: 123 of 123 | 8a445135 |
-| 2026-12-10 | 50 earlier results; idiomatic 25; unwrap 40 parts (129 wrappers, 1 end with no GUEST_CALL) | 115 | 115 | 89 | 729k | 22% / 49% -> 22% / 49% | cc-92-336: 123 of 123 | PENDING-92 |
+| 2026-12-10 | 50 earlier results; idiomatic 25; unwrap 40 parts (129 wrappers, 1 end with no GUEST_CALL) | 115 | 115 | 89 | 729k | 22% / 49% -> 22% / 49% | cc-92-336: 123 of 123 | 75574af6 |
+| 2026-12-10 | 50 earlier results; idiomatic 25; unwrap 40 parts (129 wrappers, 13 end with no GUEST_CALL) | 115 | 113 | 110 | 856k | 22% / 49% -> 23% / 49% | cc-93-337: 123 of 123 | PENDING-93 |
 Notes
 - Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.

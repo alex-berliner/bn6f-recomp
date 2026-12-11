@@ -1443,34 +1443,22 @@ static inline call_sub_8123360_result call_sub_8123360(void) {
     return (call_sub_8123360_result){ R0, R4 };
 }
 
-typedef struct { u32 r4, r5, r7; } call_registry_setEntryStatusByKey_8119C74_result;
 void registry_set_entry_status(u32 key, u32 flag);
-/* register form: generated wrapper: registry_setEntryStatusByKey_8119C74 runs its typed function registry_set_entry_status directly (the adapter's statements, no GUEST_CALL) */
-static inline call_registry_setEntryStatusByKey_8119C74_result call_registry_setEntryStatusByKey_8119C74(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    registry_set_entry_status(R1, R0);
-    return (call_registry_setEntryStatusByKey_8119C74_result){ R4, R5, R7 };
+/* generated wrapper: registry_setEntryStatusByKey_8119C74 calls its typed function registry_set_entry_status directly (C values, no guest registers) */
+static inline void call_registry_setEntryStatusByKey_8119C74(u32 flag, u32 key) {
+    registry_set_entry_status(key, flag);
 }
 
-typedef struct { u32 r5, r7; } call_sub_811BED4_result;
 void set_object_state_byte(u32 enable_flag, u32 object_id);
-/* register form: generated wrapper: struct_setRecordStatusByKind_811BED4 runs its typed function set_object_state_byte directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_811BED4_result call_sub_811BED4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    set_object_state_byte(R0, R1);
-    return (call_sub_811BED4_result){ R5, R7 };
+/* generated wrapper: struct_setRecordStatusByKind_811BED4 calls its typed function set_object_state_byte directly (C values, no guest registers) */
+static inline void call_sub_811BED4(u32 enable_flag, u32 object_id) {
+    set_object_state_byte(enable_flag, object_id);
 }
 
-typedef struct { u32 r5, r7; } call_sub_811B48C_result;
 void store_status_byte(u32 flag, u32 target);
-/* register form: generated wrapper: sub_811B48C runs its typed function store_status_byte directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_811B48C_result call_sub_811B48C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    store_status_byte(R0, R1);
-    return (call_sub_811B48C_result){ R5, R7 };
+/* generated wrapper: sub_811B48C calls its typed function store_status_byte directly (C values, no guest registers) */
+static inline void call_sub_811B48C(u32 flag, u32 target) {
+    store_status_byte(flag, target);
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_battle_petNaviDisplayUpdate_8126CC0;
@@ -1480,18 +1468,10 @@ static inline call_battle_updateEStructSprites_80465F8_result_battle_petNaviDisp
     return (call_battle_updateEStructSprites_80465F8_result_battle_petNaviDisplayUpdate_8126CC0){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r7; } call_scoreboard_buildScoreBcdTilemap_8120900_result;
 void build_bcd_tilemap(u32 tile_map, u32 val1, u32 val2, u32 base_id, u32 bg_j, u32 bg_i);
-/* register form: generated wrapper: scoreboard_buildScoreBcdTilemap_8120900 runs its typed function build_bcd_tilemap directly (the adapter's statements, no GUEST_CALL) */
-static inline call_scoreboard_buildScoreBcdTilemap_8120900_result call_scoreboard_buildScoreBcdTilemap_8120900(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    build_bcd_tilemap(R0, R1, R2, R3, R4, R6);
-    return (call_scoreboard_buildScoreBcdTilemap_8120900_result){ R5, R7 };
+/* generated wrapper: scoreboard_buildScoreBcdTilemap_8120900 calls its typed function build_bcd_tilemap directly (C values, no guest registers) */
+static inline void call_scoreboard_buildScoreBcdTilemap_8120900(u32 tile_map, u32 val1, u32 val2, u32 base_id, u32 bg_j, u32 bg_i) {
+    build_bcd_tilemap(tile_map, val1, val2, base_id, bg_j, bg_i);
 }
 
 typedef struct { u32 r5, r7; } call_sub_8127060_result;

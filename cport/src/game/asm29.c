@@ -8358,12 +8358,9 @@ Next getRandomFadeLevel(void) {
 /* ── battle_getDirTowardPoint ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 angle_octant(u32 dx, u32 dy);
-/* register form: generated wrapper: battle_calcAngleOctant_800118A runs its typed function angle_octant directly (the adapter's statements, no GUEST_CALL) */
-static inline u32 call_battle_calcAngleOctant_800118A_battle_getDirTowardPoint(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    R0 = angle_octant(R0, R1);
-    return R0;
+/* generated wrapper: battle_calcAngleOctant_800118A calls its typed function angle_octant directly (C values, no guest registers) */
+static inline u32 call_battle_calcAngleOctant_800118A_battle_getDirTowardPoint(u32 dx, u32 dy) {
+    return angle_octant(dx, dy);
 }
 
 /* battle_getDirTowardPoint: 080A8518-080A8548 THUMB

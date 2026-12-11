@@ -325,6 +325,109 @@ Next t4_0xa_80E10A4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_whiteFlashUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_battle_isPaused_result_battle_whiteFlashUpdate;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_battle_whiteFlashUpdate call_battle_isPaused_battle_whiteFlashUpdate(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_battle_whiteFlashUpdate){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_battle_isTimeStop_result_battle_whiteFlashUpdate;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_whiteFlashUpdate call_battle_isTimeStop_battle_whiteFlashUpdate(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_whiteFlashUpdate){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3, r5, r6, r7; bool z, n, c, v; } call_palette_fillSoftwareSlot_8002378_result;
+/* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
+static inline call_palette_fillSoftwareSlot_8002378_result call_palette_fillSoftwareSlot_8002378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(palette_fillSoftwareSlot_8002378);
+    return (call_palette_fillSoftwareSlot_8002378_result){ R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: Terminate_ePalette20097a0_Transform has no typed C interface yet */
+static inline void call_Terminate_ePalette20097a0_Transform(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(Terminate_ePalette20097a0_Transform);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_whiteFlashUpdate;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battle_whiteFlashUpdate call_object_freeMemory_battle_whiteFlashUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battle_whiteFlashUpdate){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Param3 bit: the flash keeps running through pause and time stop. */
+#define WHITE_FLASH_IGNORES_PAUSE 0x2
+
+/* Software palette slots that the flash overrides. */
+#define WHITE_FLASH_SLOT_A 0x14
+#define WHITE_FLASH_SLOT_B 0x15
+
+#define WHITE_FLASH_COLOR 0x7FFF
+
+/* True if the flash must be hidden (and its timer frozen) because the battle
+ * is paused or time is stopped. */
+static bool white_flash_is_suspended(u32 object) {
+    if (LD8(object + oBattleObject_Param3) & WHITE_FLASH_IGNORES_PAUSE)
+        return false;
+    if (!call_battle_isPaused_battle_whiteFlashUpdate().z)
+        return true;
+    if (LD8(object + oBattleObject_Param3) & WHITE_FLASH_IGNORES_PAUSE)
+        return false;
+    return !call_battle_isTimeStop_battle_whiteFlashUpdate().z;
+}
+
+/* Per-frame update of the screen's white flash effect object.
+ * Param2 holds the flash duration in frames. */
+static void update_white_flash(u32 object) {
+    if (white_flash_is_suspended(object)) {
+        /* Refill both slots with color 0 while suspended. */
+        call_palette_fillSoftwareSlot_8002378(0, 0, 9, WHITE_FLASH_SLOT_A, A_iPalette3001B60);
+        call_palette_fillSoftwareSlot_8002378(0, 0, 9, WHITE_FLASH_SLOT_B, A_iPallete3001750);
+        return;
+    }
+
+    if (LD8(object + oBattleObject_CurState) == 0) {
+        /* First frame: start the countdown. */
+        ST16(object + oBattleObject_Timer2, LD8(object + oBattleObject_Param2));
+        ST16(object + oBattleObject_Timer, 0);
+        ST8(object + oBattleObject_CurState, CUR_STATE_UPDATE);
+    }
+
+    s32 frames_left = (s32)LD16(object + oBattleObject_Timer2) - 1;
+    ST16(object + oBattleObject_Timer2, frames_left);
+
+    if (frames_left >= 0) {
+        /* Still flashing: paint both slots white. */
+        call_palette_fillSoftwareSlot_8002378(0, WHITE_FLASH_COLOR, 0xF, WHITE_FLASH_SLOT_A,
+                                              A_iPalette3001B60);
+        call_palette_fillSoftwareSlot_8002378(0, WHITE_FLASH_COLOR, 0xF, WHITE_FLASH_SLOT_B,
+                                              A_iPallete3001750);
+    } else {
+        /* Flash over: drop the palette transforms and free the object. */
+        call_Terminate_ePalette20097a0_Transform(WHITE_FLASH_SLOT_A);
+        call_Terminate_ePalette20097a0_Transform(WHITE_FLASH_SLOT_B);
+        call_object_freeMemory_battle_whiteFlashUpdate(object);
+    }
+}
+
+/* battle_whiteFlashUpdate(r5 = effect object) */
+Next battle_whiteFlashUpdate(void) {
+    update_white_flash(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnExtraVarsObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_object_spawnType4_result_battle_spawnExtraVarsObject;
@@ -1283,13 +1386,9 @@ Next battle_ai_findEnemyTargets_80E1670(void) {
 /* ── battleObject_computeMoveTargetPanel_80E16CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battle_aiIterateOverBattleObjectsByRow(u32 row_bits, u32 r6, u32 list_ptr);
-/* register form: generated wrapper: battle_aiIterateOverBattleObjectsByRow_80E1704 runs its typed function battle_aiIterateOverBattleObjectsByRow directly (the adapter's statements, no GUEST_CALL) */
-static inline u32 call_battle_aiIterateOverBattleObjectsByRow_80E1704(u32 r4, u32 r6, u32 r7) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    R0 = battle_aiIterateOverBattleObjectsByRow(R4, R6, R7);
-    return R0;
+/* generated wrapper: battle_aiIterateOverBattleObjectsByRow_80E1704 calls its typed function battle_aiIterateOverBattleObjectsByRow directly (C values, no guest registers) */
+static inline u32 call_battle_aiIterateOverBattleObjectsByRow_80E1704(u32 row_bits, u32 r6, u32 list_ptr) {
+    return battle_aiIterateOverBattleObjectsByRow(row_bits, r6, list_ptr);
 }
 
 /* Packed panel specifier built by the helper below and handed to the row
@@ -2813,6 +2912,162 @@ Next battle_initSweepObstacle(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_panelTrailStepUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_battle_panelTrailStepUpdate;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result_battle_panelTrailStepUpdate call_object_getCoordinatesForPanels_battle_panelTrailStepUpdate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result_battle_panelTrailStepUpdate){ R0, R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_panelTrailStepUpdate;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_battle_panelTrailStepUpdate call_spawn_t1_0x0_EffectObject_battle_panelTrailStepUpdate(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_battle_panelTrailStepUpdate){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r10; bool z, n, c, v; } call_PlaySoundEffect_result_battle_panelTrailStepUpdate;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_panelTrailStepUpdate call_PlaySoundEffect_battle_panelTrailStepUpdate(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_panelTrailStepUpdate){ R1, R2, R3, R5, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80E1D7A_result;
+/* register form: generated wrapper: sub_80E1D7A has no typed C interface yet */
+static inline call_sub_80E1D7A_result call_sub_80E1D7A(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(sub_80E1D7A);
+    return (call_sub_80E1D7A_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+#define TRAIL_STEP_FRAMES 8
+#define TRAIL_PANEL_LIST  0x68   /* object offset of the packed panel bytes (row << 4 | column) */
+
+typedef struct {
+    u32 r0, r1;
+    u32 flagValue;               /* value that gives the final N/Z flags */
+    u32 addA, addB;              /* addA + addB gives the final C/V flags */
+} TrailStepResult;
+
+/* Choose ADDS operands that produce the wanted carry and overflow. */
+static void set_carry_overflow(TrailStepResult *result, bool carry, bool overflow) {
+    if (carry && overflow) {
+        result->addA = 0x80000000u;
+        result->addB = 0x80000000u;
+    } else if (carry) {
+        result->addA = 0xFFFFFFFFu;
+        result->addB = 1;
+    } else if (overflow) {
+        result->addA = 0x7FFFFFFFu;
+        result->addB = 1;
+    } else {
+        result->addA = 0;
+        result->addB = 0;
+    }
+}
+
+/* Ask the trail's own callback whether this panel gets an effect.
+ * Also reports the carry and overflow flags the callback leaves behind. */
+static u32 call_panel_check(u32 address, u32 column, u32 row, bool *carry, bool *overflow) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = column;
+    R1 = row;
+    GUEST_CALL_ADDR(address);
+    *carry = CARRY_FLAG();
+    *overflow = OVERFLOW_FLAG();
+    return R0;
+}
+
+/* Every 8 frames, step to the next panel of the trail (counting down through the list)
+ * and spawn its effect there. The object is destroyed once the list is used up. */
+static TrailStepResult panel_trail_step_update(u32 obj, u32 r1) {
+    TrailStepResult result;
+    u32 oldTimer = LD16(obj + oBattleObject_Timer);
+    u32 timer = oldTimer - 1;
+
+    ST16(obj + oBattleObject_Timer, timer);
+    if (timer != 0) {
+        result.r0 = timer;
+        result.r1 = r1;
+        result.flagValue = timer;
+        set_carry_overflow(&result, oldTimer >= 1, false);
+        return result;
+    }
+    ST16(obj + oBattleObject_Timer, TRAIL_STEP_FRAMES);
+
+    u32 oldRemaining = LD32(obj + (oBattleObject_ExtraVars + 4));
+    u32 remaining = oldRemaining - 1;
+    ST32(obj + (oBattleObject_ExtraVars + 4), remaining);
+    if ((s32)remaining < 0) {
+        ST8(obj + oBattleObject_CurState, CUR_STATE_DESTROY);
+        result.r0 = CUR_STATE_DESTROY;
+        result.r1 = r1;
+        result.flagValue = CUR_STATE_DESTROY;
+        set_carry_overflow(&result, oldRemaining >= 1, oldRemaining == 0x80000000u);
+        return result;
+    }
+
+    u32 panel = LD8(obj + TRAIL_PANEL_LIST + remaining);
+    u32 column = panel & 7;
+    u32 row = panel >> 4;
+
+    u32 params = LD32(obj + oBattleObject_ExtraVars);
+    bool carry, overflow;
+    if (call_panel_check(LD32(params + 0x14), column, row, &carry, &overflow) == 0) {
+        result.r0 = column;
+        result.r1 = row;
+        result.flagValue = 0;
+        set_carry_overflow(&result, carry, overflow);
+        return result;
+    }
+
+    call_object_getCoordinatesForPanels_result_battle_panelTrailStepUpdate pos =
+        call_object_getCoordinatesForPanels_battle_panelTrailStepUpdate(column, row);
+
+    call_PlaySoundEffect_result_battle_panelTrailStepUpdate sound;
+    if (LD8(obj + oBattleObject_Param1) != 2) {
+        call_spawn_t1_0x0_EffectObject_result_battle_panelTrailStepUpdate effect =
+            call_spawn_t1_0x0_EffectObject_battle_panelTrailStepUpdate(pos.r0, pos.r1, 0, 2);
+        result.r0 = 0x97;
+        sound = call_PlaySoundEffect_battle_panelTrailStepUpdate(0x97, effect.r2);
+    } else {
+        call_sub_80E1D7A_result effect = call_sub_80E1D7A(pos.r0, pos.r1, 0, 1);
+        result.r0 = 0x90;
+        sound = call_PlaySoundEffect_battle_panelTrailStepUpdate(0x90, effect.r2);
+    }
+
+    /* the sound call's flags are the final ones */
+    result.r1 = sound.r1;
+    result.flagValue = sound.z ? 0 : (sound.n ? 0x80000000u : 1);
+    set_carry_overflow(&result, sound.c, sound.v);
+    return result;
+}
+
+/* battle_panelTrailStepUpdate(r5 = effect object); r4, r6 and r7 are preserved */
+Next battle_panelTrailStepUpdate(void) {
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    TrailStepResult result = panel_trail_step_update(R5, R1);
+    R4 = savedR4, R6 = savedR6, R7 = savedR7;
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_ADD(result.addA, result.addB);
+    SET_FLAGS_NZ(result.flagValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_collectShuffledMatchingPanels ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_battle_collectShuffledMatchingPanels;
@@ -2914,6 +3169,59 @@ Next battle_collectShuffledMatchingPanels(void) {
     R3 = result.r3;
     R4 = result.r4;
     SET_FLAGS_ADD(result.flag_a, result.flag_b);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnType30Linked ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnType30Linked;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_spawnType30Linked call_object_spawnType4_battle_spawnType30Linked(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_spawnType30Linked){ R1, R2, R4, R5, R6, R7 };
+}
+
+/* Object ID passed to object_spawnType4 */
+#define LINKED_TYPE4_OBJECT_ID 0x1E
+
+typedef struct {
+    u32 object; /* the new object, or 0 if none could be spawned */
+    u32 r1;     /* r1 as the function leaves it */
+} LinkedSpawn;
+
+/* Spawn a type-4 object belonging to `parent`: it takes the parent's alliance
+ * and keeps `related` as its first related object. */
+static LinkedSpawn spawn_linked_object(u32 r1, u32 r2, u32 related, u32 r4, u32 parent) {
+    call_object_spawnType4_result_battle_spawnType30Linked spawned =
+        call_object_spawnType4_battle_spawnType30Linked(LINKED_TYPE4_OBJECT_ID, r1, r2, related, r4);
+    LinkedSpawn result;
+
+    result.object = spawned.r5;
+    result.r1 = spawned.r1;
+
+    if (result.object != 0) {
+        u8 alliance = LD8(parent + oBattleObject_Alliance);
+        ST8(result.object + oBattleObject_Alliance, alliance);
+        ST32(result.object + oBattleObject_RelatedObject1Ptr, related);
+        result.r1 = alliance;
+    }
+    return result;
+}
+
+/* battle_spawnType30Linked(r1, r2, r3 = related object, r4, r5 = parent object) */
+Next battle_spawnType30Linked(void) {
+    u32 related = R3;
+    u32 parent = R5;
+    LinkedSpawn spawn = spawn_linked_object(R1, R2, related, R4, parent);
+    R1 = spawn.r1;
+    R3 = related; /* r3 and r5 are saved across the spawn call */
+    R5 = parent;
+    SET_FLAGS_ADD(spawn.object, 0); /* C and V clear */
     RETURN_TO_CALLER();
 }
 

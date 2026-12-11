@@ -1227,12 +1227,10 @@ static inline call_TestEventFlag_result_soulWeapons_apply_8142510 call_TestEvent
     return (call_TestEventFlag_result_soulWeapons_apply_8142510){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r7; } call_getSoulWeaponsMapParam_result_soulWeapons_apply_8142510;
 u32 soul_weapons_map_param(void);
-/* register form: generated wrapper: getSoulWeaponsMapParam runs its typed function soul_weapons_map_param directly (the adapter's statements, no GUEST_CALL) */
-static inline call_getSoulWeaponsMapParam_result_soulWeapons_apply_8142510 call_getSoulWeaponsMapParam_soulWeapons_apply_8142510(void) {
-    R0 = soul_weapons_map_param();
-    return (call_getSoulWeaponsMapParam_result_soulWeapons_apply_8142510){ R7 };
+/* generated wrapper: getSoulWeaponsMapParam calls its typed function soul_weapons_map_param directly (C values, no guest registers) */
+static inline void call_getSoulWeaponsMapParam_soulWeapons_apply_8142510(void) {
+    soul_weapons_map_param();
 }
 
 typedef struct { u32 r1, r3; bool z, n, v; } call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510;
@@ -1289,12 +1287,10 @@ static inline call_SpawnOverworldMapObject_result_soulWeapons_apply_8142510 call
     return (call_SpawnOverworldMapObject_result_soulWeapons_apply_8142510){ R2 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_scenarioEffectAdvanceStep_8142178_result;
 void scenario_effect_advance_step(void);
-/* register form: generated wrapper: scenarioEffectAdvanceStep_8142178 runs its typed function scenario_effect_advance_step directly (the adapter's statements, no GUEST_CALL) */
-static inline call_scenarioEffectAdvanceStep_8142178_result call_scenarioEffectAdvanceStep_8142178(void) {
+/* generated wrapper: scenarioEffectAdvanceStep_8142178 calls its typed function scenario_effect_advance_step directly (C values, no guest registers) */
+static inline void call_scenarioEffectAdvanceStep_8142178(void) {
     scenario_effect_advance_step();
-    return (call_scenarioEffectAdvanceStep_8142178_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r1, r3; } call_ClearEventFlag_result_soulWeapons_apply_8142510;
@@ -1306,7 +1302,7 @@ static inline call_ClearEventFlag_result_soulWeapons_apply_8142510 call_ClearEve
 }
 
 void set_event_flag_e17_b0_f7(void);
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 runs its typed function set_event_flag_e17_b0_f7 directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
 static inline void call_reqBBS_setFlag_e17b0f7_8140A00_soulWeapons_apply_8142510(void) {
     set_event_flag_e17_b0_f7();
 }
@@ -2606,10 +2602,9 @@ Next ow_redrawMapTilemapsCb(void) {
 /* ── ow_calcMapTileOffset_8142D58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 ow_getAreaMapTilesOffset_impl(void);
-/* register form: generated wrapper: ow_getAreaMapTilesOffset runs its typed function ow_getAreaMapTilesOffset_impl directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: ow_getAreaMapTilesOffset calls its typed function ow_getAreaMapTilesOffset_impl directly (C values, no guest registers) */
 static inline u32 call_ow_getAreaMapTilesOffset(void) {
-    R0 = ow_getAreaMapTilesOffset_impl();
-    return R0;
+    return ow_getAreaMapTilesOffset_impl();
 }
 
 /* Compute the byte offset within the area map tile array for the current

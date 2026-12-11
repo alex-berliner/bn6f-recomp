@@ -1336,13 +1336,10 @@ Next battle_initSlotsOrderPhaseB_80133EC(void) {
 
 /* ── battle_InitNaviStatsByIndex_8013422 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4; } call_initNaviStats_WithDefaultStatsMaybe_8013438_result;
 void init_navi_stats(u32 stats);
-/* register form: generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 runs its typed function init_navi_stats directly (the adapter's statements, no GUEST_CALL) */
-static inline call_initNaviStats_WithDefaultStatsMaybe_8013438_result call_initNaviStats_WithDefaultStatsMaybe_8013438(u32 r0) {
-    R0 = r0;
-    init_navi_stats(R0);
-    return (call_initNaviStats_WithDefaultStatsMaybe_8013438_result){ R3, R4 };
+/* generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 calls its typed function init_navi_stats directly (C values, no guest registers) */
+static inline void call_initNaviStats_WithDefaultStatsMaybe_8013438(u32 stats) {
+    init_navi_stats(stats);
 }
 
 /* Navi stats records are 0x64 bytes each, starting at eBattleNaviStats0.
@@ -1833,11 +1830,9 @@ Next GetBattleNaviStatsHword_AllianceFromBattleObject(void) {
 /* ── SetCurPETNaviStatsByte ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_navi_stats_index(u32 pet_navi);
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi runs its typed function get_navi_stats_index directly (the adapter's statements, no GUEST_CALL) */
-static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsByte(u32 r0) {
-    R0 = r0;
-    R0 = get_navi_stats_index(R0);
-    return R0;
+/* generated wrapper: GetNaviStatsIndexGivenCurPETNavi calls its typed function get_navi_stats_index directly (C values, no guest registers) */
+static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsByte(u32 pet_navi) {
+    return get_navi_stats_index(pet_navi);
 }
 
 /* Navi stat record addressed by a PET-navi index: the scaled index and the record's address. */
@@ -1875,11 +1870,9 @@ Next SetCurPETNaviStatsByte(void) {
 /* ── GetCurPETNaviStatsByte ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_navi_stats_index(u32 pet_navi);
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi runs its typed function get_navi_stats_index directly (the adapter's statements, no GUEST_CALL) */
-static inline u32 call_GetNaviStatsIndexGivenCurPETNavi(u32 r0) {
-    R0 = r0;
-    R0 = get_navi_stats_index(R0);
-    return R0;
+/* generated wrapper: GetNaviStatsIndexGivenCurPETNavi calls its typed function get_navi_stats_index directly (C values, no guest registers) */
+static inline u32 call_GetNaviStatsIndexGivenCurPETNavi(u32 pet_navi) {
+    return get_navi_stats_index(pet_navi);
 }
 
 /* GetCurPETNaviStatsByte: returns the byte at byte_offset inside the NaviStats entry
@@ -1916,11 +1909,9 @@ Next GetCurPETNaviStatsByte(void) {
 /* ── SetCurPETNaviStatsHword ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_navi_stats_index(u32 pet_navi);
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi runs its typed function get_navi_stats_index directly (the adapter's statements, no GUEST_CALL) */
-static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsHword(u32 r0) {
-    R0 = r0;
-    R0 = get_navi_stats_index(R0);
-    return R0;
+/* generated wrapper: GetNaviStatsIndexGivenCurPETNavi calls its typed function get_navi_stats_index directly (C values, no guest registers) */
+static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsHword(u32 pet_navi) {
+    return get_navi_stats_index(pet_navi);
 }
 
 /* Result of locating a PET navi's stats entry: the byte offset of the entry
@@ -1958,11 +1949,9 @@ Next SetCurPETNaviStatsHword(void) {
 /* ── GetCurPETNaviStatsHword ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_navi_stats_index(u32 pet_navi);
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi runs its typed function get_navi_stats_index directly (the adapter's statements, no GUEST_CALL) */
-static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_GetCurPETNaviStatsHword(u32 r0) {
-    R0 = r0;
-    R0 = get_navi_stats_index(R0);
-    return R0;
+/* generated wrapper: GetNaviStatsIndexGivenCurPETNavi calls its typed function get_navi_stats_index directly (C values, no guest registers) */
+static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_GetCurPETNaviStatsHword(u32 pet_navi) {
+    return get_navi_stats_index(pet_navi);
 }
 
 /* Result of get_cur_pet_navi_stats_hword: the stat value and the address of the

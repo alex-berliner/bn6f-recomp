@@ -389,12 +389,10 @@ static inline call_sub_8084180_result call_sub_8084180(u32 r5) {
     return (call_sub_8084180_result){ R2, R4, R7 };
 }
 
-typedef struct { u32 r1, r3; } call_reqBBS_setFlag_e17b0f7_8140A00_result;
 void set_event_flag_e17_b0_f7(void);
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 runs its typed function set_event_flag_e17_b0_f7 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_reqBBS_setFlag_e17b0f7_8140A00_result call_reqBBS_setFlag_e17b0f7_8140A00(void) {
+/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
+static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
-    return (call_reqBBS_setFlag_e17b0f7_8140A00_result){ R1, R3 };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r8, r9, r10, r11, r12; } call_sub_8083F80_result;
@@ -407,13 +405,10 @@ static inline call_sub_8083F80_result call_sub_8083F80(u32 r0, u32 r5, u32 r7) {
     return (call_sub_8083F80_result){ R2, R3, R4, R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_load_gfx_anim_8083FC0_result;
 void step_staged_gfx_anim(u32 obj);
-/* register form: generated wrapper: load_gfx_anim_8083FC0 runs its typed function step_staged_gfx_anim directly (the adapter's statements, no GUEST_CALL) */
-static inline call_load_gfx_anim_8083FC0_result call_load_gfx_anim_8083FC0(u32 r5) {
-    R5 = r5;
-    step_staged_gfx_anim(R5);
-    return (call_load_gfx_anim_8083FC0_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
+/* generated wrapper: load_gfx_anim_8083FC0 calls its typed function step_staged_gfx_anim directly (C values, no guest registers) */
+static inline void call_load_gfx_anim_8083FC0(u32 obj) {
+    step_staged_gfx_anim(obj);
 }
 
 typedef struct { u32 r2, r3, r4, r5; } call_sub_8084214_result;
@@ -441,12 +436,10 @@ static inline call_load_gfx_anim_8083FFC_result call_load_gfx_anim_8083FFC(u32 r
     return (call_load_gfx_anim_8083FFC_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r5, r8, r9, r10, r11, r12; } call_load_gfx_anim_8084068_result;
 void load_two_gfx_anims(void);
-/* register form: generated wrapper: load_gfx_anim_8084068 runs its typed function load_two_gfx_anims directly (the adapter's statements, no GUEST_CALL) */
-static inline call_load_gfx_anim_8084068_result call_load_gfx_anim_8084068(void) {
+/* generated wrapper: load_gfx_anim_8084068 calls its typed function load_two_gfx_anims directly (C values, no guest registers) */
+static inline void call_load_gfx_anim_8084068(void) {
     load_two_gfx_anims();
-    return (call_load_gfx_anim_8084068_result){ R2, R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r1, r3; } call_reqBBS_clearFlag_8140A0C_result;

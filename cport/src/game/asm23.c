@@ -227,8 +227,8 @@ Next sub_80896B0(void) {
 
 /* ── battle_scenarioEffectInputStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5, r7, r10; bool z, n; } call_battleObject_scenarioEffectInputHandler_8089704_result;
-u32 handle_scenario_effect_input(u32 toolkit, u32 r2);
+typedef struct { u32 action, temp1, temp2, temp3, stateObject, mapObjectTrio, toolkit; bool z, n; } call_battleObject_scenarioEffectInputHandler_8089704_result;
+u32 handle_scenario_effect_input(u32 toolkit, u32 buttonInput);
 /* register form: generated wrapper: battleObject_scenarioEffectInputHandler_8089704 runs its typed function handle_scenario_effect_input directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_battleObject_scenarioEffectInputHandler_8089704(u32 r2) {
     R2 = r2;
@@ -237,7 +237,7 @@ static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_b
     return (call_battleObject_scenarioEffectInputHandler_8089704_result){ R0, R1, R2, R3, R5, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r5; } call_camera_startCutsceneScript_result;
+typedef struct { u32 scratch, stateObject; } call_camera_startCutsceneScript_result;
 void start_cutscene_script(u32 cameraState, u32 mapObjectTrio);
 /* register form: generated wrapper: camera_startCutsceneScript runs its typed function start_cutscene_script directly (the adapter's statements, no GUEST_CALL) */
 static inline call_camera_startCutsceneScript_result call_camera_startCutsceneScript(u32 r5, u32 r7) {
@@ -247,7 +247,7 @@ static inline call_camera_startCutsceneScript_result call_camera_startCutsceneSc
     return (call_camera_startCutsceneScript_result){ R2, R5 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep;
+typedef struct { u32 scratch1, scratch2, scratch3, stateObject; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep;
 u32 clear_entry_and_make_unscalable(u32 index, u32 saved_r5);
 /* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC runs its typed function clear_entry_and_make_unscalable directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_scenarioEffectInputStep(u32 r0) {
@@ -256,7 +256,7 @@ static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_
     return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep){ R1, R2, R3, R5 };
 }
 
-typedef struct { u32 r1, r2, r3; } call_cutscene_startCameraScript_result;
+typedef struct { u32 scratch1, scratch2, scratch3; } call_cutscene_startCameraScript_result;
 void start_cutscene_camera_script(void);
 /* register form: generated wrapper: cutscene_startCameraScript runs its typed function start_cutscene_camera_script directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_startCameraScript_result call_cutscene_startCameraScript(u32 r5) {
@@ -267,41 +267,45 @@ static inline call_cutscene_startCameraScript_result call_cutscene_startCameraSc
 
 /* battle_scenarioEffectInputStep: 080896D4-08089704 THUMB, bn6f asm23.s:949
  *
- * Runs the scenario-effect input handler and dispatches on its result:
+ * Runs the scenario-effect input handler and dispatches on its action code:
  *   Z set (no input)       -> nothing
- *   result 1               -> start the cutscene camera script
- *   result 2               -> set the state byte to 0x10
+ *   action 1               -> start the cutscene camera script
+ *   action 2               -> set the state byte to 0x10
  *   anything else          -> start the cutscene script, clear the entry flag,
  *                             and set the state byte to 0x18
- * The state byte lives at the r5 pointer, and r5/r7 come back from the
- * handler, so later calls and the store use the values the callees left.
+ * The state object comes back from the handler, and the later calls and the
+ * store use the values the callees left behind.
  */
-static void scenario_effect_input_step(u32 r2) {
+static void scenario_effect_input_step(u32 buttonInput) {
     call_battleObject_scenarioEffectInputHandler_8089704_result handler =
-        call_battleObject_scenarioEffectInputHandler_8089704(r2);
+        call_battleObject_scenarioEffectInputHandler_8089704(buttonInput);
 
     if (handler.z)
         return;
 
-    if (handler.r0 == 1) {
-        call_cutscene_startCameraScript(handler.r5);
+    if (handler.action == 1) {
+        call_cutscene_startCameraScript(handler.stateObject);
         return;
     }
 
-    if (handler.r0 == 2) {
-        ST8(handler.r5, 0x10);
+    if (handler.action == 2) {
+        ST8(handler.stateObject, 0x10);
         return;
     }
 
-    call_camera_startCutsceneScript(handler.r5, handler.r7);
+    call_camera_startCutsceneScript(handler.stateObject, handler.mapObjectTrio);
     call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep cleared =
         call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_scenarioEffectInputStep(1);
-    ST8(cleared.r5, 0x18);
+    ST8(cleared.stateObject, 0x18);
 }
 
-/* battle_scenarioEffectInputStep(r2) -> r0 = 1 always */
+/* battle_scenarioEffectInputStep(r2) -> r0 = 1 always; r5 and r7 are restored to their entry values */
 Next battle_scenarioEffectInputStep(void) {
+    u32 entryR5 = R5;
+    u32 entryR7 = R7;
     scenario_effect_input_step(R2);
+    R5 = entryR5;
+    R7 = entryR7;
     R0 = 1;
     RETURN_TO_CALLER();
 }

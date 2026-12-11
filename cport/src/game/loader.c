@@ -367,14 +367,10 @@ Next CentralTown_SpawnMapObjectsForMap(void) {
 
 /* ── CyberAcademy_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_CyberAcademy_EnterMapGroup;
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_initMapTilesState_803037c_result_CyberAcademy_EnterMapGroup call_initMapTilesState_803037c_CyberAcademy_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    init_map_tiles_state(R0, R1);
-    return (call_initMapTilesState_803037c_result_CyberAcademy_EnterMapGroup){ R5, R8, R9, R12 };
+/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
+static inline void call_initMapTilesState_803037c_CyberAcademy_EnterMapGroup(u32 map_group, u32 map_number) {
+    init_map_tiles_state(map_group, map_number);
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_CyberAcademy_EnterMapGroup;
@@ -398,12 +394,10 @@ static inline call_camera_init_802FF4C_result_CyberAcademy_EnterMapGroup call_ca
     return (call_camera_init_802FF4C_result_CyberAcademy_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_CyberAcademy_EnterMapGroup;
 void decomp_and_copy_map_tiles(void);
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
-static inline call_decompAndCopyMapTiles_8030472_result_CyberAcademy_EnterMapGroup call_decompAndCopyMapTiles_8030472_CyberAcademy_EnterMapGroup(void) {
+/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
+static inline void call_decompAndCopyMapTiles_8030472_CyberAcademy_EnterMapGroup(void) {
     decomp_and_copy_map_tiles();
-    return (call_decompAndCopyMapTiles_8030472_result_CyberAcademy_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_CyberAcademy_EnterMapGroup;
@@ -1073,14 +1067,10 @@ Next SkyTown_SpawnMapObjectsForMap(void) {
 
 /* ── ExpoSite_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_ExpoSite_EnterMapGroup;
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_initMapTilesState_803037c_result_ExpoSite_EnterMapGroup call_initMapTilesState_803037c_ExpoSite_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    init_map_tiles_state(R0, R1);
-    return (call_initMapTilesState_803037c_result_ExpoSite_EnterMapGroup){ R5, R8, R9, R12 };
+/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
+static inline void call_initMapTilesState_803037c_ExpoSite_EnterMapGroup(u32 map_group, u32 map_number) {
+    init_map_tiles_state(map_group, map_number);
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_ExpoSite_EnterMapGroup;
@@ -1104,12 +1094,10 @@ static inline call_camera_init_802FF4C_result_ExpoSite_EnterMapGroup call_camera
     return (call_camera_init_802FF4C_result_ExpoSite_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_ExpoSite_EnterMapGroup;
 void decomp_and_copy_map_tiles(void);
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
-static inline call_decompAndCopyMapTiles_8030472_result_ExpoSite_EnterMapGroup call_decompAndCopyMapTiles_8030472_ExpoSite_EnterMapGroup(void) {
+/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
+static inline void call_decompAndCopyMapTiles_8030472_ExpoSite_EnterMapGroup(void) {
     decomp_and_copy_map_tiles();
-    return (call_decompAndCopyMapTiles_8030472_result_ExpoSite_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_ExpoSite_EnterMapGroup;
@@ -1581,14 +1569,10 @@ static inline call_AquariumComp_LoadBGAnim_result call_AquariumComp_LoadBGAnim(v
     return (call_AquariumComp_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_AquariumComp_EnterMapGroup;
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_initMapTilesState_803037c_result_AquariumComp_EnterMapGroup call_initMapTilesState_803037c_AquariumComp_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    init_map_tiles_state(R0, R1);
-    return (call_initMapTilesState_803037c_result_AquariumComp_EnterMapGroup){ R5, R8, R9, R12 };
+/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
+static inline void call_initMapTilesState_803037c_AquariumComp_EnterMapGroup(u32 map_group, u32 map_number) {
+    init_map_tiles_state(map_group, map_number);
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_AquariumComp_EnterMapGroup;
@@ -1612,12 +1596,10 @@ static inline call_camera_init_802FF4C_result_AquariumComp_EnterMapGroup call_ca
     return (call_camera_init_802FF4C_result_AquariumComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_AquariumComp_EnterMapGroup;
 void decomp_and_copy_map_tiles(void);
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
-static inline call_decompAndCopyMapTiles_8030472_result_AquariumComp_EnterMapGroup call_decompAndCopyMapTiles_8030472_AquariumComp_EnterMapGroup(void) {
+/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
+static inline void call_decompAndCopyMapTiles_8030472_AquariumComp_EnterMapGroup(void) {
     decomp_and_copy_map_tiles();
-    return (call_decompAndCopyMapTiles_8030472_result_AquariumComp_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_AquariumComp_EnterMapGroup;
@@ -3324,14 +3306,10 @@ static inline call_Comps1_LoadBGAnim_result call_Comps1_LoadBGAnim(void) {
     return (call_Comps1_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_Comps1_EnterMapGroup;
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_initMapTilesState_803037c_result_Comps1_EnterMapGroup call_initMapTilesState_803037c_Comps1_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    init_map_tiles_state(R0, R1);
-    return (call_initMapTilesState_803037c_result_Comps1_EnterMapGroup){ R5, R8, R9, R12 };
+/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
+static inline void call_initMapTilesState_803037c_Comps1_EnterMapGroup(u32 map_group, u32 map_number) {
+    init_map_tiles_state(map_group, map_number);
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_Comps1_EnterMapGroup;
@@ -3355,12 +3333,10 @@ static inline call_camera_init_802FF4C_result_Comps1_EnterMapGroup call_camera_i
     return (call_camera_init_802FF4C_result_Comps1_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_Comps1_EnterMapGroup;
 void decomp_and_copy_map_tiles(void);
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
-static inline call_decompAndCopyMapTiles_8030472_result_Comps1_EnterMapGroup call_decompAndCopyMapTiles_8030472_Comps1_EnterMapGroup(void) {
+/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
+static inline void call_decompAndCopyMapTiles_8030472_Comps1_EnterMapGroup(void) {
     decomp_and_copy_map_tiles();
-    return (call_decompAndCopyMapTiles_8030472_result_Comps1_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_Comps1_EnterMapGroup;
@@ -3727,14 +3703,10 @@ static inline call_Comps2_LoadBGAnim_result call_Comps2_LoadBGAnim(void) {
     return (call_Comps2_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_Comps2_EnterMapGroup;
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_initMapTilesState_803037c_result_Comps2_EnterMapGroup call_initMapTilesState_803037c_Comps2_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    init_map_tiles_state(R0, R1);
-    return (call_initMapTilesState_803037c_result_Comps2_EnterMapGroup){ R5, R8, R9, R12 };
+/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
+static inline void call_initMapTilesState_803037c_Comps2_EnterMapGroup(u32 map_group, u32 map_number) {
+    init_map_tiles_state(map_group, map_number);
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_Comps2_EnterMapGroup;
@@ -3758,12 +3730,10 @@ static inline call_camera_init_802FF4C_result_Comps2_EnterMapGroup call_camera_i
     return (call_camera_init_802FF4C_result_Comps2_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_Comps2_EnterMapGroup;
 void decomp_and_copy_map_tiles(void);
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
-static inline call_decompAndCopyMapTiles_8030472_result_Comps2_EnterMapGroup call_decompAndCopyMapTiles_8030472_Comps2_EnterMapGroup(void) {
+/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
+static inline void call_decompAndCopyMapTiles_8030472_Comps2_EnterMapGroup(void) {
     decomp_and_copy_map_tiles();
-    return (call_decompAndCopyMapTiles_8030472_result_Comps2_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_Comps2_EnterMapGroup;
@@ -4082,14 +4052,10 @@ static inline call_CentralArea_LoadBGAnim_result call_CentralArea_LoadBGAnim(voi
     return (call_CentralArea_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_CentralArea_EnterMapGroup;
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_initMapTilesState_803037c_result_CentralArea_EnterMapGroup call_initMapTilesState_803037c_CentralArea_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    init_map_tiles_state(R0, R1);
-    return (call_initMapTilesState_803037c_result_CentralArea_EnterMapGroup){ R5, R8, R9, R12 };
+/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
+static inline void call_initMapTilesState_803037c_CentralArea_EnterMapGroup(u32 map_group, u32 map_number) {
+    init_map_tiles_state(map_group, map_number);
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_CentralArea_EnterMapGroup;
@@ -4113,12 +4079,10 @@ static inline call_camera_init_802FF4C_result_CentralArea_EnterMapGroup call_cam
     return (call_camera_init_802FF4C_result_CentralArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_CentralArea_EnterMapGroup;
 void decomp_and_copy_map_tiles(void);
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
-static inline call_decompAndCopyMapTiles_8030472_result_CentralArea_EnterMapGroup call_decompAndCopyMapTiles_8030472_CentralArea_EnterMapGroup(void) {
+/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
+static inline void call_decompAndCopyMapTiles_8030472_CentralArea_EnterMapGroup(void) {
     decomp_and_copy_map_tiles();
-    return (call_decompAndCopyMapTiles_8030472_result_CentralArea_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_CentralArea_EnterMapGroup;
@@ -5962,14 +5926,10 @@ static inline call_GraveyardImmortalArea_LoadBGAnim_result call_GraveyardImmorta
     return (call_GraveyardImmortalArea_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_GraveyardImmortalArea_EnterMapGroup;
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_initMapTilesState_803037c_result_GraveyardImmortalArea_EnterMapGroup call_initMapTilesState_803037c_GraveyardImmortalArea_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    init_map_tiles_state(R0, R1);
-    return (call_initMapTilesState_803037c_result_GraveyardImmortalArea_EnterMapGroup){ R5, R8, R9, R12 };
+/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
+static inline void call_initMapTilesState_803037c_GraveyardImmortalArea_EnterMapGroup(u32 map_group, u32 map_number) {
+    init_map_tiles_state(map_group, map_number);
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_GraveyardImmortalArea_EnterMapGroup;
@@ -5993,12 +5953,10 @@ static inline call_camera_init_802FF4C_result_GraveyardImmortalArea_EnterMapGrou
     return (call_camera_init_802FF4C_result_GraveyardImmortalArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_GraveyardImmortalArea_EnterMapGroup;
 void decomp_and_copy_map_tiles(void);
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
-static inline call_decompAndCopyMapTiles_8030472_result_GraveyardImmortalArea_EnterMapGroup call_decompAndCopyMapTiles_8030472_GraveyardImmortalArea_EnterMapGroup(void) {
+/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
+static inline void call_decompAndCopyMapTiles_8030472_GraveyardImmortalArea_EnterMapGroup(void) {
     decomp_and_copy_map_tiles();
-    return (call_decompAndCopyMapTiles_8030472_result_GraveyardImmortalArea_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_GraveyardImmortalArea_EnterMapGroup;

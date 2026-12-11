@@ -1213,10 +1213,9 @@ Next STWI_init_Callback_M(void) {
 /* ── STWI_init_Callback_S ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_stwi_callback(u32 callback);
-/* register form: generated wrapper: STWI_set_Callback_S runs its typed function set_stwi_callback directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_STWI_set_Callback_S(u32 r0) {
-    R0 = r0;
-    set_stwi_callback(R0);
+/* generated wrapper: STWI_set_Callback_S calls its typed function set_stwi_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_S(u32 callback) {
+    set_stwi_callback(callback);
 }
 
 /* STWI_init_Callback_S: clears the STWI callback by calling STWI_set_Callback_S(0),

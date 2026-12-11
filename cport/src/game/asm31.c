@@ -2791,8 +2791,8 @@ Next battle_objectPlayAnimAndWaitAction10(void) {
 #define SELF_DESTRUCT_DELAY          3
 
 typedef struct {
-    u32 r0;           /* last value left in r0; N/Z come from it */
-    u32 r1;
+    u32 lastValue;    /* value left as the first output; N/Z come from it */
+    u32 auxValue;     /* second output: the caller's value unless the object is marked for destruction */
     bool countedDown; /* the timer was decremented on this call */
     u32 oldTimer;     /* timer value before the decrement */
 } SelfDestructResult;
@@ -2800,31 +2800,31 @@ typedef struct {
 /* Timed self-destruct for a battle object: the first call starts the animation
  * and a short timer; later calls count it down. When the timer underflows, the
  * object's collision is disabled and it switches to the destroy state. */
-static SelfDestructResult timed_self_destruct(u32 obj, u32 r1) {
-    SelfDestructResult result = { 0, r1, false, 0 };
+static SelfDestructResult timed_self_destruct(u32 obj, u32 callerAux) {
+    SelfDestructResult result = { 0, callerAux, false, 0 };
 
     if (LD8(obj + oBattleObject_CurPhase) == 0) {
         ST8(obj + oBattleObject_CurPhase, SELF_DESTRUCT_PHASE_COUNTING);
         ST8(obj + oBattleObject_CurAnim, SELF_DESTRUCT_ANIM);
         /* word write: sets Timer and clears Timer2 */
         ST32(obj + oBattleObject_TimerAndTimer2, SELF_DESTRUCT_DELAY);
-        result.r0 = SELF_DESTRUCT_DELAY;
-        result.r1 = SELF_DESTRUCT_PHASE_COUNTING;
+        result.lastValue = SELF_DESTRUCT_DELAY;
+        result.auxValue = SELF_DESTRUCT_PHASE_COUNTING;
         return result;
     }
 
     result.countedDown = true;
     result.oldTimer = LD16(obj + oBattleObject_Timer);
-    result.r0 = result.oldTimer - 1;
-    ST16(obj + oBattleObject_Timer, result.r0);
+    result.lastValue = result.oldTimer - 1;
+    ST16(obj + oBattleObject_Timer, result.lastValue);
 
-    if ((s32)result.r0 < 0) {
+    if ((s32)result.lastValue < 0) {
         u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
 
         ST8(collision + oCollisionData_Enabled, 0);
         ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
-        result.r0 = CUR_STATE_DESTROY;
-        result.r1 = collision;
+        result.lastValue = CUR_STATE_DESTROY;
+        result.auxValue = collision;
     }
     return result;
 }
@@ -2839,10 +2839,10 @@ static void set_countdown_carry_overflow(bool countedDown, u32 oldTimer) {
 /* battle_objectTimedSelfDestruct(r5 = battle object) -> r0, r1, flags */
 Next battle_objectTimedSelfDestruct(void) {
     SelfDestructResult result = timed_self_destruct(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.lastValue;
+    R1 = result.auxValue;
     set_countdown_carry_overflow(result.countedDown, result.oldTimer);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.lastValue);
     RETURN_TO_CALLER();
 }
 
@@ -4135,9 +4135,9 @@ Next battle_phaseCheckPanelHole(void) {
 
 /* ── battle_objectCountdownThenDestroyState ── */
 typedef struct {
-    u32 r0;          /* last value moved into r0; N/Z follow it on every path */
-    u32 r1;
-    u32 cmpA, cmpB;  /* "CMP cmpA, cmpB" gives the C and V left on return */
+    u32 value;        /* main result; N/Z follow it on every path */
+    u32 secondValue;  /* secondary result, passed through unless the handler changes it */
+    u32 cmpA, cmpB;   /* "CMP cmpA, cmpB" gives the C and V left on return */
 } CountdownResult_battle_objectCountdownThenDestroyState;
 
 /* Make the result's compare reproduce the given carry and overflow flags. */
@@ -4154,16 +4154,17 @@ static void keep_carry_overflow_battle_objectCountdownThenDestroyState(Countdown
 /* Object state: on the first frame, switch to animation 4 and start a 3-frame timer.
  * Afterwards count the timer down; when it runs out, turn off collision and
  * move the object to its destroy state. */
-static CountdownResult_battle_objectCountdownThenDestroyState countdown_then_destroy(u32 object, u32 r1, bool carry, bool overflow) {
+static CountdownResult_battle_objectCountdownThenDestroyState countdown_then_destroy(u32 object, u32 secondValueIn, bool carry, bool overflow) {
     CountdownResult_battle_objectCountdownThenDestroyState result;
-    result.r1 = r1;
+    result.secondValue = secondValueIn;
 
     if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
-        result.r1 = 4;
-        ST8(object + oBattleObject_PhaseInitialized, result.r1);
+        /* First frame: start the animation and the 3-frame timer. */
+        result.secondValue = 4;
+        ST8(object + oBattleObject_PhaseInitialized, 4);
         ST8(object + oBattleObject_CurAnim, 4);
-        result.r0 = 3;
-        ST32(object + oBattleObject_TimerAndTimer2, result.r0);
+        result.value = 3;
+        ST32(object + oBattleObject_TimerAndTimer2, result.value);
         keep_carry_overflow_battle_objectCountdownThenDestroyState(&result, carry, overflow);
         return result;
     }
@@ -4171,14 +4172,16 @@ static CountdownResult_battle_objectCountdownThenDestroyState countdown_then_des
     u32 timer = LD16(object + oBattleObject_Timer);
     result.cmpA = timer;
     result.cmpB = 1;
-    result.r0 = timer - 1;
-    ST16(object + oBattleObject_Timer, result.r0);
+    result.value = timer - 1;
+    ST16(object + oBattleObject_Timer, result.value);
 
-    if ((s32)result.r0 <= 0) {
-        result.r1 = LD32(object + oBattleObject_CollisionDataPtr);
-        ST8(result.r1 + oCollisionData_Enabled, 0);
-        result.r0 = CUR_STATE_DESTROY;
-        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, result.r0);
+    if ((s32)result.value <= 0) {
+        /* Timer expired: disable collision and queue the destroy state. */
+        u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+        result.secondValue = collisionData;
+        ST8(collisionData + oCollisionData_Enabled, 0);
+        result.value = CUR_STATE_DESTROY;
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, result.value);
     }
     return result;
 }
@@ -4186,10 +4189,10 @@ static CountdownResult_battle_objectCountdownThenDestroyState countdown_then_des
 /* battle_objectCountdownThenDestroyState(r5 = battle object) -> r0, r1, flags */
 Next battle_objectCountdownThenDestroyState(void) {
     CountdownResult_battle_objectCountdownThenDestroyState result = countdown_then_destroy(R5, R1, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.value;
+    R1 = result.secondValue;
     SET_FLAGS_CMP(result.cmpA, result.cmpB);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.value);
     RETURN_TO_CALLER();
 }
 
@@ -5394,8 +5397,8 @@ Next battle_objMoveToPanelPhase(void) {
 
 /* ── battle_objectDespawnTimerHandler ── */
 typedef struct {
-    u32 r0;           /* value left in r0; N and Z always reflect it */
-    u32 r1;
+    u32 timerAfter;   /* timer value left by this call: 3 when the despawn starts, else the count after the tick */
+    u32 auxValue;     /* 4 when the despawn starts, the collision data pointer when it expires, else the second argument */
     bool countedDown; /* true if the timer was ticked, which also sets C and V */
     u32 timerBefore;  /* timer value before the tick */
 } DespawnResult;
@@ -5403,9 +5406,9 @@ typedef struct {
 /* Despawn state of a battle object. The first call starts the despawn animation
  * and a short timer. Later calls count the timer down, and when it runs out they
  * disable the object's collision and move it to the destroy state. */
-static DespawnResult tick_despawn_timer(u32 obj, u32 r1) {
+static DespawnResult tick_despawn_timer(u32 obj, u32 secondArg) {
     DespawnResult result;
-    result.r1 = r1;
+    result.auxValue = secondArg;
     result.countedDown = false;
     result.timerBefore = 0;
 
@@ -5413,23 +5416,23 @@ static DespawnResult tick_despawn_timer(u32 obj, u32 r1) {
         ST8(obj + oBattleObject_CurPhase, 4);
         ST8(obj + oBattleObject_CurAnim, 4);
         ST32(obj + oBattleObject_TimerAndTimer2, 3);
-        result.r0 = 3;
-        result.r1 = 4;
+        result.timerAfter = 3;
+        result.auxValue = 4;
         return result;
     }
 
     u32 timer = LD16(obj + oBattleObject_Timer);
     result.countedDown = true;
     result.timerBefore = timer;
-    result.r0 = timer - 1;
-    ST16(obj + oBattleObject_Timer, result.r0);
+    result.timerAfter = timer - 1;
+    ST16(obj + oBattleObject_Timer, result.timerAfter);
 
-    if ((s32)result.r0 < 0) {
+    if ((s32)result.timerAfter < 0) {
         u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
         ST8(collision + oCollisionData_Enabled, 0);
         ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
-        result.r0 = CUR_STATE_DESTROY;
-        result.r1 = collision;
+        result.timerAfter = CUR_STATE_DESTROY;
+        result.auxValue = collision;
     }
     return result;
 }
@@ -5438,8 +5441,8 @@ static DespawnResult tick_despawn_timer(u32 obj, u32 r1) {
  * timer tick sets them from the subtraction, so the flag update must branch */
 Next battle_objectDespawnTimerHandler(void) {
     DespawnResult result = tick_despawn_timer(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.timerAfter;
+    R1 = result.auxValue;
     if (result.countedDown)
         SET_FLAGS_CMP(result.timerBefore, 1);
     SET_FLAGS_NZ(R0);
@@ -6082,7 +6085,8 @@ enum {
 };
 
 typedef struct {
-    u32 r0;
+    /* frames left on the wait timer, 0 once the wait has ended */
+    u32 framesLeft;
     /* operands of an addition that leaves the wanted C and V flags */
     u32 flagLhs;
     u32 flagRhs;
@@ -6114,7 +6118,7 @@ static WaitTimerResult_battle_phaseWaitTimerHandler wait_timer_phase(u32 object,
         ST8(object + oBattleObject_CurPhase, WAIT_PHASE_COUNTING_battle_phaseWaitTimerHandler);
         ST8(object + oBattleObject_CurAnim, WAIT_ANIM);
         ST16(object + oBattleObject_Timer, WAIT_FRAMES_battle_phaseWaitTimerHandler);
-        result.r0 = WAIT_FRAMES_battle_phaseWaitTimerHandler;
+        result.framesLeft = WAIT_FRAMES_battle_phaseWaitTimerHandler;
     } else {
         u32 timer = LD16(object + oBattleObject_Timer);
         u32 remaining = timer - 1;
@@ -6125,11 +6129,11 @@ static WaitTimerResult_battle_phaseWaitTimerHandler wait_timer_phase(u32 object,
         overflow = false;
 
         if ((s32)remaining > 0) {
-            result.r0 = remaining;
+            result.framesLeft = remaining;
         } else {
             ST8(object + oBattleObject_CurAction, ACTION_AFTER_WAIT_battle_phaseWaitTimerHandler);
             ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-            result.r0 = 0;
+            result.framesLeft = 0;
         }
     }
 
@@ -6140,9 +6144,9 @@ static WaitTimerResult_battle_phaseWaitTimerHandler wait_timer_phase(u32 object,
 /* battle_phaseWaitTimerHandler(r5 = battle object) -> r0, flags */
 Next battle_phaseWaitTimerHandler(void) {
     WaitTimerResult_battle_phaseWaitTimerHandler result = wait_timer_phase(R5, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    R0 = result.framesLeft;
     SET_FLAGS_ADD(result.flagLhs, result.flagRhs);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.framesLeft);
     RETURN_TO_CALLER();
 }
 
@@ -7084,54 +7088,55 @@ Next battle_objTimedWaitHandler(void) {
 
 /* ── battle_stateAnim4ThenDestroy ── */
 typedef struct {
-    u32 r0;           /* last value the state wrote */
-    u32 r1;
-    u32 timerBefore;  /* timer value before this frame's tick */
-    bool ticked;      /* false on the setup frame */
+    u32 lastWritten;   /* last value the state wrote */
+    u32 secondary;     /* second value the state wrote; unchanged unless this frame writes it */
+    u32 timerBefore;   /* timer value before this frame's tick */
+    bool ticked;       /* false on the setup frame */
 } Anim4DestroyResult;
 
 /* Battle object state: show animation 4 for two frames, then turn off
  * the object's collision and move it to the destroy state.
- * r1 is returned unchanged unless this frame writes it. */
-static Anim4DestroyResult anim4_then_destroy(u32 obj, u32 r1) {
-    Anim4DestroyResult result = { 0, r1, 0, false };
+ * The secondary value is returned unchanged unless this frame writes it. */
+static Anim4DestroyResult anim4_then_destroy(u32 object, u32 previousSecondary) {
+    Anim4DestroyResult result = { 0, previousSecondary, 0, false };
 
-    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+    if (LD8(object + oBattleObject_CurPhase) == 0) {
         /* first frame: start the animation and the countdown */
-        ST8(obj + oBattleObject_CurPhase, 4);
-        ST8(obj + oBattleObject_CurAnim, 4);
-        ST16(obj + oBattleObject_Timer, 2);
-        result.r0 = 2;
-        result.r1 = 4;
+        ST8(object + oBattleObject_CurPhase, 4);
+        ST8(object + oBattleObject_CurAnim, 4);
+        ST16(object + oBattleObject_Timer, 2);
+        result.lastWritten = 2;
+        result.secondary = 4;
         return result;
     }
 
     result.ticked = true;
-    result.timerBefore = LD16(obj + oBattleObject_Timer);
-    result.r0 = result.timerBefore - 1;
-    ST16(obj + oBattleObject_Timer, result.r0);
+    result.timerBefore = LD16(object + oBattleObject_Timer);
+    u32 timeLeft = result.timerBefore - 1;
+    result.lastWritten = timeLeft;
+    ST16(object + oBattleObject_Timer, timeLeft);
 
-    if ((s32)result.r0 <= 0) {
+    if ((s32)timeLeft <= 0) {
         /* time is up: stop colliding and destroy the object */
-        u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+        u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
         ST8(collision + oCollisionData_Enabled, 0);
-        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
-        result.r0 = CUR_STATE_DESTROY;
-        result.r1 = collision;
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        result.lastWritten = CUR_STATE_DESTROY;
+        result.secondary = collision;
     }
     return result;
 }
 
-/* battle_stateAnim4ThenDestroy(r5 = battle object) -> r0, r1, flags */
+/* battle_stateAnim4ThenDestroy(battle object) -> last written value, secondary value, flags */
 /* register form: C and V are outputs that stay untouched on the setup frame and
  * come from the timer subtraction otherwise, so setting them must be conditional */
 Next battle_stateAnim4ThenDestroy(void) {
     Anim4DestroyResult result = anim4_then_destroy(R5, R1);
     if (result.ticked)
         SET_FLAGS_CMP(result.timerBefore, 1);
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_NZ(result.r0);
+    R0 = result.lastWritten;
+    R1 = result.secondary;
+    SET_FLAGS_NZ(result.lastWritten);
     RETURN_TO_CALLER();
 }
 
@@ -9741,8 +9746,8 @@ enum {
 };
 
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 frames_left;
+    u32 phase_out;
     bool carry;
     bool overflow;
 } WaitStepResult;
@@ -9770,9 +9775,9 @@ static FlagOperands_battle_objectPhase4WaitStep operands_for_carry_overflow_batt
 }
 
 /* Phase 4 of a battle object: hold still for 30 frames, then move on to action 8.
- * r1, carry and overflow are returned unchanged where the original does not touch them. */
-static WaitStepResult object_phase4_wait_step(u32 object, u32 r1, bool carry, bool overflow) {
-    WaitStepResult result = { 0, r1, carry, overflow };
+ * The phase input, carry and overflow are returned unchanged where the original does not touch them. */
+static WaitStepResult object_phase4_wait_step(u32 object, u32 phase_in, bool carry, bool overflow) {
+    WaitStepResult result = { 0, phase_in, carry, overflow };
     u32 timer;
 
     if (LD8(object + oBattleObject_CurPhase) == 0) {
@@ -9780,8 +9785,8 @@ static WaitStepResult object_phase4_wait_step(u32 object, u32 r1, bool carry, bo
         ST8(object + oBattleObject_CurPhase, WAIT_PHASE);
         ST8(object + oBattleObject_CurAnim, 0);
         ST32(object + oBattleObject_TimerAndTimer2, WAIT_FRAMES_battle_objectPhase4WaitStep);
-        result.r0 = WAIT_FRAMES_battle_objectPhase4WaitStep;
-        result.r1 = WAIT_PHASE;
+        result.frames_left = WAIT_FRAMES_battle_objectPhase4WaitStep;
+        result.phase_out = WAIT_PHASE;
         return result;
     }
 
@@ -9792,25 +9797,25 @@ static WaitStepResult object_phase4_wait_step(u32 object, u32 r1, bool carry, bo
     result.overflow = false;
 
     if ((s32)(timer - 1) > 0) {
-        result.r0 = timer - 1;
+        result.frames_left = timer - 1;
         return result;
     }
 
     /* Wait finished: change action and restart its phase. */
     ST8(object + oBattleObject_CurAction, ACTION_AFTER_WAIT_battle_objectPhase4WaitStep);
     ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-    result.r0 = 0;
+    result.frames_left = 0;
     return result;
 }
 
-/* battle_objectPhase4WaitStep(r5 = battle object) -> r0, r1, flags */
+/* battle_objectPhase4WaitStep(battle object, phase in, carry, overflow) -> frames left, phase, flags */
 Next battle_objectPhase4WaitStep(void) {
     WaitStepResult result = object_phase4_wait_step(R5, R1, CARRY_FLAG(), OVERFLOW_FLAG());
     FlagOperands_battle_objectPhase4WaitStep ops = operands_for_carry_overflow_battle_objectPhase4WaitStep(result.carry, result.overflow);
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_ADD(ops.a, ops.b);  /* C and V */
-    SET_FLAGS_NZ(result.r0);      /* N and Z follow r0 on every path */
+    R0 = result.frames_left;
+    R1 = result.phase_out;
+    SET_FLAGS_ADD(ops.a, ops.b);          /* C and V */
+    SET_FLAGS_NZ(result.frames_left);     /* N and Z follow the frames result on every path */
     RETURN_TO_CALLER();
 }
 
@@ -9913,8 +9918,8 @@ enum {
 };
 
 typedef struct {
-    u32 r0;             /* last value the update worked with; N/Z follow it */
-    u32 r1;
+    u32 value;          /* last value the update worked with; N/Z follow it */
+    u32 aux;            /* second output: the new phase, or the collision pointer */
     bool ticked;        /* the timer was counted down this frame */
     u32 timer_before;   /* timer value before the countdown, for C/V */
 } VanishResult;
@@ -9922,9 +9927,9 @@ typedef struct {
 /* Vanish state of a battle object: on the first frame start the vanish animation,
  * then count the timer down; when it runs out, disable the object's collision
  * and switch it to the destroy state. */
-static VanishResult update_vanish(u32 object, u32 r1) {
+static VanishResult update_vanish(u32 object, u32 incoming_aux) {
     VanishResult result;
-    result.r1 = r1;
+    result.aux = incoming_aux;
     result.ticked = false;
     result.timer_before = 0;
 
@@ -9932,8 +9937,8 @@ static VanishResult update_vanish(u32 object, u32 r1) {
         ST8(object + oBattleObject_CurPhase, VANISH_PHASE_COUNTDOWN);
         ST8(object + oBattleObject_CurAnim, VANISH_ANIM);
         ST32(object + oBattleObject_TimerAndTimer2, VANISH_FRAMES);
-        result.r0 = VANISH_FRAMES;
-        result.r1 = VANISH_PHASE_COUNTDOWN;
+        result.value = VANISH_FRAMES;
+        result.aux = VANISH_PHASE_COUNTDOWN;
         return result;
     }
 
@@ -9941,14 +9946,14 @@ static VanishResult update_vanish(u32 object, u32 r1) {
     ST16(object + oBattleObject_Timer, timer - 1);
     result.ticked = true;
     result.timer_before = timer;
-    result.r0 = timer - 1;
+    result.value = timer - 1;
 
     if (timer == 0) {
         u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
         ST8(collision + oCollisionData_Enabled, 0);
         ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
-        result.r0 = CUR_STATE_DESTROY;
-        result.r1 = collision;
+        result.value = CUR_STATE_DESTROY;
+        result.aux = collision;
     }
     return result;
 }
@@ -9960,13 +9965,13 @@ static void set_countdown_flags_battle_objectVanishUpdate(bool ticked, u32 timer
         SET_FLAGS_CMP(timer_before, 1);
 }
 
-/* battle_objectVanishUpdate(r5 = battle object) -> r0, r1, nzcv */
+/* battle_objectVanishUpdate: the battle object is passed in r5; results go to r0 and r1. */
 Next battle_objectVanishUpdate(void) {
     VanishResult result = update_vanish(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.value;
+    R1 = result.aux;
     set_countdown_flags_battle_objectVanishUpdate(result.ticked, result.timer_before);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.value);
     RETURN_TO_CALLER();
 }
 
@@ -17404,13 +17409,13 @@ Next battle_phaseFrontPanelStrikeUpdate(void) {
 
 /* ── battle_objectDelay4ThenDestroy ── */
 typedef struct {
-    u32 r0;      /* remaining time, or CUR_STATE_DESTROY once it runs out */
-    u32 r1;      /* the cleared flag mask when destroying, else unchanged */
-    u32 timer;   /* timer value before this tick, for the carry/overflow flags */
+    u32 remaining_time;  /* remaining time, or CUR_STATE_DESTROY once it runs out */
+    u32 flag_mask;       /* the cleared flag mask when destroying, else unchanged */
+    u32 timer_before;    /* timer value before this tick, for the carry/overflow flags */
 } DelayResult;
 
 /* Show animation 2 for 4 frames, then hide the object and move it to its destroy state. */
-static DelayResult delay_4_then_destroy(u32 obj, u32 r1) {
+static DelayResult delay_4_then_destroy(u32 obj, u32 incoming_mask) {
     DelayResult result;
 
     if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
@@ -17419,19 +17424,19 @@ static DelayResult delay_4_then_destroy(u32 obj, u32 r1) {
         ST8(obj + oBattleObject_PhaseInitialized, 4);
     }
 
-    result.timer = LD16(obj + oBattleObject_Timer);
-    result.r0 = result.timer - 1;
-    result.r1 = r1;
-    ST16(obj + oBattleObject_Timer, result.r0);
+    result.timer_before = LD16(obj + oBattleObject_Timer);
+    result.remaining_time = result.timer_before - 1;
+    result.flag_mask = incoming_mask;
+    ST16(obj + oBattleObject_Timer, result.remaining_time);
 
-    if ((s32)result.r0 <= 0) {
+    if ((s32)result.remaining_time <= 0) {
         /* clear flag bit 0x02 (visibility) in the object header */
         u32 hidden_mask = 2;
         u32 flags = LD8(obj + oObjectHeader_Flags);
         ST8(obj + oObjectHeader_Flags, flags & ~hidden_mask);
         ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
-        result.r0 = CUR_STATE_DESTROY;
-        result.r1 = hidden_mask;
+        result.remaining_time = CUR_STATE_DESTROY;
+        result.flag_mask = hidden_mask;
     }
     return result;
 }
@@ -17439,10 +17444,10 @@ static DelayResult delay_4_then_destroy(u32 obj, u32 r1) {
 /* battle_objectDelay4ThenDestroy(r5 = battle object) -> r0, r1, flags */
 Next battle_objectDelay4ThenDestroy(void) {
     DelayResult result = delay_4_then_destroy(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_CMP(result.timer, 1);  /* C and V come from the timer decrement */
-    SET_FLAGS_NZ(result.r0);         /* N and Z follow the final r0 on both paths */
+    R0 = result.remaining_time;
+    R1 = result.flag_mask;
+    SET_FLAGS_CMP(result.timer_before, 1);  /* C and V come from the timer decrement */
+    SET_FLAGS_NZ(result.remaining_time);    /* N and Z follow the final remaining time on both paths */
     RETURN_TO_CALLER();
 }
 
@@ -17956,21 +17961,21 @@ Next battle_countdownThenSpawnEnemy(void) {
 #define PHASE_WAITING_battle_objectPhaseWaitThenNextAction 4
 
 typedef struct {
-    u32 value;       /* r0: ticks left, or 0 once the wait has ended */
-    u32 scratch;     /* r1: the tick multiplier on the first frame, else unchanged */
-    u32 oldTimer;    /* timer before this frame's tick (determines C and V) */
+    u32 remainingTicks;  /* ticks left, or 0 once the wait has ended */
+    u32 scratchValue;    /* the tick multiplier on the first frame, else the incoming value */
+    u32 oldTimer;        /* timer before this frame's tick (determines C and V) */
 } PhaseWaitResult_battle_objectPhaseWaitThenNextAction;
 
 /* Wait Param4 * 20 frames in the current phase, then switch the object to its next action. */
-static PhaseWaitResult_battle_objectPhaseWaitThenNextAction wait_then_next_action_battle_objectPhaseWaitThenNextAction(u32 obj, u32 r1) {
+static PhaseWaitResult_battle_objectPhaseWaitThenNextAction wait_then_next_action_battle_objectPhaseWaitThenNextAction(u32 obj, u32 incomingScratch) {
     PhaseWaitResult_battle_objectPhaseWaitThenNextAction result;
     u32 timer;
 
-    result.scratch = r1;
+    result.scratchValue = incomingScratch;
 
     /* First frame of the phase: start the countdown. */
     if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        result.scratch = WAIT_TICKS_PER_PARAM;
+        result.scratchValue = WAIT_TICKS_PER_PARAM;
         ST16(obj + oBattleObject_Timer,
              LD8(obj + oBattleObject_Param4) * WAIT_TICKS_PER_PARAM);
         ST8(obj + oBattleObject_PhaseInitialized, PHASE_WAITING_battle_objectPhaseWaitThenNextAction);
@@ -17978,14 +17983,14 @@ static PhaseWaitResult_battle_objectPhaseWaitThenNextAction wait_then_next_actio
 
     timer = LD16(obj + oBattleObject_Timer);
     result.oldTimer = timer;
-    result.value = timer - 1;
-    ST16(obj + oBattleObject_Timer, result.value);
+    result.remainingTicks = timer - 1;
+    ST16(obj + oBattleObject_Timer, result.remainingTicks);
 
     /* Countdown over: move on, resetting the phase and its init flag. */
-    if ((s32)result.value <= 0) {
+    if ((s32)result.remainingTicks <= 0) {
         ST8(obj + oBattleObject_CurAction, ACTION_AFTER_WAIT_battle_objectPhaseWaitThenNextAction);
         ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-        result.value = 0;
+        result.remainingTicks = 0;
     }
 
     return result;
@@ -17994,10 +17999,10 @@ static PhaseWaitResult_battle_objectPhaseWaitThenNextAction wait_then_next_actio
 /* battle_objectPhaseWaitThenNextAction(r5 = battle object) -> r0, r1, flags */
 Next battle_objectPhaseWaitThenNextAction(void) {
     PhaseWaitResult_battle_objectPhaseWaitThenNextAction result = wait_then_next_action_battle_objectPhaseWaitThenNextAction(R5, R1);
-    R0 = result.value;
-    R1 = result.scratch;
-    SET_FLAGS_CMP(result.oldTimer, 1);   /* C and V from the countdown's subtract */
-    SET_FLAGS_NZ(result.value);          /* N and Z from the last value in r0 */
+    R0 = result.remainingTicks;
+    R1 = result.scratchValue;
+    SET_FLAGS_CMP(result.oldTimer, 1);       /* C and V from the countdown's subtract */
+    SET_FLAGS_NZ(result.remainingTicks);     /* N and Z from the last value in r0 */
     RETURN_TO_CALLER();
 }
 
@@ -20191,8 +20196,8 @@ Next battle_dimmingRegionAttackPhaseTick(void) {
 #define ACTION_AFTER_WAIT_battle_wait30FramesThenSetAction8  8
 
 typedef struct {
-    u32 r0;          /* timer after the tick, or 0 once the action has changed */
-    u32 timerBefore; /* timer before the tick, for the carry/overflow flags */
+    u32 remainingFrames; /* timer after the tick, or 0 once the action has changed */
+    u32 timerBefore;     /* timer before the tick, for the carry/overflow flags */
 } WaitResult_battle_wait30FramesThenSetAction8;
 
 /* Wait 30 frames on this battle object, then move it to action 8. */
@@ -20205,24 +20210,24 @@ static WaitResult_battle_wait30FramesThenSetAction8 wait_30_frames_then_set_acti
     }
 
     result.timerBefore = LD16(obj + oBattleObject_Timer);
-    result.r0 = result.timerBefore - 1;
-    ST16(obj + oBattleObject_Timer, result.r0);
+    result.remainingFrames = result.timerBefore - 1;
+    ST16(obj + oBattleObject_Timer, result.remainingFrames);
 
-    if ((s32)result.r0 <= 0) {
+    if ((s32)result.remainingFrames <= 0) {
         /* Time is up: switch action and reset the phase state. */
         ST8(obj + oBattleObject_CurAction, ACTION_AFTER_WAIT_battle_wait30FramesThenSetAction8);
         ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-        result.r0 = 0;
+        result.remainingFrames = 0;
     }
     return result;
 }
 
-/* battle_wait30FramesThenSetAction8(r5 = battle object) -> r0, flags */
+/* battle_wait30FramesThenSetAction8(battle object in R5) -> R0, flags */
 Next battle_wait30FramesThenSetAction8(void) {
     WaitResult_battle_wait30FramesThenSetAction8 result = wait_30_frames_then_set_action_8(R5);
-    R0 = result.r0;
+    R0 = result.remainingFrames;
     SET_FLAGS_CMP(result.timerBefore, 1); /* C and V come from the timer decrement */
-    SET_FLAGS_NZ(result.r0);              /* N and Z follow the value left in r0 */
+    SET_FLAGS_NZ(result.remainingFrames); /* N and Z follow the value left in R0 */
     RETURN_TO_CALLER();
 }
 
@@ -27014,9 +27019,9 @@ enum {
 };
 
 typedef struct {
-    u32 r0;         /* last value moved/computed in r0; also gives N and Z */
-    u32 r1;
-    u32 cmpValue;   /* operands of the last compare/subtract, for C and V */
+    u32 returnValue;      /* phase, remaining timer or new state; also gives N and Z */
+    u32 returnSecondary;  /* animation id, flag bits, or the caller's argument */
+    u32 cmpValue;         /* operands of the last compare/subtract, for C and V */
     u32 cmpOperand;
 } SelfDestructResult_battleObjectStartSelfDestruct;
 
@@ -27030,7 +27035,7 @@ static void destroy_object_battleObjectStartSelfDestruct(u32 object) {
 /* Per-frame self-destruct step of a battle object: start the self-destruct
  * animation, wait for its timer, then destroy the object. An object already
  * showing that animation in phase 0 is destroyed at once. */
-static SelfDestructResult_battleObjectStartSelfDestruct self_destruct_step(u32 object, u32 r1) {
+static SelfDestructResult_battleObjectStartSelfDestruct self_destruct_step(u32 object, u32 callerArg) {
     SelfDestructResult_battleObjectStartSelfDestruct result;
 
     if (LD8(object + oBattleObject_CurPhase) == 0) {
@@ -27044,8 +27049,8 @@ static SelfDestructResult_battleObjectStartSelfDestruct self_destruct_step(u32 o
             ST32(object + oBattleObject_RelatedObject1Ptr, 0);
             ST16(object + oBattleObject_Timer, SELF_DESTRUCT_DELAY_FRAMES);
             ST8(object + oBattleObject_CurPhase, SELF_DESTRUCT_PHASE_COUNTDOWN);
-            result.r0 = SELF_DESTRUCT_PHASE_COUNTDOWN;
-            result.r1 = SELF_DESTRUCT_ANIM_battleObjectStartSelfDestruct;
+            result.returnValue = SELF_DESTRUCT_PHASE_COUNTDOWN;
+            result.returnSecondary = SELF_DESTRUCT_ANIM_battleObjectStartSelfDestruct;
             return result;
         }
     } else {
@@ -27057,25 +27062,25 @@ static SelfDestructResult_battleObjectStartSelfDestruct self_destruct_step(u32 o
         result.cmpOperand = 1;
 
         if (remaining > 0) {
-            result.r0 = remaining;
-            result.r1 = r1;
+            result.returnValue = remaining;
+            result.returnSecondary = callerArg;
             return result;
         }
     }
 
     destroy_object_battleObjectStartSelfDestruct(object);
-    result.r0 = CUR_STATE_DESTROY;
-    result.r1 = OBJECT_FLAG_BIT_1_battleObjectStartSelfDestruct;
+    result.returnValue = CUR_STATE_DESTROY;
+    result.returnSecondary = OBJECT_FLAG_BIT_1_battleObjectStartSelfDestruct;
     return result;
 }
 
 /* battleObjectStartSelfDestruct(r5 = battle object) -> r0, r1, flags */
 Next battleObjectStartSelfDestruct(void) {
     SelfDestructResult_battleObjectStartSelfDestruct result = self_destruct_step(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.returnValue;
+    R1 = result.returnSecondary;
     SET_FLAGS_CMP(result.cmpValue, result.cmpOperand);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.returnValue);
     RETURN_TO_CALLER();
 }
 
@@ -27649,41 +27654,45 @@ enum {
 };
 
 typedef struct {
-    u32 r0;          /* timer after the countdown, or 0 once it has expired */
-    u32 r1;          /* RISE_Z_STEP if the object rose, else the caller's r1 */
-    u32 oldTimer;    /* timer before the countdown (decides the carry flag) */
+    u32 remaining_timer; /* timer after the countdown, or 0 once it has expired */
+    u32 out_value;       /* RISE_Z_STEP if the object rose, else the incoming value */
+    u32 old_timer;       /* timer before the countdown (decides the carry flag) */
 } RiseResult;
 
 /* Count down the object's timer, lifting it during the last frames.
  * When the timer runs out, switch to the next action and restart its phase. */
-static RiseResult update_rise_while_timer_ends(u32 obj, u32 r1) {
+static RiseResult update_rise_while_timer_ends(u32 object, u32 incoming_value) {
     RiseResult result;
-    result.r1 = r1;
+    result.out_value = incoming_value;
 
-    if (LD16(obj + oBattleObject_Timer) <= RISE_START_TIMER) {
-        result.r1 = RISE_Z_STEP;
-        ST32(obj + oBattleObject_Z, LD32(obj + oBattleObject_Z) + RISE_Z_STEP);
+    /* Lift the object while the timer is in its last frames. */
+    if (LD16(object + oBattleObject_Timer) <= RISE_START_TIMER) {
+        result.out_value = RISE_Z_STEP;
+        ST32(object + oBattleObject_Z, LD32(object + oBattleObject_Z) + RISE_Z_STEP);
     }
 
-    result.oldTimer = LD16(obj + oBattleObject_Timer);
-    result.r0 = result.oldTimer - 1;
-    ST16(obj + oBattleObject_Timer, result.r0);
+    /* Count the timer down by one frame. */
+    result.old_timer = LD16(object + oBattleObject_Timer);
+    result.remaining_timer = result.old_timer - 1;
+    ST16(object + oBattleObject_Timer, result.remaining_timer);
 
-    if (result.oldTimer == 0) {
-        ST8(obj + oBattleObject_CurAction, RISE_NEXT_ACTION);
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-        result.r0 = 0;
+    /* When the timer has run out, move to the next action and restart its phase. */
+    if (result.old_timer == 0) {
+        ST8(object + oBattleObject_CurAction, RISE_NEXT_ACTION);
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        result.remaining_timer = 0;
     }
     return result;
 }
 
-/* battle_updateRiseWhileTimerEndsAction(r5 = battle object) -> r0, r1, flags */
+/* Battle-object update step: takes the battle object and its incoming value,
+ * returns the remaining timer, the out value, and the flags. */
 Next battle_updateRiseWhileTimerEndsAction(void) {
     RiseResult result = update_rise_while_timer_ends(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_CMP(result.oldTimer, 1); /* C and V come from the countdown */
-    SET_FLAGS_NZ(result.r0);           /* N and Z follow the final r0 */
+    R0 = result.remaining_timer;
+    R1 = result.out_value;
+    SET_FLAGS_CMP(result.old_timer, 1);        /* C and V come from the countdown */
+    SET_FLAGS_NZ(result.remaining_timer);      /* N and Z follow the final value */
     RETURN_TO_CALLER();
 }
 
