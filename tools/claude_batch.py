@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One conversion batch, end to end (the `batch` command of tools/claude_convert.py; docs/PROCESS.md §4).
 
-  tools/claude_convert.py batch [--retype N] [--idiomatic N] [--unwrap N] [--structs N] [--struct-sig N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [--order unlock|address] [-j 8]
+  tools/claude_convert.py batch [--retype N] [--idiomatic N] [--unwrap N] [--structs N] [--struct-sig N] [--casts N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [--order unlock|address] [-j 8]
                                 [--stock N] [--names NAME... | --names-file FILE] [--idiomatic-names FILE] [--batches K]
 
 What one batch does, in order (each step is restartable; state is build-claude-convert/_batch/state.json):
@@ -23,6 +23,9 @@ To stop between batches: touch build-claude-convert/_batch/stop (the loop remove
      forwarding wrapper updated (tools/struct_sig.py: no model; a group is the parts one retype touches, all
      installed together; each part passes farm.py's test on its new text first; results in
      build-claude-convert/_structsig/NAME; the commit message says "Struct-sig batch"),
+     --casts N typed parts with casts and conversions that change nothing (tools/cast_pass.py: no model; an edit
+     stays only when the part's GBA object is identical after it; each part passes farm.py's test on the new
+     text first; results in build-claude-convert/_casts/NAME; the commit message says "Casts batch"),
      --idiomatic N executed typed parts that fail north_star.rewritten() (idiomatic() minus the call check), rewritten (results in
      build-claude-convert/_idiomatic/NAME, never in the stock; the part is replaced, the old one kept there);
   3. installs by name (retype names and new names in separate install calls; a wrapper-name clash is
@@ -107,11 +110,12 @@ IDIOM: set[str] = set()     # this batch's idiomatic rewrites: their results are
 UNWRAP: set[str] = set()    # this batch's unwraps (tools/unwrap.py): results in OUT/_unwrap/NAME, no model
 STRUCTS: set[str] = set()   # this batch's struct rewrites (tools/struct_pass.py): results in OUT/_structs/NAME, no model
 SIGS: set[str] = set()      # this batch's struct signatures (tools/struct_sig.py): results in OUT/_structsig/NAME, no model
+CASTS: set[str] = set()     # this batch's cast clean-ups (tools/cast_pass.py): results in OUT/_casts/NAME, no model
 
 
 def rfile(name: str) -> Path:
     return (OUT / "_idiomatic" if name in IDIOM else OUT / "_unwrap" if name in UNWRAP else
-            OUT / "_structs" if name in STRUCTS else OUT / "_structsig" if name in SIGS else OUT) / name / "result.json"
+            OUT / "_structs" if name in STRUCTS else OUT / "_structsig" if name in SIGS else OUT / "_casts" if name in CASTS else OUT) / name / "result.json"
 
 
 def res(name: str) -> dict[str, Any]:
@@ -297,11 +301,12 @@ def install(names: list[str], blocked: str) -> None:
     unwrap = [n for n in todo if n in UNWRAP]
     structs = [n for n in todo if n in STRUCTS]
     sigs = [n for n in todo if n in SIGS]
-    for group in ([n for n in todo if n not in IDIOM | UNWRAP | STRUCTS | SIGS and res(n).get("retype")], idiom, unwrap, structs, sigs,
-                  [n for n in todo if n not in IDIOM | UNWRAP | STRUCTS | SIGS and not res(n).get("retype")]):
+    casts = [n for n in todo if n in CASTS]
+    for group in ([n for n in todo if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS and res(n).get("retype")], idiom, unwrap, structs, sigs, casts,
+                  [n for n in todo if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS and not res(n).get("retype")]):
         if group:
             flag = ["--idiomatic"] if group is idiom else ["--unwrap"] if group is unwrap else \
-                ["--structs"] if group is structs else ["--struct-sig"] if group is sigs else []
+                ["--structs"] if group is structs else ["--struct-sig"] if group is sigs else ["--casts"] if group is casts else []
             r = cc("install", *flag, *group, timeout=3600, blocked=blocked)
             say("install", len(group), (r.stdout[-200:] + r.stderr[-300:]).replace("\n", " | "))
             for line in r.stdout.splitlines():   # every left-out result with the layout's reason
@@ -311,9 +316,9 @@ def install(names: list[str], blocked: str) -> None:
 
 def uninstall(names: list[str], why: str, blocked: str = "") -> None:
     names = [n for n in names if res(n)["installed"]]
-    for group, flag in (([n for n in names if n not in IDIOM | UNWRAP | STRUCTS | SIGS], []), ([n for n in names if n in IDIOM], ["--idiomatic"]),
+    for group, flag in (([n for n in names if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS], []), ([n for n in names if n in IDIOM], ["--idiomatic"]),
                         ([n for n in names if n in UNWRAP], ["--unwrap"]), ([n for n in names if n in STRUCTS], ["--structs"]),
-                        ([n for n in names if n in SIGS], ["--struct-sig"])):
+                        ([n for n in names if n in SIGS], ["--struct-sig"]), ([n for n in names if n in CASTS], ["--casts"])):
         if group:
             cc("uninstall", *flag, *group, blocked=blocked)
     for n in names:
@@ -518,7 +523,8 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
     n_un = sum(1 for n in ins if n in UNWRAP)
     n_st = sum(1 for n in ins if n in STRUCTS)
     n_sg = sum(1 for n in ins if n in SIGS)
-    kind = "struct-sig" if n_sg and n_sg == len(ins) else "convert+struct-sig" if n_sg else "structs" if n_st == len(ins) else "convert+structs" if n_st else \
+    n_ca = sum(1 for n in ins if n in CASTS)
+    kind = "casts" if n_ca == len(ins) else "convert+casts" if n_ca else "struct-sig" if n_sg and n_sg == len(ins) else "convert+struct-sig" if n_sg else "structs" if n_st == len(ins) else "convert+structs" if n_st else \
         "unwrap" if n_un == len(ins) else "convert+unwrap" if n_un else \
         ("idiomatic" if n_id == len(ins) else "convert+idiomatic") if n_id else \
         "convert+retype" if 0 < n_rt < len(ins) else ("retype" if n_rt else "convert")
@@ -534,7 +540,10 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
             paths.append(f)
     paths += ["tools/abi/retype_queue.tsv", "tools/abi/lint_baseline.json", str(CONV_LOG.relative_to(ROOT))]
     paths = [f for f in dict.fromkeys(paths) if (ROOT / f).exists()]
-    what = (f"{n_sg} parts take and pass struct pointers instead of u32 addresses now "
+    what = (f"{n_ca} typed parts lose casts and conversions that change nothing "
+            f"({sum(sum(res(n).get('converted', {}).values()) for n in ins if n in CASTS)} edits, GBA object code identical per part; "
+            f"no model, tools/cast_pass.py)" if n_ca and n_ca == len(ins) else
+            f"{n_sg} parts take and pass struct pointers instead of u32 addresses now "
             f"({sum(len(res(n).get('functions', [])) for n in ins if n in SIGS)} functions, parameters retyped to T * with their prototypes, "
             f"wrappers and callers; {sum(res(n).get('converted', {}).get('caller: register (R<n>)', 0) for n in ins if n in SIGS)} adapter calls "
             f"convert with G(T, R<n>); no model, tools/struct_sig.py)" if n_sg and n_sg == len(ins) else
@@ -549,7 +558,7 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
             f"are typed C with thin adapters)" if n_id else f"{len(ins)} more functions are typed C with thin adapters")
     msg = (f"{kind.capitalize()} batch {p['N']}: {what} " +
            (f"(no model call: the callees' adapters are the call; their typed functions were tested by their own batches); " if n_un == len(ins) else
-           f"(no model call: each part passed farm.py's test on the rewritten text before it was installed); " if n_st == len(ins) or n_sg == len(ins) else
+           f"(no model call: each part passed farm.py's test on the rewritten text before it was installed); " if n_st == len(ins) or n_sg == len(ins) or n_ca == len(ins) else
            f"({pas} of {att} passed farm.py's test; haiku first, sonnet if it failed); ") +
            f"route suite on the spare, "
            f"clean build, tools/verify/suite.sh -j 14 --tag {tag}: 123 of 123 routes passed; {after}\n\n{ATTRIBUTION}")
@@ -856,6 +865,28 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         SIGS.update(picked)
         p["names"] += picked
         p["parts"].append(f"struct-sig {functions} functions in {len(picked)} parts")
+    if getattr(a, "casts", 0):
+        import cast_pass
+        skip = set()
+        for pth in (OUT / "_casts").glob("*/result.json"):
+            r = json.loads(pth.read_text())
+            if r.get("taken_out") or r.get("installed") or (r.get("report") and not r.get("passed")):
+                skip.add(pth.parent.name)       # taken out, installed, or its rewrite failed farm.py's test
+        picked = []
+        for x in cast_pass.ranked():
+            if len(picked) >= a.casts:
+                break
+            if x.part in skip or x.part in p["names"]:
+                continue
+            cast_pass.stub(x.part)
+            if cast_pass.prepare([x.part]).get(x.part, {}).get("passed"):
+                picked.append(x.part)
+            else:
+                say("casts", x.part, "failed farm.py's test on the rewritten text: skipped")
+        p["convert_casts"] = picked
+        CASTS.update(picked)
+        p["names"] += picked
+        p["parts"].append(f"casts {len(picked)} parts ({sum(sum(res(n)['converted'].values()) for n in picked)} edits)")
     if a.new:
         sources = [x for x in (a.source or "auto").split(",") if x]
         rows = []
@@ -882,7 +913,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["parts"].append("new " + ", ".join(f"{s} {sum(1 for _, x in rows if x == s)}" for s in dict.fromkeys(x for _, x in rows)))
     p["names"] = list(dict.fromkeys(p["names"]))
     p["retype_n"] = len(p["convert_retype"])
-    p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if n not in IDIOM | UNWRAP | STRUCTS | SIGS and rfile(n).exists() and not res(n).get("retype"))
+    p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS and rfile(n).exists() and not res(n).get("retype"))
     p["desc"] = "; ".join(p["parts"]) or "nothing picked"
     return p
 
@@ -910,19 +941,21 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
     STRUCTS.update(p.get("convert_structs", []))
     SIGS.clear()
     SIGS.update(p.get("convert_sigs", []))
+    CASTS.clear()
+    CASTS.update(p.get("convert_casts", []))
     say(f"batch {p['N']}: {p['desc']} ({len(p['names'])} functions)")
     blocked = a.blocked
     if not p.get("converted"):
         convert(p["convert_retype"], True, a)
         convert(p.get("convert_idiomatic", []), False, a)
-        convert([n for n in p["names"] if n not in p["convert_retype"] and n not in IDIOM | UNWRAP | STRUCTS | SIGS and not rfile(n).exists()], False, a)
+        convert([n for n in p["names"] if n not in p["convert_retype"] and n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS and not rfile(n).exists()], False, a)
         p["names"] = [n for n in p["names"] if rfile(n).exists()]
         p["converted"] = True
         save_state(st)
     batch = [n for n in p["names"] if res(n).get("winner") and not res(n).get("taken_out", None) or res(n).get("installed")]
     if not p.get("prefiltered"):
         stock = [n for n in batch if res(n)["passed"] and not res(n)["installed"] and n not in p["convert_retype"]
-                 and n not in p["convert_new"] and n not in IDIOM | UNWRAP | STRUCTS | SIGS]
+                 and n not in p["convert_new"] and n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS]
         keep = set(preserves_prefilter(stock)) | (set(batch) - set(stock))
         batch = [n for n in batch if n in keep]
         p["prefiltered"] = True

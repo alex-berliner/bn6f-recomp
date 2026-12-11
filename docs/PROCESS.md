@@ -726,6 +726,24 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   that `flat_st8` (video memory byte stores) ignored fails the random-input test and stays as it is. Tests:
   `python3 -m pytest tools/test_struct_pass.py -q`; the pass is idempotent (a second pass over the rewritten game
   changes nothing).
+- **Cast pass** (2026-12-11, user; `tools/cast_pass.py`, `batch --casts N`; no model): removes the casts and
+  conversions that change nothing from the typed functions (not the Next adapter, call_ wrappers or `register form: why`
+  functions), see "Redundant casts" in the C level section. Edits (kinds plain, double, roundtrip, zext, temp) are tried
+  all at once per part and one by one when that differs, in rounds until nothing more is accepted; an edit stays only
+  when the GBA object (arm-none-eabi-gcc, cport/Makefile flags, -Os, one object per part with `-ffunction-sections
+  -fkeep-static-functions`, `-Werror=int-conversion -Werror=incompatible-pointer-types`) is identical. An idiom whose
+  code differs is counted ("differs") and not applied. The compare does not see LTO inlining across files or the 64-bit
+  host build: `check NAME...` runs farm.test on the new text as for every installed part (a part that fails farm.test
+  before the pass too is accepted on the identical object alone and says so), and the route suite on the spare is the
+  last proof. `python3 tools/cast_pass.py stats` counts (all typed parts, 1.5 minutes on 16 cores), `show NAME` is the diff,
+  `list` the batch order (executed parts, most edits first), `apply NAME...` writes without a test. `batch --casts N`
+  takes the first N parts of that order that pass (results in `build-claude-convert/_casts/NAME`, install and take-out
+  through `claude_convert.py install|uninstall --casts`; the commit message says "Casts batch"). Stats on 5,568 typed
+  parts: 4,044 casts found, 2,851 edits accepted with identical code (plain 2,675, double 138, zext 24, roundtrip 10,
+  temp 4) in 1,266 parts; 543 zext and 44 temp candidates left because their code differs (a signed or wide value).
+  Pilot on a scratch copy, 50 parts (battle_objectFlinchStep first; its `if (--obj->Timer == 0)` has the same object):
+  all 50 whole files that changed (26 files) compile to identical objects; farm.test: 46 pass, 4 fail the same way
+  before the pass. Tests: `python3 -m pytest tools/test_cast_pass.py -q`.
 - **Struct signatures** (2026-12-11; `tools/struct_sig.py`, `batch --struct-sig N`; no model): the struct pass keeps
   `u32 p_addr` and starts the body with `T *p = G(T, p_addr);` so that no caller changes. This step changes the
   signature: the parameter is `T *p`, the conversion line goes, and the same step updates every use site, so typed
@@ -815,6 +833,7 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   | `--idiomatic N` | rewrite N executed typed parts that fail `rewritten()` (see Idiomatic rewrite) |
   | `--unwrap N` | make N typed parts call their typed callees directly (see Unwrap); no model call |
   | `--struct-sig N` | retype about N functions' `u32 p_addr` parameters to `T *p` with every caller, prototype and wrapper (see Struct signatures); no model call |
+  | `--casts N` | remove casts and conversions that change nothing from N typed parts (see Cast pass); no model, the GBA object stays identical |
   | `--order unlock\|address` | for `--new` and `--idiomatic`: `unlock` (default) puts the functions whose conversion frees the most callers first (see Call-graph order); `address` is the old order |
   | `--new N`, `--source A.s,B.s` or `auto`, `--max-bytes 400` | convert N executed lifted-only functions; `auto` takes the sources with the most candidates first |
   | `--stock N` | install N results that passed an earlier run and were never installed (new functions first); they get farm.test's preserves check again before install |
@@ -1097,6 +1116,18 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
     (2026-12-10): the part may not call through a generated wrapper either (`untyped_callees()`; `reasons()` adds
     "calls an untyped callee: X, Y"), so every callee is a direct typed call (Unwrap). The strict rule moved the
     recorded row from 35.3% (idiomatic 1,356) to 34.2% (idiomatic 438; 10:48).
+    Redundant casts (2026-12-11, user; `north_star.cast_clean()`, criterion 12): a part at level 1 has no cast or
+    clumsy conversion that changes nothing. The proof is mechanical (`tools/cast_pass.py`): the part compiled alone
+    with cport/Makefile's GBA flags gives the same `objdump -d -r -s` after the edit as before it. Kinds: a plain cast
+    (`(u32)count` into an s32), a double cast (`(u32)(uintptr_t)x` on a u32), a widen-narrow round trip
+    (`(u16)((u32)x - 1)`), a signed compare of a zero-extended value (`(s32)u16v <= 0` is `u16v == 0`) and a temp that
+    only round-trips a field (`t = f - 1; f = t; if (t == 0)` is `if (--f == 0)`). A cast the compare shows to change the
+    code stays (`(u32)(u16)a`, `(s32)s32v <= 0`). The criterion reads the cache `build-claude-convert/_casts/cache`
+    for the part's current text; a part with no entry is compared then (about 0.5 s; `conversion()` fills the cache for
+    all candidates in parallel first, so north_star.py's run time is unchanged: 0.3 s warm). `reasons()` says
+    "redundant cast (N removable, tools/cast_pass.py show NAME)". Effect: of 226 parts that pass the other criteria 45
+    fail this one (idiomatic parts 226 to 181; functions 221 to 178 incl. new batches). Repro:
+    `python3 tools/north_star.py --dry` (the "redundant casts" line).
   Hidden offsets (2026-12-10; `north_star.hidden_offsets()`): an offset that is a constant in disguise fails like
   a bare one: `(slot + 2) * 4` or `7 * 2` in an LD/ST address (or in the expression of a variable used there),
   `+ sizeof(u8)`, and a local non-static array built from scalars that a `for` loop with LD/ST indexes

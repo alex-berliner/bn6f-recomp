@@ -1055,14 +1055,14 @@ def prepare(names: list[str], game: Path = GAME, store: Path = OUT, test: bool =
     return out
 
 
-def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> list[str]:
+def apply(names: list[str], game: Path = GAME, store: Path | None = OUT, planner=None) -> list[str]:
     """Put the rewritten parts NAMES into the files of GAME (the old part goes to STORE/NAME/old_part.c). With a
     STORE, only parts whose record there has passed, and whose text is the one that passed, are written. The layout
     check (tools/layout.py: parts self-contained, laying out the tree gives it back) must accept the result: all at
     once, else one part at a time with the parts it rejects left out."""
     import layout
     files = layout.read_game(game_dir=str(game))
-    by = {p.part: p for p in plans(game, set(names)) if p.changes}
+    by = {p.part: p for p in (planner or plans)(game, set(names)) if p.changes}
     todo: dict[str, tuple[str, Plan, str]] = {}          # part -> (file, plan, old text)
     for file, text in files.items():
         if not layout.PART.search(text):

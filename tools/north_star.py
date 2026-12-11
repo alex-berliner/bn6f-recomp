@@ -422,7 +422,11 @@ def reasons(name: str) -> list[str]:
     `calls an untyped callee: X, Y` (untyped_callees()); empty at level 1."""
     out = part_failures(name)
     callees = untyped_callees(name)
-    return out + ([f"{UNTYPED}: {', '.join(callees)}"] if callees else []) + guest_state(name)
+    out = out + ([f"{UNTYPED}: {', '.join(callees)}"] if callees else []) + guest_state(name)
+    if not out and idiomatic_without_casts(name) and not cast_clean(name):
+        import cast_pass
+        out = [f"redundant cast ({cast_pass.left(name)} removable, tools/cast_pass.py show {name})"]
+    return out
 
 
 def rewritten(name: str) -> bool:
@@ -461,6 +465,20 @@ def idiomatic(name: str) -> bool:
     idiomatic until its callee has a typed interface and the wrapper is a direct call (tools/unwrap.py), and
     the part uses no guest state outside its adapter's argument and result registers (guest_state(): no call_
     wrapper that moves values through registers, no excepted helper that uses them, no R10 anywhere)."""
+    return rewritten(name) and not untyped_callees(name) and not guest_state(name) and cast_clean(name)
+
+
+def cast_clean(name: str) -> bool:
+    """The redundant-cast criterion of idiomatic() (2026-12-11, user): NAME's typed functions have no cast or
+    clumsy conversion that tools/cast_pass.py proves removable (same GBA object code after the edit). Read from
+    cast_pass's cache for the part's current text; a part without a cache entry is compared now (about 0.5 s, and
+    conversion() fills the cache for all candidates in parallel first), so the answer is never "unknown"."""
+    import cast_pass
+    return cast_pass.clean(name)
+
+
+def idiomatic_without_casts(name: str) -> bool:
+    """idiomatic() without the cast criterion (for the count of parts that criterion drops)."""
     return rewritten(name) and not untyped_callees(name) and not guest_state(name)
 
 
@@ -469,6 +487,8 @@ def conversion() -> Counter:
     units = funcindex.unit_ranges(funcindex.LIFTED_DIR)
     readable = set(funcindex.readable_functions(funcindex.GAME_DIR))
     kinds = project_stats.lint_kinds()
+    import cast_pass
+    cast_pass.prefetch([n for n in typed_parts() if idiomatic_without_casts(n)])
     out = Counter()
     for n in units:
         if n not in readable:
@@ -576,6 +596,10 @@ def main() -> None:
     print(f"C conversion        {c_pct:5.1f}%{change(c_pct, 3)}")
     print(f"    functions      {levels(conv, C_LEVELS)}")
     print(f"north star          {overall:5.1f}%{change(overall, 1)}")
+    plain = [n for n in typed_parts() if idiomatic_without_casts(n)]
+    dropped = sum(1 for n in plain if not cast_clean(n))
+    print(f"redundant casts     {dropped} of {len(plain)} parts that pass the other criteria fail the cast criterion "
+          f"(idiomatic {len(plain) - dropped})")
     print(f"before levels: north star {(before_sym + before_c) / 2:.1f}%, symbols {before_sym:.1f}%, "
           f"C {before_c:.1f}%")
     if not opt.dry:
