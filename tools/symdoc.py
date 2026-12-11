@@ -25,18 +25,49 @@ import gamepaths  # tools/gamepaths.py: the game profile (tools/paths.env)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BN6F = gamepaths.BN6F_DIR
 TAG = "// symdb: "
+YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)   # same data as safe_load, ~10x faster
 
 
-def definition(name):
-    """(file, line index) of NAME's label definition in bn6f sources."""
-    pat = re.compile(rf"^\s*{re.escape(name)}::?(\s|$)")
-    for p in sorted(glob.glob(os.path.join(BN6F, "**", "*.s"), recursive=True)):
-        if "/tools/" in p:
-            continue
-        for i, line in enumerate(open(p, encoding="utf-8", errors="surrogateescape")):
-            if pat.match(line):
-                return p, i
-    return None, None
+LABEL = re.compile(r"^\s*([^\s:]+)::?(\s|$)")
+
+
+class Sources:
+    """Every .s file of bn6f read once: its lines, and where each label is first defined.
+
+    The old definition() scanned every file for every entry (entries x files x lines). The first file in
+    sorted order that defines a label wins, and the first line in it, as before."""
+
+    def __init__(self):
+        self.lines = {}     # path -> list of lines
+        self.where = {}     # label -> [path, line index]
+        for p in sorted(glob.glob(os.path.join(BN6F, "**", "*.s"), recursive=True)):
+            if "/tools/" in p:
+                continue
+            with open(p, encoding="utf-8", errors="surrogateescape") as f:
+                ls = f.readlines()
+            self.lines[p] = ls
+            for i, line in enumerate(ls):
+                m = LABEL.match(line)
+                if m and m.group(1) not in self.where:
+                    self.where[m.group(1)] = [p, i]
+        self.by_file = {}   # path -> labels first defined in it (their line indexes move after an edit)
+        for name, (p, _) in self.where.items():
+            self.by_file.setdefault(p, []).append(name)
+
+    def definition(self, name):
+        """(file, line index) of NAME's label definition in bn6f sources."""
+        w = self.where.get(name)
+        return (w[0], w[1]) if w else (None, None)
+
+    def replace(self, path, top, at, new):
+        """lines[top:at] = new, and the label indexes after it move with the lines."""
+        self.lines[path][top:at] = new
+        delta = len(new) - (at - top)
+        if delta:
+            for n in self.by_file[path]:
+                w = self.where[n]
+                if w[1] >= at:
+                    w[1] += delta
 
 
 def summary_line(e):
@@ -54,14 +85,16 @@ def block(e):
 
 
 def main():
-    entries = [yaml.safe_load(open(p)) for p in sorted(glob.glob(os.path.join(ROOT, "symbols", "db", "*.yaml")))]
+    entries = [yaml.load(open(p), Loader=YAML_LOADER) for p in sorted(glob.glob(os.path.join(ROOT, "symbols", "db", "*.yaml")))]
     changed = []
+    src = Sources()
+    dirty = set()
     for e in entries:
-        path, i = definition(e["name"])
+        path, i = src.definition(e["name"])
         if path is None:
             print(f"{e['name']}: no definition label found in bn6f; skipped")
             continue
-        lines = open(path, encoding="utf-8", errors="surrogateescape").readlines()
+        lines = src.lines[path]
         at = i
         while at > 0 and re.match(r"^\s*(thumb_func_start|arm_func_start|thumb_local_start|arm_local_start|\.align|\.balign)\b",
                                   lines[at - 1]):
@@ -80,9 +113,12 @@ def main():
             top = above - 1
         new = block(e)
         if lines[top:at] != new:
-            lines[top:at] = new
-            open(path, "w", encoding="utf-8", errors="surrogateescape").writelines(lines)
+            src.replace(path, top, at, new)
+            dirty.add(path)
             changed.append(e["name"])
+    for path in sorted(dirty):
+        with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
+            f.writelines(src.lines[path])
     print(f"{len(changed)} comment blocks written")
     if not changed:
         return
