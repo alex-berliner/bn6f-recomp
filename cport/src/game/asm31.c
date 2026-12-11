@@ -146,6 +146,31 @@ Next battle_objInitSpriteAndSpawn(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_dispatchPhase ── */
+/* Call a phase handler through its address. As in the original, the handler
+ * starts with r0 = phase offset and r1 = its own address. */
+static void call_phase_handler_object_dispatchPhase(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the battle object's current phase.
+ * CurPhase is a byte offset into the handler table:
+ * 0 = battle_blinkOutPhase, 4 = sub_80B8338. */
+static void dispatch_object_phase_object_dispatchPhase(u32 object) {
+    u8 phase = LD8(object + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80B82D8 + phase);
+
+    call_phase_handler_object_dispatchPhase(phase, handler);
+}
+
+/* object_dispatchPhase(r5 = battle object); outputs are those of the phase handler */
+Next object_dispatchPhase(void) {
+    dispatch_object_phase_object_dispatchPhase(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_blinkOutPhase ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_blinkOutPhase;
@@ -718,17 +743,15 @@ Next battleObject_syncVisualStateFromRelatedObject_80B863A(void) {
 /* ── battleObject_stepSprite_80B86A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void battleObject_copyCoordsFromRelatedObject(u32 thisObj);
-/* register form: generated wrapper: battleObject_copyCoordsFromRelatedObject_80B8800 runs its typed function battleObject_copyCoordsFromRelatedObject directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86A4(u32 r5) {
-    R5 = r5;
-    battleObject_copyCoordsFromRelatedObject(R5);
+/* generated wrapper: battleObject_copyCoordsFromRelatedObject_80B8800 calls its typed function battleObject_copyCoordsFromRelatedObject directly (C values, no guest registers) */
+static inline void call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86A4(u32 thisObj) {
+    battleObject_copyCoordsFromRelatedObject(thisObj);
 }
 
 void battle_object_clamp_cur_anim(u32 self);
-/* register form: generated wrapper: battleObject_clampCurAnim_80B8810 runs its typed function battle_object_clamp_cur_anim directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86A4(u32 r5) {
-    R5 = r5;
-    battle_object_clamp_cur_anim(R5);
+/* generated wrapper: battleObject_clampCurAnim_80B8810 calls its typed function battle_object_clamp_cur_anim directly (C values, no guest registers) */
+static inline void call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86A4(u32 self) {
+    battle_object_clamp_cur_anim(self);
 }
 
 u32 read_alliance_permission_flags(u32 toolkit);
@@ -780,16 +803,16 @@ Next battleObject_stepSprite_80B86A4(void) {
 
 /* ── battleObject_stepSprite_80B86C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_copyCoordsFromRelatedObject_80B8800 has no typed C interface yet */
-static inline void call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86C4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_copyCoordsFromRelatedObject_80B8800);
+void battleObject_copyCoordsFromRelatedObject(u32 thisObj);
+/* generated wrapper: battleObject_copyCoordsFromRelatedObject_80B8800 calls its typed function battleObject_copyCoordsFromRelatedObject directly (C values, no guest registers) */
+static inline void call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86C4(u32 thisObj) {
+    battleObject_copyCoordsFromRelatedObject(thisObj);
 }
 
-/* register form: generated wrapper: battleObject_clampCurAnim_80B8810 has no typed C interface yet */
-static inline void call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86C4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_clampCurAnim_80B8810);
+void battle_object_clamp_cur_anim(u32 self);
+/* generated wrapper: battleObject_clampCurAnim_80B8810 calls its typed function battle_object_clamp_cur_anim directly (C values, no guest registers) */
+static inline void call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86C4(u32 self) {
+    battle_object_clamp_cur_anim(self);
 }
 
 typedef struct { u32 r0, r4, r5; } call_battleObject_stepSpriteIfAliveAndUnfrozen_80B881E_result;
@@ -1082,10 +1105,10 @@ Next battle_spawnType2LinkedChild(void) {
 }
 
 /* ── sub_80B87A6 ── */
-/* Store the value 8 at offset +8 of the object pointed to by r0 (an ID/state
- * field reset), leaving the stored value in r1 and the N/Z flags from it. */
+/* Reset the phase field of the battle object pointed to by `object` to 8.
+ * Returns the stored value. */
 static u32 set_field_to_8(u32 object) {
-    ST32(object + 8, 8);
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, 8);
     return 8;
 }
 
@@ -4409,6 +4432,40 @@ static u32 diveman_phase_wave_attack(u32 obj) {
 /* battle_divemanPhaseWaveAttack(r5 = battle object) -> r5 */
 Next battle_divemanPhaseWaveAttack(void) {
     R5 = diveman_phase_wave_attack(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_enterVanishThenClear ── */
+enum {
+    VANISH_PHASE_COUNTDOWN_object_enterVanishThenClear = 4,   /* CurPhase once the vanish has started */
+    VANISH_ANIM_object_enterVanishThenClear = 8,
+    VANISH_DURATION = 14,         /* frames */
+    VANISH_NEXT_ACTION = 0x14     /* action that follows the vanish */
+};
+
+/* Play the vanish animation for a fixed number of frames, then move the
+ * battle object on to its next action with the phase state reset. */
+static void enter_vanish_then_clear(u32 obj) {
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        /* First frame: start the vanish animation and its countdown. */
+        ST8(obj + oBattleObject_CurPhase, VANISH_PHASE_COUNTDOWN_object_enterVanishThenClear);
+        ST8(obj + oBattleObject_CurAnim, VANISH_ANIM_object_enterVanishThenClear);
+        ST16(obj + oBattleObject_Timer, VANISH_DURATION);
+        return;
+    }
+
+    s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, timer);
+    if (timer > 0)
+        return;
+
+    ST8(obj + oBattleObject_CurAction, VANISH_NEXT_ACTION);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+}
+
+/* object_enterVanishThenClear(r5 = battle object) */
+Next object_enterVanishThenClear(void) {
+    enter_vanish_then_clear(R5);
     RETURN_TO_CALLER();
 }
 
@@ -16994,6 +17051,67 @@ Next battle_runBossAttackPhase(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_delayedAppearPhaseStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_object_setCoordinatesFromPanels_result_object_delayedAppearPhaseStep;
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline call_object_setCoordinatesFromPanels_result_object_delayedAppearPhaseStep call_object_setCoordinatesFromPanels_object_delayedAppearPhaseStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+    return (call_object_setCoordinatesFromPanels_result_object_delayedAppearPhaseStep){ R1, R2 };
+}
+
+enum {
+    APPEAR_DELAY_ANIM = 3,
+    APPEAR_DELAY_TICKS = 3,
+    APPEAR_PHASE_WAITING = 4,
+    APPEAR_NEXT_PHASE = 0x18
+};
+
+typedef struct {
+    u32 timerBefore; /* timer value before this tick's decrement */
+    u32 r0;          /* remaining time, or the next phase once the delay ends */
+} DelayedAppearStep;
+
+/* Wait a few ticks on the related object's panel, then advance to the next phase. */
+static DelayedAppearStep delayed_appear_step(u32 obj) {
+    DelayedAppearStep step;
+
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        u32 related;
+
+        ST8(obj + oBattleObject_CurAnim, APPEAR_DELAY_ANIM);
+
+        /* appear on the same panel as the related object */
+        related = LD32(obj + oBattleObject_RelatedObject1Ptr);
+        ST16(obj + oBattleObject_PanelXY, LD16(related + oBattleObject_PanelXY));
+        call_object_setCoordinatesFromPanels_object_delayedAppearPhaseStep(obj);
+
+        ST16(obj + oBattleObject_Timer, APPEAR_DELAY_TICKS);
+        ST8(obj + oBattleObject_PhaseInitialized, APPEAR_PHASE_WAITING);
+    }
+
+    step.timerBefore = LD16(obj + oBattleObject_Timer);
+    step.r0 = step.timerBefore - 1;
+    ST16(obj + oBattleObject_Timer, step.r0);
+
+    if ((s32)step.r0 <= 0) {
+        step.r0 = APPEAR_NEXT_PHASE;
+        /* also clears PhaseInitialized for the new phase */
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, step.r0);
+    }
+    return step;
+}
+
+/* object_delayedAppearPhaseStep(r5 = battle object) -> r0, flags */
+Next object_delayedAppearPhaseStep(void) {
+    DelayedAppearStep step = delayed_appear_step(R5);
+    R0 = step.r0;
+    SET_FLAGS_CMP(step.timerBefore, 1); /* C and V come from the timer decrement */
+    SET_FLAGS_NZ(step.r0);              /* N and Z match the final r0 on both paths */
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnEnemyAndDestroy ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; bool v; } call_unpackVerActorTyAndAIIdx_800F29C_result_battle_spawnEnemyAndDestroy;
@@ -21451,10 +21569,10 @@ static inline call_object_updateSprite_result_sub_80C0840 call_object_updateSpri
     return (call_object_updateSprite_result_sub_80C0840){ R2, R4, R5 };
 }
 
-/* register form: generated wrapper: battleObject_applyWobbleColorShader_80C0DB0 has no typed C interface yet */
-static inline void call_sub_80C0DB0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_applyWobbleColorShader_80C0DB0);
+void set_wobble_color_shader(u32 object);
+/* generated wrapper: battleObject_applyWobbleColorShader_80C0DB0 calls its typed function set_wobble_color_shader directly (C values, no guest registers) */
+static inline void call_sub_80C0DB0(u32 object) {
+    set_wobble_color_shader(object);
 }
 
 /* Per-frame update of one battle object (r5 = object).
@@ -22500,7 +22618,7 @@ static inline call_sprite_setColorShader_result_sub_80C0DB0 call_sprite_setColor
 /* Passes the object's wobble/effect timer, scaled by 1057 (the original's
  * shift-and-add chain computes timer * 33 * 32 + timer), as the shader
  * index to sprite_setColorShader. The object pointer is passed through as r5. */
-static void set_wobble_color_shader(u32 object) {
+void set_wobble_color_shader(u32 object) {
     u32 timer = LD8(object + oBattleObject_WobbleOrEffectTimer);
     u32 shader_index = timer * 1057u;
     call_sprite_setColorShader_sub_80C0DB0(shader_index, object);
@@ -24456,6 +24574,31 @@ Next battle_objectHideAndDespawnUpdate(void) {
     R1 = HIDDEN_DESPAWN_VISIBLE_FLAG;      /* the bit mask is left in r1 */
     SET_FLAGS_CMP(result.timer_before, 1); /* C and V come from the timer decrement */
     SET_FLAGS_NZ(result.r0);               /* N and Z match the final r0 on both paths */
+    RETURN_TO_CALLER();
+}
+
+/* ── object_despawnFree ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_object_despawnFree;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_object_despawnFree call_object_freeMemory_object_despawnFree(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_object_despawnFree){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Despawn a battle object: clear the first byte of its ExtraVars block,
+ * then release the object's slot. */
+static void despawn_and_free_object(u32 object) {
+    u32 extraVars = LD32(object + oBattleObject_ExtraVars);
+
+    ST8(extraVars, 0);
+    call_object_freeMemory_object_despawnFree(object);   /* its registers and flags are this function's results */
+}
+
+/* object_despawnFree(r5 = battle object) */
+Next object_despawnFree(void) {
+    despawn_and_free_object(R5);
     RETURN_TO_CALLER();
 }
 
@@ -26800,6 +26943,32 @@ static u32 apply_object_color_shader(u32 object) {
 /* battle_applyObjectColorShader(r5 = battle object) */
 Next battle_applyObjectColorShader(void) {
     R1 = apply_object_color_shader(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_dispatchPhaseAction ── */
+/* Run a phase handler through its code address. The handler is entered with r0 = phase
+ * (the byte offset into the table) and r1 = its own address, as the original leaves them.
+ * Its registers and flags are what the caller of the dispatcher sees. */
+static void call_phase_handler_object_dispatchPhaseAction(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the action for the battle object's current phase:
+ * object_wobbleTelegraph or battle_spawnEffectWaitPanelCheck.
+ * CurPhase is already a byte offset into the pointer table. */
+static void dispatch_phase_action(u32 object) {
+    u32 phase = LD8(object + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80C2B34 + phase);
+
+    call_phase_handler_object_dispatchPhaseAction(phase, handler);
+}
+
+/* object_dispatchPhaseAction(r5 = battle object) */
+Next object_dispatchPhaseAction(void) {
+    dispatch_phase_action(R5);
     RETURN_TO_CALLER();
 }
 
@@ -29709,7 +29878,7 @@ Next battle_EndObjectCurrentAnim_80C44D2(void) {
 /* ── battle_setExtraVars ── */
 /* Store the extra-vars word of a battle object.
  * r0 = battle object address, r1 = value to write into ExtraVars. */
-static void battle_setExtraVars_impl(u32 object, u32 extraVars) {
+void battle_setExtraVars_impl(u32 object, u32 extraVars) {
     ST32(object + oBattleObject_ExtraVars, extraVars);
 }
 
@@ -30281,15 +30450,16 @@ Next battle_setObjectStateActionPhase8(void) {
 
 /* ── object_setFlag ── */
 /* Set the "flag" slot of a battle object's extra vars to 1.
- * (object_setFlag: writes 1 to [object + oBattleObject_ExtraVars + 8].)
- * Returns 1 — the value stored, which is also what the original leaves in r1
- * and tests for the N/Z flags. */
-static u32 object_setFlag_impl(u32 object) {
-    ST32(object + oBattleObject_ExtraVars + 8, 1);
+ * The slot's address is computed once into a named local. The +8 is the
+ * slot's offset inside the extra vars, and no named field of the extra vars
+ * is known at that offset, so the number stays. Returns the stored value, 1. */
+static u32 object_setFlag_impl(u32 battleObject) {
+    u32 flagSlotAddr = battleObject + oBattleObject_ExtraVars + 8;
+    ST32(flagSlotAddr, 1);
     return 1;
 }
 
-/* object_setFlag(r0 = battle object) -> r1 = 1, nz from the stored value */
+/* object_setFlag(battle object) -> returns 1, with N/Z set from the stored value */
 Next object_setFlag(void) {
     R1 = object_setFlag_impl(R0);
     SET_FLAGS_NZ(R1);
@@ -30310,11 +30480,10 @@ Next battle_setObjectExtraFlagC_80C46C6(void) {
 
 /* ── battleObject_getDamageElementOrPalette_80C46CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_getPalette has no typed C interface yet */
-static inline u32 call_sprite_getPalette_battleObject_getDamageElementOrPalette_80C46CC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getPalette);
-    return R0;
+u32 sprite_palette_of_object(u32 object);
+/* generated wrapper: sprite_getPalette calls its typed function sprite_palette_of_object directly (C values, no guest registers) */
+static inline u32 call_sprite_getPalette_battleObject_getDamageElementOrPalette_80C46CC(u32 object) {
+    return sprite_palette_of_object(object);
 }
 
 typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result;

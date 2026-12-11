@@ -897,7 +897,7 @@ Next FillByEightWords(void) {
 
 /* ── clearWord_e200AC1C ── */
 /* Zero the GFX transfer queue counter. */
-static void clear_gfx_transfer_queue_count(void) {
+void clear_gfx_transfer_queue_count(void) {
     ST32(A_eGfxTransferQueueCount, 0);
 }
 
@@ -931,9 +931,10 @@ static inline call_memory_80009FC_result call_memory_80009FC(u32 r0, u32 r4) {
     return (call_memory_80009FC_result){ R3, R4 };
 }
 
-/* register form: generated wrapper: clearWord_e200AC1C has no typed C interface yet */
+void clear_gfx_transfer_queue_count(void);
+/* generated wrapper: clearWord_e200AC1C calls its typed function clear_gfx_transfer_queue_count directly (C values, no guest registers) */
 static inline void call_clearWord_e200AC1C(void) {
-    GUEST_CALL(clearWord_e200AC1C);
+    clear_gfx_transfer_queue_count();
 }
 
 /* One queued graphics transfer: 5 words, 0x14 bytes each */

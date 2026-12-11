@@ -309,11 +309,10 @@ Next object_setStateHandlerAndReturnOne_811CC02(void) {
 
 /* ── battle_initObjectSpriteAndStartAnimation_811CC0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
-static inline u32 call_battleObject_getUnk_0cPtr_811CC68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
-    return R0;
+u32 battleObject_getUnk0cPtr(u32 battleObject);
+/* generated wrapper: battleObject_getUnk_0cPtr_811CC68 calls its typed function battleObject_getUnk0cPtr directly (C values, no guest registers) */
+static inline u32 call_battleObject_getUnk_0cPtr_811CC68(u32 battleObject) {
+    return battleObject_getUnk0cPtr(battleObject);
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -331,11 +330,10 @@ static inline call_sprite_loadAnimationData_result_battle_initObjectSpriteAndSta
     return (call_sprite_loadAnimationData_result_battle_initObjectSpriteAndStartAnimation_811CC0C){ R2, R3, R4, R5 };
 }
 
-/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
-static inline void call_counter_addU32_r5Plus0C_811CC60(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+void add_to_counter_at_0C(u32 amount, u32 object);
+/* generated wrapper: counter_addU32_r5Plus0C_811CC60 calls its typed function add_to_counter_at_0C directly (C values, no guest registers) */
+static inline void call_counter_addU32_r5Plus0C_811CC60(u32 amount, u32 object) {
+    add_to_counter_at_0C(amount, object);
 }
 
 /* battle_initObjectSpriteAndStartAnimation_811CC0C: 0811CC0C-0811CC26 THUMB.
@@ -1899,6 +1897,34 @@ static void set_object_coords_from_cutscene(u32 object, u32 owner) {
 
 Next battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
     set_object_coords_from_cutscene(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_dispatchKind23Sprite65_811E858 ── */
+/* Offset of the object's current-state byte: a byte index into the handler table (0, 4, 8). */
+enum { SPRITE65_STATE_OFFSET = 8 };
+
+/* register form: calls a state handler through its code address. The handler takes the
+ * object in r5 (already there) and its work struct in r6; r0 and r1 hold the handler
+ * address and state, as at the original call site. */
+static void call_sprite65_handler(u32 handler, u32 state, u32 work) {
+    R0 = handler;
+    R1 = state;
+    R6 = work;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of kind 0x23 sprite object 0x65: run the handler for its current state
+ * (init sprite, step and set position, or sub_811E8D8). */
+static void update_sprite65(u32 object) {
+    u32 state = LD8(object + SPRITE65_STATE_OFFSET);
+    u32 handler = LD32(A_off_811E86C + state);
+
+    call_sprite65_handler(handler, state, A_eStruct2001010);
+}
+
+Next object_dispatchKind23Sprite65_811E858(void) {
+    update_sprite65(R5);
     RETURN_TO_CALLER();
 }
 

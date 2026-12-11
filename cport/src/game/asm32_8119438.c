@@ -4464,6 +4464,33 @@ Next struct_setRecordStatusByKind_811BED4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_dispatchStateHandler ── */
+/* Offset of the object's current-state byte; its value is a byte offset into the handler table. */
+#define DISPATCH_OBJECT_STATE_OFFSET 8
+
+/* Call one state handler through its code address. r0 and r1 hold the handler
+ * address and state offset, as they do in the original at the call. */
+static void call_object_state_handler(u32 handler, u32 stateOffset) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = stateOffset;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the object's current state: initialise the centred sprite,
+ * update the sprite timer, or sub_811C10E. The handler finds the object in r5. */
+static void dispatch_object_state_object_dispatchStateHandler(u32 object) {
+    u32 stateOffset = LD8(object + DISPATCH_OBJECT_STATE_OFFSET);
+    u32 handler = LD32(A_off_811C0A0 + stateOffset);
+
+    call_object_state_handler(handler, stateOffset);
+}
+
+/* object_dispatchStateHandler(r5 = object); r2, r3, r5, r10, r11 are left as the handler leaves them */
+Next object_dispatchStateHandler(void) {
+    dispatch_object_state_object_dispatchStateHandler(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchBeastOutGuiState_811C11C ── */
 /* Battle-state dispatcher: the byte at object+8 selects one of three handlers
  * (battleObject_initBeastOutOverworldGui_811C13C / reqBBS_updateFrame_811C18C / sub_811C1A4) from the table at off_811C130,

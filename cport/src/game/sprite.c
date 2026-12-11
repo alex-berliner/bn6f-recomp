@@ -1020,7 +1020,7 @@ Next sprite_makeUnscalable(void) {
 /* Palette index of a sprite object. The sprite offset is stored in the high nibble
  * of the type byte, so the low nibble is masked off before adding the object base.
  * Returns the palette index byte (the original leaves nz, c, v and r3 clobbered). */
-static u32 sprite_palette_of_object(u32 object) {
+u32 sprite_palette_of_object(u32 object) {
     u8 type_and_sprite = LD8(object + oObjectHeader_TypeAndSpriteOffset);
     u32 sprite_base = (u32)(type_and_sprite & 0xF0) + object;
     return LD8(sprite_base + oObjectSprite_PaletteIndex);

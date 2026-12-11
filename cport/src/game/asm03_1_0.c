@@ -351,22 +351,16 @@ static inline call_sprite_queueOamByFrameIndex_8033B80_result call_sprite_queueO
     return (call_sprite_queueOamByFrameIndex_8033B80_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result;
 void draw_battle_start_overlay(u32 table_index);
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 runs its typed function draw_battle_start_overlay directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_drawBattleStartOverlay_8033F80_result call_battle_drawBattleStartOverlay_8033F80(u32 r0) {
-    R0 = r0;
-    draw_battle_start_overlay(R0);
-    return (call_battle_drawBattleStartOverlay_8033F80_result){ R2, R4, R5, R6, R7 };
+/* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
+static inline void call_battle_drawBattleStartOverlay_8033F80(u32 table_index) {
+    draw_battle_start_overlay(table_index);
 }
 
-typedef struct { u32 r2, r3, r5; bool c, v; } call_gfxTransfer_8033DA0_result;
 void queue_navi_gfx(u32 base_offset);
-/* register form: generated wrapper: gfxTransfer_8033DA0 runs its typed function queue_navi_gfx directly (the adapter's statements, no GUEST_CALL) */
-static inline call_gfxTransfer_8033DA0_result call_gfxTransfer_8033DA0(u32 r0) {
-    R0 = r0;
-    queue_navi_gfx(R0);
-    return (call_gfxTransfer_8033DA0_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+/* generated wrapper: gfxTransfer_8033DA0 calls its typed function queue_navi_gfx directly (C values, no guest registers) */
+static inline void call_gfxTransfer_8033DA0(u32 base_offset) {
+    queue_navi_gfx(base_offset);
 }
 
 /* Set up the battle-start overlay: queue its OAM frame (frame index 0),

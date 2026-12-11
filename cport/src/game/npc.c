@@ -650,27 +650,27 @@ Next npc_runPrimaryScript_809ebdc(void) {
  * Returns the post-decrement timer (or 0 on the terminate path) and reports the pre-decrement
  * value so the adapter can reproduce the SUBS flags exactly. */
 typedef struct {
-    u32 r0;        /* value left in r0: post-decrement timer, or 0 on the terminate path */
-    u32 pre_timer; /* value before the decrement, so the adapter can reproduce the SUBS flags */
+    u32 timer_after;  /* post-decrement timer, or 0 on the terminate path */
+    u32 timer_before; /* value before the decrement, so the adapter can reproduce the SUBS flags */
 } NpcDecTimerResult;
 
 static NpcDecTimerResult npc_decrement_secondary_timer(u32 npc) {
-    u32 timer = LD16(npc + oOverworldNPCObject_Timer_22);
-    u32 new_timer = timer - 1;
-    ST16(npc + oOverworldNPCObject_Timer_22, new_timer);
-    NpcDecTimerResult r = { .r0 = new_timer, .pre_timer = timer };
-    if (new_timer == 0) {
+    u32 timer_before = LD16(npc + oOverworldNPCObject_Timer_22);
+    u32 timer_after = timer_before - 1;
+    ST16(npc + oOverworldNPCObject_Timer_22, timer_after);
+    NpcDecTimerResult result = { .timer_after = timer_after, .timer_before = timer_before };
+    if (timer_after == 0) {
         ST8(npc + oOverworldNPCObject_TerminateScript_1f, 0);
-        r.r0 = 0;
+        result.timer_after = 0;
     }
-    return r;
+    return result;
 }
 
 Next npc_decrementSecondaryTimer_809ec1c(void) {
     NpcDecTimerResult res = npc_decrement_secondary_timer(R5);
-    R0 = res.r0;
-    /* Original: SUBS r0, r0, #1 sets N/Z/C/V on the pre-decrement value. */
-    SET_FLAGS_CMP(res.pre_timer, 1);
+    R0 = res.timer_after;
+    /* SUBS sets N/Z/C/V from the pre-decrement value minus 1. */
+    SET_FLAGS_CMP(res.timer_before, 1);
     RETURN_TO_CALLER();
 }
 

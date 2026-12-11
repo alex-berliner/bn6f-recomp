@@ -870,13 +870,16 @@ Next beast_getMapGroupIdBase(void) {
 
 /* ── scenario_setEffectState0E ── */
 /* Store one byte into the scenario effect state block at offset 0x0E.
- * The original loads the block address into r5 and restores r5 on return,
+ * No struct field is known at this offset, so the offset is kept as a named
+ * constant. The original loads the block address and restores its registers,
  * so only the store is visible. */
 static void scenario_set_effect_state_0E(u8 value) {
-    ST8(A_eScenarioEffectState2000780 + 0xE, value);
+    const u32 effect_state_byte_offset = 0xE; /* byte 0x0E of the effect state block */
+    u32 effect_state_block = A_eScenarioEffectState2000780;
+    ST8(effect_state_block + effect_state_byte_offset, value);
 }
 
-/* scenario_setEffectState0E(r0 = value) -> no results; r4-r7 preserved (r6 is untouched) */
+/* scenario_setEffectState0E(value) -> no results; the caller's other registers are preserved */
 Next scenario_setEffectState0E(void) {
     scenario_set_effect_state_0E((u8)R0);
     RETURN_TO_CALLER();
@@ -983,9 +986,9 @@ Next e_scenarioEffectStateCountersAnySet(void) {
 }
 
 /* ── e_setScenarioEffectStateB ── */
-/* Set byte 0xB of the scenario effect state (byte_200078B). */
+/* Set byte 0xB of the scenario effect state struct at 0x2000780 (byte_200078B). */
 static void set_scenario_effect_state_b(u8 value) {
-    ST8(A_eScenarioEffectState2000780 + (A_byte_200078B - 0x2000780), value);
+    ST8(A_byte_200078B, value);
 }
 
 /* e_setScenarioEffectStateB(r0 = value); r4-r7 are left as the caller had them */
@@ -2539,7 +2542,7 @@ Next battle_resolveMapTileAddr_8142CB0(void) {
  * Reads the destination row width from the global map-tiles state byte,
  * then copies a u16 header pair and three groups of columns from the
  * selected template into the destination at the appropriate row offsets. */
-static void stamp_map_tile_template(u32 dest, u32 tile_type) {
+void stamp_map_tile_template(u32 dest, u32 tile_type) {
     u32 dest_row_width = LD8(A_eMapTilesState200be70);
     u32 template = LD32(A_off_8142D44 + tile_type * 4);
 
@@ -2588,7 +2591,7 @@ static inline call_ow_redrawTilemapAtCamera_result call_ow_redrawTilemapAtCamera
 
 /* Redraw the overworld map tilemaps around the camera. The callee's results
  * (r2, r8, r9, r12) are left in registers by the wrapper, so nothing is returned here. */
-static void redraw_map_tilemaps(void) {
+void redraw_map_tilemaps(void) {
     call_ow_redrawTilemapAtCamera();
 }
 

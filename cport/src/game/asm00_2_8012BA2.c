@@ -3173,11 +3173,9 @@ Next GetNaviStatsIndexGivenCurPETNavi(void) {
 /* ── GetNaviStatsAddrGivenCurPETNavi ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_navi_stats_index(u32 pet_navi);
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi runs its typed function get_navi_stats_index directly (the adapter's statements, no GUEST_CALL) */
-static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_GetNaviStatsAddrGivenCurPETNavi(u32 r0) {
-    R0 = r0;
-    R0 = get_navi_stats_index(R0);
-    return R0;
+/* generated wrapper: GetNaviStatsIndexGivenCurPETNavi calls its typed function get_navi_stats_index directly (C values, no guest registers) */
+static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_GetNaviStatsAddrGivenCurPETNavi(u32 pet_navi) {
+    return get_navi_stats_index(pet_navi);
 }
 
 /* Each CurPET Navi's stats entry is 100 bytes, indexed through the NaviStatsIndex lookup. */
@@ -4480,6 +4478,40 @@ Next object_updateCollisionAndResolveCleared_8014606(void) {
     u32 callerR7 = R7;   /* r7 is passed on to the spawn routine, so restore it */
     R0 = update_collision_and_resolve_cleared(R5);
     R7 = callerR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_enableSuperArmorCollision ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline void call_object_setFlag1_object_enableSuperArmorCollision(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_updateCollisionAndResolveCleared_8014606_result;
+/* register form: generated wrapper: object_updateCollisionAndResolveCleared_8014606 has no typed C interface yet */
+static inline call_object_updateCollisionAndResolveCleared_8014606_result call_object_updateCollisionAndResolveCleared_8014606(u32 r4, u32 r5, u32 r6) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(object_updateCollisionAndResolveCleared_8014606);
+    return (call_object_updateCollisionAndResolveCleared_8014606_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Give the object super armor, then update its collision data to match.
+ * `object` is the battle object (r5). r4 and r6 are not used here; they are
+ * only handed on to the collision update. */
+static void enable_super_armor(u32 r4_value, u32 object, u32 r6_value) {
+    call_object_setFlag1_object_enableSuperArmorCollision(1u << OBJECT_FLAGS_SUPERARMOR_BIT, object);
+    call_object_updateCollisionAndResolveCleared_8014606(r4_value, object, r6_value);
+}
+
+/* object_enableSuperArmorCollision(r4, r5 = battle object, r6)
+ * The r3 and r5 outputs are whatever the collision update leaves in them. */
+Next object_enableSuperArmorCollision(void) {
+    enable_super_armor(R4, R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -5803,11 +5835,9 @@ static inline call_PlaySoundEffect_result_battle_ai_attackVars_step3_8014E08 cal
 }
 
 void set_object_text_id(u32 battleObject, u32 textId);
-/* register form: generated wrapper: battle_setObjectTextId_8015B22 runs its typed function set_object_text_id directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_battle_setObjectTextId_8015B22(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    set_object_text_id(R5, R0);
+/* generated wrapper: battle_setObjectTextId_8015B22 calls its typed function set_object_text_id directly (C values, no guest registers) */
+static inline void call_battle_setObjectTextId_8015B22(u32 textId, u32 battleObject) {
+    set_object_text_id(battleObject, textId);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011268_result;
@@ -5859,13 +5889,10 @@ static inline call_battle_beginTurnOpenProcess_80144C0_result call_battle_beginT
     return (call_battle_beginTurnOpenProcess_80144C0_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2; } call_battleObject_markUsedAction_80143A6_result;
 void battleObject_markUsedAction(u32 battleObject);
-/* register form: generated wrapper: battleObject_markUsedAction_80143A6 runs its typed function battleObject_markUsedAction directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battleObject_markUsedAction_80143A6_result call_battleObject_markUsedAction_80143A6(u32 r5) {
-    R5 = r5;
-    battleObject_markUsedAction(R5);
-    return (call_battleObject_markUsedAction_80143A6_result){ R2 };
+/* generated wrapper: battleObject_markUsedAction_80143A6 calls its typed function battleObject_markUsedAction directly (C values, no guest registers) */
+static inline void call_battleObject_markUsedAction_80143A6(u32 battleObject) {
+    battleObject_markUsedAction(battleObject);
 }
 
 typedef struct { u32 r4, r5, r6; bool c, v; } call_battle_setPlayerNaviStatsField0E_8015BEC_result;

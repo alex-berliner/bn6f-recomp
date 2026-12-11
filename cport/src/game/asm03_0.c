@@ -3582,10 +3582,11 @@ Next battleObject_tickPhaseDispatch_8027A58(void) {
 }
 
 /* ── sub_8027A84 ── */
-/* Reset the battle-actor's [r5+0x40] counter to 0 and its [r5+2] halfword field to 4. */
+/* Reset the battle object's timer (oBattleObject_XVelocity offset, used as a counter here)
+ * to 0 and its Type field (+2) to 4, the phase marker. */
 static void reset_actor_fields(u32 actor) {
-    ST32(actor + 0x40, 0);
-    ST16(actor + 2, 4);
+    ST32(actor + oBattleObject_XVelocity, 0);
+    ST16(actor + oBattleObject_Type, 4);
 }
 
 /* sub_8027A84(r5 = actor) -> nothing */

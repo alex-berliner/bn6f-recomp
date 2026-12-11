@@ -2223,6 +2223,87 @@ Next object_crackPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_crackPanelDup1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_crackPanelDup1;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_crackPanelDup1 call_object_getPanelDataOffset_object_crackPanelDup1(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_crackPanelDup1){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_object_crackPanelDup1;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_crackPanelDup1 call_PlaySoundEffect_object_crackPanelDup1(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_crackPanelDup1){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define PANEL_FLAG_SOLID_object_crackPanelDup1      0x10
+#define PANEL_FLAG_CRACKED_object_crackPanelDup1    0x40
+#define PANEL_FLAGS_OCCUPIED_object_crackPanelDup1  0x0F880080   /* any of these keeps a cracked panel from breaking */
+#define PANEL_CRACK_CLEAR_object_crackPanelDup1     0x3F0F       /* flag bits replaced when a panel cracks */
+#define PANEL_BREAK_CLEAR_object_crackPanelDup1     0x3F5F       /* flag bits replaced when a panel breaks */
+#define PANEL_TYPE_BROKEN_object_crackPanelDup1     1
+#define PANEL_TYPE_CRACKED_object_crackPanelDup1    3
+#define SOUND_PANEL_CRACK_object_crackPanelDup1     0x97
+
+/* changed is the result in r0; r1 and r2 are what the original leaves in those registers. */
+typedef struct {
+    u32 changed;
+    u32 r1;
+    u32 r2;
+} CrackPanelResult_object_crackPanelDup1;
+
+/* Store the panel's new flags and type, then play the cracking sound.
+ * The new flags and type are what remain in r1 and r2 afterwards. */
+static CrackPanelResult_object_crackPanelDup1 change_panel(u32 panel, u32 flags, u32 type) {
+    ST32(panel + oPanelData_Flags, flags);
+    ST8(panel + oPanelData_Type, type);
+    ST8(panel + oPanelData_Animation, type);
+
+    call_PlaySoundEffect_object_crackPanelDup1(SOUND_PANEL_CRACK_object_crackPanelDup1, type);
+    return (CrackPanelResult_object_crackPanelDup1){ 1, flags, type };
+}
+
+/* Damage the panel at (x, y): a solid panel becomes cracked, and a cracked
+ * panel with nothing on it becomes broken. */
+static CrackPanelResult_object_crackPanelDup1 crack_panel_object_crackPanelDup1(u32 x, u32 y) {
+    call_object_getPanelDataOffset_result_object_crackPanelDup1 lookup = call_object_getPanelDataOffset_object_crackPanelDup1(x, y);
+    u32 panel = lookup.r0;
+    if (panel == 0)
+        return (CrackPanelResult_object_crackPanelDup1){ 0, lookup.r1, lookup.r2 };
+
+    u32 flags = LD32(panel + oPanelData_Flags);
+    if (!(flags & PANEL_FLAG_SOLID_object_crackPanelDup1))
+        return (CrackPanelResult_object_crackPanelDup1){ 0, flags, PANEL_FLAG_SOLID_object_crackPanelDup1 };
+
+    if (!(flags & PANEL_FLAG_CRACKED_object_crackPanelDup1)) {
+        u32 crackedFlags = ((flags | PANEL_FLAG_CRACKED_object_crackPanelDup1) & ~PANEL_CRACK_CLEAR_object_crackPanelDup1) + PANEL_TYPE_CRACKED_object_crackPanelDup1;
+        return change_panel(panel, crackedFlags, PANEL_TYPE_CRACKED_object_crackPanelDup1);
+    }
+
+    if (flags & PANEL_FLAGS_OCCUPIED_object_crackPanelDup1)
+        return (CrackPanelResult_object_crackPanelDup1){ 0, flags, PANEL_FLAGS_OCCUPIED_object_crackPanelDup1 };
+
+    u32 brokenFlags = (flags & ~PANEL_BREAK_CLEAR_object_crackPanelDup1) + PANEL_TYPE_BROKEN_object_crackPanelDup1;
+    return change_panel(panel, brokenFlags, PANEL_TYPE_BROKEN_object_crackPanelDup1);
+}
+
+/* object_crackPanelDup1(r0 = panel x, r1 = panel y) -> r0 = 1 if the panel changed, else 0 */
+Next object_crackPanelDup1(void) {
+    CrackPanelResult_object_crackPanelDup1 result = crack_panel_object_crackPanelDup1(R0, R1);
+    R0 = result.changed;
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_breakPanel ── */
 /* object_breakPanel(r0 = object):
  * Breaks the panel underneath the given object, if there is one and it is
@@ -5154,12 +5235,13 @@ Next object_tickStatusEffectTimers_800E730(void) {
 
 /* ── object_classifyPanelDeltaDirection_800E994 ── */
 /* Classify the signed position deltas (ax-bx, ay-by) to produce a direction code.
- * Codes: 0=origin, 1=dy<0, 2=dy>0, 3/4 depend on sign of dx and r4, 5=out-of-range.
- * C and V are always left from the CMP against #2 (r0 if first bge hit, else r1). */
+ * Codes: 0=origin, 1=dy<0, 2=dy>0, 3/4 depend on the sign of dx and flip_codes, 5=out-of-range.
+ * The flags are always left from the compare against 2: the dx value if the first
+ * check (dx >= 2) hit, otherwise the dy value. The adapter sets them from flag_src. */
 
 typedef struct { u32 code; u32 dy; u32 flag_src; } E994Result;
 
-static E994Result classify_direction(u32 ax, u32 ay, u32 bx, u32 by, u32 r4) {
+static E994Result classify_direction(u32 ax, u32 ay, u32 bx, u32 by, u32 flip_codes) {
     s32 dx = (s32)(ax - bx);
     s32 dy = (s32)(ay - by);
     u32 dy_u = ay - by;
@@ -5172,12 +5254,12 @@ static E994Result classify_direction(u32 ax, u32 ay, u32 bx, u32 by, u32 r4) {
     if (dx > 0) {
         if (dy != 0)
             return (E994Result){5, dy_u, dy_u};
-        return (E994Result){r4 ? 3 : 4, dy_u, dy_u};
+        return (E994Result){flip_codes ? 3 : 4, dy_u, dy_u};
     }
     if (dx < 0) {
         if (dy != 0)
             return (E994Result){5, dy_u, dy_u};
-        return (E994Result){r4 ? 4 : 3, dy_u, dy_u};
+        return (E994Result){flip_codes ? 4 : 3, dy_u, dy_u};
     }
     /* dx == 0 */
     if (dy > 0)
@@ -5187,7 +5269,7 @@ static E994Result classify_direction(u32 ax, u32 ay, u32 bx, u32 by, u32 r4) {
     return (E994Result){0, dy_u, dy_u};
 }
 
-/* object_classifyPanelDeltaDirection_800E994(r0=ax, r1=ay, r2=bx, r3=by, r4=flag) -> r0=code, r1=dy, nz,c,v */
+/* object_classifyPanelDeltaDirection_800E994: inputs ax, ay, bx, by, flip flag; outputs direction code, dy, flags */
 Next object_classifyPanelDeltaDirection_800E994(void) {
     E994Result res = classify_direction(R0, R1, R2, R3, R4);
     R0 = res.code;
@@ -5288,7 +5370,7 @@ static inline void call_object_clearFlag2_battle_clearCollisionQueue(u32 r0, u32
 /* Disable the object's collision and empty its queue, removing each queued
  * amount from the running total.
  * Returns the offset of the total, which the original leaves in r3. */
-static u32 clear_collision_queue(u32 object) {
+u32 clear_collision_queue(u32 object) {
     u32 collision;
     u32 total;
     u32 offset;

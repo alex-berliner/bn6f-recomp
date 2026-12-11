@@ -2474,6 +2474,76 @@ Next battle_panelTargetCursorUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_drawNextArrowOam ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result){ R0 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam;
+/* register form: generated wrapper: RunTextScriptBattleRunDialog has no typed C interface yet */
+static inline call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam call_RunTextScriptBattleRunDialog_object_drawNextArrowOam(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RunTextScriptBattleRunDialog);
+    return (call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_802B15C_result_object_drawNextArrowOam;
+/* register form: generated wrapper: sub_802B15C has no typed C interface yet */
+static inline call_sub_802B15C_result_object_drawNextArrowOam call_sub_802B15C_object_drawNextArrowOam(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_802B15C);
+    return (call_sub_802B15C_result_object_drawNextArrowOam){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_queueOamEntryFromBase_result_object_drawNextArrowOam;
+/* register form: generated wrapper: object_queueOamEntryFromBase has no typed C interface yet */
+static inline call_object_queueOamEntryFromBase_result_object_drawNextArrowOam call_object_queueOamEntryFromBase_object_drawNextArrowOam(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_queueOamEntryFromBase);
+    return (call_object_queueOamEntryFromBase_result_object_drawNextArrowOam){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Byte at +1 of the object in r5, rewritten while the chatbox flag 0x80 is clear */
+#define ARROW_OBJ_BYTE1 1
+
+/* Update the object's state byte according to the chatbox, then queue the
+ * arrow's OAM entries. */
+static void draw_next_arrow_oam(u32 obj) {
+    if (call_chatbox_mask_eFlags2009F38(0x80).z) {
+        if (call_chatbox_GetState_8045F4C().r0 != 0) {
+            ST8(obj + ARROW_OBJ_BYTE1, 4);
+        } else {
+            /* chatbox idle: run battle dialog script 1 */
+            obj = call_RunTextScriptBattleRunDialog_object_drawNextArrowOam(1).r5;
+            ST8(obj + ARROW_OBJ_BYTE1, 0x20);
+        }
+    }
+
+    obj = call_sub_802B15C_object_drawNextArrowOam(0x10, obj).r5;
+    obj = call_sub_802B15C_object_drawNextArrowOam(0x11, obj).r5;
+    call_object_queueOamEntryFromBase_object_drawNextArrowOam(obj);
+}
+
+/* object_drawNextArrowOam(r5 = object); registers and flags are left as the
+ * final OAM queue call sets them. */
+Next object_drawNextArrowOam(void) {
+    draw_next_arrow_oam(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_advancePhase14Wipe ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_ow_wipeBg2Columns_result;

@@ -2987,12 +2987,10 @@ Next CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor(void) {
 
 /* ── CutsceneCameraCmd_write_camera_field_03_14 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ReadCutsceneCameraScriptWord has no typed C interface yet */
-static inline u32 call_ReadCutsceneCameraScriptWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ReadCutsceneCameraScriptWord);
-    return R0;
+u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, u32 base);
+/* generated wrapper: ReadCutsceneCameraScriptWord calls its typed function read_script_word_ReadCutsceneCameraScriptWord directly (C values, no guest registers) */
+static inline u32 call_ReadCutsceneCameraScriptWord(u32 offset, u32 base) {
+    return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
 }
 
 typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result;
@@ -3057,7 +3055,7 @@ Next ReadCutsceneCameraScriptSignedHalfword(void) {
  * The word is stored little-endian (byte at addr+0 is least significant).
  * Returns the word in r0; r1, r2 and r3 are left untouched (the original
  * saves/restores r3 around its temporary use). */
-static u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, u32 base) {
+u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, u32 base) {
     u32 addr = base + offset;
 
     return (u32)LD8(addr + 0)

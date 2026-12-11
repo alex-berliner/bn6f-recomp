@@ -1336,8 +1336,8 @@ Next Sio32IDInit(void) {
 /* Sio32IDMain (0x0814CD70): the 32-bit multiplayer ID handshake state machine.
  *
  * byte_2010CD0 is a small RAM control block; byte_2010CD1 holds the current
- * stage. r12 is set to that stage on entry and kept as a result (the original
- * never rewrites r12 on any path). r0 is the function's real return value.
+ * stage. The stage is read on entry, returned to the caller alongside the
+ * handshake result, and never rewritten on the return path.
  *
  *   stage 0 -> activate: set byte_2010CD0, raise the SIO start bit, bracket the
  *              IE SIO-enable with IME 0 then IME 1, advance the stage byte to 1,
@@ -1350,9 +1350,8 @@ Next Sio32IDInit(void) {
  *              IRQ inside a fresh IME bracket. Either way returns 0.
  *   any other stage -> just return the partner ID word.
  *
- * r4/r5/r6/r7 are saved and restored by the prologue/epilogue, so the caller's
- * values survive; only r0 and r12 are real results. The flags are clobbered and
- * callers do not read them. */
+ * The caller's saved values survive; only the result and the entry stage are
+ * returned. The flags are clobbered and callers do not read them. */
 
 #define SIO32_ID_STATE_OFF   (A_byte_2010CD1  - A_byte_2010CD0)   /* stage byte   */
 #define SIO32_ID_SEND_OFF    (A_word_2010CD2  - A_byte_2010CD0)   /* pending send */
@@ -1367,8 +1366,8 @@ Next Sio32IDInit(void) {
 #define SIO32_ID_MULT32        0x4080u    /* multiplayer control packet    */
 
 typedef struct {
-    u32 r0;     /* partner ID (or 0 for the "busy/wait" paths) */
-    u32 state;  /* stage byte as it was on entry (returned in r12) */
+    u32 result;  /* partner ID (or 0 for the "busy/wait" paths) */
+    u32 stage;   /* stage byte as it was on entry */
 } Sio32Result;
 
 /* The handshake, with base = the byte_2010CD0 control block. */
@@ -1431,16 +1430,17 @@ static Sio32Result sio32_id_run(u32 base) {
     }
 
     Sio32Result out;
-    out.r0    = result;
-    out.state = state;
+    out.result = result;
+    out.stage  = state;
     return out;
 }
 
-/* Sio32IDMain() -> r0 = result, r12 = original stage byte. */
+/* Entry point: the handshake result goes to the first output register and the
+ * stage byte seen on entry goes to the second. */
 Next Sio32IDMain(void) {
     Sio32Result out = sio32_id_run(A_byte_2010CD0);
-    R0  = out.r0;
-    R12 = out.state;
+    R0  = out.result;
+    R12 = out.stage;
     RETURN_TO_CALLER();
 }
 
@@ -3876,23 +3876,27 @@ Next sound_setM4AControl_814EE2C(void) {
 #define DMA_CTRL_DISABLE  0x0400u     /* 0x80 << 3: 32-bit transfer, channel off */
 #define DMA_CTRL_RESTART  0xB600u     /* 0xB6 << 8: repeat + 32-bit + enable */
 
-/* Everything the adapter must write back.  The original exits through
- * `pop {r0}; bx r0`, so r0 always comes out as the entry LR, and each exit
- * leaves the flags behind from a different instruction:
+/* Everything the adapter must write back.  The original returns through its
+ * saved return address, and each exit leaves the flags behind from a
+ * different instruction:
  *   magic-guard exit:  CMP  magic, #1   == ADDS magic, 0xFFFFFFFF
  *   countdown exit:    CMP  count, #0   == ADDS 0xFFFFFFFF, count + 1
- *   DMA rekick exit:   MOVS r0, 0xB600  == ADDS 0xB600, 0
- * flag_a/flag_b hold the ADDS operand pair for whichever exit was taken, so
+ *   DMA rekick exit:   MOVS 0xB600      == ADDS 0xB600, 0
+ * flag_lhs/flag_rhs hold the ADDS operand pair for whichever exit was taken, so
  * the branch-free adapter reproduces N/Z/C/V with a single SET_FLAGS_ADD. */
 typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 flag_a, flag_b;
+    u32 return_link;   /* the saved return address, handed back to the caller */
+    u32 aux_value;     /* secondary result slot */
+    u32 aux_ptr;       /* pointer result slot */
+    u32 passthrough;   /* the incoming spare argument, or a rekick value */
+    u32 flag_lhs;
+    u32 flag_rhs;
 } SoundVSyncExit;
 
 /* Per-frame service routine for the M4A sound driver: counts down a frame
  * gate and, once it expires, reloads it and restarts the two sound DMA
  * channels so Direct Sound streaming continues. */
-static SoundVSyncExit m4a_sound_vsync_body(u32 entry_r3, u32 return_addr) {
+static SoundVSyncExit m4a_sound_vsync_body(u32 passthrough_arg, u32 return_addr) {
     SoundVSyncExit out;
 
     u32 state = LD32(A_byte_3007FF0); /* pointer to the sound state block */
@@ -3900,12 +3904,12 @@ static SoundVSyncExit m4a_sound_vsync_body(u32 entry_r3, u32 return_addr) {
     /* Without the driver's stamp in the state block there is nothing to do. */
     u32 magic = LD32(state + SOUNDINFO_MAGIC) + VSYNC_MAGIC_SEED;
     if (magic > 1) {
-        out.r0 = return_addr;
-        out.r1 = VSYNC_MAGIC_SEED;     /* the seed add is the last thing r1 held */
-        out.r2 = state;
-        out.r3 = entry_r3;             /* untouched on this path */
-        out.flag_a = magic;            /* CMP magic, #1 */
-        out.flag_b = 0xFFFFFFFFu;
+        out.return_link = return_addr;
+        out.aux_value = VSYNC_MAGIC_SEED;   /* the seed constant is the last value in this slot */
+        out.aux_ptr = state;
+        out.passthrough = passthrough_arg;  /* untouched on this path */
+        out.flag_lhs = magic;               /* CMP magic, #1 */
+        out.flag_rhs = 0xFFFFFFFFu;
         return out;
     }
 
@@ -3915,12 +3919,12 @@ static SoundVSyncExit m4a_sound_vsync_body(u32 entry_r3, u32 return_addr) {
     ST8(state + SOUNDINFO_FRAMES_LEFT, old_count - 1);
     u32 count_test = LD8(state + SOUNDINFO_FRAMES_LEFT) << 24; /* tested as signed */
     if ((s32)count_test > 0) {
-        out.r0 = return_addr;
-        out.r1 = old_count;            /* pre-decrement value, loaded for the strb */
-        out.r2 = state;
-        out.r3 = entry_r3;             /* untouched on this path */
-        out.flag_a = 0xFFFFFFFFu;      /* CMP count, #0 */
-        out.flag_b = count_test + 1;
+        out.return_link = return_addr;
+        out.aux_value = old_count;          /* pre-decrement value */
+        out.aux_ptr = state;
+        out.passthrough = passthrough_arg;  /* untouched on this path */
+        out.flag_lhs = 0xFFFFFFFFu;         /* CMP count, #0 */
+        out.flag_rhs = count_test + 1;
         return out;
     }
 
@@ -3941,26 +3945,25 @@ static SoundVSyncExit m4a_sound_vsync_body(u32 entry_r3, u32 return_addr) {
     ST16(dma1_ctrl, DMA_CTRL_RESTART);
     ST16(dma2_ctrl, DMA_CTRL_RESTART);
 
-    out.r0 = return_addr;
-    out.r1 = dma2_ctrl;                /* the DMA addresses/word are what the
-                                          rekick sequence last left in r1..r3 */
-    out.r2 = dma1_ctrl;
-    out.r3 = DMA_CTRL_RESTART;
-    out.flag_a = DMA_CTRL_RESTART;     /* MOVS r0, r3 */
-    out.flag_b = 0;
+    out.return_link = return_addr;
+    out.aux_value = dma2_ctrl;              /* the rekick sequence leaves the channel 2 control word here */
+    out.aux_ptr = dma1_ctrl;                /* and the channel 1 control word here */
+    out.passthrough = DMA_CTRL_RESTART;
+    out.flag_lhs = DMA_CTRL_RESTART;        /* MOVS of the restart word */
+    out.flag_rhs = 0;
     return out;
 }
 
 /* m4aSoundVSync() -- VSync hook of the M4A sound driver.
- * Inputs: lr (pushed around the body; the final pop loads it into r0).
- * Outputs: nz c v r0 r1 r2 r3. */
+ * Inputs: the return address and the spare fourth argument.
+ * Outputs: the flags and the result slots. */
 Next m4aSoundVSync(void) {
     SoundVSyncExit out = m4a_sound_vsync_body(R3, LR);
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
-    SET_FLAGS_ADD(out.flag_a, out.flag_b);
+    R0 = out.return_link;
+    R1 = out.aux_value;
+    R2 = out.aux_ptr;
+    R3 = out.passthrough;
+    SET_FLAGS_ADD(out.flag_lhs, out.flag_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -4126,7 +4129,9 @@ Next sound_musicPlayerSetStopFlag_814F1E8(void) {
 /* ── m4a_plyNote_applyPitchAndVolume_814F2F0 ── */
 /* m4a_plyNote_applyPitchAndVolume_814F2F0: 0814F2F0-0814F3A4 THUMB, bn6f libs.s:24689.
  * Recomputes a note's stereo volume and pitch from its fields, as flagged in the
- * flag byte at +0x00, and clears those dirty flags. Field names are inferred from use. */
+ * flag byte at +0x00, and clears those dirty flags. Field names are inferred from use.
+ * Note: the list of bn6f oStruct_* names for these offsets was not supplied, so the
+ * TRACK_* offsets from the existing part are kept. */
 
 #define TRACK_FLAGS            0x00  /* bit 0: volume dirty, bit 2: pitch dirty */
 #define TRACK_FLAG_VOLUME      0x01
@@ -4148,9 +4153,10 @@ Next sound_musicPlayerSetStopFlag_814F1E8(void) {
 #define TRACK_EXTRA            0x16  /* signed; used by mode checks below */
 #define TRACK_MODE             0x18  /* 0, 1 or 2 */
 
-/* What the original leaves behind: r1, the flag byte (r3), and the carry flag. */
+/* Values the caller reads back: the pitch (or the flag byte when pitch is not dirty),
+ * the flag byte, and the carry flag. */
 typedef struct {
-    u32 r1;
+    u32 pitch_or_flags;
     u32 flags;
     u32 carry;   /* 0 or 1; the adapter sets C from it with CMP(carry, 1) */
 } NoteUpdate;
@@ -4203,10 +4209,10 @@ static NoteUpdate apply_pitch_and_volume(u32 track) {
         s32 pitch = note_pitch(track, mode);
         ST8(track + TRACK_PITCH_OUT_HI, pitch >> 8);
         ST8(track + TRACK_PITCH_OUT_LO, pitch);
-        out.r1 = (u32)pitch;
+        out.pitch_or_flags = (u32)pitch;
         out.carry = ((u32)pitch >> 7) & 1;  /* asr #8 leaves bit 7 in C */
     } else {
-        out.r1 = flags;
+        out.pitch_or_flags = flags;
         out.carry = 1;                      /* last compare was 0 vs 0 */
     }
 
@@ -4218,7 +4224,7 @@ static NoteUpdate apply_pitch_and_volume(u32 track) {
 Next m4a_plyNote_applyPitchAndVolume_814F2F0(void) {
     NoteUpdate res = apply_pitch_and_volume(R1);
     R2 = R1;
-    R1 = res.r1;
+    R1 = res.pitch_or_flags;
     R3 = res.flags;
     R0 = LR;                                /* the original pops its return address into r0 */
     SET_FLAGS_CMP(res.carry, 1);            /* sets C (and V = 0) */
@@ -4323,8 +4329,8 @@ Next battle_calcPanelScreenCoord_814F3A4(void) {
 /* ── soundStartChannel_814F44C ── */
 /* Structured result of the APU channel-start helper. */
 struct SoundChanResult {
-    u32 r1;       /* address of the last byte written (the trigger/consecutive register) */
-    u32 add_a;    /* SET_FLAGS_ADD operands that reproduce the original exit flags        */
+    u32 trigger_addr; /* address of the last byte written (the trigger/consecutive register) */
+    u32 add_a;        /* SET_FLAGS_ADD operands that reproduce the original exit flags        */
     u32 add_b;
 };
 
@@ -4338,50 +4344,50 @@ struct SoundChanResult {
  * original's last flag-setting instruction on each path. */
 static struct SoundChanResult configure_channel(u32 channel) {
     channel &= 0xFF;
-    struct SoundChanResult res;
-    u32 reg;
+    struct SoundChanResult result;
+    u32 addr;
 
     if (channel == 1) {
-        reg = A_Channel1Duty_Length_Envelope_NR11_NR12_ + 1;
-        ST8(reg, 8);           /* envelope / length on NR12 */
-        reg += 2;              /* ADDS r1,#2 → flags */
-        ST8(reg, 0x80);        /* trigger on NR14 */
-        res.add_a = reg - 2;
-        res.add_b = 2;
+        addr = A_Channel1Duty_Length_Envelope_NR11_NR12_ + 1;
+        ST8(addr, 8);          /* envelope / length on NR12 */
+        addr += 2;             /* adding 2 sets the flags */
+        ST8(addr, 0x80);       /* trigger on NR14 */
+        result.add_a = addr - 2;
+        result.add_b = 2;
     } else if (channel == 2) {
-        reg = A_Channel2Duty_Length_Envelope_NR21_NR22_ + 1;
-        ST8(reg, 8);           /* envelope / length on NR22 */
-        reg += 4;              /* ADDS r1,#4 → flags */
-        ST8(reg, 0x80);        /* trigger on NR24 */
-        res.add_a = reg - 4;
-        res.add_b = 4;
+        addr = A_Channel2Duty_Length_Envelope_NR21_NR22_ + 1;
+        ST8(addr, 8);          /* envelope / length on NR22 */
+        addr += 4;             /* adding 4 sets the flags */
+        ST8(addr, 0x80);       /* trigger on NR24 */
+        result.add_a = addr - 4;
+        result.add_b = 4;
     } else if (channel == 3) {
-        reg = A_Channel3Stop_WaveRAMselect_NR30_;
-        ST8(reg, 0);           /* stop wave channel */
-        /* Exit flags were set by CMP r1,#3 (with r1==3), which is equivalent to
-         * ADDS 0xFFFFFFFF,1 → N=0 Z=1 C=1 V=0. */
-        res.add_a = 0xFFFFFFFF;
-        res.add_b = 1;
+        addr = A_Channel3Stop_WaveRAMselect_NR30_;
+        ST8(addr, 0);          /* stop wave channel */
+        /* Exit flags were set by comparing channel with 3 (channel == 3), which is
+         * equivalent to ADDS 0xFFFFFFFF,1 → N=0 Z=1 C=1 V=0. */
+        result.add_a = 0xFFFFFFFF;
+        result.add_b = 1;
     } else {
         /* channel 0 or > 3 → use channel 4 */
-        reg = A_Channel4Length_Envelope_NR41_NR42_ + 1;
-        ST8(reg, 8);           /* envelope / length on NR42 */
-        reg += 4;              /* ADDS r1,#4 → flags */
-        ST8(reg, 0x80);        /* trigger on NR44 */
-        res.add_a = reg - 4;
-        res.add_b = 4;
+        addr = A_Channel4Length_Envelope_NR41_NR42_ + 1;
+        ST8(addr, 8);          /* envelope / length on NR42 */
+        addr += 4;             /* adding 4 sets the flags */
+        ST8(addr, 0x80);       /* trigger on NR44 */
+        result.add_a = addr - 4;
+        result.add_b = 4;
     }
 
-    res.r1 = reg;
-    return res;
+    result.trigger_addr = addr;
+    return result;
 }
 
-/* soundStartChannel_814F44C(r0 = channel number, lr = return address) → r0=lr, r1=trigger addr, flags */
+/* soundStartChannel_814F44C(R0 = channel number, LR = return address) → R0 = LR, R1 = trigger addr, flags */
 Next soundStartChannel_814F44C(void) {
-    struct SoundChanResult res = configure_channel(R0);
-    R0 = LR;                    /* pop {r0} restores the caller's return address */
-    R1 = res.r1;
-    SET_FLAGS_ADD(res.add_a, res.add_b);
+    struct SoundChanResult result = configure_channel(R0);
+    R0 = LR;                   /* pop {r0} restores the caller's return address */
+    R1 = result.trigger_addr;
+    SET_FLAGS_ADD(result.add_a, result.add_b);
     RETURN_TO_CALLER();
 }
 

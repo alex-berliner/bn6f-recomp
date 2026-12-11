@@ -237,14 +237,10 @@ static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_b
     return (call_battleObject_scenarioEffectInputHandler_8089704_result){ R0, R1, R2, R3, R5, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 scratch, stateObject; } call_camera_startCutsceneScript_result;
 void start_cutscene_script(u32 cameraState, u32 mapObjectTrio);
-/* register form: generated wrapper: camera_startCutsceneScript runs its typed function start_cutscene_script directly (the adapter's statements, no GUEST_CALL) */
-static inline call_camera_startCutsceneScript_result call_camera_startCutsceneScript(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    start_cutscene_script(R5, R7);
-    return (call_camera_startCutsceneScript_result){ R2, R5 };
+/* generated wrapper: camera_startCutsceneScript calls its typed function start_cutscene_script directly (C values, no guest registers) */
+static inline void call_camera_startCutsceneScript(u32 cameraState, u32 mapObjectTrio) {
+    start_cutscene_script(cameraState, mapObjectTrio);
 }
 
 typedef struct { u32 scratch1, scratch2, scratch3, stateObject; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep;
@@ -256,13 +252,10 @@ static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_
     return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep){ R1, R2, R3, R5 };
 }
 
-typedef struct { u32 scratch1, scratch2, scratch3; } call_cutscene_startCameraScript_result;
 void start_cutscene_camera_script(void);
-/* register form: generated wrapper: cutscene_startCameraScript runs its typed function start_cutscene_camera_script directly (the adapter's statements, no GUEST_CALL) */
-static inline call_cutscene_startCameraScript_result call_cutscene_startCameraScript(u32 r5) {
-    R5 = r5;
+/* generated wrapper: cutscene_startCameraScript calls its typed function start_cutscene_camera_script directly (C values, no guest registers) */
+static inline void call_cutscene_startCameraScript(u32 unused_r5) {
     start_cutscene_camera_script();
-    return (call_cutscene_startCameraScript_result){ R1, R2, R3 };
 }
 
 /* battle_scenarioEffectInputStep: 080896D4-08089704 THUMB, bn6f asm23.s:949

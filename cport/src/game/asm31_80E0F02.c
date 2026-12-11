@@ -43,11 +43,14 @@ Next spawnChargeShotChargeObject_80E0F02(void) {
 }
 
 /* ── sub_80E0F22 ── */
-/* Zero the 32-bit field at offset 0x64 of the object at `obj`.
+/* Zero the 32-bit field at offset 0x64 of the caller's structure at `obj`.
+ * The part does not identify the struct. oBattleState_SpriteRenderFrameCounter is
+ * the best match among the structs with a field at 0x64; correct the name if the
+ * caller shows a different owner.
  * Returns 0, the value the original leaves in r1. */
 static u32 clear_object_field_64(u32 obj) {
     const u32 zero = 0;
-    ST32(obj + 0x64, zero);
+    ST32(obj + oBattleState_SpriteRenderFrameCounter, zero);
     return zero;
 }
 
@@ -247,6 +250,45 @@ static void apply_throw_physics(u32 object) {
 /* battle_objectApplyThrowPhysics(r5 = battle object) */
 Next battle_objectApplyThrowPhysics(void) {
     apply_throw_physics(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_blinkTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sub_80E107C_result;
+/* register form: generated wrapper: sub_80E107C has no typed C interface yet */
+static inline call_sub_80E107C_result call_sub_80E107C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80E107C);
+    return (call_sub_80E107C_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    BLINK_FLAG_VISIBLE = 0x02,  /* object header flag: the sprite is drawn */
+    BLINK_PHASE_BIT    = 0x02,  /* timer bit that flips visibility every 2 frames */
+};
+
+/* One frame of a blinking object: show or hide it according to the timer,
+ * then count the timer down and run sub_80E107C when it reaches zero. */
+static void tick_blink(u32 object) {
+    u32 flags_addr = object + oObjectHeader_Flags;
+    u32 timer_addr = object + oBattleObject_Timer;
+
+    /* hidden by default, visible during every other 2-frame phase */
+    ST8(flags_addr, LD8(flags_addr) & ~BLINK_FLAG_VISIBLE);
+    if (LD16(timer_addr) & BLINK_PHASE_BIT)
+        ST8(flags_addr, LD8(flags_addr) | BLINK_FLAG_VISIBLE);
+
+    /* a timer already at 0 wraps around and does not count as expired */
+    u32 time_left = LD16(timer_addr) - 1;
+    ST16(timer_addr, time_left);
+    if (time_left == 0)
+        call_sub_80E107C(object);
+}
+
+/* object_blinkTick(r5 = object) */
+Next object_blinkTick(void) {
+    tick_blink(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3507,11 +3549,10 @@ static inline call_sub_8010DF6_result call_sub_8010DF6(u32 r0, u32 r1, u32 r2, u
     return (call_sub_8010DF6_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: battle_setExtraVars has no typed C interface yet */
-static inline void call_battle_setExtraVars(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_setExtraVars);
+void battle_setExtraVars_impl(u32 object, u32 extraVars);
+/* generated wrapper: battle_setExtraVars calls its typed function battle_setExtraVars_impl directly (C values, no guest registers) */
+static inline void call_battle_setExtraVars(u32 object, u32 extraVars) {
+    battle_setExtraVars_impl(object, extraVars);
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -3917,14 +3958,40 @@ Next spawnIllusionObject_80E33FA(void) {
 
 /* ── battle_objectSetExtraVar3_80E341E ── */
 /* Store a value into a battle object's scratch slot 3 of its extra-vars block
- * (used by the AI as a general-purpose memory cell). */
+ * (used by the AI as a general-purpose memory cell). Slot 3 sits at offset 0xC,
+ * which is the field oAIState_Unk_0c in the AI state layout. */
 static void battle_object_set_extra_var_c(u32 object, u32 value) {
-    ST32(object + (oBattleObject_ExtraVars + 0xC), value);
+    ST32(object + oBattleObject_ExtraVars + oAIState_Unk_0c, value);
 }
 
 /* battle_objectSetExtraVar3_80E341E(r0 = object, r1 = value) -> void */
 Next battle_objectSetExtraVar3_80E341E(void) {
     battle_object_set_extra_var_c(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_execCurAction ── */
+/* Call one attack-action handler through its code address. r0 and r1 hold the action offset
+ * and the handler address, as the original leaves them on entry to the handler. */
+static void call_action_handler_object_execCurAction(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = action;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current step of the object's action: dim the screen, draw the chip name,
+ * sub_80E3470, then undim the screen. CurAction is a byte offset into the handler table.
+ * Whatever the handler leaves in the registers and flags is this function's result. */
+static void exec_cur_action(u32 object) {
+    u32 action = LD8(object + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80E3460 + action);
+
+    call_action_handler_object_execCurAction(action, handler);
+}
+
+/* object_execCurAction(r5 = battle object) */
+Next object_execCurAction(void) {
+    exec_cur_action(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6722,6 +6789,22 @@ Next battle_introAnimPhaseHandler(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_destroyIfExtraVarTargetNull ── */
+/* Destroy a battle object whose ExtraVars target pointer is null.
+ * The pointer is read from ExtraVars+0xC, then the value it points to is checked.
+ * If that value is 0, the object's state is set to CUR_STATE_DESTROY. */
+static void object_destroy_if_extra_var_target_null(u32 obj) {
+    u32 target = LD32(LD32(obj + (oBattleObject_ExtraVars + 0xC)));
+    if (target == 0)
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+}
+
+/* object_destroyIfExtraVarTargetNull(r5 = battle object) -> nothing; returns via lr */
+Next object_destroyIfExtraVarTargetNull(void) {
+    object_destroy_if_extra_var_target_null(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnObject42LinkedToSource ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnObject42LinkedToSource;
@@ -6853,6 +6936,29 @@ Next battle_offsetPointByAngle(void) {
     R2 = A_math_sinTable;
     R3 = point.tableOffset;
     SET_FLAGS_ADD(point.y - point.yOffset, point.yOffset);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_execCurActionHandler ── */
+/* Call one action handler; it sees its table offset in r0 and its own address in r1. */
+static void run_action_handler(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = action;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the step of the object's current action: dim the screen, draw the chip name,
+ * sub_80E5988, then undim the screen. CurAction is a byte offset into the handler table. */
+static void exec_cur_action_handler(u32 object) {
+    u32 action = LD8(object + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80E5978 + action);
+
+    run_action_handler(action, handler);
+}
+
+/* object_execCurActionHandler(r5 = battle object); results are whatever the handler leaves */
+Next object_execCurActionHandler(void) {
+    exec_cur_action_handler(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7188,6 +7294,32 @@ Next battle_spawnObjectWithCopiedProps(void) {
     R1 = spawn_object_with_copied_props(R0, R1, element, R3, R4, parent);
     R3 = element;
     R5 = parent;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_execCurActionState ── */
+/* Call one action handler through its code address. r0 (the action's table offset)
+ * and r1 (the handler address) hold what the original has in them at the call. */
+static void call_action_handler_object_execCurActionState(u32 actionOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = actionOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run this frame's step of the object's current action: dim the screen, draw the
+ * chip name, sub_80E7070, or undim the screen. CurAction is stored as a byte
+ * offset into the handler table (0, 4, 8, 12). */
+static void exec_cur_action_state(u32 object) {
+    u32 actionOffset = LD8(object + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80E7060 + actionOffset);
+
+    call_action_handler_object_execCurActionState(actionOffset, handler);
+}
+
+/* object_execCurActionState(r5 = battle object); registers and flags are left as
+ * the action handler returns them. */
+Next object_execCurActionState(void) {
+    exec_cur_action_state(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7883,6 +8015,24 @@ Next battle_updateTimedDespawn(void) {
     R0 = result.r0;
     SET_FLAGS_ADD(result.addA, result.addB);
     SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_delete ── */
+/* Word at +8 of an object: CurState, CurAction, CurPhase and CurPhaseInitialized.
+ * Writing it whole sets the state and resets the other three to zero. */
+#define OBJECT_STATE_WORD_OFFSET 8
+#define OBJECT_STATE_DELETE 8
+
+/* Put an object into its delete state; a null object is ignored. */
+static void delete_object(u32 object) {
+    if (object != 0)
+        ST32(object + OBJECT_STATE_WORD_OFFSET, OBJECT_STATE_DELETE);
+}
+
+/* object_delete(r0 = object) */
+Next object_delete(void) {
+    delete_object(R0);
     RETURN_TO_CALLER();
 }
 
@@ -8618,6 +8768,32 @@ Next nullsub_12(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_customScreenTransformRunAction ── */
+/* Calls one step of the transform sequence through its code address.
+ * The handler receives r0 = action offset and r1 = its own address, as in the original;
+ * whatever it leaves in the registers and flags is passed on to our caller. */
+static void call_transform_step(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = action;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Custom-screen transformation sequence: run the handler for the object's current action
+ * (dim screen, draw chip name, Beast Out transform, undim screen).
+ * CurAction is a byte offset into the handler table, so it advances in steps of 4. */
+static void run_custom_screen_transform_action(u32 object) {
+    u32 action = LD8(object + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80E95A4 + action);
+
+    call_transform_step(action, handler);
+}
+
+/* object_customScreenTransformRunAction(r5 = battle object) */
+Next object_customScreenTransformRunAction(void) {
+    run_custom_screen_transform_action(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutTransformRunAction ── */
 /* register form: the handler is entered through its code address with the flags of the original's
  * `lsl r0, r0, #2` (N/Z from the table offset, C clear, V untouched). Handlers that leave flags
@@ -8822,6 +8998,33 @@ static u32 spawn_linked_type4(u32 r1, u32 r2, u32 r3, u32 r4, u32 parent) {
 /* battle_spawnLinkedType4(r1-r4 = spawn arguments, r5 = parent object, r7 = slot for the child) */
 Next battle_spawnLinkedType4(void) {
     R5 = spawn_linked_type4(R1, R2, R3, R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_dispatchCurAction ── */
+/* Run an action handler through its code address. The handler works on the object
+ * still held in r5; r0 and r1 hold the action offset and handler address, as in
+ * the original. */
+static u32 call_action_handler_object_dispatchCurAction(u32 actionOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = actionOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Dispatch to the handler for the battle object's current action.
+ * CurAction is a byte offset into the handler table (0 = sub_80E9E2C,
+ * 4 = sub_80E9EA0). */
+static void dispatch_cur_action_object_dispatchCurAction(u32 object) {
+    u32 actionOffset = LD8(object + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80E9E24 + actionOffset);
+
+    call_action_handler_object_dispatchCurAction(actionOffset, handler);
+}
+
+/* object_dispatchCurAction(r5 = battle object) */
+Next object_dispatchCurAction(void) {
+    dispatch_cur_action_object_dispatchCurAction(R5);
     RETURN_TO_CALLER();
 }
 

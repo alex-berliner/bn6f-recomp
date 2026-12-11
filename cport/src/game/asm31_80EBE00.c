@@ -9036,6 +9036,26 @@ Next ai_performPanelEffect(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_deleteIfNotNull ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_delete has no typed C interface yet */
+static inline void call_object_delete(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_delete);
+}
+
+/* Delete a battle object, unless the pointer is null. */
+static void delete_object_if_not_null(u32 object) {
+    if (object != 0)
+        call_object_delete(object);
+}
+
+/* object_deleteIfNotNull(r0 = object pointer or 0) */
+Next object_deleteIfNotNull(void) {
+    delete_object_if_not_null(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_abortAttack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
@@ -21629,12 +21649,10 @@ static inline call_PlaySoundEffect_result_battle_8108F74 call_PlaySoundEffect_ba
     return (call_PlaySoundEffect_result_battle_8108F74){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3; } call_battle_clearCollisionQueue_result;
-/* register form: generated wrapper: battle_clearCollisionQueue has no typed C interface yet */
-static inline call_battle_clearCollisionQueue_result call_battle_clearCollisionQueue(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearCollisionQueue);
-    return (call_battle_clearCollisionQueue_result){ R3 };
+u32 clear_collision_queue(u32 object);
+/* generated wrapper: battle_clearCollisionQueue calls its typed function clear_collision_queue directly (C values, no guest registers) */
+static inline void call_battle_clearCollisionQueue(u32 object) {
+    clear_collision_queue(object);
 }
 
 typedef struct { u32 r0, r2, r3, r4; } call_battle_slowTickTimers_result;
@@ -21676,10 +21694,10 @@ static inline void call_sub_811060A(u32 r5) {
     GUEST_CALL(sub_811060A);
 }
 
-/* register form: generated wrapper: battle_clearObjByte67 has no typed C interface yet */
-static inline void call_battle_clearObjByte67(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearObjByte67);
+void clear_battle_object_byte67(u32 obj);
+/* generated wrapper: battle_clearObjByte67 calls its typed function clear_battle_object_byte67 directly (C values, no guest registers) */
+static inline void call_battle_clearObjByte67(u32 obj) {
+    clear_battle_object_byte67(obj);
 }
 
 typedef struct { u32 r3; } call_battle_settleCollisionCounters_result;

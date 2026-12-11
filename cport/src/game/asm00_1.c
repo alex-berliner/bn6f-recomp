@@ -6497,7 +6497,7 @@ static inline call_PlaySoundEffect_result_gamestate_openPetMenuOnStartPress_8005
 }
 
 void copy_overworld_player_to_game_state(void);
-/* register form: generated wrapper: updatePlayerGameState_800107A runs its typed function copy_overworld_player_to_game_state directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: updatePlayerGameState_800107A calls its typed function copy_overworld_player_to_game_state directly (C values, no guest registers) */
 static inline void call_updatePlayerGameState_800107A_gamestate_openPetMenuOnStartPress_8005AF4(void) {
     copy_overworld_player_to_game_state();
 }
@@ -6510,12 +6510,10 @@ static inline call_pet_initMenu_811EC10_result call_pet_initMenu_811EC10(void) {
     return (call_pet_initMenu_811EC10_result){ R5 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result_gamestate_openPetMenuOnStartPress_8005AF4;
 void init_effect_state(void);
-/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_scenario_initEffectState_8003962_result_gamestate_openPetMenuOnStartPress_8005AF4 call_scenario_initEffectState_8003962_gamestate_openPetMenuOnStartPress_8005AF4(void) {
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962_gamestate_openPetMenuOnStartPress_8005AF4(void) {
     init_effect_state();
-    return (call_scenario_initEffectState_8003962_result_gamestate_openPetMenuOnStartPress_8005AF4){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result_gamestate_openPetMenuOnStartPress_8005AF4;
@@ -6615,9 +6613,10 @@ static inline u32 call_GetBattleEffectsFromBattleSettings(u32 r0) {
     return R0;
 }
 
-/* register form: generated wrapper: updatePlayerGameState_800107A has no typed C interface yet */
+void copy_overworld_player_to_game_state(void);
+/* generated wrapper: updatePlayerGameState_800107A calls its typed function copy_overworld_player_to_game_state directly (C values, no guest registers) */
 static inline void call_updatePlayerGameState_800107A(void) {
-    GUEST_CALL(updatePlayerGameState_800107A);
+    copy_overworld_player_to_game_state();
 }
 
 typedef struct { u32 r1, r3, r4, r5, r6, r7, r10; } call_musicGameState_8000784_result;

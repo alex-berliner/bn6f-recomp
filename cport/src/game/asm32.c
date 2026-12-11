@@ -673,7 +673,7 @@ Next battleObject_spawnOwnedObjectOnce_810DCCE(void) {
 #define BATTLE_OBJECT_BYTE_67 0x67
 
 /* Reset byte 0x67 of a battle object to zero. */
-static void clear_battle_object_byte67(u32 obj) {
+void clear_battle_object_byte67(u32 obj) {
     ST8(obj + BATTLE_OBJECT_BYTE_67, 0);
 }
 
@@ -4296,11 +4296,10 @@ static inline void call_object_setFlag1_ai_commitMoveAttack(u32 r0, u32 r5) {
     GUEST_CALL(object_setFlag1);
 }
 
-/* register form: generated wrapper: battle_setAIAttackVelocity_8111B06 has no typed C interface yet */
-static inline void call_sub_8111B06(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(battle_setAIAttackVelocity_8111B06);
+void set_attack_velocity(u32 battle_obj, u32 attack_vars);
+/* generated wrapper: battle_setAIAttackVelocity_8111B06 calls its typed function set_attack_velocity directly (C values, no guest registers) */
+static inline void call_sub_8111B06(u32 battle_obj, u32 attack_vars) {
+    set_attack_velocity(battle_obj, attack_vars);
 }
 
 typedef struct { u32 r1, r5; } call_sub_8111A72_result;
@@ -4608,7 +4607,7 @@ Next ai_animEndResetAttack(void) {
 /* Set the AI attack movement: zero velocities, write step timer and charge cycles,
  * then compute per-axis velocity as (fixed_speed / 16) * panel_delta when the
  * target panel differs from the current one on that axis. */
-static void set_attack_velocity(u32 battle_obj, u32 attack_vars) {
+void set_attack_velocity(u32 battle_obj, u32 attack_vars) {
     /* Clear both velocity fields */
     ST32(battle_obj + oBattleObject_XVelocity, 0);
     ST32(battle_obj + oBattleObject_YVelocity, 0);
@@ -12881,6 +12880,32 @@ static u32 clamp_enemy_count_by_battle_start_progress(void) {
 /* battle_clampEnemyCountByBattleStartProgress_8117768(): no arguments, r0 = clamped count */
 Next battle_clampEnemyCountByBattleStartProgress_8117768(void) {
     R0 = clamp_enemy_count_by_battle_start_progress();
+    RETURN_TO_CALLER();
+}
+
+/* ── object_dispatchHandler ── */
+/* Call one state handler through its code address. The handler is entered with
+ * r0 = its own address, r1 = the state offset and r6 = the shared work area;
+ * whatever it leaves in the registers and flags goes back to our caller. */
+static void call_state_handler_object_dispatchHandler(u32 handler, u32 state, u32 work) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = state;
+    R6 = work;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the object's current state: initSpawnedObject, object_updateSpriteAnimState
+ * or sub_8117818. The state byte is a byte offset into the handler table. */
+static void dispatch_object_state(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_8117794 + state);
+
+    call_state_handler_object_dispatchHandler(handler, state, A_byte_2011C10);
+}
+
+/* object_dispatchHandler(r5 = object) */
+Next object_dispatchHandler(void) {
+    dispatch_object_state(R5);
     RETURN_TO_CALLER();
 }
 

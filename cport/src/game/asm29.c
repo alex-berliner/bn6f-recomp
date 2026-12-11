@@ -2949,17 +2949,14 @@ static inline call_TestEventFlagFromImmediate_result_battle_beastOutTick_80A5B70
     return (call_TestEventFlagFromImmediate_result_battle_beastOutTick_80A5B70){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4; } call_e_setFlagFromIndexTable_result;
 void set_event_flag_from_index(u32 entry);
-/* register form: generated wrapper: e_setFlagFromIndexTable runs its typed function set_event_flag_from_index directly (the adapter's statements, no GUEST_CALL) */
-static inline call_e_setFlagFromIndexTable_result call_e_setFlagFromIndexTable_battle_beastOutTick_80A5B70(u32 r5) {
-    R5 = r5;
-    set_event_flag_from_index(R5);
-    return (call_e_setFlagFromIndexTable_result){ R4 };
+/* generated wrapper: e_setFlagFromIndexTable calls its typed function set_event_flag_from_index directly (C values, no guest registers) */
+static inline void call_e_setFlagFromIndexTable_battle_beastOutTick_80A5B70(u32 entry) {
+    set_event_flag_from_index(entry);
 }
 
 void set_event_flag_e17_b0_f7(void);
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 runs its typed function set_event_flag_e17_b0_f7 directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
 static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
@@ -9214,6 +9211,169 @@ Next dispatchTableCall(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_cybercrowOrbitUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; bool z, n; } call_ow_cybercrowIsUpdateBlocked_80A8DF0_result;
+/* register form: generated wrapper: ow_cybercrowIsUpdateBlocked_80A8DF0 has no typed C interface yet */
+static inline call_ow_cybercrowIsUpdateBlocked_80A8DF0_result call_ow_cybercrowIsUpdateBlocked_80A8DF0(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ow_cybercrowIsUpdateBlocked_80A8DF0);
+    return (call_ow_cybercrowIsUpdateBlocked_80A8DF0_result){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5, r7, r10; } call_npc_triggerCutscene_result;
+/* register form: generated wrapper: npc_triggerCutscene has no typed C interface yet */
+static inline call_npc_triggerCutscene_result call_npc_triggerCutscene(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(npc_triggerCutscene);
+    return (call_npc_triggerCutscene_result){ R5, R7, R10 };
+}
+
+typedef struct { u32 r5, r7; } call_ow_cybercrowCountdownWhileNearPlayer_80A8D42_result;
+/* register form: generated wrapper: ow_cybercrowCountdownWhileNearPlayer_80A8D42 has no typed C interface yet */
+static inline call_ow_cybercrowCountdownWhileNearPlayer_80A8D42_result call_ow_cybercrowCountdownWhileNearPlayer_80A8D42(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(ow_cybercrowCountdownWhileNearPlayer_80A8D42);
+    return (call_ow_cybercrowCountdownWhileNearPlayer_80A8D42_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_sub_80A8CCC_result;
+/* register form: generated wrapper: sub_80A8CCC has no typed C interface yet */
+static inline call_sub_80A8CCC_result call_sub_80A8CCC(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(sub_80A8CCC);
+    return (call_sub_80A8CCC_result){ R5, R7 };
+}
+
+typedef struct { u32 r0, r5, r7; } call_ow_stepAngleTowardTarget_result;
+/* register form: generated wrapper: ow_stepAngleTowardTarget has no typed C interface yet */
+static inline call_ow_stepAngleTowardTarget_result call_ow_stepAngleTowardTarget(u32 r0, u32 r5, u32 r7) {
+    R0 = r0;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(ow_stepAngleTowardTarget);
+    return (call_ow_stepAngleTowardTarget_result){ R0, R5, R7 };
+}
+
+typedef struct { u32 r2; } call_ReadOWPlayerObjectCoords_result_object_cybercrowOrbitUpdate;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_object_cybercrowOrbitUpdate call_ReadOWPlayerObjectCoords_object_cybercrowOrbitUpdate(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_object_cybercrowOrbitUpdate){ R2 };
+}
+
+typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; } call_ow_refreshObjectSpritePriority_result;
+/* register form: generated wrapper: ow_refreshObjectSpritePriority has no typed C interface yet */
+static inline call_ow_refreshObjectSpritePriority_result call_ow_refreshObjectSpritePriority(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ow_refreshObjectSpritePriority);
+    return (call_ow_refreshObjectSpritePriority_result){ R5, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_sprite_dirToAnimIndex_result;
+/* register form: generated wrapper: sprite_dirToAnimIndex has no typed C interface yet */
+static inline call_sprite_dirToAnimIndex_result call_sprite_dirToAnimIndex(u32 r7) {
+    R7 = r7;
+    GUEST_CALL(sprite_dirToAnimIndex);
+    return (call_sprite_dirToAnimIndex_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_sprite_changeAnimation_result;
+/* register form: generated wrapper: sprite_changeAnimation has no typed C interface yet */
+static inline call_sprite_changeAnimation_result call_sprite_changeAnimation(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_changeAnimation);
+    return (call_sprite_changeAnimation_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_ow_enqueueObjectInteractionArea_result;
+/* register form: generated wrapper: ow_enqueueObjectInteractionArea has no typed C interface yet */
+static inline call_ow_enqueueObjectInteractionArea_result call_ow_enqueueObjectInteractionArea(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ow_enqueueObjectInteractionArea);
+    return (call_ow_enqueueObjectInteractionArea_result){ R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_object_cybercrowOrbitUpdate;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_object_cybercrowOrbitUpdate call_sprite_update_object_cybercrowOrbitUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_object_cybercrowOrbitUpdate){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Overworld object position fields (16.16 fixed point) */
+enum {
+    CROW_X = 0x0C,
+    CROW_Y = 0x10,
+    CROW_Z = 0x14
+};
+
+enum {
+    CROW_ANGLE_STEP_PARAM = 0x85,      /* argument for ow_stepAngleTowardTarget */
+    CROW_STEP_SPEED = 8,               /* multiplier for the cos/sin of the heading */
+    CROW_HEIGHT_ABOVE_PLAYER = 0x14 << 16
+};
+
+/* Per-frame update of the Cybercrow: unless blocked, run its trigger and timers,
+ * steer it around, hover it above the player's height and refresh its sprite.
+ * The sprite is always advanced. */
+static void update_cybercrow_orbit(u32 r4, u32 obj, u32 r6, u32 r7) {
+    call_ow_cybercrowIsUpdateBlocked_80A8DF0_result blocked =
+        call_ow_cybercrowIsUpdateBlocked_80A8DF0(r4, obj, r6, r7);
+    obj = blocked.r5;
+
+    if (blocked.z) {
+        call_npc_triggerCutscene_result cutscene =
+            call_npc_triggerCutscene(blocked.r2, blocked.r4, blocked.r5, blocked.r6, blocked.r7);
+        call_ow_cybercrowCountdownWhileNearPlayer_80A8D42_result countdown =
+            call_ow_cybercrowCountdownWhileNearPlayer_80A8D42(cutscene.r5, cutscene.r7);
+        call_sub_80A8CCC_result state = call_sub_80A8CCC(countdown.r5, countdown.r7);
+
+        /* turn toward the target; the heading's integer part indexes the trig tables */
+        call_ow_stepAngleTowardTarget_result heading =
+            call_ow_stepAngleTowardTarget(CROW_ANGLE_STEP_PARAM, state.r5, state.r7);
+        u32 table_offset = ((heading.r0 >> 8) & 0xFF) * 2;
+        s32 cos_value = LDS16(A_math_cosTable + table_offset);
+        s32 sin_value = LDS16(A_math_sinTable + table_offset);
+        u32 step_x = (u32)(cos_value * CROW_STEP_SPEED) << 5;
+        u32 step_y = (u32)(sin_value * CROW_STEP_SPEED) << 5;
+        obj = heading.r5;
+
+        ST32(obj + CROW_X, LD32(obj + CROW_X) - step_x);
+        ST32(obj + CROW_Y, LD32(obj + CROW_Y) - step_y);
+
+        /* keep a fixed height above the player */
+        call_ReadOWPlayerObjectCoords_result_object_cybercrowOrbitUpdate player = call_ReadOWPlayerObjectCoords_object_cybercrowOrbitUpdate();
+        ST32(obj + CROW_Z, CROW_HEIGHT_ABOVE_PLAYER + player.r2);
+
+        /* face the direction of travel */
+        call_ow_refreshObjectSpritePriority_result priority =
+            call_ow_refreshObjectSpritePriority(obj);
+        call_sprite_dirToAnimIndex_result anim = call_sprite_dirToAnimIndex(priority.r7);
+        call_sprite_changeAnimation_result changed =
+            call_sprite_changeAnimation(anim.r0, anim.r5);
+        obj = call_ow_enqueueObjectInteractionArea(changed.r5).r5;
+    }
+
+    call_sprite_update_object_cybercrowOrbitUpdate(obj);
+}
+
+Next object_cybercrowOrbitUpdate(void) {
+    update_cybercrow_orbit(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_triggerCutscene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; bool z, n; } call_check_playerCanAdvanceForward_8034C36_result;
@@ -10466,16 +10626,16 @@ static inline call_sub_80A93D0_result call_sub_80A93D0(u32 r5) {
     return (call_sub_80A93D0_result){ R5 };
 }
 
-/* register form: generated wrapper: sprite_setUnk2cToE000000_80A93D8 has no typed C interface yet */
-static inline void call_sub_80A93D8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_setUnk2cToE000000_80A93D8);
+void reset_sprite_unk2c(u32 object_state);
+/* generated wrapper: sprite_setUnk2cToE000000_80A93D8 calls its typed function reset_sprite_unk2c directly (C values, no guest registers) */
+static inline void call_sub_80A93D8(u32 object_state) {
+    reset_sprite_unk2c(object_state);
 }
 
-/* register form: generated wrapper: battle_animOscillatePos_80A93E8 has no typed C interface yet */
-static inline void call_sub_80A93E8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_animOscillatePos_80A93E8);
+void animate_oscillation(u32 obj);
+/* generated wrapper: battle_animOscillatePos_80A93E8 calls its typed function animate_oscillation directly (C values, no guest registers) */
+static inline void call_sub_80A93E8(u32 obj) {
+    animate_oscillation(obj);
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_sub_80A931C;
@@ -10596,7 +10756,7 @@ static inline void call_sprite_setUnk0x2c_sub_80A93D8(u32 r0, u32 r5) {
 
 /* Reset some sprite field to 0xE000000 for the object whose state is in r5.
  * (sprite_setUnk0x2c takes the value in r0 and the object pointer in r5.) */
-static void reset_sprite_unk2c(u32 object_state) {
+void reset_sprite_unk2c(u32 object_state) {
     call_sprite_setUnk0x2c_sub_80A93D8(0xE000000, object_state);
 }
 
@@ -10615,7 +10775,7 @@ Next sprite_setUnk2cToE000000_80A93D8(void) {
 
 /* Oscillate a fixed-point position back and forth over 24 steps per phase.
  * Phase byte toggles 0→1→0 each time the counter wraps at 24. */
-static void animate_oscillation(u32 obj) {
+void animate_oscillation(u32 obj) {
     u32 phase = LD8(obj + oBattleObject_AnimPhase);
     u32 counter = LD8(obj + oBattleObject_AnimCounter) + 1;
     ST8(obj + oBattleObject_AnimCounter, counter);
@@ -11268,6 +11428,64 @@ static void set_selected_event_flag(u32 work) {
 /* setFlagFromMenuSelection_80A9614(r5 = work area, r10 = flag context) -> - */
 Next setFlagFromMenuSelection_80A9614(void) {
     set_selected_event_flag(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_fadeWhiteUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline void call_sprite_setColorShader_object_fadeWhiteUpdate(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setColorShader);
+}
+
+typedef struct { u32 r5; } call_sub_80A96FC_result;
+/* register form: generated wrapper: sub_80A96FC has no typed C interface yet */
+static inline call_sub_80A96FC_result call_sub_80A96FC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80A96FC);
+    return (call_sub_80A96FC_result){ R5 };
+}
+
+typedef struct { u32 r4, r5; } call_sprite_update_result_object_fadeWhiteUpdate;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_object_fadeWhiteUpdate call_sprite_update_object_fadeWhiteUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_object_fadeWhiteUpdate){ R4, R5 };
+}
+
+/* Offsets in the fading object (r5) */
+#define FADE_STATE_OFFSET   0x08   /* u8: current state of the object */
+#define FADE_TIMER_OFFSET   0x24   /* u32: frames since the fade started */
+
+#define FADE_TABLE_END      0xFF   /* terminator of the brightness table */
+#define FADE_DONE_STATE     0x0C
+
+/* One step of an object's fade to white: tint the sprite with a gray color that
+ * gets brighter every two frames (byte_80A978C), then advance the timer and
+ * update the sprite. At the end of the table the object changes state instead. */
+static void fade_white_update(u32 object) {
+    u32 step = LD32(object + FADE_TIMER_OFFSET) >> 1;
+    u32 level = LD8(A_byte_80A978C + step);
+
+    if (level != FADE_TABLE_END) {
+        /* same intensity in all three BGR555 channels */
+        u32 color = level | (level << 5) | (level << 10);
+        call_sprite_setColorShader_object_fadeWhiteUpdate(color, object);
+    } else {
+        ST8(object + FADE_STATE_OFFSET, FADE_DONE_STATE);
+        object = call_sub_80A96FC(object).r5;
+    }
+
+    ST32(object + FADE_TIMER_OFFSET, LD32(object + FADE_TIMER_OFFSET) + 1);
+    call_sprite_update_object_fadeWhiteUpdate(object);
+}
+
+/* object_fadeWhiteUpdate(r5 = object); r4 and r5 are left as the callees leave them */
+Next object_fadeWhiteUpdate(void) {
+    fade_white_update(R5);
     RETURN_TO_CALLER();
 }
 
@@ -12404,6 +12622,32 @@ Next copyOamEntry_80AA004(void) {
     copy_oam_template(R0);
     R0 = 0;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_dispatchStep ── */
+/* Offset of the object's current step: a byte offset into the handler table (0, 4, 8). */
+#define OBJECT_STEP_OFFSET 8
+
+/* Call a step handler through its address, with r0 and r1 as the original leaves them. */
+static void call_step_handler(u32 handler, u32 step) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = step;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the object's current step:
+ * sprite initialisation, approaching the target, or sub_80AA0FC.
+ * The handlers work on the object that is still in r5. */
+static void dispatch_object_step(u32 object) {
+    u32 step = LD8(object + OBJECT_STEP_OFFSET);
+    u32 handler = LD32(A_off_80AA06C + step);
+
+    call_step_handler(handler, step);
+}
+
+Next object_dispatchStep(void) {
+    dispatch_object_step(R5);
     RETURN_TO_CALLER();
 }
 

@@ -6976,7 +6976,7 @@ static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
 }
 
 void zero_fill_palette_3001960(void);
-/* register form: generated wrapper: ZeroFill_byte_3001960 runs its typed function zero_fill_palette_3001960 directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
 static inline void call_ZeroFill_byte_3001960(void) {
     zero_fill_palette_3001960();
 }
@@ -7054,7 +7054,7 @@ static inline void call_sub_813BAA8(void) {
 }
 
 void copy_work_block(void);
-/* register form: generated wrapper: battle_copyWorkBlockToBattleWork_813676C runs its typed function copy_work_block directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: battle_copyWorkBlockToBattleWork_813676C calls its typed function copy_work_block directly (C values, no guest registers) */
 static inline void call_sub_813676C(void) {
     copy_work_block();
 }
@@ -8632,11 +8632,9 @@ Next navicust_handlePlacementCursorInput(void) {
 /* ── navicust_handleBoardConfirm ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 beastsp_code_entry_address(u32 index);
-/* register form: generated wrapper: beastsp_getCodeEntry runs its typed function beastsp_code_entry_address directly (the adapter's statements, no GUEST_CALL) */
-static inline u32 call_beastsp_getCodeEntry_navicust_handleBoardConfirm(u32 r0) {
-    R0 = r0;
-    R0 = beastsp_code_entry_address(R0);
-    return R0;
+/* generated wrapper: beastsp_getCodeEntry calls its typed function beastsp_code_entry_address directly (C values, no guest registers) */
+static inline u32 call_beastsp_getCodeEntry_navicust_handleBoardConfirm(u32 index) {
+    return beastsp_code_entry_address(index);
 }
 
 typedef struct { u32 r2, r5, r6, r7; bool z, n; } call_navicust_hasBoardJackInKeyItem_result;
@@ -8690,7 +8688,7 @@ static inline void call_object_beastOutSetup(u32 r5) {
 }
 
 void copy_state_to_work_buffer(void);
-/* register form: generated wrapper: sub_813677C runs its typed function copy_state_to_work_buffer directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sub_813677C calls its typed function copy_state_to_work_buffer directly (C values, no guest registers) */
 static inline void call_sub_813677C(void) {
     copy_state_to_work_buffer();
 }
@@ -8910,11 +8908,10 @@ Next sub_813633C(void) {
 
 /* ── battleObject_hasKeyItem ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
-static inline u32 call_beastsp_getCodeEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(beastsp_getCodeEntry);
-    return R0;
+u32 beastsp_code_entry_address(u32 index);
+/* generated wrapper: beastsp_getCodeEntry calls its typed function beastsp_code_entry_address directly (C values, no guest registers) */
+static inline u32 call_beastsp_getCodeEntry(u32 index) {
+    return beastsp_code_entry_address(index);
 }
 
 typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result;
@@ -12778,5 +12775,26 @@ static u32 clear_type25_and_advance(u32 r4, u32 controller, u32 r6, u32 r7) {
 /* object_clearType25AndAdvance(r4, r5 = controller, r6, r7) -> r0 = 1 */
 Next object_clearType25AndAdvance(void) {
     R0 = clear_type25_and_advance(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_countdownTimer ── */
+/* Offsets into the object in r5. */
+#define COUNTDOWN_STATE_BYTE 3 /* byte cleared when the countdown expires */
+#define COUNTDOWN_TIMER      6 /* u16 frames remaining */
+
+/* Tick the object's countdown by one frame; on reaching zero, clear its byte at +3.
+ * A timer that is already 0 wraps to 0xFFFF and does not count as expiring. */
+static void tick_object_countdown(u32 object) {
+    u32 remaining = (u32)LD16(object + COUNTDOWN_TIMER) - 1;
+
+    ST16(object + COUNTDOWN_TIMER, remaining);
+    if (remaining == 0)
+        ST8(object + COUNTDOWN_STATE_BYTE, 0);
+}
+
+/* object_countdownTimer(r5 = object) */
+Next object_countdownTimer(void) {
+    tick_object_countdown(R5);
     RETURN_TO_CALLER();
 }
