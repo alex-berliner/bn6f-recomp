@@ -886,8 +886,8 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         for x in cast_pass.ranked():
             if len(picked) >= a.casts:
                 break
-            if x.part in skip or x.part in p["names"]:
-                continue
+            if x.part in skip or x.part in p["names"] or x.part in IDIOM | UNWRAP | STRUCTS | SIGS:
+                continue    # one step per part per batch: rfile() finds a result by the step sets
             cast_pass.stub(x.part)
             if cast_pass.prepare([x.part]).get(x.part, {}).get("passed"):
                 picked.append(x.part)
@@ -896,7 +896,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["convert_casts"] = picked
         CASTS.update(picked)
         p["names"] += picked
-        p["parts"].append(f"casts {len(picked)} parts ({sum(sum(res(n)['converted'].values()) for n in picked)} edits)")
+        p["parts"].append(f"casts {len(picked)} parts ({sum(sum(json.loads((OUT / "_casts" / n / "result.json").read_text())['converted'].values()) for n in picked)} edits)")
     if getattr(a, "constants", 0):
         import constants_pass
         skip = set()
@@ -908,8 +908,8 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         for x in constants_pass.ranked():
             if len(picked) >= a.constants:
                 break
-            if x.part in skip or x.part in p["names"]:
-                continue
+            if x.part in skip or x.part in p["names"] or x.part in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS:
+                continue    # one step per part per batch: rfile() finds a result by the step sets
             constants_pass.stub(x.part)
             if constants_pass.prepare([x.part]).get(x.part, {}).get("passed"):
                 picked.append(x.part)
@@ -918,7 +918,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["convert_constants"] = picked
         CONSTS.update(picked)
         p["names"] += picked
-        p["parts"].append(f"constants {len(picked)} parts ({sum(sum(res(n)['converted'].values()) for n in picked)} literals named)")
+        p["parts"].append(f"constants {len(picked)} parts ({sum(sum(json.loads((OUT / "_constants" / n / "result.json").read_text())['converted'].values()) for n in picked)} literals named)")
     if a.new:
         sources = [x for x in (a.source or "auto").split(",") if x]
         rows = []
