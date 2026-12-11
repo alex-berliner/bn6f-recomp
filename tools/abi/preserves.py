@@ -1514,6 +1514,10 @@ class Frame:
             if name != "GUEST_CALL_ADDR":
                 self.st["lr"] = ("T", None, self.origin(i, f"{name} may change lr"))
             return self.postfix(TOP, None, close + 1, end)
+        if name == "G" and len(self.split_args(open_, close)) == 2:
+            # G(T, addr) is a cast of a 32-bit guest address to T * (cport/include/bn6f_structs.h): the value is addr's
+            v, _ = self.expr(*self.split_args(open_, close)[1])
+            return self.postfix(v, None, close + 1, end)
         if name in ("GUEST_PTR", "offsetof", "sizeof"):
             parts = self.split_args(open_, close)
             if name == "GUEST_PTR" and len(parts) == 2:

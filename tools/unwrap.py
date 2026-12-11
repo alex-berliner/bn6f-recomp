@@ -64,7 +64,8 @@ SET = re.compile(r"R(\d+) = (r\d+);")
 ADAPTER_STATEMENT = re.compile(r"(?:R\d+ = )?(?P<typed>\w+)\((?:R\d+(?:, R\d+)*)?\);|SET_FLAGS_(?:NZ|CMP)\(R\d+(?:, R\d+)?\);")
 TOOLKIT = "A_eToolkit"
 PRIMITIVE = r"(?:void|u8|u16|u32|s8|s16|s32|bool)"
-PARAM = re.compile(rf"{PRIMITIVE}(?: \*+| )\w+")
+STRUCT_POINTER = r"[A-Z]\w* \*"       # `BattleObject *p`: a struct pointer parameter (tools/struct_sig.py)
+PARAM = re.compile(rf"(?:{PRIMITIVE}(?: \*+| )|{STRUCT_POINTER})\w+")
 
 
 GUEST_STATE = re.compile(r"\b(?:R(?:[0-9]|1[0-2])|SP|LR)\b|\b(?:ZERO|CARRY|NEGATIVE|OVERFLOW)_FLAG\(|\bSET_FLAGS_"
@@ -317,7 +318,11 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str) -> str:
     name = lambda n: rename.get(n, n)
     args = []
     for src, pt in zip(srcs, ptypes):
-        args.append(f"({pt.rsplit(' ', 1)[0].strip()})(uintptr_t){name(src)}" if "*" in pt else name(src))
+        sm = re.fullmatch(r"([A-Z]\w*) \*\s*\w*", pt)
+        if sm:       # a struct pointer parameter: the guest value becomes the pointer here
+            args.append(f"G({sm[1]}, {name(src)})")
+        else:
+            args.append(f"({pt.rsplit(' ', 1)[0].strip()})(uintptr_t){name(src)}" if "*" in pt else name(src))
     call = f"{typed}({', '.join(args)})"
     if tail == "return R0;":
         if result is None:

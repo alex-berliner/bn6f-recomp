@@ -726,6 +726,46 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   that `flat_st8` (video memory byte stores) ignored fails the random-input test and stays as it is. Tests:
   `python3 -m pytest tools/test_struct_pass.py -q`; the pass is idempotent (a second pass over the rewritten game
   changes nothing).
+- **Struct signatures** (2026-12-11; `tools/struct_sig.py`, `batch --struct-sig N`; no model): the struct pass keeps
+  `u32 p_addr` and starts the body with `T *p = G(T, p_addr);` so that no caller changes. This step changes the
+  signature: the parameter is `T *p`, the conversion line goes, and the same step updates every use site, so typed
+  functions pass pointers to each other and only the register adapters convert (`f(G(T, R5))` from a guest register,
+  `(u32)(uintptr_t)p` back into one). A parameter is retyped when every use of the `u32 w` in the body is `G(T, w)` (one
+  struct T), or the body starts with `T *p = G(T, w);` and the other uses of w read it as a number (they become
+  `(u32)(uintptr_t)p`). Use sites: the Next adapter and any caller holding a `u32` get `G(T, x)`; a caller holding a `T *`
+  passes it (`f((u32)(uintptr_t)q)` becomes `f(q)`); prototypes in other parts change their parameter type; a generated
+  call_ wrapper over a retyped function (or any function whose `u32` is only handed on as `G(T, w)`) is retyped the same
+  way, until nothing changes, so its callers are updated too. The generator needs no change: it writes the register-form
+  wrappers (`R5 = r5; GUEST_CALL(X)`), whose parameters are guest register values and stay `u32`; the register-free
+  wrappers are the ones unwrap.py writes, and it now accepts a struct-pointer parameter (`G(T, name)` at the call,
+  `exports_of` and `keeps_exports` already read `T *` parameters). `preserves.py` reads `G(T, e)` as the value of `e`
+  (it is a cast), so a typed pointer that goes back into a register-form wrapper is still seen to be the entry's R5.
+  Left as they are, with the reason (`stats` counts them): the parameter is assigned, is used as a number with no
+  `T *p = G(T, w)`, names two structs, the name is defined twice (two static functions), its address is taken or it is in
+  a macro, or a caller passes another struct than T. Return values that are object addresses (27 functions return
+  `(u32)(uintptr_t)p`) are not retyped yet.
+  **ObjectHeader decision**: a function that only touches the header takes `ObjectHeader *` and a caller holding a
+  `BattleObject *` (or another struct that starts with the header, asserted per struct in the header) passes
+  `(ObjectHeader *)obj`: the cast the header file documents. No helper or macro; any other pair of structs is not
+  converted and leaves the callee as it is.
+  **Groups**: the parts one retype touches (its own, its callers', every part with its prototype, then the forwarders
+  among them) are a group; a group installed alone builds. `list` gives them smallest first; the batch takes whole
+  groups (about N functions, a group of at most 6 parts), tests every part with farm.test on the new text (a caller part
+  whose old text cannot load because it calls another part's typed function directly is compile-checked instead, and
+  recorded as such), installs the group together, and takes the group out together when a suite fails. Results are in
+  `build-claude-convert/_structsig/NAME` (one per part, `group` names the rest).
+  Counts (`python3 tools/struct_sig.py stats`, 2026-12-11): 431 parameters retypable in 403 functions (397 with the
+  prologue line, 34 forwarders), 489 call sites updated (395 adapter or register values, 65 `u32` variables, 29
+  expressions; 0 held a `T *` yet, typed callers still pass registers), 412 parts in 363 groups (342 groups of one part,
+  the largest 9), 57 parameters left (22 duplicate names, 19 assigned, 12 used as a number, 4 other). Pilot, scratch
+  copy of cport, 30 functions in 15 groups (24 parts, 4 groups of 2 to 6 parts): all 15 groups pass farm.test on every
+  part (one part compile-checked); full relift and clean `make` with LTO links; host `-fsyntax-only` of the 6 changed
+  files is clean; the symbol table has 24,956 symbols before and 24,955 after: 27 of the 30 functions are inlined and
+  identical, three symbols differ only by LTO inlining choices (`.text` +40 bytes of 13,689,940). The route suite on the
+  spare is the proof for the group as a whole. Tests: `python3 -m pytest tools/test_struct_sig.py -q`; the step is
+  idempotent. `G(` is still needed in non-adapter code for pointer fields (a `u32` in the header, the host is 64-bit)
+  and for callers that hold a `u32`: banning it in idiomatic() would drop 219 of the 337 idiomatic parts now, 84 after
+  this step on the whole game.
 - **Call-graph order** (2026-12-10; `--order unlock`, the default for `--new` and `--idiomatic`): a part is level 1
   only when it makes no GUEST_CALL, so converting a callee frees its callers. `north_star.unlock_counts()` gives, per
   callee, the typed parts that lose their last wrapper if it gets a typed interface, then the 1/k share of the parts
@@ -774,6 +814,7 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   | `--retype N` | convert N executed register-form bodies (queue rows first) |
   | `--idiomatic N` | rewrite N executed typed parts that fail `rewritten()` (see Idiomatic rewrite) |
   | `--unwrap N` | make N typed parts call their typed callees directly (see Unwrap); no model call |
+  | `--struct-sig N` | retype about N functions' `u32 p_addr` parameters to `T *p` with every caller, prototype and wrapper (see Struct signatures); no model call |
   | `--order unlock\|address` | for `--new` and `--idiomatic`: `unlock` (default) puts the functions whose conversion frees the most callers first (see Call-graph order); `address` is the old order |
   | `--new N`, `--source A.s,B.s` or `auto`, `--max-bytes 400` | convert N executed lifted-only functions; `auto` takes the sources with the most candidates first |
   | `--stock N` | install N results that passed an earlier run and were never installed (new functions first); they get farm.test's preserves check again before install |
