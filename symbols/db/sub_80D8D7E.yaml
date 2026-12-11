@@ -1,0 +1,27 @@
+name: sub_80D8D7E
+address: '0x080D8D7E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_applyPanelDamageAndFlash_80D8D7E. Computes damage from the object''s
+  panel and collision data, subtracts it from HP, and flashes the object white with a hit sound. It returns
+  -1 when the object is defeated.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the collision damage sum from the object, looks up the panel at its position,
+    and halves the damage on panel type 5. When the flag argument is zero it subtracts the damage from
+    HP, clamps HP at zero and returns -1 if HP is not positive. It then clears and forces the white palette,
+    and plays SOUND_UNK_85 when the flag is zero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_updateFrame calls it during the per-frame update of a battle object, right after the
+    collision data is handled. That matches a hit-resolution step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8D7E|battleObject_applyPanelDamageAndFlash_80D8D7E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the flag argument (the value at stack offset 8) and of the panel type 5 case are not
+  confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

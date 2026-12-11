@@ -1,0 +1,25 @@
+name: sub_80298D8
+address: '0x080298D8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_queueEntityFadeRecord_80298D8. Pushes one 16 byte command record to the
+  FIFO queue, using a per-entity value from offset 0x44 as part of the record address.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two of the callers are screen fade routines (triggerScreenFadeOut and object_timerFadeStateTick),
+    which suggests the queued record is a fade or display command. The third caller, submenu_shiftChipSelectUp,
+    reloads OBJ tiles, so the record may be used for more than fading.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80298D8|battle_queueEntityFadeRecord_80298D8'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a constant base 0x40600000, adds the entity field at r5+0x44, loads the constant
+    0xD796, sets r2 to 1 and r3 to 0, and then calls fifo_pushRecord16_8009FF8. It does nothing else.
+open_questions:
+- The meaning of the 0x40600000 base address and of the 0xD796 value is not known, so the record type
+  cannot be confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

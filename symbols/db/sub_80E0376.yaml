@@ -1,0 +1,23 @@
+name: sub_80E0376
+address: '0x080E0376'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_getRelativePanelScreenPos_80E0376. Offsets a given panel column and row
+  by the battle object''s own panel position and returns the matching screen coordinates.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function adds the object's PanelX and PanelY fields to the incoming r0 and r1, then tail-calls
+    object_getCoordinatesForPanels, which converts panel coordinates to screen pixels.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80E0118, which is not yet named, so the calling context is limited.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0376|object_getRelativePanelScreenPos_80E0376'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_80E0118 is unnamed, so it is unclear whether the offset is meant as a relative move or
+  an attack position.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

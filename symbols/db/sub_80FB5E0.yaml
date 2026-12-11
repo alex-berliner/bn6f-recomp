@@ -1,0 +1,26 @@
+name: sub_80FB5E0
+address: '0x080FB5E0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_reserveTargetPanelTick_80FB5E0. Each tick, tries to reserve a target
+  panel for the attack, marks the object as unable to slide, and starts a short wait or retry countdown
+  if no panel is free.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called through the state dispatch table in ai_dispatchStateStep, so it is one AI attack state
+    handler, and it is reached only through that dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB5E0|aiAttack_reserveTargetPanelTick_80FB5E0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks object_canMove, runs a callback from the AI struct to pick a panel, then calls object_reservePanel
+    and object_setFlag1 with the CANNOT_SLIDE flag. On failure it sets a timer of 0x50 and moves to a
+    retry state. Otherwise it sets the state timer to 4 and counts down on later calls.
+open_questions:
+- The exact callback at [r7,#0x28] and the meaning of the table at byte_80FB640 are not visible here,
+  so the choice of target panel rule is unconfirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

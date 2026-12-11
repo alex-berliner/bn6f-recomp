@@ -1,0 +1,32 @@
+name: sub_80E8C44
+address: '0x080E8C44'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_pickRandomPanelTarget_80E8C44. Chooses a random panel from a filtered
+  list of panels and stores its row and column in the object''s extra variables.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_getPanelsFiltered, which returns panels matching status flags, then GetPositiveSignedRNG
+    to pick an index into that list. The result is a random panel.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It first looks up the filter arguments by alliance through GetAllianceDependentPanelParamArgs2.
+    If the first filtered list is empty, it retries with a second table, which is a fallback search for
+    a valid panel.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It packs the chosen panel as row times 16 plus column into the ExtraVars field of the object,
+    so the result is stored for later use.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E8B70 calls it on the first step of the panel-effect sequence, before the spread starts.
+    That matches choosing a starting target.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8C44|battleObject_pickRandomPanelTarget_80E8C44'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the two panel-filter tables (byte_80E8D6C and byte_80E8D58) is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_80652A0
+address: '0x080652A0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_cutsceneSetStepParams_80652A0. Sets two cutscene state step values to fixed
+  constants and clears the NPC byte at offset 0x19.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads the cutscene state pointer from oToolkit_CutsceneStatePtr, stores 0x40000 at state offset
+    0x74 and 0x8000 at offset 0x78, then calls sub_809F904, which clears a byte at object offset 0x19.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80652A0 and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80652A0|ow_cutsceneSetStepParams_80652A0'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/maps/ExpoSite/data.s'
+open_questions:
+- What the two stored constants mean, and which cutscene routine calls this function, is not shown in
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

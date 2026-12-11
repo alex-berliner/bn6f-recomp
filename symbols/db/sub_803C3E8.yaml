@@ -1,0 +1,24 @@
+name: sub_803C3E8
+address: '0x0803C3E8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_copyInitTablesToWorkBuffer_803C3E8. Copies two 32-byte data blocks from
+  a fixed table into the shared work buffer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls CopyBytes twice with a length of 0x20. It copies from eS200A290 plus 0x70
+    into word_2006770 plus 8, then from eS200A290 plus 0xD0 into word_2006770 plus 0x28.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_waitFadeThenInit calls this function during battle setup, and the sub_803C3D8 flag routine
+    uses the same work block. This points to loading initial data before the battle starts.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E8|battle_copyInitTablesToWorkBuffer_803C3E8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The contents of the source table eS200A290 and the purpose of the two copied blocks are not shown in
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

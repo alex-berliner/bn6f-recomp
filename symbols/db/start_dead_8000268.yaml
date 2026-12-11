@@ -1,9 +1,9 @@
 name: start_dead_8000268
 address: '0x08000268'
 kind: function
-status: hypothesis
-summary: Small return trampoline that calls start_clearIrqEnableBits with the incoming r0 value and then returns
-  to its caller.
+status: probable
+summary: Trampoline that passes its incoming r0 unchanged to start_clearIrqEnableBits, then returns to
+  its caller.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -19,6 +19,17 @@ evidence:
   detail: No callers or referrers are listed. The start_dead prefix suggests the function is unused.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'start_dead_8000268' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/start.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code pushes lr, loads the address of start_clearIrqEnableBits, calls it with r0 untouched,
+    then pops the saved return address into r0 and branches to it. The incoming r0 is passed straight
+    through, as the existing summary says.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'start_dead_8000268' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/start.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The literal pool entry off_8000274 (irq_enableBits) is never loaded by this code, so it plays
+    no part in this function.
 open_questions:
 - Which interrupt sources callers would clear through r0, and whether any code uses this wrapper at all.
 sources:
@@ -28,3 +39,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

@@ -1,0 +1,26 @@
+name: sub_800A29A
+address: '0x0800A29A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_getAllianceReadyMask_800A29A. For one alliance index, returns its bit
+  (1 shifted by the index) when a status halfword passes a threshold and a flag word has bits 0x300 set,
+  otherwise 0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_800A244 calls it with alliance 0 and alliance 1 and ORs the results together, which suggests
+    it returns a per-alliance bit mask.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A29A|battle_getAllianceReadyMask_800A29A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the halfword at offset 0x28 of the 0x1D0-byte entry and compares it to 0x2900. It then
+    reads a halfword from dword_2036820 at index 8*alliance+4 and tests it against 0x300. The result is
+    1 shifted left by the alliance index, or 0.
+open_questions:
+- The meanings of the 0x2900 threshold, the 0x300 flag mask, and the table at dword_2036820 are not stated
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

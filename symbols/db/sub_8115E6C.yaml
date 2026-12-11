@@ -1,0 +1,28 @@
+name: sub_8115E6C
+address: '0x08115E6C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchSubStateTick_8115E6C. Per-frame tick that calls one of four sub-state
+  handlers chosen by a state byte, including the anim event and battlesweep handlers.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a byte at offset 0x60 of the object (r5) and uses it to index a four-entry
+    pointer table, then calls the chosen handler.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8115E4C calls this function, so it sits one level below the script-id dispatcher as a second
+    selector.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E6C|ai_dispatchSubStateTick_8115E6C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Two of the targets, battle_animEvent and ai_battlesweepCycleScriptSelect, are already named
+    and handle animation events and battlesweep script selection.
+open_questions:
+- The byte at offset 0x60 is not named in the context, and two of the four targets (sub_8115E94 and sub_8115EDC)
+  are still unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

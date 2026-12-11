@@ -1,0 +1,29 @@
+name: sub_80F2004
+address: '0x080F2004'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_delayedFrontPanelHitTick_80F2004. Runs a timed attack step: on first
+  entry it sets the attack state and related object, then counts down and spawns a front panel hit collision
+  with a sound when the timer reaches a set value.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call (AttackElement is zero) it sets the element to 4, sets the animation to 0x14,
+    and loads a 0x28 step timer. Later calls decrement that timer, and at 0x1E they call ai_spawnFrontPanelCollision
+    and play sound 0x17B.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer reaches zero or below, it writes 8 to HitElement, which selects the next state
+    in the dispatch table used by sub_80F20F8.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called by sub_80F1FA0, and its callee ai_spawnFrontPanelCollision places a collision region
+    on the panel in front of the attacker, which fits an attack that hits the front panel after a delay.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2004|aiAttack_delayedFrontPanelHitTick_80F2004'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_80F1FA0 has no description, so the exact attack it belongs to is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,31 @@
+name: sub_80E4BD4
+address: '0x080E4BD4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickBeepCountdownStep_80E4BD4. Advances one frame of a beeping countdown,
+  plays a beep and targets an opposing actor on each step, and clears the object when the countdown ends
+  or the battle is over.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Checks battle_isBattleOver first. If the battle is over, it clears the pointer at +0x60 and
+    goes to the cleanup path. Otherwise it counts the frame timer at +0x20 down, and when it reaches zero
+    it decrements the counter at +0x22. On a non-zero counter it calls battle_selectOpposingAliveActor,
+    runs sub_80D006E, plays SOUND_BEEP_64 through PlaySoundEffect, and resets the timer to 20.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the counter reaches zero, or no opposing actor is alive, it calls clearEntryOfBattleStateBattleObjectList_800F656
+    and sets the state word at +0x8 to 8.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E4BC0 sets the initial timer and counter and then calls this routine, and battle_dispatchObjectSubHandler
+    reaches it through the same sub-type table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4BD4|battleObject_tickBeepCountdownStep_80E4BD4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D006E does with the selected actor, and what the game-level effect of each beep is, are not
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

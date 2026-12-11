@@ -1,9 +1,9 @@
 name: CutsceneCmd_write_S200ace0_unk_20
 address: '0x08037CE4'
 kind: function
-status: hypothesis
-summary: Cutscene command 0x44 that reads a 32-bit pointer from the script and passes it to owPlayer_writeS200aec0_Unk20_809e496.
-  It advances the script by 5 bytes.
+status: probable
+summary: Cutscene command 0x44 reads a 32-bit word from the script and passes it to owPlayer_writeS200aec0_Unk20_809e496,
+  which stores it in the overworld player state. The command advances the script by 5 bytes.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -15,6 +15,22 @@ evidence:
   date: '2026-12-09'
   detail: The function reads one 32-bit word with ReadMapScriptWord and passes it in r0 to owPlayer_writeS200aec0_Unk20_809e496.
     It then adds 5 to the script cursor and returns 1.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ReadMapScriptWord is called with r6=1 to read the 32-bit operand, then mov r0, r4 passes it
+    as the argument to owPlayer_writeS200aec0_Unk20_809e496. This matches the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_write_S200ace0_unk_20' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'add r7, #5 advances the cursor past the opcode and a 4-byte word, then the command returns
+    1.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee is described as storing r0 into the OWRoutinePointer field of the overworld state.
+    The callee is only a hypothesis, so this is supporting context rather than confirmation of the Unk_20
+    name.
 open_questions:
 - The function name and header comment refer to eStruct200ace0_Unk_20, but the callee name refers to S200aec0. It
   is unclear whether these are the same struct or two different ones. The callee's body is not in the context, so
@@ -26,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
+  tool: tools/name_data.py promote-functions

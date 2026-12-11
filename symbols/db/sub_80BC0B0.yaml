@@ -1,0 +1,36 @@
+name: sub_80BC0B0
+address: '0x080BC0B0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_lingerThenDestroyObject_80BC0B0. Plays a 4 frame animation, then
+  disables the object''s collision and switches it to the destroy state when the timer runs out.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BC0B0(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first frame it sets phase 4, animation 4 and timer 4. Later frames decrement the timer.
+    When it goes negative it clears the collision data Enabled byte and sets the state to CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from the same unnamed dispatcher sub_80BBF6E as the two neighbouring timer handlers,
+    so the pattern is shared.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC0B0|battleObject_lingerThenDestroyObject_80BC0B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact game-side role of the 4 frame animation and whether it is a defeat or vanish effect is not
+  shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

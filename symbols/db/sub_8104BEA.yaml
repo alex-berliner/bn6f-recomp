@@ -1,0 +1,28 @@
+name: sub_8104BEA
+address: '0x08104BEA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchChargeStateByElement_8104BEA. Runs the charge attack step that
+  matches the attacker''s current hit element, using a jump table of six charge handlers.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the byte at oAIAttackVars_HitElement, indexes a table of function pointers
+    with it, and calls the selected handler. This is a per-element state dispatcher.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table entries include ai_chargeAttackUpdateShakeAndSfx and ai_attackStartChargedPulse, both
+    of which are described as charge-up attack routines, so the table is the charge attack sequence.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8103B20, and the callees are all charge-related step handlers,
+    which supports a charge-attack dispatch role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104BEA|aiAttack_dispatchChargeStateByElement_8104BEA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact content of the unnamed handlers sub_8104CC6, sub_8104D5E and sub_8104DC8 is not in the context,
+  and the caller sub_8103B20 is not described.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

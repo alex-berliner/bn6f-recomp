@@ -1,0 +1,24 @@
+name: sub_803E89C
+address: '0x0803E89C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_resetStateAndInit_803E89C. Clears the link state flags and reinitialises
+  the link state block'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Writes 0 to the halfword at eLinkState offset 0xE and 8 to the byte at offset 1, then calls
+    link_initState on the same block. This is a short reset-then-init sequence.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from sub_803E288, sub_803E34C and sub_803E428, which sit in the same link-state code
+    as e_checkLinkStateTable. The reset fits a step that runs before a link attempt or after a failed
+    check.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E89C|link_resetStateAndInit_803E89C'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- Which exact link event triggers the reset, and what the offset 0xE and byte 1 fields hold.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

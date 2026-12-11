@@ -1,0 +1,27 @@
+name: sub_8106774
+address: '0x08106774'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_slideSetVelocityAndTimer_8106774. Sets the horizontal slide speed of
+  an enemy attack from its facing direction and AI difficulty tier, and sets the step timer from the distance
+  to the target panel.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackSlideUpdate is the only caller and is described as initializing a sliding enemy attack
+    on its first call, which matches a routine that sets the slide velocity and timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106774|aiAttack_slideSetVelocityAndTimer_8106774'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls object_getFrontDirection to get a +1 or -1 facing sign, multiplies it by a
+    per-difficulty-tier speed value from a lookup table, and stores the result in XVelocity. It then computes
+    the absolute distance between the object's PanelX and a target panel column taken from a table indexed
+    by alliance, scales it by 0x28 and stores it in StepTimer.
+open_questions:
+- The exact meaning of the target panel table and the svc 6 division result is not fully clear from this
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

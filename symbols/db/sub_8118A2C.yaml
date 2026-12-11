@@ -1,0 +1,27 @@
+name: sub_8118A2C
+address: '0x08118A2C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_beastSpSelectStateAndEase_8118A2C. Picks the BeastSP state from
+  a chatbox event flag, resets the animation index to 0 and eases the linked record toward its slot'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine tests flag 0x80 through chatbox_mask_eFlags2009F38. If the flag is set the state
+    byte becomes 1, otherwise it becomes 0x23, so the state is chosen by the flag.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After setting the state, the routine sets the animation index to 0, calls submenu_easeLinkedRecordToSlot_8118AB0,
+    and reloads the animation only when the index differs from the stored value, the same pattern as sub_81189E0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_dispatchSpriteUpdate_8118874 dispatches to this routine as one of the BeastSP sprite
+    handlers, so it is part of the same per-object sprite update family.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118A2C|battleObject_beastSpSelectStateAndEase_8118A2C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The meaning of the flag 0x80 and of state value 1 versus 0x23 is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

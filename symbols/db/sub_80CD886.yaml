@@ -1,0 +1,24 @@
+name: sub_80CD886
+address: '0x080CD886'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_spawnAttackThreePanelsAhead_80CD886. Computes a point three panels ahead of
+  the object in its facing direction and hands it to sub_80CD830 for placing an attack there.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_getFrontDirection (a +1/-1 facing multiplier), multiplies it by 3,
+    adds the result to the object's PanelXY halfword, and passes the shifted value to sub_80CD830. The
+    offset is three panels along the facing direction.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, ai_tieredAttackStep, spawns a temporary attack at the object's attack data,
+    so this function plausibly places that attack three panels in front of the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD886|ai_spawnAttackThreePanelsAhead_80CD886'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- sub_80CD830 has no description, so the exact effect of the placement call is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

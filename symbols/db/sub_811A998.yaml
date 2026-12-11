@@ -1,0 +1,28 @@
+name: sub_811A998
+address: '0x0811A998'
+kind: function
+status: hypothesis
+summary: 'Proposed name: entity_initSpriteAtSpawnPoint_811A998. Sets up an entity''s sprite for first
+  use: animation, palette, priority, a spawn position from a table, then moves it into the update state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Sets the state byte to 0x23, loads a graphics block, copies the animation index from byte +4,
+    then calls sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow, sprite_setPalette with
+    0, and sprite_setPriority_8002E14 with 2.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads x and y coordinates from a word table at byte_811A9F8 indexed by byte +5 and passes them
+    to sprite_setCoordinates, then writes 4 to the state byte and tail-calls sub_811AA14.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called as the first state handler from sub_811A978, which selects it by the state byte, so it
+    acts as the initialization state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A998|entity_initSpriteAtSpawnPoint_811A998'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The exact meaning of the 0x23 state value and the loaded graphics block at unk_202488C is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

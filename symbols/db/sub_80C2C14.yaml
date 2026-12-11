@@ -1,0 +1,43 @@
+name: sub_80C2C14
+address: '0x080C2C14'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_pickFuturePanelInFront_80C2C14. Scans the panels in front of the attacker,
+  picks a valid target panel as its future panel, and starts the next attack phase with a timer.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C2C14(' -- cport/src/game
+  result: 86fb34c85
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code loops over rows 1 to 3 and columns offset by the facing direction, testing each panel
+    with object_checkPanelParameters and object_isValidPanel. When it finds a match it stores the panel
+    in oBattleObject_FuturePanelX and oBattleObject_FuturePanelY, which is a target-selection pattern.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On success it sets Timer2 to 0 and Timer to 0x1E. On failure it sets Timer2 to 0xFF and Timer
+    to 0xF. Both paths write CurPhase to 4, so this is a one-shot phase step that hands off to the next
+    phase.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80C2BE6, which is the attack state dispatcher for the same battle
+    object, so this fits as one step in that attack sequence.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2C14|aiAttack_pickFuturePanelInFront_80C2C14'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact game meaning of the attack (which attack it is) is not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

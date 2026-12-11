@@ -1,0 +1,25 @@
+name: sub_8129104
+address: '0x08129104'
+kind: function
+status: hypothesis
+summary: 'Proposed name: eventScene_fill3x3TileGrid_8129104. Fills a 3 by 3 grid of halfword entries inside
+  a scene struct with one value passed in r1'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Two nested loops write the value from the stack argument into three rows of three halfwords
+    each, with a stride of 0x1E between rows, starting at r0 plus 0x16 plus 0x1C2. The loops run from
+    0 to 3 in both directions.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only named caller is init_eventSceneState, which sets up a story-event scene and resets
+    the background tile buffer, so this is likely a tile-buffer initializer for that scene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129104|eventScene_fill3x3TileGrid_8129104'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- The grid is written into the scene struct at an unknown offset, and the meaning of the value written
+  is not known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

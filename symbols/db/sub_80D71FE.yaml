@@ -1,0 +1,25 @@
+name: sub_80D71FE
+address: '0x080D71FE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_initLinearMoveVelocity_80D71FE. Sets up a linear move for a battle object:
+  it sets the timer, then derives X and Y velocity from lookup tables and the enemy facing direction.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_moveLinearStepHandler moves the object along its velocity for three steps and then destroys
+    it, so this routine is the setup that gives the object its velocity for that move.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D71FE|battle_initLinearMoveVelocity_80D71FE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine writes a timer from a table, multiplies table-driven X and Y speed values by the
+    result of object_getEnemyDirection, stores them into XVelocity and YVelocity, and bumps ExtraVars
+    as a step counter.
+open_questions:
+- The exact meaning of the speed and timer tables and the ExtraVars step index is not known from this
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

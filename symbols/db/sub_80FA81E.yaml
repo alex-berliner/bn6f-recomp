@@ -1,0 +1,26 @@
+name: sub_80FA81E
+address: '0x080FA81E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_slideForwardAcrossPanels_80FA81E. Launches the object forward in its
+  facing direction with a set velocity, then keeps moving it and updating its panel position until a timer
+  runs out.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackCallElementHandler calls this as a per-element attack handler, so it is a movement
+    phase of an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA81E|aiAttack_slideForwardAcrossPanels_80FA81E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first pass sets XVelocity to a constant times object_getFrontDirection and sets the cannot-slide
+    flag. The timer is set from a distance computed from PanelX and the alliance side. Later passes add
+    XVelocity to X, refresh the panels and collision region, and on timeout play a sound and set HitElement
+    to 0x14.
+open_questions:
+- Whether the object is the attacker itself or a projectile is not shown by this code alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

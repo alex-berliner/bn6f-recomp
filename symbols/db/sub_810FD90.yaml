@@ -1,0 +1,23 @@
+name: sub_810FD90
+address: '0x0810FD90'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_clearCollisionAndCommitState_810FD90. Clears the object''s collision region
+  when its collision flags show a set bit pair, then commits any pending state change.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: This function is a twin of sub_810FD70 with the same collision check and object_clearCollisionRegion
+    call, but it tail-calls battle_objectStatePendingCommit instead of the AI update.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_computeDiveDuration refers to this function alongside sub_810FD70, so both are likely used
+    in the same dive phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FD90|ai_clearCollisionAndCommitState_810FD90'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Which dive phase uses this variant instead of the AI-running one is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

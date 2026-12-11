@@ -1,8 +1,9 @@
 name: navicust_NCP_MegFldr1
 address: '0x0813C854'
 kind: function
-status: hypothesis
-summary: Raises one stat byte (offset 0x0B) of the selected PET navi by 1, capped at 10.
+status: probable
+summary: Reads the navi stat byte at offset 0x0B of the selected PET navi, adds 1, clamps the result to
+  at most 10, and writes it back.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -14,6 +15,28 @@ evidence:
     active NaviCust program handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_MegFldr1' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly reads offset 0x0B with GetCurPETNaviStatsByte, computes r0+1, compares with 0xA
+    and keeps the value only if it is at most 10 (ble). Otherwise it stores 10, then writes back with
+    SetCurPETNaviStatsByte at the same offset. This matches the existing summary.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_MegFldr1' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The clamp is a plain maximum of 10, so a stat already above 10 would be lowered to 10 rather
+    than left alone. The existing summary does not mention this, but the meaning here covers it.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The MegaChip folder meaning in the C comment is an inference from the function name. The code
+    only shows offset 0x0B. navicust_NCP_FldrPak1 calls this handler as the family 1 slot, which fits
+    the folder reading, but that caller is still only a hypothesis.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
 - The name suggests a Mega Folder bonus, and the stat at offset 0x0B is shared with navicust_NCP_MegFldr2. The exact
   game meaning of that field is still unknown.
@@ -24,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

@@ -1,0 +1,24 @@
+name: sub_80E6FCC
+address: '0x080E6FCC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnTimedChild_80E6FCC. On first run spawns a child object and
+  starts a 120 frame timer, then after the timer runs out it switches the object to action 0x0C.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When PhaseInitialized is zero, the code loads the timer with 0x78, calls sub_80B8BA0 with the
+    object's panel, element, and parent pointer, then sets PhaseInitialized to 4. Later calls decrement
+    the timer and, when it goes negative, write 0x0C to CurAction and reset the phase.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80E6FA8, which has no description, so the caller gives only a weak hint
+    about the role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6FCC|battleObject_spawnTimedChild_80E6FCC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80B8BA0 spawns, and what action 0x0C does, are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

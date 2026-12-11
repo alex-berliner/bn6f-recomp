@@ -1,0 +1,24 @@
+name: sub_80E7D84
+address: '0x080E7D84'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnLinkedChildAlliance_80E7D84. Spawns a type 0x66 child object
+  linked to the calling object and copies the parent''s alliance and direction onto it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType4 with type 0x66, stores the calling object (r5) in the new
+    object's RelatedObject1Ptr, copies the AllianceAndDirectionFlip halfword from r5, and sets bits 0x14
+    in the new object's flags.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, object_initBossHpAndReservePanels, initializes a large boss-type object, which
+    fits a boss spawning a linked child that shares its side.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7D84|battleObject_spawnLinkedChildAlliance_80E7D84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact role of the type 0x66 child and what flag 0x14 does are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

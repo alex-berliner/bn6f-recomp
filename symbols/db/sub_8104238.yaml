@@ -1,0 +1,26 @@
+name: sub_8104238
+address: '0x08104238'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_attackWaitStepTimerThenAdvance_8104238. On its first run it sets the attack
+  element to 4 and loads a step timer from a boost value. On later runs it counts the timer down and,
+  when it expires, moves the attack state to 0xC.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is zero, it stores 4 into AttackElement and copies AttackBoost2 into StepTimer.
+    Otherwise it decrements StepTimer and, once the result is not positive, stores 0xC into HitElement.
+    This is a timed wait that then advances the attack state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8104188 calls it as one entry of its state table, so it is one step of the attack state
+    machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104238|ai_attackWaitStepTimerThenAdvance_8104238'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The game meaning of AttackElement value 4 and of the state 0xC, and what AttackBoost2 controls, are
+  not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

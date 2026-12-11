@@ -2,7 +2,8 @@ name: sub_8098024
 address: '0x08098024'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: cutscene_setCurrentPetNaviFlag_8098024. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,6 +20,21 @@ evidence:
     sub_8097654, set_current_pet_navi_flag.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098024' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers are cutscene scripts that set event flags and fade or move the player, which fits
+    a story-progress step tied to the current navi.
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098024|cutscene_setCurrentPetNaviFlag_8098024'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls GetCurPETNavi, skips the flag when the result is 0 (MegaMan), and otherwise calls SetEventFlag
+    with base 0x3b8 plus navi minus 1, matching the C comment about per-navi flags.
+  refs:
+  - cport/src/game/dat27.c
 open_questions:
 - What sub_8098024 does; its entry would settle this label.
 sources:

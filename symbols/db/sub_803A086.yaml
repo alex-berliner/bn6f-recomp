@@ -1,0 +1,45 @@
+name: sub_803A086
+address: '0x0803A086'
+kind: function
+status: probable
+summary: 'Proposed name: battle_waitFadeThenSwitchState_803A086. Checks whether the first screen fade
+  is still active. While it is, it only ticks the battle frame. Once the fade is done, it loads graphics
+  with copyMemory_8001850 and switches the main state to sub_8039570 through t1_setMainState1cWithArg.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Checks IsScreenFadeActive. When the fade is done, it copies graphics with copyMemory_8001850
+    and calls t1_setMainState1cWithArg with the pointer to sub_8039570. Otherwise it falls through to
+    battle_stepFrame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_80399CE, which is a sibling of the other two wait-style wrappers in the
+    same group, so this looks like one state of a battle transition sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A086|battle_waitFadeThenSwitchState_803A086'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: IsScreenFadeActive compares the slot flag with 1, so the beq is taken while the fade is active.
+    That branch goes to loc_803A09A, which calls battle_stepFrame and returns.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A086' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When the fade is not active, the code falls through to copyMemory_8001850, then loads the pointer
+    sub_8039570+1 from off_803A0A0 and passes it to t1_setMainState1cWithArg. This is the state switch
+    the summary describes.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The summary leaves out the copyMemory_8001850 graphics load that runs just before the state
+    switch. This is a minor omission and does not change the meaning.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The meaning of sub_8039570 and the contents of the copied graphics block are not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

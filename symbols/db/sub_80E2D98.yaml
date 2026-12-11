@@ -1,0 +1,30 @@
+name: sub_80E2D98
+address: '0x080E2D98'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_markMatchingPanelsWithTimer_80E2D98. Scans the 3 by 6 battle field
+  panels and, for each panel whose type matches the object''s alliance, spawns an effect there, sets a
+  short alliance timer on it, and stores the count of such panels in the object''s extra variables.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Nested loops over panel columns 1 to 3 and rows 1 to 6 call the panel type check with the object's
+    alliance byte. On a match, it gets the panel's screen coordinates, spawns an effect, and calls the
+    short alliance timer setter, then increments a counter.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The final count is written to oBattleObject_ExtraVars and also returned in r0, so the caller
+    can use how many panels were affected.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller, sub_80E2D08, has no description, so the surrounding use is not known. The callees
+    alone support a panel sweep that marks matching panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2D98|battleObject_markMatchingPanelsWithTimer_80E2D98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_80E2D08 is unnamed, so the exact game event that triggers this panel sweep is not confirmed.
+  The effect type 0x3b is not identified.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

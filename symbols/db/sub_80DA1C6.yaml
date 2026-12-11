@@ -1,0 +1,25 @@
+name: sub_80DA1C6
+address: '0x080DA1C6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickTimer2AndSwitchAnim_80DA1C6. Counts down the object''s second
+  timer each frame and, when it reaches zero, switches to the animation looked up from Param3 and advances
+  the object to the next phase.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Decrements oBattleObject_Timer2 and returns early while it is nonzero. On zero it loads CurAnim
+    from a byte table indexed by Param3, reloads Timer2 with 0x0E and sets CurPhaseAndPhaseInitialized
+    to 0x0C.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectPhaseDispatch runs this as one of five phase handlers and skips it during time-stop,
+    which fits a timed wait before a phase change.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA1C6|battleObject_tickTimer2AndSwitchAnim_80DA1C6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the 0x0C phase value and of the Param3 animation table is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_80DB148
+address: '0x080DB148'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_runPerFrameUpdate_80DB148. Runs one frame of a battle object''s
+  update: sets a flag, resolves collisions, counts down its timer, runs its action and AI, then updates
+  its sprite and collision data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from the per-frame state dispatcher t3_0xad_80DB0E4, which runs a state handler
+    and then updates the object's sprite, so this function is the generic frame tick for the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB148|battleObject_runPerFrameUpdate_80DB148'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'It calls the standard per-frame helpers in order: clear sprite palette, resolve collision hit,
+    timer countdown, object_updateAction, object_updateSprite, and object_presentCollisionData. It also
+    dispatches a state table at off_80DB174.'
+open_questions:
+- The exact role of the flag bit 2 it sets on the object's flags byte is not clear from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

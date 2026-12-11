@@ -1,0 +1,25 @@
+name: sub_810455C
+address: '0x0810455C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_startMoveStepOrExit_810455C. Starts a move step for the attack if the
+  object is free to move, setting it to a non-sliding move with a short timer, otherwise clears the moved
+  flag and ends the attack.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_canMove. If the object can move, it sets the OBJECT_FLAGS_CANNOT_SLIDE flag
+    through object_setFlag1, sets animation 0x43, clears ScratchVar, sets StepTimer to 3 and sets HitElement
+    to 4. If the object cannot move, it clears HasMoved and calls object_exitAttackState_801171C.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the per-type handlers that ai_dispatchAttackByHitElement tail-calls based on the
+    HitElement field, so it is one step of a multi-step attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810455C|aiAttack_startMoveStepOrExit_810455C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which attack this move step belongs to, and what the HitElement value 4 leads to next.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

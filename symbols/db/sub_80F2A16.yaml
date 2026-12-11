@@ -1,0 +1,23 @@
+name: sub_80F2A16
+address: '0x080F2A16'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_clearActiveScriptId_80F2A16. Clears the active AI script ID so the AI state
+  stops running its current script.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores zero into the oAIState_ScriptId field of the AI state object in r6 and returns.
+    It does nothing else.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is ai_runScriptStepAttack, which dispatches one AI attack script step,
+    so this is probably the end-of-script reset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2A16|ai_clearActiveScriptId_80F2A16'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether zero means no script or a specific idle script is not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

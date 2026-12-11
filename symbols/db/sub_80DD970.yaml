@@ -1,0 +1,28 @@
+name: sub_80DD970
+address: '0x080DD970'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80DD970. Places a battle object on its panel,
+  loads its sprite and animation, and sets up its collision data.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets pixel position from panel coordinates, offsets X by the facing direction, loads a sprite,
+    picks an animation from a table indexed by Param1, and sets a timer from Param2.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It allocates collision data and, when that fails, frees the object. On success it configures
+    collision and sets the state to update, which is the setup path of a state machine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is referenced from t3_0xc3_80DD940, the per-frame state handler for the same object type,
+    which runs the routine chosen by the state byte.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD970|battleObject_initSpriteAndCollision_80DD970'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact game role of this object type and the meaning of the table values at dword_80DD9FC and dword_80DDA04
+  are not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

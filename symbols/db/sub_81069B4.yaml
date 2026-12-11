@@ -1,0 +1,28 @@
+name: sub_81069B4
+address: '0x081069B4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_scriptTurnCycleToggleStep_81069B4. Advances the enemy AI turn counter and,
+  after five turns, counts attacks, flips a step flag, and rolls a random number to choose between attack
+  and fallback actions.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchScriptStep calls this as one of three per-enemy script handlers, and it is a close
+    variant of sub_8106964 with the same turn and attack counter structure.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81069B4|ai_scriptTurnCycleToggleStep_81069B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After the attack counter reaches 3 it XORs oAIState_StepCounter with 1 and branches on the old
+    value, calling ai_initAttack when the old value was zero and sub_8106CAC otherwise.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The random roll is masked to 0xF and compared against 0xF, which differs from the threshold
+    of 8 in sub_8106964.
+open_questions:
+- The purpose of the StepCounter toggle and of sub_8106CAC is not clear from this code alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

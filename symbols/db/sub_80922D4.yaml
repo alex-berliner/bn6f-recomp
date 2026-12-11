@@ -2,7 +2,8 @@ name: sub_80922D4
 address: '0x080922D4'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: pet_recordCurNaviToWork_80922D4. Code label at the start of a routine; no meaning
+  recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,21 @@ evidence:
   date: '2026-12-11'
   detail: 5 reference lines name it, from cutscenescript_8091F48, record_cur_pet_navi.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80922D4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls GetCurPETNavi and stores the returned r0 as a byte at offset 4 of the work
+    pointer in r5, then returns 0.
+  refs:
+  - cport/src/game/dat25.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8091F48 refers to it during a map-entry cutscene, so it likely saves the current
+    navi for later use in the script.
+  refs:
+  - cport/src/game/dat25.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80922D4|pet_recordCurNaviToWork_80922D4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s'
 open_questions:
 - What sub_80922D4 does; its entry would settle this label.

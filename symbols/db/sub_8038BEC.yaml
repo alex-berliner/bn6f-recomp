@@ -1,0 +1,23 @@
+name: sub_8038BEC
+address: '0x08038BEC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_exitCountdownThenAdvanceState_8038BEC. Counts down the exit timer, and
+  when it reaches zero moves to the next exit state and sets a speed value.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine decrements the 16-bit timer at [r5+4]. On reaching zero it sets state 4 at [r5+2],
+    reloads the timer with 0xA, calls sub_8038FB4 with the byte at [r5+6], and stores 0x700 into [r5+8].
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_8038B9C, the state dispatcher. It is one of the table handlers for the
+    exit sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038BEC|battle_exitCountdownThenAdvanceState_8038BEC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The purpose of sub_8038FB4 and of the 0x700 value written to [r5+8] is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

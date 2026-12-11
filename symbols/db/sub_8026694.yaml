@@ -1,9 +1,9 @@
 name: sub_8026694
 address: '0x08026694'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_runFixedFacingOffsetCheck_8026694. Trivial thunk that tail-calls battle_checkFacingOffsets
-  with a fixed pointer argument (byte_8026791), passing r4-r7 straight through.'
+status: probable
+summary: 'Proposed name: battle_runFixedFacingOffsetCheck_8026694. Runs battle_checkFacingOffsets on the
+  fixed table at byte_8026791, passing r4-r7 through unchanged.'
 interface: void sub_8026694(r4, r5, r6, r7); // returns callee's r0, r1, r5
 details: 'The function does nothing on its own: it loads the address byte_8026791 (0x08026791, inside this same
   code region) into r0 and tail-calls battle_checkFacingOffsets with r4-r7 forwarded unchanged. Everything the caller
@@ -64,6 +64,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026694|battle_runFixedFacingOffsetCheck_8026694'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads off_8026814 (which points to byte_8026791) into r0 and calls battle_checkFacingOffsets,
+    with no other work. The C wrapper confirms that r4-r7 are forwarded unchanged.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026694' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly uses push {lr}, bl, pop {pc}, so it is a call wrapper rather than a true tail branch.
+    The existing summary calls it a tail call, which is a minor wording issue.
+  refs:
+  - cport/src/game/asm03_0.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_0.c
@@ -77,6 +91,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - beastsp

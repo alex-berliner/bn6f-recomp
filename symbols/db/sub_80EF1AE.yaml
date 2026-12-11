@@ -1,0 +1,29 @@
+name: sub_80EF1AE
+address: '0x080EF1AE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_finishAndLandOnFuturePanel_80EF1AE. Ends an attack by clearing its flags,
+  moving the object onto its planned future panel, releasing the panel reservation and leaving the attack
+  state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After a countdown on the step timer it clears two flag bits and sets the collision region to
+    1. It copies the future panel X and Y into the current panel X and Y.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It then calls object_removePanelReserve, object_setCoordinatesFromPanels, object_updateCollisionPanels
+    and object_exitAttackState, which together finish the move and leave the attack.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80EEFDC. The callees match the end of a panel-based attack state,
+    and the set of reservation and exit calls matches the other stages in this group.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF1AE|aiAttack_finishAndLandOnFuturePanel_80EF1AE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether this step is always the last stage of the attack, or only the last one for certain attack types,
+  is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

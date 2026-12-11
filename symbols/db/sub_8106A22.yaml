@@ -1,0 +1,27 @@
+name: sub_8106A22
+address: '0x08106A22'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_clearCollisionAndReleasePanel_8106A22. Clears the object''s collision
+  state and attack-related flags, then releases the target panel reserved by the enemy''s current attack.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_runTableDrivenAiTick_80F2354 is the main AI tick for battle objects, so this routine
+    is a step within that AI flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106A22|aiAttack_clearCollisionAndReleasePanel_8106A22'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads TargetPanelX and TargetPanelY from the AI attack vars at AIDataPtr+0xA0 and passes
+    them to object_removePanelReserve, which releases a reserved panel.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears object flag 0x40, updates collision data, sets collision region 1, and copies the
+    damage and stamina values into the collision record, which points to cleanup after an attack.
+open_questions:
+- The exact meaning of the 0x40 flag and of the status-list claim with arguments 0 and 0 is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

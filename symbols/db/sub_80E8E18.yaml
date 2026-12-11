@@ -1,0 +1,28 @@
+name: sub_80E8E18
+address: '0x080E8E18'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchCurActionHandler_80E8E18. Looks up the handler for the object''s
+  current action in a small jump table and calls it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the object's CurAction byte, uses it as an index into a two-entry pointer table, and
+    calls the selected routine through a bx call. This is a standard jump-table dispatch.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: One table entry is object_countdownTimerThenDestroy, which fits an action that counts down and
+    then removes the object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached from t4_0x77_80E8DF0, the state dispatcher for this object variant, which suggests
+    it is the action layer inside that state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8E18|battleObject_dispatchCurActionHandler_80E8E18'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The second table target sub_80E8E34 has no name or description, so the purpose of the first action is
+  unknown. The name is a guess based on the dispatch pattern.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_80E2504
+address: '0x080E2504'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAltState_80E2504. Runs the current step of a second
+  time freeze effect for a battle object, using the same state table layout as its sibling.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x1d_80E24E4 is described as the same three-state time freeze dispatcher as its
+    sibling, so this is the paired variant for another object type.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2504|battleObject_dispatchTimeFreezeAltState_80E2504'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function is a copy of sub_80E23C4 that dispatches on CurAction through a jump table, with
+    the third entry being sub_80E2528 instead of object_setHazeCoverGfx.
+open_questions:
+- The third step sub_80E2528 is unnamed, so the middle step of this freeze variant is not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,35 @@
+name: sub_80C47EC
+address: '0x080C47EC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnChildFromParent_80C47EC. Spawns a type-1 battle object 0x58
+  as a child of a parent object, copying the parent''s position, alliance and current animation onto it.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C47EC(' -- cport/src/game
+  result: 5b46f4fa0
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType1 with index 0x58, then copies X, Y, Z, Alliance and CurAnim
+    from the parent into the new object and stores the parent pointer in RelatedObject1Ptr.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_spawnAttackOnFacingTile calls it and then spawns the attack, and ai_attackWindup also calls
+    it during a multi-phase attack, so the spawned child is an attack effect tied to the attacker.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C47EC|battleObject_spawnChildFromParent_80C47EC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What object 0x58 is in game terms, and why the flag bits 0x14 are set on the child.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

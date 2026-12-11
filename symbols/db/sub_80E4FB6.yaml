@@ -1,0 +1,23 @@
+name: sub_80E4FB6
+address: '0x080E4FB6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickTimerAndHighlightPanel_80E4FB6. Counts down the object''s timer,
+  sets the destroy state when it reaches zero, and highlights the panels around the object each tick.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It decrements oBattleObject_Timer, and when the result is zero it writes CUR_STATE_DESTROY to
+    the state field. It then calls sub_80E4FE8 unconditionally.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E4E84 calls it as an action handler, so it runs once per frame during the action. The
+    highlight call is made every tick, not only on timeout.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4FB6|battleObject_tickTimerAndHighlightPanel_80E4FB6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether the highlight is a visual warning shown until the timer ends is not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

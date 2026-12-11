@@ -1,0 +1,25 @@
+name: sub_80E4B88
+address: '0x080E4B88'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_enterTimedSubStateB_80E4B88. Puts an object into a timed sub state
+  with preset timers and then dispatches its sub handler.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Writes a fixed sub-type value to +0x28, sets two 16-bit timers at +0x24 and +0x26 to 1, sets
+    the state word at +0x8 to 4, then tail-calls battle_dispatchObjectSubHandler. This is a state setup
+    with no effect of its own.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80E4B68, which also refers to it, so the surrounding state machine
+    is not described in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4B88|battleObject_enterTimedSubStateB_80E4B88'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the 0xD3 value and of the caller sub_80E4B68 are unknown, so the exact role of this state
+  is not clear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

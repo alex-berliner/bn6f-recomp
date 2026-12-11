@@ -1,0 +1,30 @@
+name: sub_802C2D0
+address: '0x0802C2D0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_newVirusDataMessageTick_802C2D0. Waits about 30 frames during chip select,
+  then shows the new virus data message through the chatbox and closes it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_chipSelectStep_802BDC0 is a chip-select state dispatcher that calls this function, so
+    it runs as one step of the chip-select flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C2D0|battle_newVirusDataMessageTick_802C2D0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the state byte at [r5+2] is 0, a timer at [r5+6] counts up by 2 until it reaches 0x1e (30).
+    It then reads a table byte and calls chatbox_runScript with TextScriptYouGotNewVirusData, and sets
+    the state to 1.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: In state 1 it calls call_sub_3005EBA, checks the flag 0x80 through chatbox_mask_eFlags2009F38,
+    and if the flag is clear it sets the next state to 0x10 and clears the counter. This looks like a
+    wait-for-close step.
+open_questions:
+- The exact meaning of the table byte read at row 0, column 10 and of the call to call_sub_3005EBA is
+  not known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

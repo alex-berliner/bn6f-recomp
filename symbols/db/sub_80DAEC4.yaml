@@ -1,0 +1,29 @@
+name: sub_80DAEC4
+address: '0x080DAEC4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initEmergeSprite_80DAEC4. Sets up a battle object before it emerges:
+  snaps it to its panel, sinks it below the floor, loads its sprite and palette, and sets its state to
+  update with an animation or paused depending on Param1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0xac_80DAE94 is a per-frame dispatcher that waits on a related action and then steps the
+    sprite, so this function looks like its one time setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAEC4|battleObject_initEmergeSprite_80DAEC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It snaps the object to its panel coordinates, clears Z, calls battle_sinkObjectByParam2 (described
+    as starting the object below the floor before an emerge animation), loads sprite 0x54, and sets the
+    animation and palette.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It branches on Param1 to set CurAction to 4 or 0 and sets CurState to update, which fits a choice
+    between a normal emerge and a paused one.
+open_questions:
+- The exact emerge animation and what Param1 selects are not fully confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

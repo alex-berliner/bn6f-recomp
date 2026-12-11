@@ -1,9 +1,9 @@
 name: snakearmAI_setMovingThenCall_sub_80165B8_8114FAA
 address: '0x08114FAA'
 kind: function
-status: hypothesis
-summary: Sets the cannot-slide flag on the snake arm battle object and then resets its action state, which sets
-  the current action to 8 and clears the phase.
+status: probable
+summary: Sets the cannot-slide flag on the snake arm's battle object, then resets its action state (current
+  action 8, phase cleared).
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -16,6 +16,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setMovingThenCall_sub_80165B8_8114FAA' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C passes OBJECT_FLAGS_CANNOT_SLIDE and the object to object_setFlag1, then calls battle_ResetObjectActionState_80165B8
+    on the same object. The assembly does the same two calls in order.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setMovingThenCall_sub_80165B8_8114FAA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee summaries match the code. object_setFlag1 ORs flag bits into the object's ObjectFlags1
+    word, and battle_ResetObjectActionState_80165B8 sets the current action to 8 and clears the phase.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
 - 'The name may be wrong: The name suggests the function starts a move and then calls something next. The code only
   sets the OBJECT_FLAGS_CANNOT_SLIDE flag and resets the action state to 8 with the phase cleared. Nothing is started
@@ -29,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

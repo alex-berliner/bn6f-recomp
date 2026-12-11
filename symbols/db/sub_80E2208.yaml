@@ -1,0 +1,30 @@
+name: sub_80E2208
+address: '0x080E2208'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickPeriodicSpawnOrFree_80E2208. Counts down two timers each frame
+  while the linked object is in action 0xC, spawns a type 0x1B child every cycle, and frees itself when
+  the linked action ends or the countdown runs out.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x1a_80E21D8 is a simple state machine that resets timers, runs one middle state,
+    then frees the object. This function is that middle state's update logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2208|battleObject_tickPeriodicSpawnOrFree_80E2208'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It returns early if the battle is over or time is stopped. It checks that RelatedObject1's CurAction
+    is 0xC, decrements Timer2, and frees the object when Timer2 drops to zero or below. Otherwise it decrements
+    Timer, calls sub_80E2388 when Timer reaches zero, and resets Timer to 10.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The periodic reset to 10 combined with the spawn of a child object gives a repeating effect
+    that lasts while the linked object stays in its active action.
+open_questions:
+- What the type 0x1B child looks like on screen and what action 0xC means for the linked object are not
+  known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

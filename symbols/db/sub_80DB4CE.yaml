@@ -1,0 +1,26 @@
+name: sub_80DB4CE
+address: '0x080DB4CE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bombSpawnBlastArea_80DB4CE. Shakes the camera, places dimming regions
+  on the bomb''s panel, and spawns effect objects across a 3x3 area of panels around it'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_bombUpdate calls this function when a bomb timer expires and the object snaps to its
+    panel, which fits an explosion routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB4CE|battle_bombSpawnBlastArea_80DB4CE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls camera_initShakeEffect_80302a8 with a shake value, spawns two dimming collision
+    regions at the object's panel, and then loops nine times. Each loop step applies a signed offset from
+    byte_80DB540 scaled by object_getFrontDirection, converts the panel to coordinates with object_getCoordinatesForPanels,
+    and calls spawn_t1_0x0_EffectObject. The nine offsets form a 3x3 area including the centre.
+open_questions:
+- The exact meaning of the two dimming regions and the timer-derived value passed to them is not confirmed.
+  It is also unclear whether the effect is damage-dealing or purely visual.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

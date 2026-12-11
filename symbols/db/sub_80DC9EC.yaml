@@ -1,0 +1,24 @@
+name: sub_80DC9EC
+address: '0x080DC9EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_checkMoveTargetReached_80DC9EC. Reports whether a panel-by-panel move
+  has reached its target, currently always returning false.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body only sets r0 to 0 and returns, with no callees and no reads of object state, so it
+    acts as a flag check that always reports not done.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_moveAlongPathPhase is described as completing when this function signals that the target
+    is reached or destroyed, and battle_flyInDescendPhaseUpdate also calls it during a move phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC9EC|object_checkMoveTargetReached_80DC9EC'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether the always-zero result is a deliberate stub or a placeholder that a later build replaces with
+  a real check.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

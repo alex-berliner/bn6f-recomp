@@ -1,0 +1,25 @@
+name: sub_810E81E
+address: '0x0810E81E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnTetheredAuxObject_810E81E. Spawns a tethered auxiliary battle object
+  for the attacker, sets its facing from the attacker''s alliance, and clears the related attack state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls battle_spawnOwnedObject54 with the owner object, which spawns an auxiliary
+    object tethered to the owner. It stores the new object pointer in ExtraVars and copies the owner's
+    alliance into the new object's DirectionFlip field.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_8108F74 is the per-frame update for enemy and virus objects that indexes AI tables by
+    AIIndex. This routine is likely the setup step for one of those AI states.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E81E|aiAttack_spawnTetheredAuxObject_810E81E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+open_questions:
+- The purpose of the auxiliary object and of the 0x12d10 constant is not in the context. The callee sub_80C407C
+  is unnamed, so its role is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_80E3748
+address: '0x080E3748'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E3748. Runs the handler for the current
+  action of a time-freeze battle object: dim the screen, draw the chip name, damage the linked object,
+  or undim the screen.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x2c_80E3728 describes this as a per-state dispatcher for a time-freeze battle
+    object that runs begin, middle, or end handlers based on the current state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3748|battleObject_dispatchTimeFreezeAction_80E3748'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads oBattleObject_CurAction as a byte index into a four-entry pointer table and
+    calls the selected handler, with no other logic.
+open_questions:
+- The exact game meaning of each state index is not shown, only the callee names.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

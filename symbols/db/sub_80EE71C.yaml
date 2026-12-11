@@ -1,0 +1,25 @@
+name: sub_80EE71C
+address: '0x080EE71C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_initChargeAndSpawnTempObj_80EE71C. Starts a charge attack: sets the
+  attack animation, spawns a linked temporary attack object, sets the step timer and hit element.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets animation 0x0A, resets the counter timer, spawns a type-1 subtype-5 attack object, sets
+    the invincibility flag bit, and stores a step timer of 1 and hit element 4. This reads as the entry
+    step of an attack.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed referrer is sub_80EE6FC, which also calls the two sibling steps sub_80EE748
+    and sub_80EE7A0. The three together look like one attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE71C|aiAttack_initChargeAndSpawnTempObj_80EE71C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the spawned object and of the attack ID is not confirmed. The caller sub_80EE6FC has
+  no description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

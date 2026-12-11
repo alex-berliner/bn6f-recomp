@@ -1,0 +1,32 @@
+name: sub_80F5E18
+address: '0x080F5E18'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_selectPanelAndReserve_80F5E18. Asks the panel chooser callback for a
+  target panel, reserves it for the attacker, and starts the attack animation, or ends the attack if no
+  panel is found.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function first checks object_canMove. It then calls the AI panel choose callback, using
+    a per-alliance table, and tests the returned panel coordinates.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On success it stores the chosen panel as FuturePanel, calls object_reservePanel, sets the cannot-slide
+    flag, sets animation 4, a 3-frame timer, and HitElement 4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On failure it clears HasMoved and calls object_exitAttackState, which ends the attack.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the first entry in the dispatch table in sub_80F5DD2, so it runs as the opening step of
+    the attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E18|aiAttack_selectPanelAndReserve_80F5E18'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the alliance table byte_80F5E60 and the exact panel selection rule are not shown in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

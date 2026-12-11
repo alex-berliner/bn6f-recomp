@@ -1,0 +1,23 @@
+name: sub_8107FCC
+address: '0x08107FCC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_readDifficultyTierValueB_8107FCC. Reads one difficulty tier byte from a fixed
+  table filled with the value 0x14.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function passes a pointer to a 4-byte block of 0x14 values to sub_800FE28 and returns its
+    result.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from the same caller sub_81080E6 as sub_8107FB8, which suggests a paired set of
+    tier value reads.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107FCC|ai_readDifficultyTierValueB_8107FCC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the 0x14 value and the caller's use of the result are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

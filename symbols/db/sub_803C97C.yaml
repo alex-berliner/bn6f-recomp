@@ -1,0 +1,25 @@
+name: sub_803C97C
+address: '0x0803C97C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_checkAllPlayersConnected_803C97C. Compares the slot player count with the
+  connected player count and ends the wireless state once every expected player has connected.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the slot count through rfu_getSlotPlayerCount and the connected count through rfu_getConnectedPlayerCount,
+    then compares them. If connected is at least the slot count it calls rfu_setStateEnded and returns
+    2, otherwise it returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dispatch_803C620 selects this handler from the wireless link step index and returns its result,
+    so it acts as one step of the link state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C97C|rfu_checkAllPlayersConnected_803C97C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- It is not confirmed which player count the slot value represents, or whether return value 2 has a specific
+  meaning to the dispatcher.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

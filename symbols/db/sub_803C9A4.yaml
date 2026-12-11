@@ -1,0 +1,23 @@
+name: sub_803C9A4
+address: '0x0803C9A4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_endLinkSessionStep_803C9A4. Ends the wireless link session by recording the
+  ended state and clearing the link command, then returns a completed result.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls rfu_setStateEnded, then calls rfu_setLinkCommand with 0 to clear the link command byte,
+    and returns r0 1 with r1 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dispatch_803C620 calls this as a link state handler, and rfu_setStateEnded marks the wireless
+    work struct as ended, so this is a teardown step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C9A4|rfu_endLinkSessionStep_803C9A4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact meaning of the return value 1 to the dispatcher is not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

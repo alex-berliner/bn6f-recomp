@@ -1,0 +1,29 @@
+name: sub_803E428
+address: '0x0803E428'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_linkTimerPairCheckStep_803E428. Counts the enabled link timers, and when
+  exactly two are enabled it checks the stored pattern values and advances the state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first loop calls battle_getTimerEnableFlag for each index and counts the flags equal to
+    1. The function only goes on to the matching loops when that count equals 2, and otherwise returns
+    1 or 2 as a failure code.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Later loops compare halfword values from the input block against constants 0x60 and 0x62, and
+    against a 32-bit value in the state struct at offset 0x1c. On success it writes new values into the
+    state struct and sets the step byte, returning 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_803E548 calls this function through a one-entry handler table indexed by a byte from eStruct200F360,
+    so it is a state step in a link battle state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E428|battle_linkTimerPairCheckStep_803E428'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact meaning of the timer pair and the 0x60 and 0x62 codes is not clear from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

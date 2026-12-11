@@ -1,0 +1,26 @@
+name: sub_80DB376
+address: '0x080DB376'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_runLaunchedFrameUpdate_80DB376. Runs one frame of a launched battle
+  object: removes its collision data, spawns a collision effect, runs the current launched-state handler,
+  then updates its sprite and collision.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from t3_0xae_80DB304, a per-frame dispatcher for a launched battle object, which
+    matches the per-frame role here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB376|battleObject_runLaunchedFrameUpdate_80DB376'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_removeCollisionData and object_spawnCollisionEffect, then jumps through a two-entry
+    table (off_80DB3AC) to battle_bombUpdate or object_updateVanishAndDestroy. It ends with object_updateSprite
+    and object_presentCollisionData.
+open_questions:
+- The unreachable code after the pop (object_clearCollisionRegion and the state 8 write) belongs to another
+  routine in the listing, and its role here is unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

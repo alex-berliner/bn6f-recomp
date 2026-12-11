@@ -1,0 +1,24 @@
+name: sub_81056A4
+address: '0x081056A4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_readFalzarAttackTierParams3_81056A4. Reads three tier values for a Falzar
+  attack from the difficulty table and returns them in r0 to r2.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function is a near copy of sub_810565C but reads only three entries, at offsets 0, 4 and
+    8, from a different table (byte_81056D0). It returns them in r0 to r2 and does not read a fourth entry.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_81057C0, which has no description. The caller's purpose is unknown,
+    so the meaning of the three values is a guess based on the sibling function.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81056A4|ai_readFalzarAttackTierParams3_81056A4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_81057C0 does with the three returned values, and what the table entries represent, is not known
+  from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

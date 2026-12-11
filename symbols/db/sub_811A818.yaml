@@ -1,0 +1,23 @@
+name: sub_811A818
+address: '0x0811A818'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_pickStateFromEventFlag_811A818. Chooses the sprite state from a chatbox
+  event flag, then runs the sprite update.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function sets state 0x23 by default, tests flag mask 0x80 with chatbox_mask_eFlags2009F38,
+    and sets state 1 when the flag is set. It then calls sprite_update.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: initGuiSpriteObject, a GUI sprite setup routine, and spriteDispatchState both call this function,
+    so it acts as a state selector inside the sprite dispatch path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A818|sprite_pickStateFromEventFlag_811A818'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The meaning of the 0x80 event flag and of states 0x23 and 1 is not established by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

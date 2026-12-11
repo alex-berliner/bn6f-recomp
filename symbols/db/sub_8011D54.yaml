@@ -1,0 +1,68 @@
+name: sub_8011D54
+address: '0x08011D54'
+kind: function
+status: probable
+summary: 'Proposed name: battle_initChargeAttackVars_8011D54. Clears the charge, delay and boost fields,
+  sets ExtraDamage to the beast power base value, sets Damage from the scaled base helper with base 0x5A
+  and step 0x14, sets InitFlag to the generic setup value, and returns 0x1A.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8011D54(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function zeroes ChargeReadyFlag, ChipUseDelay and AttackBoost, sets ExtraDamage to 0x8A,
+    and sets Damage from battle_beastPwrAtk_addScaledBase_8012642 with base 0x5A and step 0x14.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It shares the same caller, battle_dispatchBPwrAtkHandler, and the same scaling helper as sub_8011C88,
+    so it is a sibling attack setup.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011D54|battle_initChargeAttackVars_8011D54'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C clears ChargeReadyFlag, ChipUseDelay and AttackBoost to 0, matching the strb and strh
+    zero stores in the assembly.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011D54' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C sets ExtraDamage from AI_EXTRA_DAMAGE_BEAST_POWER_BASE, which corresponds to the assembly
+    value 0x8A.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C calls the scaled helper with 0x5A and 0x14 and stores the result to Damage, matching the
+    assembly.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: InitFlag is set to 0x10 and the function returns 0x1A, both in the assembly and the C. The macro
+    values were not checked against the header.
+  refs:
+  - cport/src/game/asm00_2.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- The name rests on the charge field names alone. The attack's actual behaviour and the meaning of 0x1A
+  are not shown.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)

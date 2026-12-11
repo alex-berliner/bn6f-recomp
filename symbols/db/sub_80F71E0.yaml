@@ -1,0 +1,28 @@
+name: sub_80F71E0
+address: '0x080F71E0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_advanceCycleAndPickPanels_80F71E0. When the object stands in its attack column,
+  picks random target panels from a difficulty table and advances the attack cycle counter.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function compares the object's PanelX with a table indexed by alliance times 3 plus the
+    cycle counter. On a match it calls ai_pickRandomMatchingPanels with a value from a second table indexed
+    by difficulty tier and cycle.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After the pick, it increments oAIAttackVars_TimerOrCycles and returns 1. It returns 0 when the
+    cycle count is 3 or more or the column does not match.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller, sub_80F6C96, is unnamed, so the surrounding attack flow is not known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71E0|ai_advanceCycleAndPickPanels_80F71E0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_80F6C96 is unnamed, so it is unclear which attack this cycle belongs to. The meaning
+  of the two tables is also unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

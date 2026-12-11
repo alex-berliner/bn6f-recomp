@@ -1,0 +1,24 @@
+name: sub_812B708
+address: '0x0812B708'
+kind: function
+status: hypothesis
+summary: 'Proposed name: e_beastLinkGate_resetSceneAndSpawn_812B708. Resets the link and battle scene
+  state, reloads the gate graphics and background, and spawns the gate''s entity records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is e_beastLinkGateFrameHandler, the per-frame driver of the Beast Link gate
+    sequence, so this function is a setup or reset step within that sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B708|e_beastLinkGate_resetSceneAndSpawn_812B708'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It stops the wireless adapter if a jump offset is set, re-initializes link, initializes the
+    battle scene, loads the entity graphics, clears a 16-byte block, loads background tiles, and spawns
+    records from a table. Together these reset and rebuild the scene.
+open_questions:
+- Which exact step of the gate sequence calls it, and whether the spawned records are the gate's own entities.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

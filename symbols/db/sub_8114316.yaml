@@ -1,0 +1,29 @@
+name: sub_8114316
+address: '0x08114316'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_findNearestOpposingActor_8114316. Scans the battle actor list for the nearest
+  living opposing-team object that is not blocked by a status flag, and returns it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is ai_pickTargetViaOppositeAlliance, which searches for an opposing-team object
+    to lock as the attack target. This function fits that role and returns the chosen actor in r0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114316|ai_findNearestOpposingActor_8114316'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It walks the battle state actor pointers, skips null and dead entries, and filters by alliance
+    using unpackVerActorTyAndAIIdx_800F29C. It then checks object_getFlag against two masks, which looks
+    like a status-blocked test.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It computes squared distance from the source object's panel x and y to each candidate with calcDistSqToPoint,
+    keeps the closest one in r7, and returns it.
+open_questions:
+- The exact meaning of the two flag masks is not known, and the alliance value that counts as opposing
+  is inferred from the unpacked type bits.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

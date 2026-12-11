@@ -1,0 +1,25 @@
+name: sub_8029514
+address: '0x08029514'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_selectedChipUseDelayTick_8029514. Runs one tick of the wait before the
+  selected chip is used, with a flag set before the shared wait body.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_processSelectedChip is described as waiting out the selected chip's use delay before
+    firing or queuing it, and this function is a short entry point that branches into the same body at
+    loc_802952A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029514|battle_selectedChipUseDelayTick_8029514'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reserves a 0x20 byte stack frame, stores 1 into a local slot at sp+0x1c, and then
+    branches to loc_802952A. It is a thin entry into a shared loop rather than a full routine.
+open_questions:
+- The body at loc_802952A is not described, so the exact meaning of the local flag and whether this is
+  a tick or a one-time setup is unconfirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

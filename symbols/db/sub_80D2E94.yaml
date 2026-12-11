@@ -1,0 +1,25 @@
+name: sub_80D2E94
+address: '0x080D2E94'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnOnPanelLinked_80D2E94. Spawns a type 3 child battle object
+  at a given panel and links it back to the calling object, copying its alliance and direction flip.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType3 with type 0x72, and if the spawn succeeds it stores the
+    panel X and Y from its arguments, stores the calling object as RelatedObject1Ptr, copies AllianceAndDirectionFlip
+    from the calling object, and sets bit 0x10 in the header flags.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E5988 is the only listed caller. It is not named yet, so the caller context does not confirm
+    the game event that uses this spawn.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2E94|battleObject_spawnOnPanelLinked_80D2E94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The identity of the spawned object type 0x72 and the game event that calls this spawn through sub_80E5988
+  are not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

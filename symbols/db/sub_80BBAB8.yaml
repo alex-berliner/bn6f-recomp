@@ -1,0 +1,23 @@
+name: sub_80BBAB8
+address: '0x080BBAB8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_disableCollisionAndSetDestroy_80BBAB8. Turns off the object''s collision
+  data and sets its state to destroy.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Writes 0 to the Enabled byte of the object's collision data, then stores CUR_STATE_DESTROY into
+    the object's current state field. Both writes are direct and unambiguous.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, sub_80BB976, is a handler that operates on the same battle object in r5, which
+    fits a teardown step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBAB8|battleObject_disableCollisionAndSetDestroy_80BBAB8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_80BB976 has no name, so the exact trigger for this teardown is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

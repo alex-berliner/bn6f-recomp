@@ -1,0 +1,26 @@
+name: sub_81070EC
+address: '0x081070EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_attackThunderStrikeStep_81070EC. AI attack step that arms an element-4 attack,
+  spawns a thunder object on the panel in front of the enemy, then waits 30 frames before setting the
+  hit element to 8.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is dispatched from ai_dispatchAttackOnHitEffect, which selects the on-hit routine by hit
+    element, so it is one of the per-attack effect steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81070EC|ai_attackThunderStrikeStep_81070EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it sets AttackElement to 4, sets the animation to 0x0E, spawns a type-1 attack
+    object and a thunder object (spawnThunderObjectMaybe_80c954c), and loads a 30-frame StepTimer. Later
+    calls count the timer down and set HitElement to 8 when it expires.
+open_questions:
+- The exact on-screen effect of the thunder object and the meaning of hit element 8 are not confirmed
+  by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

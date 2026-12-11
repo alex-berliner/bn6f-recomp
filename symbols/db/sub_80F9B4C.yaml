@@ -1,0 +1,27 @@
+name: sub_80F9B4C
+address: '0x080F9B4C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_lookupAllianceMirroredEntry_80F9B4C. Searches a small 3-byte entry table
+  for a matching pair of position bytes, mirroring the first byte when the object is on the other alliance,
+  and returns the matched entry''s values.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads two bytes at offsets 0x12 and 0x13 of the input object and stores them on
+    the stack. It then loops over byte_80F9BB8 in 3-byte steps, flips the first byte to 7 minus its value
+    when oBattleObject_Alliance is nonzero, and stops on a match of both bytes. A fallback table at byte_80F9BD4
+    is read with 2-byte steps.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_80F9716, which is unnamed, so the purpose of the table lookup
+    is not confirmed by a named caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9B4C|battle_lookupAllianceMirroredEntry_80F9B4C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the two stored bytes represent (likely a panel or grid position) and what the returned values are
+  used for are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

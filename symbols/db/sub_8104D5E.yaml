@@ -1,0 +1,30 @@
+name: sub_8104D5E
+address: '0x08104D5E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnEffectAndShakeCamera_8104D5E. Runs a timed attack step that spawns
+  an effect object on the first tick, then shakes the camera at fixed intervals until a step timer runs
+  out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first tick it sets the element state, sets StepTimer to 30, plays a sound, calls battle_spawnType8ACopyOwnerAttrs
+    to spawn a type 0x8A object with copied owner attributes, and starts a camera shake of magnitude 2
+    and length 10.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Later ticks count down ChargeCycles and call camera_initShakeEffect_80302a8 again each time
+    it reaches zero, then count down StepTimer and set HitElement to 0x14 when it expires.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8104BEA, next to the other attack step functions in the same file.
+    The camera shake and spawn calls are the only visible effects.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104D5E|aiAttack_spawnEffectAndShakeCamera_8104D5E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the spawned type 0x8A object looks like or does is not shown in this context, so the effect name
+  is a guess. The caller sub_8104BEA is not described.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

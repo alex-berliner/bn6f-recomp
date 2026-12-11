@@ -1,0 +1,28 @@
+name: sub_80FA780
+address: '0x080FA780'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenHit_80FA780. Runs one element AI attack step that
+  moves the object onto its future panel, then after a short wait sets the hit stage'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackCallElementHandler dispatches to per-element handlers by attack element, and this function
+    is one of them.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA780|aiAttack_moveToFuturePanelThenHit_80FA780'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first tick it sets animation 3, copies the future panel coordinates into the current
+    panel, then recomputes the pixel position and collision panels. Then it sets StepTimer to 9. Once
+    the timer runs out it writes HitElement 8.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Unlike sub_80FA644, it does not write any collision damage values, so it is a simpler move-then-hit
+    version of the same step.
+open_questions:
+- The exact attack name and the meaning of animation 3 are not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

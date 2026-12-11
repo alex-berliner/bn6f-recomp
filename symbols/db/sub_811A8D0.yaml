@@ -1,0 +1,23 @@
+name: sub_811A8D0
+address: '0x0811A8D0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: gui_syncFlagBitFromEvent_811A8D0. Sets or clears a bit in the sprite flag byte
+  depending on a chatbox event flag, then refreshes the sprite'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls chatbox_mask_eFlags2009F38 with 0x80. If the flag is clear it sets bit 2 in the byte at
+    r5, otherwise it clears that bit. It then calls sprite_update to refresh the sprite.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from sub_811A858, which is part of the GUI sprite setup that initSpriteObj23 runs. The
+    routine acts as a per-frame or per-state sync of one sprite flag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A8D0|gui_syncFlagBitFromEvent_811A8D0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The exact meaning of bit 2 in the sprite flag byte and of event flag 0x80 is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

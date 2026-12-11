@@ -1,0 +1,25 @@
+name: sub_812EB92
+address: '0x0812EB92'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_spawnSceneRecordsFromTable_812EB92. Walks scene record slots and spawns
+  the default record table into the free ones when the map background is restored.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine starts a loop with a count of 0x3c, calls getStructFrom2008450 for each index, and
+    returns early if that record's status byte is nonzero. Otherwise it passes the table byte_812DAC4
+    to e_spawnFromTableAndPlaceByAltY.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is battle_restoreMapBackground, which resets the battle-overlay scene record
+    array while rebuilding the map background, so this routine fills those records back in.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EB92|battle_spawnSceneRecordsFromTable_812EB92'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm35.s'
+open_questions:
+- The loop increment and exit are not visible in the lifted code, so the full iteration logic and the
+  meaning of the 0x3c bound are uncertain.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

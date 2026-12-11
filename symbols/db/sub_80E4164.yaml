@@ -1,0 +1,27 @@
+name: sub_80E4164
+address: '0x080E4164'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnTimeFreezeFromRelated_80E4164. Spawns a type 0x33 time-freeze
+  battle object and copies the panel position, element, alliance flip and related object link from the
+  source object.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType4 with type 0x33, then copies PanelX, PanelY, Element, RelatedObject1Ptr
+    and AllianceAndDirectionFlip from the source object in r5 into the new object. It also stores two
+    caller-supplied values into the damage counter disabler and ChipID fields.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The sibling description for t4_0x34_80E4188 calls the 0x33 type a time-freeze object, so this
+    spawner most likely creates that time-freeze object. The caller sub_802CCAE is listed but its purpose
+    is not described in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4164|battleObject_spawnTimeFreezeFromRelated_80E4164'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- The exact role of sub_802CCAE and what the r6 and r7 parameters mean for a time-freeze object are not
+  shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

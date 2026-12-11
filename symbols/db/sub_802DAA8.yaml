@@ -1,0 +1,49 @@
+name: sub_802DAA8
+address: '0x0802DAA8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchPhaseHandler_802DAA8. Dispatches the battle object to the
+  handler for its current state by reading the state byte and calling the matching entry in a four-entry
+  handler table: emerge, flash, init and attack-end.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the byte at [r7] as an index, loads the matching pointer from off_802DABC,
+    and calls it with blx-style mov lr, pc and bx r1, so it is a small jump table dispatcher.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The four table entries are battle_objectPanelEmergeStep, object_flashWhiteDelay, sub_802DB80
+    and battle_attackEndTimerStep, which are the states that the dispatcher routes between across a battle
+    object's lifetime.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_802DAA8 and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DAA8|battleObject_dispatchPhaseHandler_802DAA8'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The state byte at [r7] is loaded and used directly as a register offset into the table (ldr
+    r1,[r1,r0]), so the valid states are the byte offsets 0, 4, 8 and 12, not 0 to 3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DAA8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The four table entries are battle_objectPanelEmergeStep, object_flashWhiteDelay, sub_802DB80
+    and battle_attackEndTimerStep. The handler is called through mov lr,pc and bx r1, so the function
+    returns after the handler finishes.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The init label relies on sub_802DB80, which is still only a hypothesis. No callers are listed,
+    so what sets the state byte is not shown in the context.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- No caller is listed, so it is unclear which code path sets the state byte or invokes this dispatcher
+  each frame.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

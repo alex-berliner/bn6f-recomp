@@ -1,0 +1,27 @@
+name: sub_80DC588
+address: '0x080DC588'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_playExitSoundAndDestroy_80DC588. Runs a short exit sequence: plays
+  a sound effect once, waits about 30 frames, then switches the object to its destroy state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call (phase 0) it sets the phase to 4, calls sub_80DC5DA, plays sound effect 0x182
+    through PlaySoundEffect, and sets the timer to 0x1E.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On later calls it decrements the timer and, once it is no longer positive, writes CUR_STATE_DESTROY
+    to the current state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_battleSpawnState is the per-object state machine that calls this function, which fits
+    a timed exit before destruction.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC588|battleObject_playExitSoundAndDestroy_80DC588'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80DC5DA does is unknown, so the visual effect of the exit is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

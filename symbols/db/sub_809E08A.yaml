@@ -1,0 +1,25 @@
+name: sub_809E08A
+address: '0x0809E08A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_player_releaseCurrentPlayerObject_809E08A. Fetches the current overworld player
+  object from the game state and frees it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the game state pointer, reads the overworld player object pointer from it, and calls
+    FreeOWPlayerObject with that pointer.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function does nothing else, so its purpose is the release step alone.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_809E08A and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E08A|ow_player_releaseCurrentPlayerObject_809E08A'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/ow_player.s'
+open_questions:
+- Which callers trigger the release, such as a map change or a player swap. No callers are listed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

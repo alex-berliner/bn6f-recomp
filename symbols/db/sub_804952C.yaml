@@ -1,0 +1,29 @@
+name: sub_804952C
+address: '0x0804952C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_linkSessionConnectTick_804952C. Starts the wireless link session, shows the
+  connect script, and draws the connected player list each frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Checks flag 8 through chatbox_mask_eFlags2009F38, then resets the RFU state and calls rfu_initLinkSession.
+    On success it dispatches network script 0x13 and sets a state byte to 0x10. On failure it dispatches
+    script 0x0a and sets the state byte to 0x18.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Ends by calling rfu_drawConnectedPlayerEntries and submenu_queueSlotIcons, which fits a per-frame
+    link status screen.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from sub_8049080, a state dispatcher that also calls the other two functions in this
+    group.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804952C|rfu_linkSessionConnectTick_804952C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+open_questions:
+- The exact meaning of the state byte values 0x10 and 0x18 and the identity of sub_8049080 are not in
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

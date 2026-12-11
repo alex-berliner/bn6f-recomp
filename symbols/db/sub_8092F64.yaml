@@ -2,7 +2,8 @@ name: sub_8092F64
 address: '0x08092F64'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: e_resetAndEnterState0C_8092F64. Code label at the start of a routine; no meaning
+  recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,21 @@ evidence:
   date: '2026-12-11'
   detail: 5 reference lines name it, from off_8092E90, sub_8092EC4, reset_and_enter_state_0c.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls e_resetStateFields, then sub_8093212 to get the state block in r5, then stores
+    0x0C at [r5] and returns 1.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only referrer is the data block off_8092E90, which suggests it is an entry in a state dispatch
+    table. The callee e_resetStateFields resets the state struct before entering state 0xC.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64|e_resetAndEnterState0C_8092F64'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
 - What sub_8092F64 does; its entry would settle this label.

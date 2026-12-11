@@ -1,0 +1,23 @@
+name: sub_810E5F4
+address: '0x0810E5F4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_tickWindupThenWaitAnim_810E5F4. Counts down a wind-up timer, then starts
+  the attack animation and waits for the animation frame flag before moving to the next attack phase.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchAttackByType dispatches to this routine as one state of the attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E5F4|aiAttack_tickWindupThenWaitAnim_810E5F4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: While AttackElement is 0 the routine decrements StepTimer. When it runs out, it plays a sound
+    and sets the animation to 3. Otherwise it reads the sprite frame parameters and waits for bit 0x80
+    before advancing the animation and resetting the timer from Unk_32.
+open_questions:
+- The exact meaning of the animation indices and of the Unk_32 field is not known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

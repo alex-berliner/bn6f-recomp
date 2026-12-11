@@ -1,0 +1,25 @@
+name: sub_803BA28
+address: '0x0803BA28'
+kind: function
+status: hypothesis
+summary: 'Proposed name: menu_loadTwoListsAndCountEntries_803BA28. Copies two 32-byte blocks from a fixed
+  source into the work struct and stores how many entries each list holds.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Two CopyBytes calls copy 0x20 bytes each from word_2006770 offsets 0x08 and 0x28 into the struct
+    at offsets 0x30 and 0x90. Then list_countEntriesToEndMarker_803C132 is called twice and the counts
+    are stored at struct offsets 0x10 and 0x11.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: init_textScene is a caller and sets up a text-driven scene, which fits loading list data into
+    a work area. The other callers are unnamed, so the menu subsystem is only a guess.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA28|menu_loadTwoListsAndCountEntries_803BA28'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact content of the two lists is unknown, and the subsystem prefix could be text or battle instead
+  of menu.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

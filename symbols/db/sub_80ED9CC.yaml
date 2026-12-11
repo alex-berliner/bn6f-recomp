@@ -1,0 +1,26 @@
+name: sub_80ED9CC
+address: '0x080ED9CC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnTempObjectThenCountdown_80ED9CC. On its first run, starts the attack
+  animation and spawns a temporary attack object. Later runs count down a timer and then set the next
+  hit element and charge cycles.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When oAIAttackVars_AttackElement is zero, the function sets animation 0x0A, resets the counter
+    time, spawns a type-1 subtype-5 attack object linked through the AI data pointer, sets flag bit 22,
+    and stores AttackElement 4 with StepTimer 1. The fallthrough path counts StepTimer down and, on expiry,
+    stores ChargeCycles 2 and HitElement 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80ED9AE calls this function through the hit element jump table, so it is one of the per-element
+    attack step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED9CC|aiAttack_spawnTempObjectThenCountdown_80ED9CC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The game meaning of the charge cycles and the 0x27 value in r4 is not clear from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

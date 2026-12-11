@@ -1,0 +1,24 @@
+name: sub_81014D4
+address: '0x081014D4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_getAttackPanelSelectTiming_81014D4. Returns a per-difficulty timing value
+  for an AI attack''s panel selection step.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_aiInitAttackPanelSelect sets per-difficulty timing during initialization of
+    an AI attack, so this function supplies that timing.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81014D4|ai_getAttackPanelSelectTiming_81014D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function passes a uniform four-byte table (0x18181818) to sub_800FE28, a tier-indexed byte
+    lookup, so the result is one timing byte per difficulty.
+open_questions:
+- The table is identical to the one in sub_8101498, so the two may share a meaning or be different uses
+  of the same default. Which timing it stores is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

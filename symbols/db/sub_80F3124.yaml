@@ -1,0 +1,25 @@
+name: sub_80F3124
+address: '0x080F3124'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_80F3124. Runs the per-frame attack step that
+  matches the current hit element, using a jump table of element attack handlers.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads HitElement from the object's AI vars, indexes a table of nine handler pointers with
+    it, and calls the selected handler with a return address set in lr. The table contains the wood attack
+    step and several other attack steps.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80F2A1E, which points to a per-frame attack state handler that delegates
+    by element.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3124|aiAttack_dispatchHitElementStep_80F3124'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact role of sub_80F2A1E and the meaning of the unnamed table entries sub_80F31EE, sub_80F32BC
+  and sub_80F3400 are not in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_8106208
+address: '0x08106208'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_windupSoundAndTimerTick_8106208. Starts an attack wind-up with a sound
+  effect and animation on first entry, then counts down a timer and advances the hit element when it runs
+  out.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_callAttackStepByHitElement dispatches to this function by hit-element byte, so it is one
+    of the element-specific attack steps of the same AI attack chain.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106208|aiAttack_windupSoundAndTimerTick_8106208'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry (attack element byte is 0) it sets the element to 4, writes animation 0x19, plays
+    sound 0x193 through PlaySoundEffect, and sets a 0x3C frame timer. Later calls count the timer down
+    and set HitElement to 4 when it reaches zero.
+open_questions:
+- The exact attack this wind-up belongs to is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_8102154
+address: '0x08102154'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_endRelatedObject2Anim_8102154. Ends the current animation of the
+  battle object linked as related object 2 by calling the animation end routine on that pointer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads oBattleObject_RelatedObject2Ptr from r5 and passes it to battle_EndObjectCurrentAnim_80C44D2.
+    The whole body is this one call, so the function is a thin wrapper around that end-animation routine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_runTableDrivenAiTick_80F2354 is the only listed caller. It is the navi battle object
+    AI tick that dispatches through action tables, so this wrapper is one of its per-state actions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102154|battleObject_endRelatedObject2Anim_8102154'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The name rests on one caller and the callee's description. It is not clear which AI state triggers this
+  end-animation step, and the data tables that follow the code are not explained by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

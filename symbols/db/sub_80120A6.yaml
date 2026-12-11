@@ -1,0 +1,24 @@
+name: sub_80120A6
+address: '0x080120A6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_initBPwrAtkTier3Vars_80120A6. Resets the B+power attack state variables
+  for the higher difficulty tier and sets a fixed attack boost and chip use delay'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler calls this as a per-step B+power attack handler, and it is a sibling
+    of sub_8012044 with the same variable layout.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120A6|aiAttack_initBPwrAtkTier3Vars_80120A6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears the init flag, sets AiDifficultyTier to 3, clears ChargeReadyFlag, AttackBoost, ExtraDamage
+    and Damage, loads 0x114 into AttackBoost2 from a literal pool, sets ChipUseDelay to 0x28, and returns
+    0x2b.
+open_questions:
+- The tier 3 label is inferred from the stored value and the 0x114 constant is not explained by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

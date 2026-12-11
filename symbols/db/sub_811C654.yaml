@@ -1,0 +1,30 @@
+name: sub_811C654
+address: '0x0811C654'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_tickMoveAndScreenCull_811C654. Per-frame update for a moving sprite that
+  loads its motion data, advances it by velocity, and changes state or hides it when it leaves the screen.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the state byte at +0xb is 0, it cycles an index at +0x13 modulo 6, loads a 10-byte motion
+    entry from a table selected by the byte at +3, and sets the velocity fields and animation. It then
+    sets the state to 1.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: In state 1 it checks sprite_isWithinScreenBounds. Off screen, it either sets a timer or moves
+    to state 2. Otherwise it clears the timers. Every frame it ends by calling sprite_advancePointersByVelocity,
+    sub_811C7A0 and sprite_update.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is sub_811C52C, which is unnamed, so its role is unknown. The behaviour is consistent
+    with a per-frame tick for a moving character or effect sprite.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C654|sprite_tickMoveAndScreenCull_811C654'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The caller sub_811C52C and the helper sub_811C7A0 are unnamed, so the exact role of the moving sprite
+  is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

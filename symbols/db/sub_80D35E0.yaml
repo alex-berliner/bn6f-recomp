@@ -1,0 +1,26 @@
+name: sub_80D35E0
+address: '0x080D35E0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_beginRiseSequence_80D35E0. Sets up a battle object to start a rising
+  sequence: clears its animation, sets a 10-frame timer, plays sound 0x94, and selects the action that
+  runs the rise.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The entry code writes CurAnim 0, Timer2 = 10, CurAction = 8 and CurPhase = 0, then calls PlaySoundEffect
+    with 0x94. This reads as one-time setup before the object enters its per-frame phase loop.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The per-frame dispatcher loc_80D35FE calls battle_setAnim1PlaySoundA9GotoPhase4 for phase 0
+    and battle_objectRiseZUntilTimer for phase 1, so the object moves upward in Z over a short timer.
+    The init function sets up that sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D35E0|battleObject_beginRiseSequence_80D35E0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of CurAction 8 and the exact caller that triggers this init are not in the context. The
+  name is inferred from the Z rise in the callee.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

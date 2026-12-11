@@ -1,0 +1,22 @@
+name: sub_80A5888
+address: '0x080A5888'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_releaseMapObjectOnCustomOp_80A5888. Frees the overworld map object when the
+  B-button custom op handler runs.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The body is identical to sub_80A549C: push lr, bl FreeOverworldMapObject, pop pc.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_dispatchAICustomOp_80A57AC is a jump-table dispatcher that calls it as a B-button
+    custom-op handler, so the release is one of those op actions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5888|ow_releaseMapObjectOnCustomOp_80A5888'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+open_questions:
+- The exact B-button op index that selects this handler is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

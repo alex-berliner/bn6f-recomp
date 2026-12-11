@@ -1,0 +1,28 @@
+name: sub_80D17C8
+address: '0x080D17C8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initTimedCollisionSprite_80D17C8. Sets up a battle object''s position,
+  sprite, animation and collision box, then starts its timer and moves it to the update state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Places the object from its panel coordinates, offsets X by a front-direction multiple of 8 pixels,
+    sets Z from a lookup table, loads sprite 0x80 and disables its shadow.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Sets up collision data with a hit effect and a status effect, presents it, loads Param2 into
+    Timer, and writes the CUR_STATE_UPDATE state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0x68_80D17A4 is a per-frame state dispatcher that calls this routine, which suggests it is
+    the one-time initialisation step for the object's first state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D17C8|battleObject_initTimedCollisionSprite_80D17C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact in-game object (projectile, attack effect or other) is not confirmed. The sprite and animation
+  IDs are not identified.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

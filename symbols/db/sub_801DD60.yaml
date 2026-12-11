@@ -1,0 +1,23 @@
+name: sub_801DD60
+address: '0x0801DD60'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_clearFlagAndDrawBgTiles_801DD60. Clears one battle flag bit and then draws
+  a block of background tiles through the shared BG tile routine.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dispatch_801DACC runs the battle screen redraw handlers, and this function is one of them.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DD60|battle_clearFlagAndDrawBgTiles_801DD60'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls flags_clearBits_20352C4_801BEC2 with mask 8, then sets up tile arguments (0x11, 0x12,
+    0, 0, 0xc, 2) and calls call_sub_3005EBA. That pass-through is described as used by many BG tile drawing
+    routines.
+open_questions:
+- The specific screen area that these tile coordinates and sizes cover is not identified in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

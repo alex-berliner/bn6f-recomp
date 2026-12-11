@@ -1,0 +1,26 @@
+name: sub_8039D08
+address: '0x08039D08'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_tickConnectStateAndPrompt_8039D08. Each frame checks the chatbox state and
+  jack-in flag, then either sends the connect prompt and moves the link state on, or shows the other message
+  and moves to a different state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the chatbox state and the jack-in flag, sets RFU flags with rfu_orFlags,
+    and selects a network script by index before writing a new state byte to [r5,#1]. Every path ends
+    by calling rfu_drawConnectedPlayerEntries.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80399CE is the only caller and is a state-machine dispatcher, so this function is one of
+    its per-state step handlers for the wireless connect sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039D08|rfu_tickConnectStateAndPrompt_8039D08'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact meaning of the 0x2c and 0x30 target states and of the count comparison against ow_checkJackInFlag
+  is not clear from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

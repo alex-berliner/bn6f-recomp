@@ -1,0 +1,25 @@
+name: sub_8049080
+address: '0x08049080'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_dispatchLinkSceneState_8049080. Runs the link-battle scene state handler
+  selected by the state byte at offset 1 of the scene object, then calls sub_803CB78.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a jump table indexed by the byte at [r5,#1] and calls the selected handler
+    with mov lr, pc and bx r0, then calls sub_803CB78 before returning.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cb_8048FD4 ticks this subsystem from a state byte, and the table entries include RFU link handlers
+    (rfu_idMatchAdvanceState, rfu_linkMenuStateStep, rfu_wirelessConnectStep) and the post-battle scene
+    init, so this is the top-level dispatcher for the link scene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049080|rfu_dispatchLinkSceneState_8049080'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+open_questions:
+- The exact role of sub_803CB78 after the handler call is unknown, and several table entries (sub_8049158,
+  sub_804918A and others) are still unnamed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

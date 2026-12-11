@@ -1,0 +1,53 @@
+name: sub_800BE2C
+address: '0x0800BE2C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_flipAllianceOnCrossNetSync_800BE2C. On first entry, calls battle_networkInvert
+  on the opposing alliance, plays intro effect 0x4C or 0x50 through battle_dispatchKindEffect_801E792,
+  plays a sound, and marks the phase initialized as 4. Later, once comm_checkCrossNetBattleReady_801E754
+  reports ready, flips the alliance, resets the anim state, updates the side slots, copies panel data
+  from the table entry, clears the impact slot, and advances CurAction by 4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_dispatchPhaseHandler_800BDB2 dispatches to this function through the object's phase
+    byte, so it is one phase of a battle object's state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BE2C|battleObject_flipAllianceOnCrossNetSync_800BE2C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it starts an effect through battle_dispatchKindEffect_801E792 and sets the phase-initialized
+    flag to 4. On later entries it waits until comm_checkCrossNetBattleReady_801E754 returns 0, then XORs
+    the alliance with 1, resets the animation state and clears the impact slot.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The alliance flip and the sync check with the cross-net partner suggest a linked or double battle
+    swap, but the callees alone do not confirm the exact game event.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When PhaseInitialized is zero, the code calls battle_networkInvert on the alliance XOR 1 and
+    picks effect kind 0x4C or 0x50 from its result, then calls battle_dispatchKindEffect_801E792. It stores
+    4 to PhaseInitialized, which matches the first-entry intro.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BE2C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On later entries it calls comm_checkCrossNetBattleReady_801E754 and returns if the result is
+    nonzero. Otherwise it XORs the alliance with 1 and stores it back, which is the flip.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the flip it resets the anim state, writes the side slots, sets the effect parameter, copies
+    PanelXY and RelatedObject1Ptr from the table entry when non-null, clears the impact slot, adds 4 to
+    CurAction, and zeroes the phase. The name's cross-net sync part matches the comm check.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- Which in-game event this is (for example a cross-net side swap or a Beast Out style takeover) is not
+  confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

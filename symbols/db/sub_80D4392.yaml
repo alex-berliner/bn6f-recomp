@@ -1,0 +1,26 @@
+name: sub_80D4392
+address: '0x080D4392'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnAllianceHitRegion_80D4392. Spawns a collision region on the
+  object''s current panel, using a template chosen by the object''s alliance.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the object's Alliance, uses it to index a pointer table to pick a per-alliance
+    byte template, reads PanelX and PanelY from the object, and passes them with fixed values (5, 0, 0,
+    0x2300) to object_spawnCollisionRegion.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callee object_spawnCollisionRegion spawns a type 3 battle object, sets its panel position,
+    element and damage disabler, and copies alliance and flip from a template. This matches a per-alliance
+    region placed on the object's panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4392|battleObject_spawnAllianceHitRegion_80D4392'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Why the region uses these fixed parameters (5 and 0x2300) and what sub_80D4242 does with the region
+  once it exists.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

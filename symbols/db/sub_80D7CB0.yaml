@@ -1,0 +1,24 @@
+name: sub_80D7CB0
+address: '0x080D7CB0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_setFlipFromXVelocity_80D7CB0. Sets the sprite mirror flip from the
+  sign of the object''s horizontal velocity, so it faces the way it moves.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads XVelocity from the battle object. A positive value calls sprite_setFlip with 0, a negative
+    value calls it with 1, and zero leaves the flip unchanged.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D7D4C calls it right after it sets X or Y velocity and recomputes coordinates, which fits
+    a facing update tied to movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7CB0|battleObject_setFlipFromXVelocity_80D7CB0'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the flip value 1 versus 0 for the sprite depends on sprite_setFlip, which is only described
+  briefly.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

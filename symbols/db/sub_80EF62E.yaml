@@ -1,0 +1,27 @@
+name: sub_80EF62E
+address: '0x080EF62E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchChipPickByElement_80EF62E. Dispatches to the chip-pick handler that
+  matches the attack''s hit element index, using a two-entry jump table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads the byte oAIAttackVars_HitElement from the AI attack vars, indexes a table of two handler
+    pointers with it, and calls the selected handler through a bx call.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table entries are sub_80EF648 and ai_pickAttackChip, so the dispatcher routes to a chip-selection
+    setup or directly to the chip picker.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: nullsub_105 sits at the start of the AI attack jumptable region, which fits this function being
+    one of the attack-state handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF62E|ai_dispatchChipPickByElement_80EF62E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the hit element index values 0 and 1 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,27 @@
+name: sub_80EE92C
+address: '0x080EE92C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_landAndSpawnImpactEffect_80EE92C. Finishes the chip attack''s move onto
+  a panel, swaps the panel reservation, then spawns an impact effect and plays a sound after a short timer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_chipAttackDispatch calls this as one of its element-specific attack steps, so it is part
+    of the chip attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE92C|aiAttack_landAndSpawnImpactEffect_80EE92C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first frame it releases the future panel reservation, copies the current panel into the
+    future panel slot, and reserves it. It then clears the collision region and sets a 3-frame timer.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer expires it spawns a type-4 effect object, plays sound 0x108, and sets HitElement
+    to 4. This reads as the landing and impact of a movement attack.
+open_questions:
+- The exact attack the chip performs (dash, jump or slide) is not visible in this function alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

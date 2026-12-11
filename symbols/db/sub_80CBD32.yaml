@@ -1,0 +1,31 @@
+name: sub_80CBD32
+address: '0x080CBD32'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_blinkCountdownThenFlipAlliance_80CBD32. Blinks the object with a
+  color shader while a timer counts down, then either flips its alliance and spawns a collision region
+  with a camera shake, or spawns panel effects and destroys it, depending on Param1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each frame it picks a color shader from a two-byte table using bits of oBattleObject_Timer,
+    then decrements the timer. When the timer reaches zero it branches on Param1.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The Param1 == 0 branch reads the panel's alliance, flips it with eor 1, stores it back to the
+    object, spawns a collision region, and starts a 30-frame camera shake. The other branch spawns panel
+    effects with the object's alliance and plays a sound. Both branches end by clearing collision, dispatching
+    destroy events, and setting CurState to DESTROY.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_80CBCF4, which runs it as the phase 1 handler, so it is the second stage
+    of the object's timed sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBD32|battleObject_blinkCountdownThenFlipAlliance_80CBD32'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact game effect (for example a panel capture or a timed bomb-like tile change) is not fully confirmed
+  by the context, and the meaning of Param1 is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

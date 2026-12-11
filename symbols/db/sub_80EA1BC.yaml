@@ -1,0 +1,27 @@
+name: sub_80EA1BC
+address: '0x080EA1BC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickFollowParentOrFree_80EA1BC. Per-frame update that follows the
+  linked parent object, refreshes the sprite and frees the object once its barrier is gone.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Copies a position block from the related object, decrements Y and Z, copies the parent's direction
+    flip, then calls battleObject_refreshSpriteAndArm_800F2C6.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Checks the related object's collision barrier and clears the active flag when the barrier HP
+    is zero, otherwise calls object_freeMemory to release the object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from sub_80EA170 during setup and from the t4_0x8d_80EA14C state dispatcher, which fits
+    a recurring update step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EA1BC|battleObject_tickFollowParentOrFree_80EA1BC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether the barrier check represents a shield or a guard object is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

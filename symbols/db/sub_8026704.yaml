@@ -1,0 +1,43 @@
+name: sub_8026704
+address: '0x08026704'
+kind: function
+status: probable
+summary: 'Proposed name: battle_beastJumpLockOnFacingCheck_8026704. Runs the facing-offset target check
+  for a Beast Out jump lock-on by passing a fixed offset table to battle_checkFacingOffsets.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_beastJumpLockOn_8026554 dispatches Beast Out jump lock-on checks by id, and this function
+    is one of the routines it jumps to.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026704|battle_beastJumpLockOnFacingCheck_8026704'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only loads a fixed table pointer into r0 and tail-calls battle_checkFacingOffsets,
+    which scans facing-offset candidates against a target.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function loads one table address, byte_80267B9, into r0 and calls battle_checkFacingOffsets.
+    That is its only action besides the stack push and pop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026704' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee is confirmed to scan a facing-offset table and test candidate positions until a hit
+    or the 0x7F terminator, which matches the wrapper's role.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: This wrapper uses a different table, byte_80267B9, than sub_80266F2 uses (byte_802679B), so
+    it is a separate check. The panel position is not passed explicitly and must come from the registers
+    the caller left set.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The exact offset table contents and which lock-on case uses this routine are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

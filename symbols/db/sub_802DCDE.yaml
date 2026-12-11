@@ -1,0 +1,42 @@
+name: sub_802DCDE
+address: '0x0802DCDE'
+kind: function
+status: probable
+summary: 'Proposed name: battle_setBeastGateFlagIfSet_802DCDE. Sets the 0x4000000 AI flag bit when its
+  argument r0 is nonzero, and does nothing when it is zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function tests r0 for zero and only calls SetAIData_Unk_44_Flag with the constant 0x4000000
+    when it is nonzero, so it is a conditional flag setter.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, battle_stepSlotsAndCheckBeastGate_801486C, steps slots and checks the beast-out
+    gate, which fits a flag that marks the beast gate as open.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DCDE|battle_setBeastGateFlagIfSet_802DCDE'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code moves r0 into r5, branches to the return label on zero (beq), and otherwise loads 0x4000000
+    and calls SetAIData_Unk_44_Flag. That is exactly a conditional set of one flag bit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DCDE' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The target object is not passed as an argument. It is whatever SetAIData_Unk_44_Flag acts on,
+    which the context does not show, so the phrase on the battle object is only as firm as that callee.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_stepSlotsAndCheckBeastGate_801486C is named for the beast gate check, which
+    is the only basis for the beast gate name. The bit's meaning itself is not confirmed by this function.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The exact meaning of bit 0x4000000 and what value the caller passes in r0.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

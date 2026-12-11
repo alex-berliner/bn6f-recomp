@@ -1,0 +1,24 @@
+name: sub_80DCF18
+address: '0x080DCF18'
+kind: function
+status: hypothesis
+summary: 'Proposed name: t3_0xbf_initSpriteAndCollision_80DCF18. Sets up a new object of this type: places
+  it on its panel, loads its sprite and animation, creates its collision data and sets its hit points.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0xbf_80DCEF4 is a three-state routine, and this function sets the state to CUR_STATE_UPDATE
+    at the end, which fits an init step that runs before the update state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCF18|t3_0xbf_initSpriteAndCollision_80DCF18'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls object_setCoordinatesFromPanels, sprite_load, sprite_setAnimation with 0x2b,
+    sprite_setFlip, object_createCollisionData and object_setupCollisionData. It then reads HP from a
+    table indexed by Param1 and writes it to HP and MaxHP.
+open_questions:
+- The meaning of the 0x2b animation and the 0x3b, 0xd, 3 collision arguments is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

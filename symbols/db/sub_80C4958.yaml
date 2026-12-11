@@ -1,0 +1,43 @@
+name: sub_80C4958
+address: '0x080C4958'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_flashWhiteWithSound_80C4958. Flashes the battle object white with
+  a sound at intervals that lengthen over time, then moves it on to action 4.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C4958(' -- cport/src/game
+  result: 5b46f4fa0
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each frame it counts down Timer2 and, on underflow, reloads it with Timer shifted right by 2,
+    calls sprite_forceWhitePalette and plays sound 0xD1. Timer is incremented every frame, so the interval
+    grows as time passes.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When Timer reaches 0x78 it writes 4 to CurAction and clears the phase word, which ends the flashing
+    and hands off to the next action.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80C493C is the only listed caller and refers to it as the per-object routine, consistent
+    with a battle object action handler that runs each frame.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C4958|battleObject_flashWhiteWithSound_80C4958'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact on-screen effect of the flash and which attack or event uses action 1 of this object are not
+  shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

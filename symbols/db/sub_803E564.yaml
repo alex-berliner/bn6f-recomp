@@ -1,0 +1,23 @@
+name: sub_803E564
+address: '0x0803E564'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_linkSubStateDispatch_803E564. Reads a sub state byte from the object in
+  r6 and calls the matching handler from a six-entry table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the byte at offset 2 of the struct in r6, scales it by 4, and calls the function
+    pointer at that index in a six-entry table. Several entries share the same handler.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller sub_803E200 is the only caller in the context, and it refers to this function as
+    a dispatch step for its state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E564|battle_linkSubStateDispatch_803E564'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The meaning of the sub state values and the role of the r6 struct are not visible in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

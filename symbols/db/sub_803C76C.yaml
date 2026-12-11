@@ -1,0 +1,24 @@
+name: sub_803C76C
+address: '0x0803C76C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_prepareLinkSessionTables_803C76C. Prepares a wireless link session by setting
+  a link flag, filling the lookup entries from the staging buffer, resetting the step index to 0 and loading
+  a 300-frame timer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It ORs bit 2 into the RFU flags through rfu_orFlags, calls populateLookupEntriesFromStaging,
+    clears the step index byte at [r7+3] to 0, and stores 0x12C (300) into the timer at [r7+0xA].
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dispatch_803C620 calls this handler when the link step index selects it, and the callee populateLookupEntriesFromStaging
+    copies the staging buffer into lookup entries, which fits a one-time session setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C76C|rfu_prepareLinkSessionTables_803C76C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The function sub_814665C is called but has no description, so its role in the setup is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_80F48C8
+address: '0x080F48C8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_runScriptStateHandler_80F48C8. Looks up the current AI script state id in
+  a handler table and calls the matching state handler for the object.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the AI data pointer of the battle object, reads the AI state script id byte,
+    indexes a word table (off_80F48E4) with it, and calls the handler found there. The only handler in
+    the visible table is sub_80F48E8.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The table at off_80F4894 in sub_80F4778 lists sub_80F48C8 as one of its entries, so it is reached
+    as a state handler from the same AI attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F48C8|ai_runScriptStateHandler_80F48C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Only one table entry is visible, so the full set of script states handled by this dispatcher is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

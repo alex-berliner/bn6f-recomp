@@ -1,0 +1,30 @@
+name: sub_80FB230
+address: '0x080FB230'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_choosePanelAndReserve_80FB230. Asks the alliance''s panel chooser callback
+  for a target panel if the object can move, then reserves that panel for the object and starts its move
+  animation. Otherwise it sets a timed fallback.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackHandlerDispatch reads HitElement and jumps to this handler through its table, so this
+    is one numbered step of the AI attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB230|aiAttack_choosePanelAndReserve_80FB230'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function checks object_canMove, loads a per-alliance table entry, calls the panel chooser
+    callback with the target object, and on success stores the returned panel as FuturePanelX/Y and calls
+    object_reservePanel. It then sets the CANNOT_SLIDE flag and anim 4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On failure it sets AttackDuration to 0x50 and jumps HitElement to 0x14, which is a fallback
+    path when no panel is chosen or the object is blocked.
+open_questions:
+- The identity of the panel chooser callback and what alliance table byte_80FB294 holds are not in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_80C3946
+address: '0x080C3946'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnRelatedChildObject_80C3946. Spawns a type-1 child battle object
+  tied to the current object, copies the alliance over, links it to the object in r7, and flags it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80E9074, which is still unnamed, so the calling context gives little help.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3946|battleObject_spawnRelatedChildObject_80C3946'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType1 with object index 0x4D. On success it copies the Alliance byte from
+    the current object, stores r7 into RelatedObject1Ptr of the new object, sets the byte at r7 to 1,
+    and ORs 0x10 into the new object's header flags.
+open_questions:
+- What object 0x4D is, and what the byte written through r7 means, are not shown in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

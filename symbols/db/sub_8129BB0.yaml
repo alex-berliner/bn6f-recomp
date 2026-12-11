@@ -1,0 +1,23 @@
+name: sub_8129BB0
+address: '0x08129BB0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_aiMenuStartCloseSequence_8129BB0. Starts the opponent battle menu closing
+  sequence by setting a phase value, flagging the menu, playing an animation and starting a screen fade.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_aiMenuRunPhaseStep_8129A98 is an opponent battle-menu state machine that dispatches on
+    a phase byte, which fits this function being one phase handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129BB0|battle_aiMenuStartCloseSequence_8129BB0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sub_812B218 twice, writes 0x14 to the phase byte at offset 3, sets bit 0x10 in the
+    flag byte at offset 0x1b, plays animation 2, and starts fade 8 with 0x10.
+open_questions:
+- The exact meaning of phase value 0x14 and the animation index 2 is not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

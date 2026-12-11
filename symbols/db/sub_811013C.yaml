@@ -1,0 +1,27 @@
+name: sub_811013C
+address: '0x0811013C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnPanelHighlightEffect_811013C. Converts a panel position for
+  the object''s facing and alliance into screen coordinates, then spawns a panel-highlight effect object
+  there.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_swoopAttackUpdate is described as highlighting the panel beneath the enemy while it flies,
+    and ai_returnToHomePanel also calls this function when the enemy returns to its home panel, so it
+    is a panel-marking effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811013C|battleObject_spawnPanelHighlightEffect_811013C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It XORs alliance with direction flip, converts the panel column and row to pixel coordinates
+    with object_getCoordinatesForPanels, and spawns a type-4 effect object with spawn_t1_0x0_EffectObject
+    using a fixed 0x15 effect parameter.
+open_questions:
+- The effect parameter 0x15 and the effect type are not documented in the context, so the exact visual
+  is unconfirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

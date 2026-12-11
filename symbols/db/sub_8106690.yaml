@@ -1,0 +1,24 @@
+name: sub_8106690
+address: '0x08106690'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_shakeGroundSpawnHitInFront_8106690. Spawns a ground hit object on the panel
+  in front of the attacker, linked to the source object, with the attack''s damage value.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_shakeGroundAttackTick is a periodic shake attack that marks the attack as landing, so the
+    spawned hit is the landing effect of that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106690|ai_shakeGroundSpawnHitInFront_8106690'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It adds the front direction (from object_getFrontDirection) to the source object's PanelX to
+    pick the panel one step ahead, then calls battle_spawnObject81LinkedToSource with flag words and the
+    Damage value.
+open_questions:
+- The exact visual or gameplay effect of the object type 0x81 is not described in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

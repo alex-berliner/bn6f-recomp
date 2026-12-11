@@ -1,0 +1,25 @@
+name: sub_80E9B14
+address: '0x080E9B14'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initArmAttachedSprite_80E9B14. Initialises an arm-attached battle
+  object: loads its sprite, sets its animation and facing from the enemy AI class, sets its update state
+  and snaps it to the arm position.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller t4_0x89_80E9AF0 is described as an attached object that follows a related
+    arm attachment point, which matches the arm-sync callee.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9B14|battleObject_initArmAttachedSprite_80E9B14'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a sprite, loads animation data, disables the shadow, sets the animation from battle_getEnemyAiClass,
+    sets the facing via object_getFlip and sprite_setFlip, writes the update state, and finally calls
+    object_syncToRelatedArmPosition. This is a one-time setup sequence.
+open_questions:
+- Whether this setup is used only by the 0x89 attached object or by other arm-linked types too.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

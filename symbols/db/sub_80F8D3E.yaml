@@ -1,0 +1,29 @@
+name: sub_80F8D3E
+address: '0x080F8D3E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chooseRandomQualifyingPanel_80F8D3E. Scans the panels in front of the
+  attacker, keeps the ones that pass a panel parameter test, and returns one of them picked at random,
+  packed as a panel position byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loops over six offsets from the attacker's front direction, calls object_checkPanelParameters
+    on each panel, and stores each matching panel as a packed byte in a stack list.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When at least one panel matches, it calls GetPositiveSignedRNG and takes the modulo of the match
+    count to pick one entry. With no matches it returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from battle_aiEnemyAiActionHandler_80F8448, an enemy AI action handler, which points
+    to target panel selection for an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8D3E|aiAttack_chooseRandomQualifyingPanel_80F8D3E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact panel test passed in r2 and r3 is not known from this context, so the rule the panels must
+  satisfy is unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

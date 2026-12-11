@@ -1,0 +1,24 @@
+name: sub_80D3D22
+address: '0x080D3D22'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_phaseHighlightPanelTimed_80D3D22. Timed phase that highlights the
+  object''s own panel every few frames, then moves the object to phase 0x10 when its timer runs out'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets the phase-initialized flag and loads a timer from a table indexed by
+    Param1. Each later call adds to Timer2, calls object_highlightOwnPanel when the low bits of the counter
+    wrap, decrements the timer, and sets the phase to 0x10 once the timer is no longer positive.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D3C44 dispatches to this function as one of the phase handlers, and the callee object_highlightOwnPanel
+    is a panel highlight wrapper, which fits the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3D22|battleObject_phaseHighlightPanelTimed_80D3D22'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the timer values in the table represent and what phase 0x10 does next.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

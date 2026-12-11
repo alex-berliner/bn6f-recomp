@@ -1,0 +1,24 @@
+name: sub_811E600
+address: '0x0811E600'
+kind: function
+status: hypothesis
+summary: 'Proposed name: gui_refreshSpriteMaskFromEventFlags_811E600. Counts the set event flags in a
+  group and stores a bit mask shifted by that count into the GUI sprite''s field 0x2c.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls e_countSetEventFlags, then clears bit 29 shifted right by the returned count
+    from the 0x3FF00000 mask, and passes the result to sprite_setUnk0x2c.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller sub_811E5EC runs it before sprite_update, so it refreshes sprite state on each
+    tick.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E600|gui_refreshSpriteMaskFromEventFlags_811E600'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- What the set flags represent in game terms and what the field 0x2c value controls on screen are not
+  shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

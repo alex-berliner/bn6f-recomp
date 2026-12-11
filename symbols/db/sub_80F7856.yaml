@@ -1,0 +1,28 @@
+name: sub_80F7856
+address: '0x080F7856'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_startRandomBackPanelAttack_80F7856. Sets up an attack variable block
+  that picks a random panel behind the enemy, then starts attack state 10.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80F7690 calls this function as one of the SpoutMan attack starters, alongside sub_80F78C4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7856|aiAttack_startRandomBackPanelAttack_80F7856'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It stores the difficulty tier, an init flag of 2, a damage pair (index 0), an attack duration,
+    and the first player on the opposite alliance as the target. It sets sub_80F81C0 as the panel-choose
+    callback and then calls object_setAttack0 with 10.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The callee sub_80F81C0 is named ai_pickRandomPanelBehind, which matches the random panel choice
+    implied by the callback slot.
+open_questions:
+- The meaning of attack state 10 and the exact duration source (getFlaggedSubId) are not confirmed by
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

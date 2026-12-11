@@ -1,0 +1,23 @@
+name: sub_8119BE0
+address: '0x08119BE0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_clearScaleStateForPetIcon_8119BE0. Clears a sprite''s scale counter and
+  makes it unscalable, used by the pet icon state dispatcher.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The body is identical to sub_81199DC: a single call to sprite_clearScaleCounterAndMakeUnscalable_804668A
+    with lr saved and restored.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_8119ACC is proposed as sprite_dispatchPetIconByState_8119ACC, which selects one
+    of three per-object state handlers by a state byte, so this is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119BE0|sprite_clearScaleStateForPetIcon_8119BE0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The pet icon naming rests on the proposed name of the caller, which is not yet confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

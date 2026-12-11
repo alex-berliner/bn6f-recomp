@@ -1,0 +1,23 @@
+name: sub_80D9CA4
+address: '0x080D9CA4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnRelatedChildType3_80D9CA4. Spawns a type 3 child battle object
+  tied to the calling object, copying its alliance and direction and linking it back as its related object.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function spawns a type 3 object with argument 0xA4, then copies the caller's AllianceAndDirectionFlip,
+    sets a damage counter disabler from r6, clears Element, and stores the caller pointer as RelatedObject1Ptr.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from battle_packMirroredPanelCoord and sub_81112DC, which are chip-use or attack-dispatch
+    routines, so the child is probably an attack or effect object spawned by the parent.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9CA4|battleObject_spawnRelatedChildType3_80D9CA4'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+open_questions:
+- The meaning of argument 0xA4 and of the r6 damage counter value is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

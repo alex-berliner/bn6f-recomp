@@ -1,0 +1,26 @@
+name: sub_803BFA0
+address: '0x0803BFA0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: menu_tryApplyOpToListEntry_803BFA0. Steps back to a valid list entry, applies
+  a table-driven operation to it, and reports whether the entry value changed.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a halfword entry from a list, moves back one slot if the entry is an end
+    marker (0xE5, 0xE6 or 0), and calls dispatchTableOp with an operation table. It then compares the
+    entry after the operation with the value saved before it, and returns that comparison in the flags.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_tryJackIn and battle_tryConfirmAction both use it as a try step. On success they set
+    a state and play a sound, and on failure they play a denied buzz, so the return value is a success
+    check.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BFA0|menu_tryApplyOpToListEntry_803BFA0'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The meaning of the operations in byte_803C228 and byte_803C238 is unknown, so the specific action is
+  not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

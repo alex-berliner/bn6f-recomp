@@ -1,0 +1,26 @@
+name: sub_80120FE
+address: '0x080120FE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_beastPwrAtk_initFixedDamageVars_80120FE. Resets the B+power attack AI
+  variables for difficulty tier 4 and sets a fixed damage value of 0x32.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler dispatches to this function as a per-step B+power attack handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120FE|battle_beastPwrAtk_initFixedDamageVars_80120FE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears the init, charge and boost fields, sets the difficulty tier to 4, writes Damage as
+    the constant 0x32, and sets ChipUseDelay to 0x28.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It makes no calls and returns step id 0x2b directly, unlike the scaled-damage variant.
+open_questions:
+- The exact attack this tier-4 setup belongs to is not known. The value 0x114 stored in AttackBoost2 is
+  also unexplained.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

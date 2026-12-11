@@ -1,0 +1,28 @@
+name: sub_80C5050
+address: '0x080C5050'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnImpactEffectsAndShake_80C5050. Shakes the camera, plays a sound,
+  spawns panel effects at the object''s panel, and spawns an element-typed collision region for a hit.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls camera_initShakeEffect_80302a8 with magnitude 3 and duration 0x28, plays sound 0xC3,
+    then calls battleObject_spawnPanelEffects_801BD3C using the object's PanelX and PanelY and its alliance.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It then calls object_spawnCollisionRegion using the object's Element and DamageAndStaminaDamageCounterDisabler,
+    which sets up the damaging hit area.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_object_collisionPhase_80C4F02 calls this routine as the hit-effect step before moving
+    or reacting, which matches an impact effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5050|battleObject_spawnImpactEffectsAndShake_80C5050'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The sound ID 0xC3 and the constant 0x405FF10 passed to the collision spawner are not identified in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

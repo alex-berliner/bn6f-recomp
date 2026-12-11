@@ -1,0 +1,41 @@
+name: sub_800333C
+address: '0x0800333C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnType1AndLink_800333C. Spawns a type 1 battle object from a
+  5-word stack record and, if the spawn returns a non-null object, appends it to the battle object linked
+  list.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads 1 into r0 as the object type, builds a stack record from r0-r4, and calls
+    SpawnBattleObjectCommon. It calls UpdateBattleObjectLinkedList only when the returned pointer is non-null.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee SpawnBattleObjectCommon allocates from a per-type pool and returns NULL when full,
+    and UpdateBattleObjectLinkedList appends to the list tail. Together they match a spawn-and-link wrapper.
+    The T1 jumptable note says type 1 indices are created by a bl to object_spawnType1 or a sub, which
+    is consistent with this wrapper, though no direct caller is listed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800333C|battleObject_spawnType1AndLink_800333C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function stores r0-r4 into a 0x14-byte stack frame, sets r0 to 1 (the obj_type argument),
+    and passes sp as the ctx_stack record to SpawnBattleObjectCommon.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800333C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It tests the returned object pointer in r5 and calls UpdateBattleObjectLinkedList only when
+    the pointer is non-zero, which matches the spawn-then-link description.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- No caller is listed, so the game-level trigger for spawning this type 1 object is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,26 @@
+name: sub_80F70A0
+address: '0x080F70A0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_aiAttackCalcFacingOffset_80F70A0. Looks up a pair of attack offset bytes
+  for an index, mirrors the first one for the opposing alliance, and adjusts it by the object''s facing
+  direction.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_aiAttack2Init and battle_loadAiAttackParams both call this function when setting up AI
+    attack parameters, so it computes a parameter used by attack setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F70A0|battle_aiAttackCalcFacingOffset_80F70A0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function indexes a 16-entry byte table two bytes at a time, reflects the first value (7
+    minus it) when the alliance byte is nonzero, and adds three times the negated facing direction from
+    object_getFrontDirection.
+open_questions:
+- The table contents and whether the returned pair is a panel column and row or a damage value are not
+  confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

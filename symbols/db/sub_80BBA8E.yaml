@@ -1,0 +1,38 @@
+name: sub_80BBA8E
+address: '0x080BBA8E'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_countdownThenDestroy_80BBA8E. Starts a short timer on a battle object''s
+  first frame, counts it down each frame, and when it reaches zero disables its collision and moves it
+  to the destroy state.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BBA8E(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first frame (CurPhase is 0) the routine sets CurPhase and CurAnim to 4 and stores 3 in
+    the timer. On later frames it decrements the timer, and when it goes below zero it clears the collision
+    Enabled byte and writes CUR_STATE_DESTROY to the state word.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80BB976, which is also unnamed, so the calling context adds little
+    beyond the code itself. The routine is called as a per-frame handler, which fits a countdown.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBA8E|battleObject_countdownThenDestroy_80BBA8E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The readable C comment calls it a fade-out, but the code only shows an animation switch, a timer and
+  a destroy transition. Which object type uses it, and whether a visual fade happens, is not shown.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

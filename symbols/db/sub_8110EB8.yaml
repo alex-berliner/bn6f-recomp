@@ -1,0 +1,27 @@
+name: sub_8110EB8
+address: '0x08110EB8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_guardStateDispatchSubState_8110EB8. Enters the guard state by clearing a counter
+  and setting the guard flag, then runs the handler for the current AI sub-state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears ExtraVars+0xc, sets the OBJECT_FLAGS_GUARD bit through object_setFlag1, and then calls
+    a handler selected by the AI sub-state byte.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_scriptDispatch calls it through the script ID table, gated by flag 0xA000, so it is one script-state
+    entry point.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110EB8|ai_guardStateDispatchSubState_8110EB8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The only handler in its table is ai_chooseSpecialOrAttack9, which runs a special action or queues
+    an attack.
+open_questions:
+- The table has only one entry, so the other sub-states that could use it are unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

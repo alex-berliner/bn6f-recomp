@@ -1,0 +1,25 @@
+name: sub_80E821C
+address: '0x080E821C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initFreezePhaseAndAdvance_80E821C. On first visit sets up the object''s
+  phase through a helper, then moves the object to its next action when its Param2 field is zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first visit (PhaseInitialized is zero) it reads element and a damage counter field, calls
+    sub_80E8396 with them, and sets PhaseInitialized to 4. If Param2 is zero it sets CurAction to 0xC
+    and clears the phase word.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller object_chipNameOverlayDispatch is an action dispatcher that branches on oBattleObject_CurAction,
+    so this function is one of the states it moves between.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E821C|battleObject_initFreezePhaseAndAdvance_80E821C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- sub_80E8396 is not described, so the exact effect of the first-visit setup and the meaning of action
+  0xC are unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

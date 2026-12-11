@@ -1,0 +1,25 @@
+name: sub_8049290
+address: '0x08049290'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_tickLinkConnectState_8049290. Per-frame tick of the wireless link-connect
+  menu that sets the link flags, then dispatches the current connect step through a jump table and redraws
+  the connected player entries.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from sub_8049080 alongside sub_8049360, which has the same shape. Both end by calling
+    rfu_drawConnectedPlayerEntries and submenu_queueSlotIcons, so this is one frame step of a link menu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049290|rfu_tickLinkConnectState_8049290'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It ORs flag 1 into the RFU flags, tests status flag 2, and checks the jack-in flag. It also
+    sets a state byte at [r5,#1] and calls chatbox_dispatchNetworkScript_803BB2C with script 0xE. Its
+    jump table holds sub_80492F4 and ow_attemptJackIn entries, so it dispatches per-step handlers.
+open_questions:
+- The exact meaning of each state value in the table is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,36 @@
+name: sub_802667C
+address: '0x0802667C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_checkFacingPanelAlliance_802667C. Checks facing-relative offset panels,
+  then tests the found panel against the actor''s alliance.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_802667C(' -- cport/src/game
+  result: 0cfcd2565
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls battle_checkFacingOffsets with the table at byte_8026781, then calls sub_80265FE
+    with the two results from that check.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80265FE is described as checking a panel against the actor's alliance and setting the result
+    to 2 when it hits, so this routine chains a facing search into an alliance check.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802667C|battle_checkFacingPanelAlliance_802667C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+readable_c: cport/src/game/asm03_0.c
+open_questions:
+- The table at byte_8026781 is not described, and the alliance check result is only known from the neighbouring
+  function's description.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

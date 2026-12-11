@@ -1,0 +1,26 @@
+name: sub_80E41A8
+address: '0x080E41A8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E41A8. Runs the handler for the current
+  action stage of a time-freeze battle object: dim the screen, draw the chip name, run the middle stage,
+  or undim the screen.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function indexes a four-entry jump table by oBattleObject_CurAction and calls the handler
+    found there. The entries are object_dimScreen, object_drawChipName, sub_80E41CC and object_undimScreen,
+    which form a begin, middle and end sequence.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t4_0x34_80E4188 is described as a state dispatcher for a time-freeze type that uses the same
+    begin and end handlers as type 0x33. This function is the shared action dispatcher, and sub_80E41CC
+    is the middle handler it calls.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E41A8|battleObject_dispatchTimeFreezeAction_80E41A8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of CurAction values beyond the four table entries is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

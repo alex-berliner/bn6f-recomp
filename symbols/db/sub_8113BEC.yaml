@@ -1,0 +1,23 @@
+name: sub_8113BEC
+address: '0x08113BEC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnFrontPanelCollisionRegion_8113BEC. Creates a damaging collision
+  region on the panel in front of the object as part of an attack.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_aiAttackSequence calls this while firing an attack, alongside the other attack-spawn
+    helper sub_8113C18.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113BEC|aiAttack_spawnFrontPanelCollisionRegion_8113BEC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It computes the front panel column with object_getFrontDirection, loads damage values, and passes
+    panel position, a fixed flag word and the attack damage to object_spawnCollisionRegion.
+open_questions:
+- The meaning of the 0x0707FF01 flag word and the value 3 are not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

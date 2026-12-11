@@ -1,0 +1,25 @@
+name: sub_8042910
+address: '0x08042910'
+kind: function
+status: hypothesis
+summary: 'Proposed name: chatbox_setCenteredCursorLayout_8042910. Reads two stream bytes and lays out
+  the chatbox text script index, cursor index, and cursor X and Y so the cursor sits centred on screen.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_F7_move dispatches to this function as a chatbox state handler, so it belongs to the
+    chatbox update flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8042910|chatbox_setCenteredCursorLayout_8042910'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It multiplies stream bytes by 0xB and 0xE, subtracts from 0xF0 and 0xA0 (240 and 160, the GBA
+    screen size), halves the result, and stores the values into the chatbox object fields for text script
+    index, cursor index, cursor X and cursor Y. It then advances r4 by 4.
+open_questions:
+- The meaning of the two stream bytes (likely a column and row or a character count) and the exact centring
+  rule are inferred, not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

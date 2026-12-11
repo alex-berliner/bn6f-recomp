@@ -1,0 +1,30 @@
+name: sub_812BFAC
+address: '0x0812BFAC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_eventInitSceneOnMenuDone_812BFAC. When the library menu handler reports done,
+  sets up the scene: resets state, clears a 16-byte buffer, loads background tiles and spawns the entity
+  records.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls HandleLibraryMenu8124B3C first and returns early when it gives zero. When it gives nonzero,
+    the function sets r5+3 to 0x10, clears r5+0x1e, zero-fills 0x10 bytes at unk_20251A0, and loads background
+    tiles and spawn tables.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Setting the state byte at r5+3 to 0x10 moves the event to the next step, which fits a one-time
+    transition out of a menu.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_812BF6C is a state dispatcher, so this function is one state handler in a sequence
+    of event steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BFAC|ow_eventInitSceneOnMenuDone_812BFAC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- What the menu handled by HandleLibraryMenu8124B3C is in game terms, and what the spawned records and
+  tiles show on screen.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

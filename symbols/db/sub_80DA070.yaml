@@ -1,0 +1,24 @@
+name: sub_80DA070
+address: '0x080DA070'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_cleanupAndDestroy_80DA070. Cleans up a battle object''s attached
+  sub-objects, then runs the generic destructor to free it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls ai_attackCleanSubObjects and then object_genericDestroy in sequence with nothing else,
+    so it is a plain cleanup-then-destroy wrapper.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller t3_0xa6_80DA050 is the state dispatcher for the lantern battle object, which suggests
+    this is the teardown path for that object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA070|battleObject_cleanupAndDestroy_80DA070'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller dispatcher only shows the lantern object's states, so the exact state that triggers this
+  teardown is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

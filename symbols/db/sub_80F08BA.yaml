@@ -1,0 +1,31 @@
+name: sub_80F08BA
+address: '0x080F08BA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnHitsOnPanelsAhead_80F08BA. Spawns attack hit objects on the panel
+  one step ahead and on the three panels in the column two steps ahead, using the attacker''s facing direction.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the facing direction and the object's panel X and Y, then checks each target panel's
+    status flags against 0x10010 before spawning. It first targets the panel at x+dir on the same row,
+    then loops r4 from 0 to 2 over panels at x+2*dir, rows y-1 to y+1, which is a 1-plus-3 hit pattern
+    ahead of the attacker.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each spawn calls sub_80C8DE0, which the context describes as spawning a type-3 child on a panel
+    and copying element, damage and alliance from the parent. The damage and boost fields of the AI attack
+    variables are read as inputs to that spawn.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80F0728, whose purpose is not given in the context, so the exact
+    attack it belongs to is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F08BA|aiAttack_spawnHitsOnPanelsAhead_80F08BA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The purpose of caller sub_80F0728 and the exact meaning of the 0x10010 panel flag mask are not in the
+  context. The name describes the spawn pattern, not the specific attack.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

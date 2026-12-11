@@ -1,0 +1,24 @@
+name: sub_80DD784
+address: '0x080DD784'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initOnPanelState_80DD784. Sets up a battle object on its panel when
+  the battle is still running and the panel is valid, otherwise frees it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0xc2_80DD764 is the per-frame state handler that picks this routine from the object's current
+    state byte, so this is one of the state entry routines for the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD784|battleObject_initOnPanelState_80DD784'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks battle_isBattleOver and object_isCurrentPanelValid, loads a sprite, disables the shadow,
+    copies position data from the related object, computes panel pixel coordinates, sets flip, creates
+    and presents collision data, then writes CUR_STATE_UPDATE. If any check fails it calls object_freeMemory.
+open_questions:
+- The exact game role of the object (which attack or effect it is) is not visible in this function.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

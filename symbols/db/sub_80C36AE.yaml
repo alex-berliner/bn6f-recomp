@@ -1,0 +1,28 @@
+name: sub_80C36AE
+address: '0x080C36AE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initPosAndLaunchVelocity_80C36AE. Places a new battle object beside
+  the player actor on its side and gives it a horizontal launch velocity with no vertical speed.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Finds the player actor on the opposite alliance and reads its position fields at offset 0x34,
+    then offsets X by 0xF0 times the side direction and copies X, Y and Z into the object.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Sets XVelocity to 0xC0000 times the enemy facing step, sets ZVelocity to 0xFFFC0000, and zeroes
+    YVelocity, so the object is launched upward and sideways.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_80C3504 uses it as a spawn or setup step, and the callees give alliance direction
+    and player lookup, which supports a spawn-placement reading.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C36AE|battleObject_initPosAndLaunchVelocity_80C36AE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the 0xF0 offset and the launch speeds is unknown, and the caller's full purpose
+  is not described in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

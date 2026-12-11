@@ -1,0 +1,28 @@
+name: sub_803CA64
+address: '0x0803CA64'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_beginLinkSessionSetup_803CA64. Clears the link session buffer, sets the session
+  state to start, and tears down any existing link if one is still active.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Zero-fills a 0x10 block at byte_2010144 with ZeroFillByWord, sets its first byte to 1, and stores
+    state 4 into the connection struct at byte_200AF80 and the block pointer at +8.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls sub_8146D20 and, if it returns nonzero, calls rfu_endLinkConnection before setting a state
+    byte to 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: rfu_stateStep is the per-frame RFU state machine that dispatches to link handlers, so this routine
+    fits as one of its setup paths.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CA64|rfu_beginLinkSessionSetup_803CA64'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact role of sub_8146D20 and the meaning of the 0x10 buffer are not known. The write to [r7,#3]
+  uses r7, which is not set in this function, so the state target is unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

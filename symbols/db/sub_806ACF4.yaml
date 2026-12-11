@@ -1,0 +1,34 @@
+name: sub_806ACF4
+address: '0x0806ACF4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: pavilionComp_mapRoutineNoop_806ACF4. Does nothing; fills a per-map slot in the
+  pavilion map routine table.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/loader.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/loader.c
+  reproduce: git log -1 --format=%h -S'Next sub_806ACF4(' -- cport/src/game
+  result: ccf17f17d
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body is only push {lr} and pop {pc}, so it changes no state and has no callees.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: PavilionComp_UnkFunction_806acc0 picks one of five map-specific routines by map number. This
+    function is one of those entries and does nothing when called.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806ACF4|pavilionComp_mapRoutineNoop_806ACF4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/PavilionComp/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- Which pavilion map number uses this slot, and whether a later build or hack was meant to fill it.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

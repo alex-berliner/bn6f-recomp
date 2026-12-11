@@ -1,0 +1,35 @@
+name: sub_80C1BC8
+address: '0x080C1BC8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_waitFramesThenNextAction_80C1BC8. Battle object action step that
+  waits 30 frames and then switches the object to action 0x10.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C1BC8(' -- cport/src/game
+  result: 86fb34c85
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The action dispatcher battle_objectRunCurrentAction selects this handler through CurAction,
+    so it is a timed state of the battle object.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1BC8|battleObject_waitFramesThenNextAction_80C1BC8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first frame it sets PhaseInitialized to 4 and Timer to 0x1E. Each later frame it decrements
+    Timer, and when the timer reaches zero it stores 0x10 into CurAction and resets the phase.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What action 0x10 does, and why the object waits 30 frames, is not stated in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

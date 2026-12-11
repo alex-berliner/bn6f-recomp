@@ -1,0 +1,28 @@
+name: sub_8061BFE
+address: '0x08061BFE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: npc_stepDecelClampLowerPos_8061BFE. Each frame it applies a decelerating speed
+  to a position and clamps it at a lower limit, clearing the NPC flag when the limit is hit.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It has the same speed and deceleration update as sub_8061BB6, reading offsets 0x74 and 0x78
+    and adding the result to [r5,#0x2c].
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It compares the position with the negative limit -0x200000. If the position is still above the
+    limit it returns without changes. Otherwise it writes the limit to [r5,#0x2c] and calls sub_809F904
+    to clear the byte at offset 0x19.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_8061422, next to sub_8061BB6, and the two form a matching pair with opposite
+    limits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BFE|npc_stepDecelClampLowerPos_8061BFE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
+open_questions:
+- The game-level purpose of the lower limit and the NPC movement it drives are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

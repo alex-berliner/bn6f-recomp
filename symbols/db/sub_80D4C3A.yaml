@@ -1,0 +1,27 @@
+name: sub_80D4C3A
+address: '0x080D4C3A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_stepPanelFromVelocity_80D4C3A. Moves this object one panel in X
+  and one panel in Y, in the direction of the related object''s velocity, by copying that object''s panel
+  position and adding the velocity sign.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads the related object pointer, then for X and Y takes the sign of the related object's velocity
+    (0 if zero, +1 if positive, -1 if negative) and adds it to that object's panel coordinate, storing
+    the result in this object's PanelX and PanelY.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers are a spawn-state handler that gives a new object its collision data and a per-frame
+    projectile update that moves the object one step and refreshes collision, which matches stepping a
+    projectile across panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C3A|battleObject_stepPanelFromVelocity_80D4C3A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The panel grid and the velocity units are not defined in the context, so the exact step size is only
+  inferred from the sign logic.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

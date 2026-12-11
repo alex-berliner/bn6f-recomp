@@ -1,0 +1,29 @@
+name: sub_80E3470
+address: '0x080E3470'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_runTimedFieldSpawnState_80E3470. Runs a timed action state that
+  spawns a field object on first entry, counts down a timer, and then moves the object to action 0x0C
+  when the timer runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call, when PhaseInitialized is zero, it sets the timer to 0x78, calls sub_80CDF60
+    with the object's alliance and damage data, and sets PhaseInitialized to 4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On every call it decrements the Timer halfword, and when the result goes negative it sets CurAction
+    to 0x0C and resets the phase word to 0, which ends the state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_execCurAction dispatches the current action to handlers, and this function is one of
+    those handlers. The callee sub_80CDF60 is proposed as battleObject_spawnFieldObject4c, which matches
+    the spawn in the first-entry branch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3470|battleObject_runTimedFieldSpawnState_80E3470'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the action 0x0C transitions to, and why the field object is spawned with a 120-frame timer.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

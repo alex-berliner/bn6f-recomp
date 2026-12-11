@@ -1,0 +1,30 @@
+name: sub_80E3E38
+address: '0x080E3E38'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickAttachedSlideIn_80E3E38. Slides an attached battle object into
+  place beside its related object with a sound effect, then removes it when its frame animation ends'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Only caller is battle_objectRunState, the state dispatcher, so this is one per-state handler
+    for battle objects that use the CurAction and CurStateActionPhase fields.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3E38|battleObject_tickAttachedSlideIn_80E3E38'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets CurAction to 1 and plays sound 0xA0. While active it copies X and Y from
+    the related object at RelatedObject1Ptr, offsets X by plus or minus 0x10 depending on Param2, and
+    steps X16 through a small table until Timer2 reaches 4. When the related object's own related pointer
+    is null it switches to animation 3 and action 2.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: In the other branch it calls sprite_getFrameParameters and switches to the destroy state when
+    bit 0x80 is set, which suggests the object ends when its animation finishes.
+open_questions:
+- The exact meaning of the related-object links and the purpose of the sound ID 0xA0 are not shown in
+  this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

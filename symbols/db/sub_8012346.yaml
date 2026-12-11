@@ -1,0 +1,24 @@
+name: sub_8012346
+address: '0x08012346'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bPwrAtk_runDelayedStep17c_8012346. Runs a B+power attack step by passing
+  the fixed value 0x17C to a shared helper.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler calls this function as one of its per-step handlers for the B+power
+    attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012346|battle_bPwrAtk_runDelayedStep17c_8012346'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the constant 0x17C from a literal pool and calls loc_80126EA with it, then
+    returns. It does no damage setup of its own.
+open_questions:
+- loc_80126EA has no description, so it is unclear what the 0x17C value means or what the step actually
+  does.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_8107FB8
+address: '0x08107FB8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_readDifficultyTierValueA_8107FB8. Reads one difficulty tier byte from a fixed
+  table filled with the value 0x1E.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function passes a pointer to a 4-byte block of 0x1E values to sub_800FE28 and returns its
+    result.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_81080E6 also calls sub_8107FCC, a sibling lookup with a different fixed table,
+    so both look like tier value reads for one AI routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107FB8|ai_readDifficultyTierValueA_8107FB8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the 0x1E value and the caller's use of the result are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

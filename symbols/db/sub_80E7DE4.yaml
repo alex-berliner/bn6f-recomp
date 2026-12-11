@@ -1,0 +1,24 @@
+name: sub_80E7DE4
+address: '0x080E7DE4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E7DE4. Runs the handler for the current
+  action state of a time-freeze object by indexing a jump table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x67_80E7DC4 is described as the state router for a time-freeze object, with states
+    0, 1 and 2, and this function is the dispatcher it relies on.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7DE4|battleObject_dispatchTimeFreezeState_80E7DE4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads oBattleObject_CurAction, uses it as an index into a four-entry pointer table,
+    and calls the selected handler through a blx-style jump.
+open_questions:
+- The callees' names suggest screen dimming and undimming, which fits a freeze effect, but the table entries
+  are only named by their callees, so the exact effect is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

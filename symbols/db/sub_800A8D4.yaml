@@ -1,0 +1,25 @@
+name: sub_800A8D4
+address: '0x0800A8D4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_lookupNaviStatTableByte_800A8D4. Gets the current battle state byte, uses
+  it with the navi stat at offset 0x29 as an index, and returns a byte from a 12-entry table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls battle_getStateByte0d_800A7E2, then GetBattleNaviStatsByte with offset 0x29.
+    It uses the result as an index into byte_800A8EC, a 12-entry table with values 0x38 to 0xB8 in steps
+    of 4, and returns that byte.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is battle_runVictorySequence_80081A4, the per-frame victory phase handler, so
+    the lookup probably supplies a value for the battle-end sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A8D4|battle_lookupNaviStatTableByte_800A8D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- The exact purpose of the table values and the meaning of the navi stat at offset 0x29 are not stated
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

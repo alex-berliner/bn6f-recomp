@@ -1,0 +1,29 @@
+name: sub_80EF14A
+address: '0x080EF14A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnImpactEffectsAndRelease_80EF14A. Runs the finish step of an attack:
+  it clears the temporary attack object, spawns effects at the object and its target panel, then releases
+  the object''s collision and attack link.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On its first tick it sets the temporary attack object's animation to 0 and starts a 0xa step
+    timer. When the timer runs out it spawns two effect objects, one at the object and one at the future
+    panel's coordinates.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It then sets a hit element of 0x10, clears the collision region, moves the object's X off-screen
+    to 0xb40000, and clears the related object and temporary attack object pointers.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80EEFDC, the same dispatcher as sub_80EF004. The pair looks like
+    consecutive stages of one attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF14A|aiAttack_spawnImpactEffectsAndRelease_80EF14A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The game-level attack name and the exact effect types are not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

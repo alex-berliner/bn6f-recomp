@@ -1,0 +1,29 @@
+name: sub_8073EFC
+address: '0x08073EFC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: npc_stepPositionByCounter_8073EFC. Subtracts a per-step amount from a counter,
+  moves the object position by the remaining value, and clears the NPC byte field once the counter is
+  used up.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function subtracts the field at offset 0x78 from the counter at offset 0x74 and stores the
+    result back. It then adds that value to the position at offset 0x2c of the object in r5.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the counter is zero or negative, the function calls sub_809F904, which clears a byte field
+    of the current NPC object. This is the finishing branch of the step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8072BA4 is listed as a caller and resets fields of a work struct. The caller link is weak,
+    so the exact role of the counter is unconfirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8073EFC|npc_stepPositionByCounter_8073EFC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/maps/CentralArea/data.s'
+open_questions:
+- The meaning of the fields at 0x2c, 0x74 and 0x78 is not known, and it is unclear whether r5 is always
+  an NPC object.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

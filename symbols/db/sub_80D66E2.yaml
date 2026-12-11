@@ -1,0 +1,30 @@
+name: sub_80D66E2
+address: '0x080D66E2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_patrolPanelsAndTurn_80D66E2. Moves the object one panel at a time
+  in its facing direction after a countdown, and turns it around when the next panel is blocked or invalid.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry the Timer is loaded from Param1. Each frame the Timer is decremented, and when
+    it goes negative the code checks the next panel along XVelocity. If that panel is valid and not blocked,
+    it stores the new panel X and Y and snaps the object onto it with object_snapToPanelRaised.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If the next panel is invalid, the column check fails, or the adjacent-foe count is zero in one
+    branch, the code negates XVelocity, resets Timer and CurPhase, and sets PhaseInitialized to 1. This
+    is a reverse-at-edge step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D65FC is a CircGun object step that runs the current phase handler, and this function
+    is one such phase. The callees are all panel and facing helpers, which points to panel-based movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D66E2|battleObject_patrolPanelsAndTurn_80D66E2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact game role of this object (named CircGun in the caller's description) and the meaning of the
+  byte table at byte_80D676C are not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

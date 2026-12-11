@@ -1,0 +1,35 @@
+name: sub_80BE174
+address: '0x080BE174'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchAttackPhaseTable_80BE174. Runs the current phase handler
+  for a battle object from a two-entry table, used on the attack action path.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BE174(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code is the same table dispatch as sub_80BDEC0, indexing CurPhase into a two-entry table
+    (sub_80BE190 and sub_80BE1DC) and branching to the selected handler.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchActionPhase calls it, and one of its two handlers is sub_80BE190, the attack
+    wind-up phase.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE174|battleObject_dispatchAttackPhaseTable_80BE174'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The purpose of sub_80BE1DC is not described in the context, so the attack-path name is only a guess.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

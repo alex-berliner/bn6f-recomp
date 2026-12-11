@@ -1,0 +1,24 @@
+name: sub_8116904
+address: '0x08116904'
+kind: function
+status: hypothesis
+summary: 'Proposed name: epetMenu_updateRequestIndicator_8116904. Writes the new-request indicator mask
+  into a menu sprite and then updates that sprite.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the eReqBBS2001150 object pointer, calls reqBBS_813EE58 to compute and store
+    the indicator bit mask, then calls sprite_update on the same object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee reqBBS_813EE58 is described as converting request counts into indicator flags for
+    the new-request display, and sub_8116894 is a caller in the same menu area.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116904|epetMenu_updateRequestIndicator_8116904'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The exact meaning of the request counts and whether this is the only refresh path for the indicator
+  are not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

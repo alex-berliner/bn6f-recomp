@@ -1,0 +1,25 @@
+name: sub_8108BC2
+address: '0x08108BC2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_issueFrontPanelAttackTick_8108BC2. On its first frame issues an attack
+  at the front panel and starts a timer; when the timer runs out it sets the hit element to 0x14.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is zero it sets it to 4, calls ai_setAttackAtFrontPanel, plays sound 0xB8,
+    and loads StepTimer from TimerOrCycles. Otherwise it counts StepTimer down and, at zero, stores 0x14
+    into HitElement.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is sub_8108ABC, and the callee ai_setAttackAtFrontPanel is described as issuing
+    an attack at the front panel, which matches the first-frame branch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108BC2|aiAttack_issueFrontPanelAttackTick_8108BC2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_8108ABC is unnamed, so the exact attack it belongs to is not known. The meaning of the
+  value 0x14 is also unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

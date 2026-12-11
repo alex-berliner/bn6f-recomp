@@ -1,0 +1,24 @@
+name: sub_8101EE2
+address: '0x08101EE2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_choosePanelOrResetState_8101EE2. Picks the panel-choosing attack when
+  no decision is pending, otherwise resets the AI script state and re-initialises the attack variables
+  if the object has moved'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_battleObjectStateDispatch runs this as the per-AI-state handler, selected by the object's
+    AI script id.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101EE2|aiAttack_choosePanelOrResetState_8101EE2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If AttackDecisionFlag is zero, it sets the flag to 4 and calls ai_setupAttack9PanelChoose. Otherwise
+    it clears ScriptId and SubState and calls battle_aiInitAttackVarsD when HasMoved is set.
+open_questions:
+- The exact meaning of decision flag value 4 and of the sub_8103038 target is not clear from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

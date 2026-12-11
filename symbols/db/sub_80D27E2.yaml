@@ -1,0 +1,28 @@
+name: sub_80D27E2
+address: '0x080D27E2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickPhaseWithDamage_80D27E2. Per-frame tick that applies collision
+  damage and HP loss, runs the current attack phase handler from a table, and destroys the object when
+  HP runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls basicHandleBattleObjectDamage_801156A, subtracts 1 from HP on a hit, and when HP reaches
+    zero or below it calls sub_80D2A68 and sets the state to destroy.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Otherwise it indexes a table of phase handlers by CurPhase (battle_updateChargePhase, sub_80D289E,
+    battle_crackPanelAttackPhase) and calls the entry. If Param2 is set it moves CurAction to 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'object_tickHandleDamageAndDispatch describes the same pattern: a per-frame object tick that
+    runs damage handling that subtracts 1 HP and then dispatches.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D27E2|battleObject_tickPhaseWithDamage_80D27E2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D2A68 does on death is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

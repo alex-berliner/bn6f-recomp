@@ -1,0 +1,24 @@
+name: sub_8100480
+address: '0x08100480'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_readAttackDurationByFlag_8100480. Reads an attack duration value from a fixed
+  table and adds 60 when the object flag bits 0xA000 are set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_bossInitAttack0 sets attack duration and boost values when it initializes a boss attack,
+    and this function is one of its callees, which fits a duration value.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100480|ai_readAttackDurationByFlag_8100480'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a table value through sub_800FE28 and stores it. It then calls object_getFlag,
+    tests the result against 0xA000, and adds 0x3C (60) to the stored value when a bit is set.
+open_questions:
+- Which flag bits 0xA000 represent, and whether the table value is a duration or a boost, is not shown
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

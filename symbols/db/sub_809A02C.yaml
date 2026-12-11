@@ -1,0 +1,35 @@
+name: sub_809A02C
+address: '0x0809A02C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: petNavi_initObjectField74_809A02C. Runs the setup step, then writes 0x20 into
+  the object''s field at offset 0x74, returning zero'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_809A02C(' -- cport/src/game
+  result: fec93fb0e
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is mysteryData_gatherForNavi, which runs a prerequisite step and then fills
+    a per-navi work structure, so this routine is likely part of preparing navi data.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A02C|petNavi_initObjectField74_809A02C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sub_809A2DC, which leaves the object in r5, then stores 0x20 at offset 0x74 of that
+    object and returns 0.
+  refs:
+  - cport/src/game/asm28_0.c
+readable_c: cport/src/game/asm28_0.c
+open_questions:
+- What the object is and what the 0x20 value at offset 0x74 means are not known from the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

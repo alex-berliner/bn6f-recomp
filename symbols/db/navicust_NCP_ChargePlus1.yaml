@@ -1,8 +1,9 @@
 name: navicust_NCP_ChargePlus1
 address: '0x0813CB14'
 kind: function
-status: hypothesis
-summary: Raises the stored Charge+1 stat for the PET navi by one, stopping at 4.
+status: probable
+summary: Reads the Charge stat byte at index 3 of the PET's selected navi, adds 1, caps the result at
+  4, and writes it back.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -14,6 +15,33 @@ evidence:
     when the Charge+1 part is active.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_ChargePlus1' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly calls GetCurPETNaviStatsByte with r1 = 3, adds 1 to the result in r2, and compares
+    it with 4. If it is greater than 4, r2 is set to 4.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_ChargePlus1' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The capped value is then passed to SetCurPETNaviStatsByte with r1 = 3, so the stored byte at
+    index 3 is raised by one and stops at 4. This matches the entry.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: GetCurPETNaviStatsByte reads one byte of the selected navi's stats at a chosen offset, and SetCurPETNaviStatsByte
+    writes one byte, both confirmed.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: loc_813CB26 is only the local branch target inside this function, not a separate callee, so
+    it does not change the meaning.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
 - No readable C or stat definition is given for byte 3. The charge meaning rests only on the name, so the field
   meaning should be checked against the NaviStats layout.
@@ -24,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

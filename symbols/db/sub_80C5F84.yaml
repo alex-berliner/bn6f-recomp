@@ -1,0 +1,24 @@
+name: sub_80C5F84
+address: '0x080C5F84'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initHitStateCollision_80C5F84. Sets up a hit-state battle object
+  with its sprite, position and collision data, then moves it to the update state and processes the hit.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0xa_80C5F60 is a state dispatcher for a battle object with a hit state and runs one of three
+    handlers by current state, which fits this function as the init handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5F84|battleObject_initHitStateCollision_80C5F84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads sprite data, sets the object flags and animation, places it from panel coordinates,
+    creates and sets up collision data, sets the state to UPDATE, and then calls battle_processObjectHitState.
+    This is an init sequence that ends in the hit-state processor.
+open_questions:
+- The specific attack or object type that uses this init path is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

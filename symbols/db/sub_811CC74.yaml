@@ -1,0 +1,24 @@
+name: sub_811CC74
+address: '0x0811CC74'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_dispatchInitOrStateHandler_811CC74. Picks one of three object handlers
+  from the object''s mode byte and runs it, covering init, the normal state handler, and a third case.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the byte at [r5,#8], uses it to index a three-entry table of handler addresses,
+    and calls the chosen handler with blx-style return.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callees are object_initVariant, which sets up an object, and object_runStateHandler, which
+    runs per-state logic. The caller entity_runStateHandler_8046450 is a generic per-state dispatcher,
+    so this routine is the object-level version of that pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC74|object_dispatchInitOrStateHandler_811CC74'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+open_questions:
+- What sub_811D2E0 does, since its description is missing, so the third case is unnamed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

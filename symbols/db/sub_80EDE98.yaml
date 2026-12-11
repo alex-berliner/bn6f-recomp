@@ -1,0 +1,26 @@
+name: sub_80EDE98
+address: '0x080EDE98'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aquaSpiralAiAttack_spawnStrikeAfterTimer_80EDE98. Aqua spiral attack step: plays
+  the charge animation first, then after a countdown spawns the strike effect on the panel in front and
+  starts the hit timer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is aquaSpiralAiAttack_80EDE7E, which dispatches to this step by hit element,
+    so the function is one of the aqua spiral attack's step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EDE98|aquaSpiralAiAttack_spawnStrikeAfterTimer_80EDE98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is zero it starts animation 0x12, sets the counter and flags, and sets AttackElement
+    to 4. Otherwise it counts StepTimer down and, when it expires, calls sub_80D398E on the front panel,
+    plays two sound effects, resets the timer to 0x3C and sets HitElement to 4. This is a charge-then-strike
+    pattern.
+open_questions:
+- The exact effect of sub_80D398E is not known from the context, so the strike wording is inferred.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_8101538
+address: '0x08101538'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_readColonelAttackTierByte_8101538. Reads one tier-table byte for the Colonel
+  attack setup by calling the AI difficulty table lookup with a fixed packed table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_initColonelAttack calls this wrapper while it resets the per-attack variables for the Colonel,
+    so the returned byte is part of attack setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101538|ai_readColonelAttackTierByte_8101538'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only loads a fixed table pointer (dword 0x02010101) and tail-calls sub_800FE28,
+    which the project describes as a one-byte lookup in the AI difficulty tier table.
+open_questions:
+- Which setup field the returned byte fills in, and what the four table bytes mean, is not shown in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

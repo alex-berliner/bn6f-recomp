@@ -1,0 +1,28 @@
+name: sub_8102B34
+address: '0x08102B34'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_highlightPanelOffsets_8102B34. Highlights a set of panels around the
+  attacker, using a zero-terminated table of offsets mirrored by the facing direction.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads a byte table of X and Y offset pairs ended by 0x7F, multiplies the X offset by the
+    front direction from object_getFrontDirection, adds the object's panel position, and calls object_highlightPanel
+    for each panel.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table is chosen by AiDifficultyTier, so the same pattern is used with two variants.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_8102A1C, and the callee object_highlightPanel sets a highlight flag on
+    panel data, so this is a panel-marking step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102B34|aiAttack_highlightPanelOffsets_8102B34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether the highlighted panels are a warning telegraph for the attack or something else is not shown
+  here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

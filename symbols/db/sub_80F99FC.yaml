@@ -1,0 +1,23 @@
+name: sub_80F99FC
+address: '0x080F99FC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_highlightPanelsInFront_80F99FC. Highlights the three panels directly
+  ahead of the object, in its facing direction, to show where the attack will land.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A loop runs with a counter from 1 to 3. Each pass computes PanelX plus the facing direction
+    times the counter, then calls object_highlightPanel with that column and the object's PanelY.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackChargePhase, a charge-phase handler, calls this function, which fits a warning highlight
+    shown during an attack charge.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F99FC|aiAttack_highlightPanelsInFront_80F99FC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The context does not confirm whether the highlight is a warning for the player or a targeting marker.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_81077CC
+address: '0x081077CC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_commitFuturePanelMove_81077CC. Counts down a short timer, then moves
+  the object onto its reserved future panel and releases the reservation.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When StepTimer expires it copies FuturePanelX and FuturePanelY into PanelX and PanelY, sets
+    CurAnim 3, then sets a new StepTimer of 3 and HitElement 8.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callees release the panel reservation, recompute pixel coordinates from the panel grid,
+    and sync the collision record. Together with sub_810777C, which sets the future panel and reservation,
+    this is the second half of a panel move.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81077CC|aiAttack_commitFuturePanelMove_81077CC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of HitElement 8 and of animation 3 is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

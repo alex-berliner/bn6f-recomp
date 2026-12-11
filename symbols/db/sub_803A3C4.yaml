@@ -1,0 +1,30 @@
+name: sub_803A3C4
+address: '0x0803A3C4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_splitScrollIntroStep_803A3C4. Moves the split screen strip scroll one
+  step each frame and, when it reaches its end position, switches the LCD mode and loads the matching
+  graphics animation scripts.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each call subtracts 8 from one pair of bytes in the toolkit struct and adds 8 to the other pair,
+    which moves two scroll values in opposite directions by a fixed step.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the value reaches 0x91 it writes 0x1F40 to the LCD control via SetRenderInfoLCDControl,
+    loads two GFX animation scripts, and sets a byte in the work struct to 0x10. This is a one time end
+    of motion setup.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_803A2A4, and it calls this together with sub_803A410, which draws
+    the same split strip data each frame. The step and draw pattern suggests a timed screen effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A3C4|battle_splitScrollIntroStep_803A3C4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact game event that triggers this effect is not visible in the context. Whether it is a transition
+  or an intro is a guess.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

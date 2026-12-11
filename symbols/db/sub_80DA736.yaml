@@ -1,0 +1,24 @@
+name: sub_80DA736
+address: '0x080DA736'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initLobVelocityToPanel_80DA736. Sets the launch velocities of a
+  lobbed battle object so it arcs toward a target panel, with flight time taken from the distance.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_lobbedObjectUpdate handles an airborne object that moves toward a target panel, and this
+    function is its velocity source for that trajectory.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA736|battleObject_initLobVelocityToPanel_80DA736'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function compares the object's current panel X and Y against target fields Param2 and Param3,
+    then writes XVelocity, YVelocity and ZVelocity. It also stores a timer from the distance and a Z-based
+    vertical velocity. This is a launch setup for an arc, not a per-frame step.
+open_questions:
+- Whether this runs once at launch or is re-run each frame is not visible from the context alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

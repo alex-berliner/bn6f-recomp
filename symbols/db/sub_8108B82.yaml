@@ -1,0 +1,31 @@
+name: sub_8108B82
+address: '0x08108B82'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chargeAndHighlightFrontPanels_8108B82. Starts a charge phase, then every
+  few cycles highlights the panels in front of the object and advances the attack when the charge ends.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call, when the attack element is zero, it sets the element to 4, loads the step
+    timer from AttackBoost2 and resets the charge cycle counter.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On later calls it increments the charge cycle counter. Every eighth cycle it calls object_highlightPanelRegion,
+    using the front direction from object_getFrontDirection and the object's panel position.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the step timer expires, it sets the hit element to 0x10, which ends the charge phase.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called through the hit element dispatcher sub_8108ABC, and its callees show panel highlighting
+    in front of the actor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108B82|aiAttack_chargeAndHighlightFrontPanels_8108B82'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The game meaning of the highlight shape (0x28 argument) and of the element value 4 is not stated in
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_80D5D34
+address: '0x080D5D34'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_chargeShotSpawnObject_80D5D34. Spawns the charge shot effect object (type
+  0x85) for the AI charge attack and initializes its base fields if the spawn succeeds'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_chargeShotUpdate is the per-frame update for an AI charge-style attack and is the only listed
+    caller, so this routine serves that attack's setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5D34|ai_chargeShotSpawnObject_80D5D34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads the constant 0x85 as the object type, calls object_spawnType3, and only calls
+    BasicBattleObjectInitialize when the spawn result is non-zero. It does no other work.
+open_questions:
+- The exact visual or gameplay role of object type 0x85 is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

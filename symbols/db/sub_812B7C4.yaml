@@ -1,0 +1,24 @@
+name: sub_812B7C4
+address: '0x0812B7C4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: e_incBeastLinkTallyA_812B7C4. Adds one to a capped 16-bit tally in the toolkit
+  struct at offset 8, only while the state byte at r5+0x13 equals 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function returns early unless r5+0x13 is 1. It then loads the oToolkit_S2001c04 pointer,
+    increments the halfword at offset 8, and stores it back only while the result is at most 0x3E7 (999).
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is e_endBeastLinkGateSequence, a cutscene handler that waits for the battle-style
+    sequence tick to finish, so the tally is likely a sequence-related count, though the caller does not
+    say what is counted.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B7C4|e_incBeastLinkTallyA_812B7C4' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- What the tally at toolkit offset 8 counts, and what reads it, is not visible in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

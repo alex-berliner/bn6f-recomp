@@ -1,0 +1,25 @@
+name: sub_80F5C66
+address: '0x080F5C66'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchIllusionStateStep_80F5C66. Runs the current state step of an illusion
+  attack, selected by the hit element index, from panel move through charge, effect spawn and exit.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function uses oAIAttackVars_HitElement to index a six-entry jump table and branches to the
+    chosen handler.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callees cover moving onto a target panel, a timer expiry, a charge countdown, spawning an
+    attack effect and exiting attack state. Its only listed caller is ai_spawnIllusionOfSelf, which spawns
+    the illusion.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5C66|ai_dispatchIllusionStateStep_80F5C66'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The entry at index 1 (sub_80F5CF0) has no description, so its role is unknown. It is also unclear whether
+  this table drives only the illusion or the enemy's general attack.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

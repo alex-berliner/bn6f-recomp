@@ -1,0 +1,27 @@
+name: sub_80E61D2
+address: '0x080E61D2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_spawnPanelLinkedChildObject_80E61D2. Spawns a type 0x4E child object on
+  a panel and copies the parent''s alliance and link data into it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType4 with type 0x4E. If the spawn succeeds it stores panel X, panel Y
+    and element from its arguments, and stores the parent object as RelatedObject1Ptr.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It copies the parent's Alliance byte and writes the DamageAndStaminaDamageCounterDisabler and
+    ChipID values passed in registers r6 and r7.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller listed is object_destroyProcState, a destroy-state handler, so the spawn may
+    happen when an object is torn down.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E61D2|battle_spawnPanelLinkedChildObject_80E61D2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The identity of object type 0x4E and the exact trigger for this spawn are not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

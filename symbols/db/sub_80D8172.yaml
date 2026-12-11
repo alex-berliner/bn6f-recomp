@@ -1,0 +1,27 @@
+name: sub_80D8172
+address: '0x080D8172'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickMovingAttackStep_80D8172. Advances a moving attack object one
+  frame: slides it by its X velocity, re-reads its panel, and ends it when its timer runs out or its panel
+  becomes invalid.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_initMoveObjectFromTable sets up a spawned attack object and switches it to its update
+    state, and t3_0x96_80D807C is the per-frame driver for that same spawned attack object. This function
+    fits the per-frame update step of that driver.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8172|battleObject_tickMovingAttackStep_80D8172'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function adds XVelocity to X each frame, then counts down the Timer and clears the flag
+    when it reaches zero. When the panel is no longer valid it clears the collision region and sets the
+    state to DESTROY. Otherwise it refreshes the collision panels and highlights them.
+open_questions:
+- The exact attack type that uses this step is not shown in the context, and the ExtraVars branch is not
+  fully understood.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

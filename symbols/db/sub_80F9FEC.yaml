@@ -1,0 +1,26 @@
+name: sub_80F9FEC
+address: '0x080F9FEC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_loadPatternDamageValue_80F9FEC. Loads the damage value for a numbered
+  enemy attack pattern from the AI parameter tables and stores it in the AI attack vars.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_initPanelAttackTurn sets up one attack turn with pattern 1 and fetches its duration and boost,
+    and sub_80F9FA6 calls this for pattern 2 during the same setup, so it is one of the per-pattern parameter
+    loaders.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9FEC|aiAttack_loadPatternDamageValue_80F9FEC'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads two halfwords through battle_aiGetVersionedTableEntry_800FE12 from two different tables
+    indexed by the pattern number, packs the second one into the high half (shifted left 16), and stores
+    the 32-bit result in oAIAttackVars_Damage.
+open_questions:
+- The table contents are not labelled, so the link between the two halfwords and damage is inferred from
+  the field name only.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

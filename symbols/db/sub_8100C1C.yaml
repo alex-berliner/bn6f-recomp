@@ -1,0 +1,24 @@
+name: sub_8100C1C
+address: '0x08100C1C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchHitElementState_8100C1C. Dispatches the current AI attack to
+  one of several state handlers, selected by the attack''s hit element index.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the attack's HitElement byte, uses it as an index into a jump table of six handler
+    pointers, and calls the selected handler with blx-style call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: All six table targets are named AI attack step or update routines (move to panel, advance, wind-up,
+    target panel, targeted panel attack), so this is a state dispatcher for AI attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100C1C|aiAttack_dispatchHitElementState_8100C1C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller note labels the caller as a JudgeMan picker, which does not match the attack context, so
+  the caller relationship is unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

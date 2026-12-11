@@ -1,0 +1,38 @@
+name: sub_809A950
+address: '0x0809A950'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_setupSceneOnEventF5_809A950. If event flag F5 is set, resets the object
+  state and sets up the scene''s records, table entries and sprite group, returning 0 when done and 1
+  when the flag is clear.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_809A950(' -- cport/src/game
+  result: fec93fb0e
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It tests event flag F5 first and returns 1 if clear. If set, it clears the state byte at object+4,
+    spawns eStruct records from a table, sets three table entries from the object's two stored values,
+    and moves sprite ID range 3 to a fixed position.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller is get_bugfragTraderCost, a trader menu routine, which suggests this is a
+    menu scene setup gated on story progress. That link is weak and the caller only refers to it.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A950|battle_setupSceneOnEventF5_809A950'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+readable_c: cport/src/game/asm28_0.c
+open_questions:
+- The exact scene it sets up is not identified, and the trader menu link is only a reference, not a confirmed
+  call.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

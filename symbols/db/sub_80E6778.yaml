@@ -1,0 +1,26 @@
+name: sub_80E6778
+address: '0x080E6778'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E6778. Runs the handler for the object''s
+  current action in a time freeze sequence, choosing among screen dim, chip name, guardian spawn and screen
+  undim.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads CurAction from the object, uses it as an index into a four-entry pointer table, and
+    calls the selected handler with a blx-style call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller t4_0x52_80E6758 is described as a state dispatcher for a time freeze battle object,
+    and its table entries are object_dimScreen, object_drawChipName, battle_spawnGuardianAheadUpdate and
+    object_undimScreen, which are the screen fade and guardian steps of that sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6778|battleObject_dispatchTimeFreezeAction_80E6778'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact order of the table entries relative to the action numbers is not confirmed beyond what the
+  table shows.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

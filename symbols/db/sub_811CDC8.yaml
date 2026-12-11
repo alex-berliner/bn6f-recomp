@@ -1,0 +1,25 @@
+name: sub_811CDC8
+address: '0x0811CDC8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_countdownColorResetStep_811CDC8. Counts down a per-object timer, plays
+  a sound at one particular count for one state, and when the timer ends it clears the sprite color shader
+  and restarts the timer at 0x20.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_811CD94 calls it as the mode 0 entry of its table, so it is a timed sub-step of the object's
+    tick cycle.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CDC8|object_countdownColorResetStep_811CDC8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It decrements the countdown at [r5,#0xc]. At count 0xF with state byte [r5,#4] equal to 1 it
+    plays sound effect 0x8D. When the count reaches zero it sets the mode byte [r5,#9] to 4, calls sprite_zeroColorShader,
+    and reloads the countdown with 0x20.
+open_questions:
+- The game meaning of the 0x8D sound and of the mode change to 4 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_810486A
+address: '0x0810486A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnPairedStrikesTick_810486A. Runs a timed attack step that spawns
+  a pair of strikes at two panel offsets, one at the start and one partway through the countdown, then
+  sets the hit element when the timer runs out.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchAttackStepByElement calls it as one of the per-element attack step handlers, so it
+    is a tick step of an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810486A|aiAttack_spawnPairedStrikesTick_810486A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it sets the attack element to 4, calls ai_spawnOffsetPairAttack with index
+    0 and spawns an effect at panel 0. It then counts StepTimer down, and at 10 it repeats the pair spawn
+    with index 1 and panel 1. At zero or below it sets HitElement to 0x10.
+open_questions:
+- The exact strike visuals and damage are not visible from this function alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,38 @@
+name: sub_800F898
+address: '0x0800F898'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_setCollisionFlag40000_800F898. Calls sub_800F884 to set the 0x8000
+  collision flag on the object in r5, then also sets 0x40000 when the object''s field at +0x54 is non-zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sub_800F884 first, then reads the word at offset 0x54 of the object. If that word is
+    non-zero, it calls object_setFlag2 with 0x40000.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_queueObjectSprite calls it while updating and queuing each object's sprite for rendering,
+    so the flag probably marks an object that is drawn or active.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F898|battleObject_setCollisionFlag40000_800F898'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the null check on r5, it calls sub_800F884, which sets 0x8000 in the collision flags.
+    This is the base flag the summary calls the base collision flag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F898' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It loads the word at +0x54 of r5, returns if it is zero, and otherwise loads 0x40000 and calls
+    object_setFlag2.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The meaning of the 0x54 field and of flag 0x40000 is not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

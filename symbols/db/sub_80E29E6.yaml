@@ -1,0 +1,24 @@
+name: sub_80E29E6
+address: '0x080E29E6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_unlinkRelatedAndFree_80E29E6. Clears the back-link from the related
+  object, then frees this battle object''s slot.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached from t4_0x1f_80E28A8, a per-frame state dispatcher that jumps to one of three
+    handlers, so this is a terminal state handler for the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E29E6|battleObject_unlinkRelatedAndFree_80E29E6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It zeroes the ObjectHeader field of the object at oBattleObject_RelatedObject1Ptr when that
+    pointer is non-null, then tail-calls object_freeMemory, which releases the object's slot and unlinks
+    it from the active list.
+open_questions:
+- The exact meaning of the related object link (RelatedObject1) is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,32 @@
+name: sub_8112CA4
+address: '0x08112CA4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnPanelEffectAfterDelay_8112CA4. Counts down a delay, then spawns
+  an effect object on a battle panel and plays a sound effect.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets a flag at [r7,#1] and loads a countdown from [r7,#0xc]. Each frame it
+    decrements the countdown, and when it reaches zero it continues.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It converts the stored panel column and row ([r7,#0x16] and [r7,#0x17]) to screen coordinates
+    with object_getCoordinatesForPanels, then calls spawn_t1_0x0_EffectObject at those coordinates. It
+    stores the spawned object pointer at [r7,#0x28].
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reloads the countdown from [r7,#0xd], plays sound 0xBD with PlaySoundEffect, and sets the
+    state byte at [r7] to 4 to advance to the next phase.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller, sub_8112C80, is also unnamed, so the calling context does not confirm
+    the exact purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8112CA4|battleObject_spawnPanelEffectAfterDelay_8112CA4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The calling sequence in sub_8112C80 is unknown, so the exact attack this effect belongs to is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

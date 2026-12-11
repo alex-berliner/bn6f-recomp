@@ -1,0 +1,24 @@
+name: sub_8102772
+address: '0x08102772'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_tickTimerThenExit_8102772. Counts down an attack''s step timer each
+  frame and, when it runs out, clears the attack pointers, resets the animation and ends the attack state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller ai_dispatchAttackByElement is the battle AI attack dispatcher, so this routine is
+    one of the per-element attack steps it runs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102772|aiAttack_tickTimerThenExit_8102772'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it loads the step timer from the attack's timer/cycle count and sets the attack
+    element to 4. Each frame it decrements the timer. When the timer goes negative it zeroes RelatedObject1Ptr
+    and the AI temp attack pointer, clears CurAnim, and calls object_exitAttackState.
+open_questions:
+- The exact meaning of attack element value 4 is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

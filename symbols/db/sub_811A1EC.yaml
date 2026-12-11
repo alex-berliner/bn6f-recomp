@@ -1,0 +1,24 @@
+name: sub_811A1EC
+address: '0x0811A1EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_resetScaleToUnscalable_811A1EC. Makes a sprite unscalable by clearing
+  its scale counter.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function does nothing except tail-call sprite_clearScaleCounterAndMakeUnscalable_804668A,
+    so its purpose is the callee's purpose.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from entity_RunStateHandler_8119E40, a state dispatcher. This suggests it is one
+    of the state handler steps that resets the sprite when an entity changes state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A1EC|sprite_resetScaleToUnscalable_811A1EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Which state of the entity this runs in is not shown. The caller is only a trampoline, so the state it
+  belongs to is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_812A540
+address: '0x0812A540'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_dispatchWirelessLinkState_812A540. Runs the wireless link state machine step
+  that matches the current state byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sub_8148224, then indexes a seven-entry pointer table with the state byte at [r5+0xC]
+    and calls the matching handler.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Several callees are link or fade routines: ow_pollWirelessLinkState polls link status, rfu_tryInitSessionStateStep
+    steps the session state, ow_beginScreenFadeUnlessFlagSet starts a fade, and initScreenSceneAndFadeIn
+    runs after a fade. Its caller sub_812A4DC refers to it as a link sub-mode.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A540|ow_dispatchWirelessLinkState_812A540'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- The handlers sub_812A574, sub_812A5F8, sub_812A758 and sub_8148224 have no descriptions in the context,
+  so the full state list is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

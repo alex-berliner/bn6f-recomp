@@ -1,0 +1,25 @@
+name: sub_8102FF4
+address: '0x08102FF4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_findFirstFrontPanel_8102FF4. Scans along a row from a computed start
+  column, in the object''s facing direction, and returns the first panel that passes a flag filter, or
+  0 if none is found.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attack9PanelChooseState is the only named caller, and it sits in the attack 9 panel-choosing
+    state, so this routine picks the panel for that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102FF4|aiAttack_findFirstFrontPanel_8102FF4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It gets the facing direction, builds a start column from the alliance and a lookup table, then
+    tail-calls object_getFirstPanelInDirectionFiltered with a row and filter taken from the object. The
+    callee's description says it returns the first column passing the filter, or 0.
+open_questions:
+- The exact flag filter in r1 and what the table bytes select are not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

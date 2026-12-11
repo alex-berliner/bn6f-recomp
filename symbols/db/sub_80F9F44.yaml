@@ -1,0 +1,29 @@
+name: sub_80F9F44
+address: '0x080F9F44'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_initVarsAndTargetPlayer_80F9F44. Sets up the enemy attack variables
+  at the start of an AI attack cycle and picks the opposing player as target.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores the AI difficulty tier, clears the init flag, and writes attack duration
+    and boost values into the AI attack vars. It then finds a player on the opposite alliance and stores
+    that object as the target pointer.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It ends by calling object_setAttack0 with attack slot 0xA, which starts the attack action on
+    the object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller ai_attackCycleTick is an enemy AI state machine that cycles through setup turns before
+    attacks. This function is the setup step that runs before those attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9F44|aiAttack_initVarsAndTargetPlayer_80F9F44'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of attack slot 0xA and of the values from sub_80F9FEC, sub_80F9E6C and sub_80F9E58
+  is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

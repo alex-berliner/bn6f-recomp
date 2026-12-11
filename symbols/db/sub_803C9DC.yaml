@@ -1,0 +1,25 @@
+name: sub_803C9DC
+address: '0x0803C9DC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_linkStepInitSession_803C9DC. Starts a link session when status flag 8 is
+  set: clears a 16-byte block, marks it active, stores a pointer to it, runs a setup call, and moves the
+  link step to 4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the step 0 entry in the table dispatched by sub_803C9BE, so it runs as one stage of the
+    wireless link state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C9DC|rfu_linkStepInitSession_803C9DC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It tests flag 8 with rfu_testStatusFlags and returns early if the flag is clear. If set, it
+    zero-fills 16 bytes with ZeroFillByWord, writes 1 to the first byte, stores a pointer to the buffer
+    in the shared block at offset 8, calls sub_8146D20, and writes step value 4 into state offset 3.
+open_questions:
+- The exact meaning of status flag 8, what sub_8146D20 does, and what the 16-byte buffer holds.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_80E7942
+address: '0x080E7942'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_spawnSweepPanelObject_80E7942. Spawns a type 0x62 battle object on a swept
+  panel and copies the panel column, row and alliance facing from the sweeping object.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller, battle_sweepLinePanels, sweeps five panels in a line and calls a per-panel
+    handler on each valid one, which fits a spawn done once per swept panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7942|battle_spawnSweepPanelObject_80E7942'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType4 with type 0x62, then stores the PanelX and PanelY bytes and the AllianceAndDirectionFlip
+    halfword from the caller into the new object.
+open_questions:
+- The exact visual effect of object type 0x62 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

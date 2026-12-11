@@ -1,0 +1,25 @@
+name: sub_80D6D3E
+address: '0x080D6D3E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnPanelTrailRegion_80D6D3E. Spawns a collision region on the
+  object''s current panel to mark a slide trail, or a dimming region when Param1 is 1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_slidingObjectStateUpdate is a state handler for an object sliding across panels
+    while leaving a highlighted trail, which matches a trail-spawning helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6D3E|battleObject_spawnPanelTrailRegion_80D6D3E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When Param1 is not 1, it reads PanelX, PanelY and Element from the object and calls object_spawnCollisionRegion
+    with a fixed flags word. If that call fails (zero flag set), it falls through to loc_80D6D5A, which
+    calls object_spawnDimmingCollisionRegion with the same panel and element values.
+open_questions:
+- The exact meaning of Param1 being 1 and the return convention of object_spawnCollisionRegion, which
+  the code only tests through the zero flag.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

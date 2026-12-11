@@ -1,0 +1,23 @@
+name: sub_8109BB8
+address: '0x08109BB8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiState_switchToScript4_8109BB8. Switches the AI object to script state 4 by
+  writing 4 into its script id field.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores the constant 4 into oAIState_ScriptId of the object in r6 and returns. It
+    does nothing else.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchStateHandler picks one of two AI state handlers using oAIState_ScriptId. This function
+    is one of those two handlers, so it is a script-state switch and not a full behaviour.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109BB8|aiState_switchToScript4_8109BB8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What script state 4 means in game terms for the Falzar AI is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

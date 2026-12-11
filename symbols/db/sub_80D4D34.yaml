@@ -1,0 +1,27 @@
+name: sub_80D4D34
+address: '0x080D4D34'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickTimedStateFrame_80D4D34. Runs one frame of a timed battle object
+  state: sets the no-palette-redraw flag, counts down the lifetime timer, runs the state tick, then updates
+  sprite and collision.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0x7d_80D4C84 is described as a state dispatcher for a battle object with 1 HP
+    and a long timer, with init, middle state, and destruction. This function is the per-frame tick for
+    that middle state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4D34|battleObject_tickTimedStateFrame_80D4D34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets bit 2 in the object flags, clears the final palette, runs the hit-reaction wind-down,
+    runs battle_objectTimerCountdown, then calls sub_801B4D4 with a state table, and finishes with object_updateSprite
+    and object_presentCollisionData. That is the standard per-frame order for a battle object.
+open_questions:
+- The exact meaning of the flag bit 2 and the contents of the state table at off_80D4D60 are not shown
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_8039B60
+address: '0x08039B60'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_fadeOutAndAdvanceStateTick_8039B60. Per-frame battle step that starts
+  a screen fade out when a flag is set, then moves the state byte to 0x14 and runs the battle frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If no fade is active and the eFlags2009F38 bit 8 test passes, it calls SetScreenFade with ids
+    0xc and 0x10 and writes 0x14 to the state byte at [r5,#1]. It always ends by calling battle_stepFrame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Sibling handlers sub_8039B82 and sub_8039B98 share the same shape and are all called from sub_80399CE,
+    so this is one entry in a set of state-specific battle transition ticks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039B60|battle_fadeOutAndAdvanceStateTick_8039B60'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The meaning of the 0x14 state value and of the eFlags2009F38 bit 8 test is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

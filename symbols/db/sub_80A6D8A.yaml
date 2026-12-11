@@ -1,0 +1,39 @@
+name: sub_80A6D8A
+address: '0x080A6D8A'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_loadListEntryScript_80A6D8A. Reads the current entry of a battle
+  object list, stores its id and the matching script pointer in the object state, then advances the list
+  position.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: git log -1 --format=%h -S'Next sub_80A6D8A(' -- cport/src/game
+  result: fec93fb0e
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_runActionSubroutineDispatch_80A6A62 is a per-frame jump-table dispatcher over 19
+    sub-action handlers, so this function is one of those handlers that runs when the object is in its
+    matching action state.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6D8A|battleObject_loadListEntryScript_80A6D8A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battleObject_getFromListPair_80A6E78 to fetch an entry, reads the halfword id at entry+2,
+    stores the low byte at state+5, and stores the script pointer from the table A_off_80A619C at state+0x28.
+    It then calls addToWordAt_80A6E70 with addend 4 to step the list position, and returns 1.
+  refs:
+  - cport/src/game/asm29.c
+readable_c: cport/src/game/asm29.c
+open_questions:
+- The contents of the script table A_off_80A619C and the exact list layout are not in the context, so
+  the meaning of the script is only inferred.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

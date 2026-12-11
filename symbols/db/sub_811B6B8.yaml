@@ -1,0 +1,28 @@
+name: sub_811B6B8
+address: '0x0811B6B8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_showQueuedTextPopup_811B6B8. Clears the object state, loads the
+  next queued text entry into a glyph slot, renders it, and sets up the matching object sprite.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function clears the byte at [r5,#0xa], then calls battle_loadQueuedTextGlyph, text_renderListEntry,
+    and battle_setupObjectSpriteFromEntry in sequence.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_loadQueuedTextGlyph is described as popping one queued text entry for an objects number
+    or text popup and loading its glyph. That matches the queued text flow here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B6B8|battleObject_showQueuedTextPopup_811B6B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It also clears a byte in unk_2037780 at offset 0xc, which suggests it resets a shared flag once
+    the popup is set up.
+open_questions:
+- The exact meaning of the byte in unk_2037780 and of the state written to [r5,#0xa] is not known from
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

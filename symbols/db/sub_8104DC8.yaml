@@ -1,0 +1,30 @@
+name: sub_8104DC8
+address: '0x08104DC8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_snapToFuturePanelTick_8104DC8. Moves the attacker straight to its future
+  panel in one step, updates its position and collision data, then ends the attack after a short timer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first tick it copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls
+    object_setCoordinatesFromPanels and object_updateCollisionPanels. This sets the object's position
+    in one step with no per-frame travel.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets the currently moving flag, clears a flag bit, sets collision region 2 and writes self
+    damage. It then sets StepTimer to 10. When the timer expires it sets anim 0x40 and HitElement to 0x18.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The name follows the existing aiAttack_stepTickAndMoveToFuturePanel naming for future panel
+    moves. Its only listed caller is sub_8104BEA, which is in the same attack dispatch group as sub_8104CC6
+    and sub_8104D5E.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104DC8|aiAttack_snapToFuturePanelTick_8104DC8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether the attack is meant to look like a jump or a warp is not visible in this code, so the name only
+  describes the position change. The caller sub_8104BEA is not described.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

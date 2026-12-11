@@ -1,0 +1,23 @@
+name: sub_80D4C34
+address: '0x080D4C34'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_setPhaseTimerEight_80D4C34. Writes the value 8 into a field at offset
+  8 of the attacking object, probably a phase or timer reset for an attack.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers include ai_attackChargeFrontPanel, a wind-up phase that sets attack fields and a
+    step timer, so this small setter is likely part of the same attack-state setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C34|aiAttack_setPhaseTimerEight_80D4C34'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only stores the constant 8 at offset 8 of r0 and returns, with no other work.
+open_questions:
+- Which field sits at offset 8 and whether it is a timer, a phase index or an element value is not confirmed
+  by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

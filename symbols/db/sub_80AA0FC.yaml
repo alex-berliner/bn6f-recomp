@@ -1,0 +1,23 @@
+name: sub_80AA0FC
+address: '0x080AA0FC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_stateFreeMapObject_80AA0FC. State handler that frees the overworld map object
+  when its state is reached.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The function is identical to the other free wrappers: it calls FreeOverworldMapObject and returns.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_dispatchStep indexes a function table with the state byte and tail-calls the chosen handler,
+    which places this function in that table as the free step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA0FC|ow_stateFreeMapObject_80AA0FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+open_questions:
+- Whether this is the same overworld object type as the other two wrappers, since object_dispatchStep
+  is a general dispatcher.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

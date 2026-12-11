@@ -1,0 +1,24 @@
+name: sub_80FAE60
+address: '0x080FAE60'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_resetCollisionAndDamageState_80FAE60. Resets a battle object''s
+  collision record, damage fields and extra variables, and claims its status list slot.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is battleObject_runTableDrivenAiTick_80F2354, the navi battle object main dispatch,
+    so this is a step in that object's per-state logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAE60|battleObject_resetCollisionAndDamageState_80FAE60'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears flag 0x40, claims status slot 0, refreshes collision data, sets collision region 1,
+    copies the damage and stamina disabler values into the collision record, and clears ExtraVars after
+    resetting its timer and counter. Together these read as a reset of collision and damage state.
+open_questions:
+- The exact game event that triggers this reset is not visible from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

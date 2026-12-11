@@ -1,0 +1,24 @@
+name: sub_80EA11C
+address: '0x080EA11C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnLinkedChildCopyPos_80EA11C. Spawns a type 4 child object and
+  copies the parent''s position, facing, element and alliance into it, linking it back to the parent.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_spawnType4 with type 0x8c, then writes the new object's position, direction, Y,
+    element and alliance fields from the registers holding the parent's values, and stores the parent
+    pointer in RelatedObject1Ptr.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: aiAttack_runTierHandlerStep_80EC39C is an attack step that runs a handler and then leaves the
+    attack state, which fits spawning an attack-related child object from a parent.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EA11C|battleObject_spawnLinkedChildCopyPos_80EA11C'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the 0x8c type and the parameters passed by sub_802CCAE are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

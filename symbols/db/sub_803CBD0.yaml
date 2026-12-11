@@ -1,0 +1,24 @@
+name: sub_803CBD0
+address: '0x0803CBD0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: screen_resetGraphicsAndFadeIn_803CBD0. Resets the graphics state, loads the screen
+  background and music, starts a fade in, and moves the screen to its next state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cb_803CBA6 is a per-frame mode dispatcher that runs this routine as one of its screen handlers,
+    so it is a one-time screen setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CBD0|screen_resetGraphicsAndFadeIn_803CBD0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears the chatbox, applies a palette, resets render info and graphics state, runs the setup
+    step, calls copyData_803CC60 to load graphics, starts music track 0x63, and calls SetScreenFade with
+    slot 8. It then writes state 4 to the mode byte.
+open_questions:
+- The exact screen it belongs to (title, comm, or other overlay screen) is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

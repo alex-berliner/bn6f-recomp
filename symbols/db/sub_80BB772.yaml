@@ -1,0 +1,36 @@
+name: sub_80BB772
+address: '0x080BB772'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickTimedAnimPhase_80BB772. Starts a timed animation on a battle
+  object, then counts its timer down and moves the object to its next action when the timer runs out.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BB772(' -- cport/src/game
+  result: 5d3abded4
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_objectDispatchCurActionPhaseHandler dispatches phase handlers for the object's
+    current action, so this function is one of those per-phase handlers.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB772|battleObject_tickTimedAnimPhase_80BB772'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call (CurPhase is 0) it sets CurPhase to 4, sets the animation to 0x11 and loads
+    a 10-frame timer. On later calls it decrements the timer and, once it is no longer positive, sets
+    CurAction to 0x10 and resets the phase.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What animation 0x11 looks like on screen and what action 0x10 does are not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

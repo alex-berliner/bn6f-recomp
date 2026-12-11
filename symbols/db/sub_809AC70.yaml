@@ -1,0 +1,24 @@
+name: sub_809AC70
+address: '0x0809AC70'
+kind: function
+status: hypothesis
+summary: 'Proposed name: lottery_clearFlagAndRunScript_809AC70. Clears one event flag and then runs a
+  lottery text script from the chatbox.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function clears an event flag taken from [r5+0x78] with ClearEventFlag, loads the TextScriptLottery
+    archive, and calls chatbox_runScript with the script index from [r5+0x74]. It then returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_809AA04, whose readable C note says it ends with a zero result.
+    That is consistent with a step that finishes after the lottery text is shown, but the caller does
+    not name the lottery.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809AC70|lottery_clearFlagAndRunScript_809AC70'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+open_questions:
+- What the flag at [r5+0x78] gates, and what the lottery script shows to the player.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

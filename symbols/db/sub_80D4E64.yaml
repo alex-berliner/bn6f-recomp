@@ -1,0 +1,27 @@
+name: sub_80D4E64
+address: '0x080D4E64'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_startVanishEffectWithShake_80D4E64. Starts a battle object''s vanish
+  effect: spawns a dimming region and panel effects on its panel, shakes the camera, plays a sound, and
+  sets the next phase.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller object_runBattlePhase is a phase dispatcher for vanish, unknown, animation, and kill
+    phases. This function is one of those phase handlers and sets the phase byte to 8 when it finishes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4E64|battleObject_startVanishEffectWithShake_80D4E64'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It returns early if the Param3 byte is zero. Otherwise it picks a colour from a table by alliance
+    and calls object_spawnDimmingCollisionRegion at the object's panel. It then calls battleObject_spawnPanelEffects_801BD3C,
+    camera_initShakeEffect_80302a8 with a 60 frame duration, and PlaySoundEffect with ID 0x12E. Finally
+    it sets CurAnim to 1 and CurPhase to 8.
+open_questions:
+- The meaning of Param3 and the exact effect of the colour table byte_80D4EB4 are not stated in the context.
+  It is not certain whether this is a vanish or a defeat effect.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

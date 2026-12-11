@@ -1,0 +1,27 @@
+name: sub_80D2A14
+address: '0x080D2A14'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_lookupPhaseTiming_80D2A14. Looks up a timing value for the current
+  phase and parameter, packs it with a second constant into one 32-bit word, and returns it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function indexes a halfword table by CurPhase and Param1, indexes a second halfword table
+    by Param1, and returns the first value in the low half and the second value in the high half. The
+    first table holds values such as 0x3C (60), 0x64, 0xA0, and 0xC8. The second table holds 0xA in every
+    entry.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateChargePhase waits 60 frames before signalling ready, which matches the 0x3C entry.
+    battle_crackPanelAttackPhase uses a timed windup before it cracks a panel. Both callers depend on
+    this timing lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2A14|battleObject_lookupPhaseTiming_80D2A14'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- It is not confirmed which half of the packed word is the timing and which is the second value. The meaning
+  of Param1 is not stated.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

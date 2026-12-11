@@ -1,0 +1,24 @@
+name: sub_80F49D4
+address: '0x080F49D4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_getTierValueWithFlagBonus_80F49D4. Reads the difficulty tier value for the
+  current AI attack and adds 30 when the battle object flag word has bits 0xA000 set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_startAiAttackA fills the AI attack-vars struct with the current difficulty tier and calls
+    this function during that setup, so the returned value is a tier-based parameter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F49D4|ai_getTierValueWithFlagBonus_80F49D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls sub_800FE28 on a difficulty tier table entry (dword_80F49F4, bytes 0x1E,
+    0x18, 0x1E, 0x1E) to get a base value, calls object_getFlag, tests the result against 0xa000, and
+    adds 0x1E (30) to the base when any of those bits are set.
+open_questions:
+- What the 0xA000 flag bits mean in game terms, and what the returned value controls in the AI attack.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

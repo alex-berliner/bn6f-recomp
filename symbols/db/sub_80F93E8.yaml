@@ -1,0 +1,29 @@
+name: sub_80F93E8
+address: '0x080F93E8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_pickPanelNearTargetAndReserve_80F93E8. Chooses a panel using the target
+  object, reserves it and starts the move, or ends the attack if the object cannot move or no panel is
+  found'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_tenguDispatchAttack, a TenguMan attack dispatcher, tail-calls this function based on the
+    HitElement byte, so it is one of the attack step handlers for that dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F93E8|aiAttack_pickPanelNearTargetAndReserve_80F93E8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It passes the TargetObjectPtr attack var to a panel chooser callback, and when the result is
+    nonzero it stores the chosen panel, calls object_reservePanel, sets CANNOT_SLIDE and sets HasMoved
+    to 1. When the chooser returns 0 or the object cannot move, it clears HasMoved and calls object_exitAttackState.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The same StepTimer countdown then sets HitElement to 4 as in sub_80F92F0.
+open_questions:
+- The callback's selection rule relative to the target is not visible here, so the words near target are
+  a guess from the target argument.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

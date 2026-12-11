@@ -1,0 +1,28 @@
+name: sub_8103B20
+address: '0x08103B20'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_findPanelNearTargetOrSelf_8103B20. Looks for a usable panel near a target
+  position by testing a few candidate panels, and falls back to the object''s own panel if none passes.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls object_checkPanelParameters on a candidate position built from the byte at
+    offset 0x13, then on the position one step later and one step earlier. It returns early on the first
+    match.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If no candidate passes, the routine loads oBattleObject_PanelX and oBattleObject_PanelY from
+    the object and returns them.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_81036F0 is the only caller, which suggests it is a targeting helper for an AI step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103B20|aiAttack_findPanelNearTargetOrSelf_8103B20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the byte at offset 0x13 and of the fixed value used for the first position is unknown.
+  The name is a guess from the control flow.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

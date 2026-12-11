@@ -1,0 +1,36 @@
+name: sub_80CC3B8
+address: '0x080CC3B8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80CC3B8. Runs the handler for the battle
+  object''s current phase by looking it up in a phase table indexed by CurPhase.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CC3B8(' -- cport/src/game
+  result: 6acee8792
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads CurPhase from the object, indexes a four-entry table of handler addresses,
+    and calls the chosen handler through a register. Its table entries are the phase handlers listed as
+    callees.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_dispatchCollisionPhase_80CC1A0 is the per-frame dispatcher for a collision phase and
+    reaches this routine to advance the object's phase logic each frame.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC3B8|battleObject_dispatchCurPhaseHandler_80CC3B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact list of phases in the table beyond the four named callees is not visible in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

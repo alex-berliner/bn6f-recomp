@@ -1,0 +1,24 @@
+name: sub_80FFEC0
+address: '0x080FFEC0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnObjectsThenCountdown_80FFEC0. Runs an attack step that spawns panel
+  attack objects once, then counts a timer down before advancing the hit element.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackHitElementBranchTable dispatches to this function as one of four attack-state handlers
+    selected by the HitElement byte.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFEC0|aiAttack_spawnObjectsThenCountdown_80FFEC0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call (AttackElement is zero) it sets AttackElement to 4, calls sub_8100106 to spawn
+    objects, and sets StepTimer to 30. On later calls it decrements StepTimer and, when it runs out, writes
+    0xC to HitElement to move to the next attack state.
+open_questions:
+- The meaning of the 30-tick wait and the 0xC follow-up state is not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

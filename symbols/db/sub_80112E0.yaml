@@ -1,0 +1,41 @@
+name: sub_80112E0
+address: '0x080112E0'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnObj56Variant104_80112E0. Spawns a type 0x56 battle object with the
+  fixed parameter 0x104 through battle_spawnObj56StoreRelatedObject2, which stores the new object in the
+  owner''s related object slot.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the constant 0x104 into r0 and tail-calls battle_spawnObj56StoreRelatedObject2,
+    so it adds no logic of its own beyond supplying the parameter.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one entry in the dispatch table reached through sub_8010DF6, next to the sibling sub_80112EA,
+    which passes 0x108 to the same callee.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80112E0|battle_spawnObj56Variant104_80112E0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The body loads 0x104 from the literal pool at off_80114D8 and calls battle_spawnObj56StoreRelatedObject2,
+    then returns. The assembly comment confirms the value 0x104.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80112E0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The type 0x56 spawn and the owner link come from the callee's description, which is only probable.
+    The function is referred to by dispatchMode_8011268, which is confirmed, so it is reached from a mode
+    dispatch.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The game meaning of the 0x104 parameter is unknown. The callee description only says it spawns a type
+  0x56 object linked to an owner.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

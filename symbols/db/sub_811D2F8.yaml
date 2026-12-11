@@ -1,0 +1,30 @@
+name: sub_811D2F8
+address: '0x0811D2F8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_initVariantSpriteDecompress_811D2F8. Sets up an object''s sprite for a
+  variant chosen by its byte at +5, decompressing the sprite graphics with LZ77 when the table entry flags
+  it, then sets animation, palette, priority, position and flip.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_initVariant calls this routine as one of several per-variant setup routines, so it is
+    one variant's init path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D2F8|object_initVariantSpriteDecompress_811D2F8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It writes type byte 0x23, indexes a table of sprite pointers by the byte at +5, and branches
+    on the high bit of the table word to run SWI_LZ77UnCompReadNormalWrite8bit into a buffer before the
+    sprite is set up.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It then runs the standard sprite setup chain (initGuiSprite, animation, no shadow, palette,
+    priority, sub-record fields, coordinates) and finally sets flip from the byte at +6.
+open_questions:
+- Which object type and which sprite table entries this covers is not shown in the context, so the exact
+  game role of the seven sprite pointers is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

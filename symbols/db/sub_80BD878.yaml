@@ -1,0 +1,24 @@
+name: sub_80BD878
+address: '0x080BD878'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_phaseDelayThenAdvance_80BD878. Runs a timed wait phase: on first
+  entry it starts a 40-frame timer, then when the timer runs out it sets the action to 8 and clears the
+  phase'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchCurPhase tail-calls this handler based on oBattleObject_CurPhase, so it is one
+    phase of the battle object state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD878|battleObject_phaseDelayThenAdvance_80BD878'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it sets PhaseInitialized to 4 and Timer to 0x28. On later calls it decrements
+    the timer and, once it is no longer positive, writes CurAction 8 and clears CurPhaseAndPhaseInitialized.
+open_questions:
+- What action 8 represents and what the phase is waiting for are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

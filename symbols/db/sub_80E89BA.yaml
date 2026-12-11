@@ -1,0 +1,29 @@
+name: sub_80E89BA
+address: '0x080E89BA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_mirrorRelatedSpriteOrDestroy_80E89BA. Copies the position, palette,
+  flip, mosaic and alpha of a related object onto this one, or destroys this object when the battle is
+  over or its state has changed.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t4_0x74_80E8938 is described as making a battle object copy the sprite of its related object,
+    run one more state, and then free the object, which matches the copy-then-destroy path in this function.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E89BA|battleObject_mirrorRelatedSpriteOrDestroy_80E89BA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function copies a 0x34-byte block from RelatedObject1Ptr, copies the final palette, flip
+    and alpha/mosaic values, and then either returns when CurAction matches Param2 or sets the state to
+    CUR_STATE_DESTROY.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It first checks battle_isBattleOver, and if the battle has ended it skips the copy and goes
+    straight to clearing ExtraVars and setting the destroy state.
+open_questions:
+- The exact meaning of the 0x34-byte block and of the Param2 comparison is not clear from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

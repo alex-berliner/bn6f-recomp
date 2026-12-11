@@ -1,0 +1,37 @@
+name: sub_80CD91E
+address: '0x080CD91E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_setupCustomSpawn_80CD91E. Sets up a custom battle object on spawn:
+  loads its sprite and animation, plays a sound, sets HP, builds its collision data, or removes it when
+  a related object is blocked.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CD91E(' -- cport/src/game
+  result: 6acee8792
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0x4b_80CD8EC runs a setup routine for custom battle objects, and this function is that setup
+    path, so it fits as the setup step.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD91E|battleObject_setupCustomSpawn_80CD91E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a sprite with a fixed ID, sets the animation, creates and presents collision data,
+    then sets CUR_STATE_UPDATE; the other branch spawns an effect and frees memory.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The meaning of the fixed sprite ID 0x23 and sound 0x94 and the role of the related object is not known
+  from context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

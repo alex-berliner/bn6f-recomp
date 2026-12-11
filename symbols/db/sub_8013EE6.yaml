@@ -1,0 +1,35 @@
+name: sub_8013EE6
+address: '0x08013EE6'
+kind: function
+status: probable
+summary: 'Proposed name: battle_setStatusEffectTimer_8013EE6. Sets the status effect timer of a battle
+  object to 300 frames.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 99d6513c1; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8013EE6(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the object's CollisionDataPtr and stores the constant 0x12C (300) into the
+    StatusEffectTimer field of that collision data. The C comment also states 300 frames.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchNaviBattleEffectHandler_8013E58 calls this function as one of its navi effect
+    handlers, which fits a status effect that lasts for a set time.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013EE6|battle_setStatusEffectTimer_8013EE6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2_8012BA2.c
+open_questions:
+- The context does not show which status effects use this timer or how the timer is counted down.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)

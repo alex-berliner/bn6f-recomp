@@ -1,0 +1,25 @@
+name: sub_80AAE36
+address: '0x080AAE36'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_hasUnrecordedDropChip_80AAE36. Returns 1 if any droppable chip (flag 0x08
+  in its data) is missing from the recorded chip bitmap, otherwise 0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_rollRandomChipDrop returns 0xFFFF when this function returns 0, so a return of 1 means
+    a drop candidate still exists.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAE36|battle_hasUnrecordedDropChip_80AAE36'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop runs over chip IDs 1 to 0x13F, calls getChip8021DA8 for each, tests flag bit 0x08 at
+    offset 9, then tests the matching bit in the unk_2036750 bitmap and returns 1 on the first flagged
+    chip whose bit is clear.
+open_questions:
+- The exact meaning of the bitmap at unk_2036750 (owned, seen, or already dropped) is not shown in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

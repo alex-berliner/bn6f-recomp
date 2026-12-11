@@ -1,0 +1,30 @@
+name: sub_811805C
+address: '0x0811805C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_beastSp_scaleUpPhaseTick_811805C. Grows the Beast-SP sprite in steps until
+  it reaches full scale, then sets the next phase and timer and refreshes the submenu row.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_beastsp_dispatchToPhaseHandler_8117FC4 is the Beast-SP phase dispatcher, and
+    this routine is one of its six sub-handlers selected by the actor's CurPhase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811805C|battle_beastSp_scaleUpPhaseTick_811805C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine adds 0x30 to the scale byte at r5+0x12 each frame, capped at 0xFF, and calls sprite_setScaleParameters.
+    When the scale hits 0xFF it sets a timer of 0x10 and writes a new phase byte. The paired local block
+    at loc_8118098 subtracts 0x30 down to 0x40 and then makes the sprite unscalable, so the pair is a
+    scale-up and scale-down cycle.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: At the end of the scale-up, the routine reads sSubmenu fields and chooses the next phase (1
+    or 0x23) based on a row bounds check, which ties the animation to submenu row selection.
+open_questions:
+- The exact meaning of phase values 1 and 0x23, and whether the scale-up is an entry animation or a selection
+  highlight, is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

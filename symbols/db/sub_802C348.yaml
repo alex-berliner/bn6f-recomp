@@ -1,9 +1,9 @@
 name: sub_802C348
 address: '0x0802C348'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_resetChipSelectStateByte_802C348. Zeroes a single state byte at offset 5 of a struct
-  passed in r5 and returns 0 with flags set.'
+status: probable
+summary: 'Proposed name: battle_resetChipSelectStateByte_802C348. Clears the byte at offset 5 of the struct
+  pointed to by r5 to zero and returns r0 = 0 with the zero flag set.'
 interface: void sub_802C348(void* r5); // clears *(u8*)(r5+5); returns r0 = 0 with NZ flags set
 details: 'Three-instruction helper: writes 0 to the byte at offset 5 of the structure whose pointer arrives in r5,
   then returns. The final "mov r0,#0" doubles as the return value (always 0) and sets the NZ flags, which callers
@@ -60,6 +60,25 @@ evidence:
     set. It does nothing else.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly is three instructions: mov r0, #0, strb r0 to [r5,#5], and mov pc, lr. The C matches
+    this exactly.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C348' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It has no callees, so its effect is only the single byte write and the return value.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_initChipSelect_802BD60 is described as initializing chip-select state, which
+    supports a reset helper for that state, but the struct in r5 is not confirmed to be that state.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -78,6 +97,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:
 - battles1

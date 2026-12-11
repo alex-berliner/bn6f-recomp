@@ -1,0 +1,24 @@
+name: sub_80D2A68
+address: '0x080D2A68'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_playBombHitAndClear_80D2A68. Spawns a bomb hit effect at the object,
+  plays the hit bomb sound, clears its collision region and severs its linked self pointer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_tickHandleDamageAndDispatch runs damage handling and tears down collision and hit-effect
+    objects each frame, which fits a teardown step after the object takes a hit or is defeated.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2A68|battleObject_playBombHitAndClear_80D2A68'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function spawns an effect object, plays the SOUND_HIT_BOMB_1 sound, clears the collision
+    region, calls battle_clearLinkedExtraSelfPtr, zeroes an extra var and calls sub_80E5B6E. Together
+    these are a visual and audio effect followed by cleanup.
+open_questions:
+- Whether this runs on every hit or only on defeat, and what sub_80E5B6E does.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_3006DA4
+address: '0x03006DA4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_dispatchTileCmdHandler_3006DA4. Dispatches a tile command to a handler
+  chosen by the opcode byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads the opcode at offset 1, multiplies it by 4, and uses it to index a word table. It then
+    calls the selected entry with bx. Entry 0 is empty and the others point to sub_3006DC8 or chatbox_applyRowOffsets.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_3006A5E, which also calls the tile command helpers sub_3006C8E and sub_3006CA8,
+    so it is probably the dispatch point of a command interpreter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006DA4|sprite_dispatchTileCmdHandler_3006DA4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm38.s'
+open_questions:
+- The sprite prefix is a guess. The callee chatbox_applyRowOffsets suggests the same command format may
+  be shared with chatbox scripts, and sub_3006DC8 is unnamed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)

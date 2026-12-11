@@ -1,0 +1,24 @@
+name: sub_812AC80
+address: '0x0812AC80'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_stepHandleCancelDisconnect_812AC80. Per-frame link step that shows a disconnect
+  message, stops the wireless adapter when needed, and starts a screen fade when the player presses B
+  or A.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_stepDispatchByEntityArg2 calls it as one of its per-entity handlers selected by the byte
+    at [r5,#2].
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AC80|link_stepHandleCancelDisconnect_812AC80'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls rfu_REQ_stopMode and rfu_waitREQComplete, runs a chatbox script (0x24 or 0x30), and
+    checks the JOYPAD_B and JOYPAD_A buttons before starting a SetScreenFade.
+open_questions:
+- The exact trigger for the disconnect path and what sub_8132614 and sub_803C612 do are not fully known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

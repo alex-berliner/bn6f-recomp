@@ -1,0 +1,42 @@
+name: sub_80B8406
+address: '0x080B8406'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_departAndDestroyStep_80B8406. Final step of a battle object: starts
+  an animation, counts down, then hides the object, runs a follow-up call and marks the object for destruction.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80B8406(' -- cport/src/game
+  result: b2e7974f5
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first tick it clears RelatedObject1Ptr, sets the animation to 4, sets the timer to 5,
+    and moves the phase to 4.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer runs out, it clears header flag 0x02, calls battle_setObjectStateActionPhase8
+    with the ExtraVars value, and writes CUR_STATE_DESTROY to the state word.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_80B829C, which has no description, so the role of this step in
+    the wider chain is not confirmed.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8406|battleObject_departAndDestroyStep_80B8406'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The name reflects the code's destroy and hide behaviour. Its exact role in the battle flow depends on
+  sub_80B829C, which is unnamed, and the purpose of battle_setObjectStateActionPhase8 is not clear.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

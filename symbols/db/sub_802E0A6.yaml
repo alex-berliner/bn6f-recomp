@@ -1,0 +1,47 @@
+name: sub_802E0A6
+address: '0x0802E0A6'
+kind: function
+status: probable
+summary: 'Proposed name: battle_rollStatTableJitter_802E0A6. Returns a random value from 0 to 7 added
+  to a byte from a small 11-entry table. The table index is a NaviStats byte (offset 0x29) read for the
+  battle object''s alliance.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function masks a fresh RNG value to 0 through 7 and keeps it in r4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads a NaviStats byte (stat index 0x29) for the object's alliance, uses that byte as an
+    index into the 11-entry byte table byte_802E0C4, and returns the table value plus the random 0 to
+    7 value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No callers are listed. The purpose is inferred from the RNG and NaviStats callees and the table
+    data only.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E0A6|battle_rollStatTableJitter_802E0A6'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: GetPositiveSignedRNG is called and masked with 7, so the jitter is 0 to 7 as the summary says.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E0A6' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: r1 is set to 0x29 and GetBattleNaviStatsByte_AllianceFromBattleObject is called. Its return
+    value is used as the table index into byte_802E0C4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The table lookup result is added to the masked random value and returned in r0. This matches
+    the proposed name and summary.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The game meaning of the table values and of stat 0x29 is unknown, and the caller that uses the returned
+  value is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

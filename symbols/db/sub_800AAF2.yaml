@@ -1,9 +1,9 @@
 name: sub_800AAF2
 address: '0x0800AAF2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: initNewGame_clearFirstEntryPair_800AAF2. Zero-argument wrapper that tail-calls sub_800AAFC
-  with r0 = 0 and passes its r2/r3/r4 results straight back to the caller.'
+status: probable
+summary: 'Proposed name: initNewGame_clearFirstEntryPair_800AAF2. Clears entry 0 of the two parallel tables
+  by calling clearIndexEntryPair_800AAFC with index 0, as part of new-game initialization.'
 interface: void sub_800AAF2(void); // calls sub_800AAFC(0); returns callee's r2/r3/r4, preserves r3/r4 from the
   wrapper's perspective
 details: 'Two-instruction thunk: pushes lr, sets r0 = 0, calls sub_800AAFC (which likely
@@ -68,6 +68,26 @@ evidence:
     0x28-byte entry of two parallel tables with 0xFFFFFFFF.
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly sets r0 to 0 and calls clearIndexEntryPair_800AAFC, then pops pc. It touches no
+    other registers, so r2 to r4 pass through unchanged.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AAF2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The confirmed callee fills one 0x28-byte entry, chosen by index, in each of two tables with
+    0xFFFFFFFF. Index 0 therefore clears the first entry pair.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The confirmed caller initNewGameData_8004DF0 resets save-dependent state to a fresh-save baseline,
+    which gives the new-game context in the name.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -90,6 +110,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle

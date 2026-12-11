@@ -1,0 +1,24 @@
+name: sub_811CF94
+address: '0x0811CF94'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickWaitFieldToState8_811CF94. Decrements a wait counter at offset
+  0x12 and, when it hits zero, sets the state byte at offset 8 to 8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code is the same shape as sub_811CF44 but uses the counter at [r5,#0x12] instead of [r5,#0xc],
+    then writes 8 to [r5,#8] when the counter reaches zero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_runStateHandler dispatches to this routine through its state handler table, so it is
+    one of the per-state tick steps of the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CF94|battleObject_tickWaitFieldToState8_811CF94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The meaning of the second counter field at 0x12 and the exact game action that ends the wait are not
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

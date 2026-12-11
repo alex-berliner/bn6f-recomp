@@ -1,0 +1,31 @@
+name: sub_80CFB2C
+address: '0x080CFB2C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_destroyAndSpawnFx_80CFB2C. Tears down a battle object when it is
+  destroyed. It frees its collision and panel reservation, unlinks it from the state list, and spawns
+  destroy effects chosen by its flags.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears the collision region, releases the panel reserved at FuturePanelX and FuturePanelY,
+    dispatches destroy events, and removes the object from the battle state list. These are standard teardown
+    steps.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Flag 0x8000 selects the effect path. Flag 0x300000 spawns a type 4 effect with spawn attributes.
+    Otherwise a blink step runs, or random-offset effect objects are spawned with a sound. Afterwards
+    it clears flag 2 and sets the state to CUR_STATE_DESTROY.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80CFA18 calls it, and its callees name the destroy and effect-spawn steps that this function
+    uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFB2C|battleObject_destroyAndSpawnFx_80CFB2C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The name sub_80CFA18 is not known, so it is unclear which destroy path calls this function. The meaning
+  of flags 0x8000 and 0x300000 is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

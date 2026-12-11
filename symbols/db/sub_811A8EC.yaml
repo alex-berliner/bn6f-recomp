@@ -1,0 +1,22 @@
+name: sub_811A8EC
+address: '0x0811A8EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_resetScaleAndUnscalable_811A8EC. Resets a sprite''s scale counter and
+  marks it as unscalable'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine is a thin wrapper that tail-calls sprite_clearScaleCounterAndMakeUnscalable_804668A
+    and does nothing else.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_811A858, the same routine that calls sub_811A8D0, so it is a reset
+    step in the same sprite setup sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A8EC|sprite_resetScaleAndUnscalable_811A8EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

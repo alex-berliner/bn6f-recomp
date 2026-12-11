@@ -1,0 +1,23 @@
+name: sub_80A9A96
+address: '0x080A9A96'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_freeOverworldObjectState_80A9A96. Frees an overworld map object when a
+  sprite animation state machine reaches its end state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body is the same single call to FreeOverworldMapObject, wrapped in push lr and pop pc.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_dispatchAnimStateHandler calls the handler chosen by the object's state field, so this
+    function is one selectable state handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9A96|sprite_freeOverworldObjectState_80A9A96'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+open_questions:
+- The byte table that follows the function looks like animation or script data, and it is not clear which
+  object type it belongs to.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

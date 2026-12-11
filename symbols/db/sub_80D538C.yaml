@@ -1,0 +1,26 @@
+name: sub_80D538C
+address: '0x080D538C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80D538C. Initializes a new battle object
+  by placing it on its panel, loading its sprite and animation, and setting up its collision data, or
+  freeing it if collision setup fails.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0x80_80D535C is a per-frame state machine with working and destroy states. This
+    function is the setup step that ends by writing CUR_STATE_UPDATE, so it acts as the entry state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D538C|battleObject_initSpriteAndCollision_80D538C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_setCoordinatesFromPanels, sprite_load, sprite_setAnimation, sprite_setPalette
+    and sprite_setFlip in turn, which is typical object setup. If object_createCollisionData returns zero,
+    it calls object_freeMemory and exits. Otherwise it calls object_setupCollisionData and object_presentCollisionData.
+open_questions:
+- The exact meaning of the 0xa00000 Z value and the sprite load arguments (0x80, 0x10, 5) is not shown
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

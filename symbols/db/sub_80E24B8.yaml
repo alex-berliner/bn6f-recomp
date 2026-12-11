@@ -1,0 +1,26 @@
+name: sub_80E24B8
+address: '0x080E24B8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnPanelLinkedChild_80E24B8. Spawns a type 4 child battle object
+  on a panel, copying element and alliance from the parent object.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType4 with type 0x1C, then stores panel X, panel Y, element,
+    a related object pointer and the alliance read from the parent object (r5) into the new object.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It also stores two extra fields from r6 and r7, which are passed in as parameters, and returns
+    early if the spawn fails.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller, sub_802CCAE, has no description, so the context of the spawn is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E24B8|battleObject_spawnPanelLinkedChild_80E24B8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_802CCAE has no description, so it is unclear which effect this child object represents.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

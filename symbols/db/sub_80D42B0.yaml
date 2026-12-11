@@ -1,0 +1,25 @@
+name: sub_80D42B0
+address: '0x080D42B0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_setTimerFromParamTable_80D42B0. Resets the object''s animation index
+  and sets its phase, loading a timer value from a byte table indexed by the object''s Param1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function clears CurAnim, reads Param1, uses it as an index into the byte table at dword_80D42C8,
+    stores the result in Timer2, and sets the phase word to 0xC. It is a small state setup routine with
+    no spawning or collision calls.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_80D41FC, which also has no description, so the game-level purpose
+    of the timer is not known from the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D42B0|battleObject_setTimerFromParamTable_80D42B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the Param1 table values control in game (for example a fuse, blink or hold duration) and which
+  object types use this setup.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

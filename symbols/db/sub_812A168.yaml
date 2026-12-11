@@ -1,0 +1,29 @@
+name: sub_812A168
+address: '0x0812A168'
+kind: function
+status: hypothesis
+summary: 'Proposed name: elink_initCommScreenAfterFade_812A168. Once the screen fade ends, sets up the
+  link communication screen: link state, packed screen ID, scene init, and the next main-loop step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It returns early while IsScreenFadeActive reports a fade is running. Once the fade is done,
+    it calls sub_803DCD8 with a link-state constant and e_packScreenNaviId, then stores the result in
+    byte_2023BC0.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls initAreaScene with 0, writes 0x28 into the main jumptable index byte, and sets a state
+    halfword to 4, which looks like a hand-off to the next screen state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_812A14C, which also refers to it. The callees (link state setup,
+    screen ID packing, scene init) all fit a link screen entry.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A168|elink_initCommScreenAfterFade_812A168'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- The exact screen identity behind jumptable index 0x28 and the meaning of the constant passed to sub_803DCD8
+  are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

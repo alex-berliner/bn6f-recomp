@@ -1,0 +1,27 @@
+name: sub_812A27C
+address: '0x0812A27C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: linkScene_tickWirelessStateMachine_812A27C. Each frame, advances the wireless
+  link connection and runs the handler for the current link state, such as restarting a transfer or starting
+  a dialog.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function first calls t3_rfuCheckAndSpinUpdate, then indexes a nine-entry handler table with
+    the state byte at r5 offset 0xc. The table includes rfu_restartLinkTransfer, screens3_initScreen and
+    npc_dialogBranchStep.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_812A224, the link scene dispatcher. Its callees are mostly RFU and link
+    related, and t3_rfuCheckAndSpinUpdate polls the wireless connection update. Together these show a
+    per-frame wireless link state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A27C|linkScene_tickWirelessStateMachine_812A27C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- The purpose of each of the nine state handlers is only partly known. sub_812A2B4, sub_812A2EC, sub_812A350,
+  sub_812A3FC and sub_812A494 have no descriptions.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_80DE38C
+address: '0x080DE38C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnEffectIfFlagged_80DE38C. Spawns a type-0 effect object tagged
+  with a value taken from two bytes of the object, but only when the flag passed in r0 is set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_stepSlideMovement runs when a slide finishes and triggers an arrival action, and sub_80DE1F4
+    also calls this function, so it likely spawns a finish or arrival effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE38C|battleObject_spawnEffectIfFlagged_80DE38C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function returns at once when r0 is zero. Otherwise it builds a tag from the XOR of bytes
+    0x16 and 0x17, shifts it left by 8, ORs in 2, and calls spawn_t1_0x0_EffectObject.
+open_questions:
+- The exact effect shown and what the two object bytes mean are not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

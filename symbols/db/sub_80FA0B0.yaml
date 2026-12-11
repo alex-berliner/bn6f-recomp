@@ -1,0 +1,25 @@
+name: sub_80FA0B0
+address: '0x080FA0B0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_lungeAttackDispatchStep_80FA0B0. Runs the current lunge attack step, picking
+  one of three step handlers by the object''s hit element index.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads a jump table keyed by the byte at oAIAttackVars_HitElement and calls the selected handler
+    through bx r1. The three table entries are ai_lungeAttackStep, ai_attackStepAdvance and ai_waitAttackDuration.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: spawn_illusionObject forwards to spawnIllusionObject_80E33FA and is listed as referring to this
+    function. The callees are all lunge-phase attack steps, so this is a per-element dispatcher for that
+    attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA0B0|ai_lungeAttackDispatchStep_80FA0B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of each hit element index is not given in the context, so the lunge label for the
+  whole table is inferred from the callee names.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

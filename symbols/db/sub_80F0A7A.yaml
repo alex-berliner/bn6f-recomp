@@ -1,0 +1,27 @@
+name: sub_80F0A7A
+address: '0x080F0A7A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnAdjacentRegionStep_80F0A7A. On first entry, spawns an adjacent
+  collision region and a front-panel effect with a sound, then counts down a timer and switches the hit
+  element to 8 when it runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first-entry branch sets AttackElement to 4, sets the animation to 0x11, loads StepTimer
+    with 20, then calls ai_spawnAdjacentCollisionRegion and spawn_effectAtFrontPanel and plays sound 0xB0.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Later calls decrement StepTimer and, when it is no longer positive, store 8 into HitElement,
+    which hands off to the next attack step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller sub_80F09B8 has no description, so the attack it belongs to is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0A7A|aiAttack_spawnAdjacentRegionStep_80F0A7A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which attack sub_80F09B8 belongs to and what the spawned region represents in game terms are not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

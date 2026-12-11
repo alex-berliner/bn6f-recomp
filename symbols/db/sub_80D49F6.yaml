@@ -1,0 +1,28 @@
+name: sub_80D49F6
+address: '0x080D49F6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_spawnAttackAtFrontPanel_80D49F6. Spawns a temporary attack object on the panel
+  directly in front of the attacker, facing its direction.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_getFrontDirection, then scales the result by 3 and adds PanelX. Together with PanelY
+    this builds a packed panel coordinate for the spawn point.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Passes that position to battle_spawnType7AWithAlliance, which spawns object type 0x7A and copies
+    the alliance and direction of the source object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from ai_tieredAttackStep, an enemy AI attack step that spawns a temporary attack at the
+    actor's position.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D49F6|ai_spawnAttackAtFrontPanel_80D49F6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The panel offset formula is inferred from the arithmetic. The exact placement rule for the 0x7A object
+  is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

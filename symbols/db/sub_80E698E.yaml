@@ -1,0 +1,30 @@
+name: sub_80E698E
+address: '0x080E698E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_pickRandomSpawnPanel_80E698E. Collects the valid target panels for a spawn
+  in front of the object, then picks one at random and returns its packed position.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleSpawnTimedAttackProjectile calls this function while it sets up a projectile spawn, so
+    the returned panel most likely is the spawn target.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E698E|battle_pickRandomSpawnPanel_80E698E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function runs two passes of object_checkPanelParameters over a per-alliance table, plus
+    a search along the front direction with object_getFirstPanelInDirectionFiltered. Each passing panel
+    is stored in a small local array.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It then calls GetPositiveSignedRNG and divides by the candidate count (svc 6) to choose one
+    stored entry, and returns that entry's packed coordinates and a second value. If no panel passes,
+    it returns 0.
+open_questions:
+- Exactly which panels count as valid for the projectile, and what the two returned values mean for the
+  caller, are not visible in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

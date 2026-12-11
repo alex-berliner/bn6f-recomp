@@ -1,0 +1,24 @@
+name: sub_8031302
+address: '0x08031302'
+kind: function
+status: hypothesis
+summary: 'Proposed name: camera_scrollHalfDeltaStep_8031302. Scrolls the camera by half of the computed
+  scroll delta, with the delta negated, using a fixed zero base offset'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is checkCollision_8030b6a, which works on the overworld player position and
+    region table, so this is a camera step used during overworld movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031302|camera_scrollHalfDeltaStep_8031302'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It gets a delta from camera_computeScrollDelta_8030E8C, shifts the X value right by one and
+    negates and shifts Y, then passes the result to camera_moveByDelta_80310B0 with r4 set to -0x20 and
+    r5 set to 0.
+open_questions:
+- The exact direction and the reason for the half-step scaling are not clear from this context alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

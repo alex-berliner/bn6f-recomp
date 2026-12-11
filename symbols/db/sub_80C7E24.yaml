@@ -1,0 +1,37 @@
+name: sub_80C7E24
+address: '0x080C7E24'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_updateAndDestroyOnHit_80C7E24. Per-frame update that bursts a battle
+  object into particles and destroys it when it has hit something, otherwise runs its action and refreshes
+  its sprite and collision.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C7E24(' -- cport/src/game
+  result: 5b46f4fa0
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If the collision data's FlagsFromCollision is nonzero, the code spawns a random particle burst,
+    clears the collision region, decrements the extra-vars counter, and sets the state to DESTROY. Otherwise
+    it calls the action handler from the action table, then object_updateSprite and object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0x1d_80C7D78 is a state dispatcher that calls this routine for its active state and uses
+    the generic destroy path for state 2, which fits a hit-triggered destroy step.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7E24|battleObject_updateAndDestroyOnHit_80C7E24'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact meaning of the extra-vars counter that gets decremented is not clear from this function alone.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

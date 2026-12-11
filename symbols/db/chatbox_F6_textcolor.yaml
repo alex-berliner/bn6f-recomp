@@ -1,9 +1,11 @@
 name: chatbox_F6_textcolor
 address: '0x08041DBC'
 kind: function
-status: hypothesis
-summary: Copies one 32-byte block of graphics data into the chatbox scratch buffer, choosing the source by a flag
-  byte, then moves the script cursor forward 3 bytes.
+status: probable
+summary: Script command handler that copies one 32-byte block into chatboxTileRowScratchBuf. If the flag
+  byte at script offset 1 is zero, the source is row N of chatboxTextPalettes (N from script offset 2,
+  times 32). Otherwise the source is a pointer read from the chatbox state block at 0x4C plus 4 times
+  that index. It then advances the script pointer by 3 and returns 1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -20,6 +22,21 @@ evidence:
     link is weak, since the caller's own description only covers the zero-fill of the work area.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_F6_textcolor' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: If the flag byte at r4+1 is zero, the code shifts the index at r4+2 left by 5 (times 32), adds
+    the palette table base, and copies 0x20 bytes to the scratch buffer through CopyByEightWords.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_F6_textcolor' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: If the flag is nonzero, the code shifts the index left by 2, adds 0x4C, loads a word from the
+    chatbox block at r5, and copies 0x20 bytes from that address. This source is a pointer, not a table
+    row, which the summary does not mention.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The routine ends with add r4, #3 and returns 1, so the script cursor advances 3 bytes. CopyByEightWords
+    is confirmed as a byte-size copy wrapper, which matches the 0x20 size.'
 open_questions:
 - What the 32-byte blocks hold. A 32-byte block is the size of one 4bpp 8x8 tile, so the name textcolor may refer
   to a tile or palette row used for text color, but the code alone does not show it. The contents of dword_86B7AA0
@@ -31,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

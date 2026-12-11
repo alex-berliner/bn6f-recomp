@@ -1,0 +1,32 @@
+name: sub_810E6F6
+address: '0x0810E6F6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_moveObjectToTargetPanel_810E6F6. Moves the attacking object from its
+  current panel to the stored target panel, updates its position and collision, spawns panel effects,
+  releases old panel reservations, and advances the attack phase.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine reads the target panel X and Y from the AI vars area at offsets 0x75 and 0x76 of
+    the object, writes them into the object's PanelX and PanelY, then calls object_setCoordinatesFromPanels
+    and object_updateCollisionPanels. That is the standard sequence for moving an object to a new panel.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It spawns a panel effect at the old position, spawns a hit effect at the new position, and releases
+    the reserved panels at both the old and the new position. Those steps match a move with a visual effect
+    that frees the panels it used.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchAttackByType calls this routine as one of its per-type attack steps. It finishes
+    by loading the step timer from ScratchVar and setting HitElement to 0x1c, which hands control to the
+    next attack phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E6F6|aiAttack_moveObjectToTargetPanel_810E6F6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- It is not clear whether the attack is a jump or a teleport, and the meaning of the 0x1c phase value
+  is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,9 +1,10 @@
 name: chatbox_80421D8
 address: '0x080421D8'
 kind: function
-status: hypothesis
-summary: 'Script command that opens a new text slot: it copies a 3-byte chunk into a fresh chatbox text buffer,
-  ends it with a 0xE5 marker, and saves the script''s return position so the text can continue from that slot.'
+status: probable
+summary: 'Script command that opens a new text slot: it copies 3 bytes from a script-chosen source into
+  the next free 64-byte chatbox text slot, ends it with a 0xE5 marker, points the cursor at that slot,
+  and saves the script return position (after the operand) per script depth.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -21,6 +22,22 @@ evidence:
     them, so it is a script opcode handler, not a helper.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80421D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The source pointer is loaded from r5 plus the operand byte at r4+2 plus 0x4c, so the script
+    operand chooses the source. The destination is chatboxTextSlots plus the slot counter at r5+0x64 shifted
+    left by 6, which gives 64-byte slots.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80421D8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CopyBytes is called with a count of 3, and 0xE5 is stored at dest+3 as the end marker. The slot
+    counter is then incremented, which matches the claim of opening a fresh slot.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The return position r4+3 is stored at r5 + 0x140 + (depth-1)*4, after TextScriptDepth is incremented.
+    That is the per-depth save of the script position. The routine then sets r4 to the new slot and returns
+    1.
 open_questions:
 - The meaning of the 0xE5 marker and the exact role of the source table at offset 0x4c are not confirmed. The return
   position at offset 0x140 is probably popped by a matching return opcode, but that handler is not in the context.
@@ -31,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

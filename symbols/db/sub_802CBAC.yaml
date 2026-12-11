@@ -1,0 +1,27 @@
+name: sub_802CBAC
+address: '0x0802CBAC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_dispatchPhaseSubState_802CBAC. Reads a sub-state index from the current
+  object and calls the matching one of three state handlers.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updatePhaseState runs one update tick of the battle sub-state machine and calls this
+    function, so this function is the dispatch step inside that machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CBAC|battle_dispatchPhaseSubState_802CBAC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the byte at [r5+1] as an index into a three-entry pointer table and calls
+    the selected handler with blx-style call through lr.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The handlers are battle_spawnKindEffect40AtObjectPos, sub_802CBF2 and object_stateDelayTick.
+    Each is a state step that advances a state or waits, which matches a state dispatcher.
+open_questions:
+- The handler at sub_802CBF2 is unnamed, so the full set of sub-states is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,9 +1,10 @@
 name: dispatch_808A028
 address: '0x0808A028'
 kind: function
-status: hypothesis
-summary: Runs the state handler for an object from the off_808A048 table, passing the object's data pointer and
-  a pointer taken through the toolkit, then returns the handler's result as flags.
+status: probable
+summary: Runs the state handler for the object's current state, taken from the byte at offset 0, using
+  the table off_808A048. It passes the object's data pointer (offset 4) in r7 and the pointer at [[toolkit
+  + 0x3C] + 0x18] in r6, then returns the handler's result as flags.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -27,6 +28,27 @@ evidence:
     and the shared pattern with dispatch_8089E90.
   refs:
   - cport/src/game/dat23.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly loads r7 from [r5, #4], loads r6 from [[r10, #0x3c], #0x18], reads the state byte
+    at [r5, #0], and indexes off_808A048 with the state shifted left by 2. The readable C does the same
+    steps in the same order.'
+  refs:
+  - cport/src/game/dat23.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_808A028' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code calls the handler through mov lr, pc and bx r0, then runs tst r0, r0 and pops r4-r7.
+    The C wrapper restores r4-r7 after the call, which matches the pop.
+  refs:
+  - cport/src/game/dat23.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only referrer is owBeastSpEncounterCutsceneTwo_8089FD8, a probable entry. It does not show
+    much about the dispatcher's role, so it gives only weak support.
+  refs:
+  - cport/src/game/dat23.c
 readable_c: cport/src/game/dat23.c
 open_questions:
 - Whether off_808A048 holds cutscene controller states or another kind of object state. The handler contents are
@@ -38,3 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

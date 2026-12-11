@@ -1,0 +1,24 @@
+name: sub_80DD848
+address: '0x080DD848'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_beginMoveWithEffect_80DD848. Starts a move for a battle object by
+  setting a flag, lerping its position and spawning an effect object, then switching its action.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: objectPerFrameUpdate is the per-frame driver that dispatches to the object's CurAction handler,
+    so this routine is one of those action steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD848|battleObject_beginMoveWithEffect_80DD848'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets bit 2 in the object flags, clears the timer, calls object_lerpPos to move the object
+    position toward a stored target, spawns an effect object with spawn_t1_0x0_EffectObject, and sets
+    CurAction to 4.
+open_questions:
+- The exact visual effect spawned and the meaning of the lerp fraction are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

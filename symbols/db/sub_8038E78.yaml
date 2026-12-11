@@ -1,0 +1,24 @@
+name: sub_8038E78
+address: '0x08038E78'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_emotionWindowLoadAnimOnTimer_8038E78. After a countdown, clears the emotion
+  window, loads two GFX animation scripts, plays a sound effect and advances the state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Counts down the timer at r5+4. On zero it calls sub_8039180, loads two GFX anim scripts (byte_80389AC
+    and byte_8038A3C), sets the state byte to 0x34, sets the timer to 6, and plays sound effect 0xD7.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from the same caller sub_8038B9C as sub_8038E5C, which suggests it is the next timed
+    stage after the emotion window setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038E78|battle_emotionWindowLoadAnimOnTimer_8038E78'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- What sub_8039180 does and what the two animation scripts display is not shown, so the name rests on
+  the call pattern.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

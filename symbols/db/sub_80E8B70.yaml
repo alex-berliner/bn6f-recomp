@@ -1,0 +1,31 @@
+name: sub_80E8B70
+address: '0x080E8B70'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickPanelEffectSpread_80E8B70. Counts down the object''s timer while
+  a panel effect spreads across panels, then moves the object to its next action when the timer runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls battle_stepPanelEffectSpread every frame until it reports the spread is done,
+    and that callee is described as the panel-effect tick that clears and advances panel positions. This
+    matches the name.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Timer2 is decremented each call. At zero it sets CurAction to 0xC and clears the phase. Otherwise
+    it resets Timer to 6 and sets the phase to 8, which reads as a timed effect sequence.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first step (Timer2 equal to 0x10) it calls sub_80E8C44 to choose a target panel, and
+    on other steps it calls sub_80E8BE2 with a parity bit of Timer2 to apply the effect.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E8B70 and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8B70|battleObject_tickPanelEffectSpread_80E8B70'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_80E8B44 is not named, so the exact effect being spread (which attack or beast) is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

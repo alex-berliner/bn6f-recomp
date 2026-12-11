@@ -1,0 +1,24 @@
+name: sub_80E4868
+address: '0x080E4868'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initArcSpriteAndLaunch_80E4868. Sets up the sprite and launch velocities
+  for an arcing battle object, then starts its update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller t4_0x3a_80E4848 is a per-state dispatcher for an object that moves in an arc and
+    is then freed, and this function is the setup step for that arc movement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4868|battleObject_initArcSpriteAndLaunch_80E4868'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads sprite 0x80 with no shadow, sets animation 0 and the palette from Param1, and sets
+    flip. It sets X velocity to 0x100000 times the front direction (+1 or -1), sets Z velocity to -0x68000
+    (0xFFF98000), sets the timer to 30 and CurState to UPDATE, then calls battle_objectArcFallUpdate.
+open_questions:
+- The exact meaning of the sprite 0x80 and the palette source is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

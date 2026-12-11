@@ -1,0 +1,25 @@
+name: sub_80F3E48
+address: '0x080F3E48'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_elementChargeStepA_80F3E48. Runs one timed step of an element attack:
+  on first entry it sets the attack element, plays an animation, arms a counter, and after a delay sets
+  the hit element to 4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is battle_dispatchHitElementHandler, which picks element-specific routines
+    for the attack's hit element. This function is one of those element routines.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3E48|aiAttack_elementChargeStepA_80F3E48'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it writes AttackElement to 4, sets the animation to 0x12, calls object_setCounterTime
+    with 0xC, and loads a 0x14 step timer. Later calls count the timer down and write HitElement to 4
+    when it expires.
+open_questions:
+- The exact element this routine handles and the meaning of animation 0x12 are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

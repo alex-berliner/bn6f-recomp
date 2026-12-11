@@ -1,0 +1,28 @@
+name: sub_80A6DDC
+address: '0x080A6DDC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_clearAlphaAndAdvanceStep_80A6DDC. Turns off the sprite''s transparency
+  so it is drawn opaque again, advances the action step counter, and returns 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls sprite_disableAlpha, which the context describes as turning off the alpha
+    bits of a battle object sprite so it is fully opaque.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It adds 2 to a word through addToWordAt_80A6E70 and returns 1, the same step-advance pattern
+    as sub_80A6DC6.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the sub-action handlers in battleObject_runActionSubroutineDispatch_80A6A62, next
+    to sub_80A6DC6, which sets alpha, so the pair likely covers transparency on and off.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6DDC|battleObject_clearAlphaAndAdvanceStep_80A6DDC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+open_questions:
+- The game-level trigger for ending transparency is not shown, and the meaning of the step value 2 is
+  unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

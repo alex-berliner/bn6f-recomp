@@ -1,0 +1,23 @@
+name: sub_80E7394
+address: '0x080E7394'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_waitTimerThenAdvancePhase_80E7394. Counts down the object timer
+  and moves the object to phase 8 once the timer runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It decrements the Timer field, and when the result is negative it writes 8 to CurPhaseAndPhaseInitialized.
+    Otherwise it returns unchanged, which is a plain wait-then-advance step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E72A4 refers to this function as one of its phase handlers alongside the other timer step,
+    so it is part of the same phased routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7394|battleObject_waitTimerThenAdvancePhase_80E7394'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What phase 8 does and what the wait is for are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

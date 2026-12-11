@@ -1,0 +1,23 @@
+name: sub_811E1FA
+address: '0x0811E1FA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_aiStateClearScaleStep_811E1FA. AI state step that clears the scale on
+  a sprite and makes it unscalable.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only calls sprite_clearScaleAndMakeUnscalable_80468E0 and returns, so its whole
+    behaviour is that call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the handlers jumped to by battle_aiState_dispatchStateMachine_811E168, which selects
+    handlers from a sub-state byte in AI data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E1FA|battle_aiStateClearScaleStep_811E1FA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Which specific AI state uses this handler, and why the sprite must lose its scale at that point.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

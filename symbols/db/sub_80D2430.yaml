@@ -1,0 +1,24 @@
+name: sub_80D2430
+address: '0x080D2430'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnRockAtPanel_80D2430. Spawns a rock object with the given type
+  0x6E, places it on a panel and copies in its owner, element, alliance and extra data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: spawnRock_8007450 spawns a rock for an enemy setup entry on the panel given by the entry's position
+    byte, and this function is listed as called by it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2430|battleObject_spawnRockAtPanel_80D2430'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType3 with type 0x6E. If the spawn succeeds, it stores the panel X and
+    Y, a damage-disabler word, element, alliance and an extra variable, then sets flag 0x14 on the object
+    header.
+open_questions:
+- The exact meaning of object type 0x6E and of the header flag 0x14 is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

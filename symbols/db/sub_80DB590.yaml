@@ -1,0 +1,28 @@
+name: sub_80DB590
+address: '0x080DB590'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bombInitCollisionAndUpdate_80DB590. Allocates and sets up a collision
+  record for a battle object, places it on its panel, then moves the object into its update state'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function allocates collision data with object_createCollisionData and frees the object with
+    object_freeMemory if that fails. It then calls object_setupCollisionData, object_setCollisionHitEffect,
+    object_setCoordinatesFromPanels, object_updateCollisionPanels, and object_presentCollisionData. Finally
+    it writes CUR_STATE_UPDATE into the object's current state, so it is a one-time initialization step
+    that hands off to the update state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0xaf_80DB570 is a per-frame state dispatcher that picks a state handler by CurState.
+    This function is the setup handler for one of those states.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB590|battle_bombInitCollisionAndUpdate_80DB590'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The name of the battle object type (here type 0xAF, via t3_0xaf) is taken from the caller name only.
+  Whether this is a bomb-like object is not confirmed by the context. The meaning of the Param2 flag is
+  also unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

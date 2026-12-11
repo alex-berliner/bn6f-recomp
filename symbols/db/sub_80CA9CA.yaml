@@ -1,0 +1,30 @@
+name: sub_80CA9CA
+address: '0x080CA9CA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_handleCollisionHitAndDestroy_80CA9CA. Removes a battle object''s
+  collision, spawns a hit effect, runs its action handler when there is no pending collision, and then
+  switches it to the destroy state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function removes collision data and spawns a collision effect. If the battle is over it
+    spawns an effect with type 0x14. Otherwise, when the collision flags are empty, it jumps through a
+    table to the current action handler.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table entries are battle_bombArcFlightState and object_despawn. The function ends by clearing
+    the collision region and writing the DESTROY state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80CA95C calls this function at the end of its setup, and it is part of the same per-frame
+    state dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA9CA|battleObject_handleCollisionHitAndDestroy_80CA9CA'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The branch that spawns effect 0x11 appears to be skipped by an unconditional branch, so the exact hit
+  behaviour in the non-empty flag case is unclear. The exact trigger for the collision flags is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,54 @@
+name: sub_8033CF0
+address: '0x08033CF0'
+kind: function
+status: probable
+summary: 'Proposed name: battle_animateIntroOverlayFrame_8033CF0. Advances the battle-start overlay animation
+  by one frame: uploads the current frame''s tile data to VRAM at 0x6017400, steps the frame index in
+  the state struct at offset 6 with wrap at 18, and queues the two overlay OAM entries.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers are battle-intro and battle-start overlay routines, so this function is one per-frame
+    step of that intro overlay.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8033CF0|battle_animateIntroOverlayFrame_8033CF0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads a frame index from byte offset 6 of the object at r5, looks up a tile-data pointer
+    from a table, and queues it with QueueEightWordAlignedGFXTransfer to VRAM address 0x6017400 with size
+    0x100.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It increments the frame index and wraps it to 0 at 0x12, giving an 18-frame cycle. It then queues
+    two OAM entries through sprite_queueOamEntryThunk_802FE28, with one at 0x801740FD and one at 0xA017400D.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code reads the frame index from [r5,#6], uses it to index a table of 18 tile-data pointers,
+    and passes the chosen pointer to QueueEightWordAlignedGFXTransfer with destination 0x6017400 and size
+    0x100. This is the VRAM upload.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8033CF0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The frame index is incremented and reset to 0 when it reaches 0x12 (18), then stored back. This
+    is the frame step with wrap.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two calls to sprite_queueOamEntryThunk_802FE28 follow, using the values 0x801740FD and 0xA017400D
+    with attribute 0xC7A0. These are the two overlay OAM entries, matching the name and the summary.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers, battle_stepBattleStartOverlay and battle_queueBattleIntroOam, are described as
+    driving the battle-start overlay each frame, which fits a per-frame animation step.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The exact on-screen content of the overlay frames and the identity of the object at r5 are not shown
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

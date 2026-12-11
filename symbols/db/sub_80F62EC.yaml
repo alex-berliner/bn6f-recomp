@@ -1,0 +1,25 @@
+name: sub_80F62EC
+address: '0x080F62EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchAllianceParams_80F62EC. Reads a two-byte parameter pair for
+  the battle object''s alliance, then passes it with the AI attack''s init flag, difficulty tier and attack
+  parameter to a shared routine.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The alliance byte is doubled and used to index a small table at dword_80F630C, giving two bytes
+    (r0, r1). These, plus the AI attack variables InitFlag, AiDifficultyTier and AiAttackParam, are passed
+    to sub_80D16D6.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is sub_80F5EDE, which is an AI attack function under the aiAttack prefix, so
+    this is a short AI attack step that forwards per-alliance settings.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F62EC|aiAttack_dispatchAllianceParams_80F62EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D16D6 does with its arguments, and what the two table bytes mean, is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

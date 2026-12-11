@@ -1,0 +1,26 @@
+name: sub_80FB886
+address: '0x080FB886'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_chargeTargetFacingCheck_80FB886. Checks whether the AI target panel is valid
+  and lies ahead of the attacker in its facing direction, and returns a result code (1 or 6) used by the
+  charge routine.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_chargeTargetPanelAttack calls it while the enemy aims at a target panel and blinks that panel
+    during the charge, so this check decides the target position used during the charge.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB886|ai_chargeTargetFacingCheck_80FB886'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It gets the facing step from object_getEnemyDirection, checks the target's panel with object_isValidPanel,
+    and compares the column offset against the facing step. When the check fails it returns 6 for an enemy
+    or 1 for an ally side object.
+open_questions:
+- The exact meaning of the returned values 1 and 6 and of the comparison result is not stated in the context.
+  The name rests on the caller's description of the charge routine.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

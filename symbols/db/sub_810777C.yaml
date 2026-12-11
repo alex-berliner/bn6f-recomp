@@ -1,0 +1,28 @@
+name: sub_810777C
+address: '0x0810777C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chooseFuturePanelAndReserve_810777C. Asks a panel chooser callback for
+  a target panel, reserves it for the object, and starts the move, or cancels the attack if no panel is
+  found.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks object_canMove, then calls a panel choose callback with the target object. A returned
+    panel is stored in FuturePanelX and FuturePanelY, and object_reservePanel claims it.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On success it sets the cannot-slide flag, CurAnim 4, StepTimer 3, HasMoved 1 and HitElement
+    4. On failure it clears HasMoved and calls object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is dispatched from ai_dispatchAttackTickByHitElement, and its callees reserve and release
+    panels and set move flags, which fits choosing a destination panel before a move.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810777C|aiAttack_chooseFuturePanelAndReserve_810777C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The panel chooser callback is loaded from AI attack vars and its identity is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

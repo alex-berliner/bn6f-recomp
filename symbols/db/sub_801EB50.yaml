@@ -1,0 +1,24 @@
+name: sub_801EB50
+address: '0x0801EB50'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_clearBgTileRegionAndFlag_801EB50. Clears a background tile region twice
+  with the tile drawing routine, then clears the 0x40000 redraw flag bit.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls call_sub_3005EBA twice with the same 0x12 by 0x1e region size and differing
+    r2 values, then clears mask 1 << 0x12 through flags_clearBits_20352C4_801BEC2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: call_sub_3005EBA is described as a hop used by many BG tile drawing routines, and dispatch_801DACC
+    calls this function as a screen update handler for a requested bit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EB50|battle_clearBgTileRegionAndFlag_801EB50'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+open_questions:
+- Whether the two passes clear the tilemap or fill it with a specific tile, and which BG layer r0 selects,
+  is not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

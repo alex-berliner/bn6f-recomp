@@ -1,0 +1,27 @@
+name: sub_80D16D6
+address: '0x080D16D6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnLinkedAtPanel_80D16D6. Spawns a child battle object at the
+  parent''s panel, copying its position, element, alliance and facing, and linking it back to the parent.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_spawnType3 with type 0x67, then on success copies PanelX, PanelY and Element from
+    the caller-supplied registers into the new object and stores the source object in RelatedObject1Ptr.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Copies AllianceAndDirectionFlip from the source object and sets flag 0x10 on the new object,
+    so the child inherits the parent's side and facing.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80F62EC, which has no name yet, so the purpose is inferred from
+    the code alone.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D16D6|battleObject_spawnLinkedAtPanel_80D16D6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_80F62EC is unnamed, so the exact game event that spawns this child object is not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

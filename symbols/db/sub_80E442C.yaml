@@ -1,0 +1,28 @@
+name: sub_80E442C
+address: '0x080E442C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchFreezeActionStep_80E442C. Runs one step of a time freeze
+  action for a battle object, picking the handler from its current action: dim the screen, draw the chip
+  name, run the freeze phase, or undim.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x36_80E440C is described as running one step of a time freeze, and this function
+    is its per-action dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E442C|battleObject_dispatchFreezeActionStep_80E442C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It indexes a four-entry jump table by the byte at oBattleObject_CurAction and calls the matching
+    handler, which fits a state dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callees are the screen dim, chip name draw, a phase dispatcher, and the screen undim, which
+    together form a freeze sequence.
+open_questions:
+- Whether the chip name draw belongs to the freeze sequence or is shared with other actions.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

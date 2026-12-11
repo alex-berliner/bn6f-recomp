@@ -1,8 +1,9 @@
 name: owPlayer_setPalette_809e2a0
 address: '0x0809E2A0'
 kind: function
-status: hypothesis
-summary: Sets the palette index of the overworld player sprite.
+status: probable
+summary: Passes the palette index in r0 unchanged to sprite_setPalette on the overworld player object,
+  setting that sprite's palette index.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -14,6 +15,23 @@ evidence:
     including palette, so this function is the palette branch of that command.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_setPalette_809e2a0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function loads oToolkit_GameStatePtr, then oGameState_OverworldPlayerObjectPtr into r5,
+    and calls sprite_setPalette. It never changes r0, so the palette index is the value the caller passed
+    in.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_setPalette_809e2a0' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_setPalette stores r0 in byte 4 of the object's sprite struct, so this function sets that
+    byte for the overworld player object. The 'possibly broken' note in the comment is about in-game effect,
+    not what the code does.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CutsceneCmd_ow_player_sprite_special_with_arg is listed as a caller that sets the palette as
+    one of its player-sprite properties, which fits a palette setter used by map scripts.
 open_questions:
 - The in-code comment says writing the palette variable does nothing because the player loop calls sprite_setPalette
   anyway. If so, this call may be overwritten each frame, and the effect in game is not verified.
@@ -24,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

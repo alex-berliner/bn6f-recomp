@@ -1,9 +1,10 @@
 name: sub_80062EC
 address: '0x080062EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: screenFade_resetSecondSlot_80062EC. Tiny sequencer that runs two sub-steps (sub_80062D0
-  then sub_80062D6) back to back; its game meaning is entirely inherited from those callees.'
+status: probable
+summary: 'Proposed name: screenFade_resetSecondSlot_80062EC. Tiny sequencer that calls sub_80062D0 and
+  then sub_80062D6 in a fixed order, so its effects come from those two callees. Its callee sub_80062D6
+  resets the second screen-fade slot.'
 interface: void sub_80062EC(void) — callers pass values in r3 and r5 (forwarded to the callees), and read back r1,
   r2, r5 plus C/V flags produced by the second call; r3 is preserved through the wrapper.
 details: The whole function is push {lr}; bl sub_80062D0; bl sub_80062D6; pop {pc}. It adds no logic of its own
@@ -68,6 +69,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062EC|screenFade_resetSecondSlot_80062EC' bn6f
     | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/main.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The whole assembly is push {lr}, bl sub_80062D0, bl sub_80062D6, pop {pc}. It adds no logic
+    beyond chaining the two calls.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062EC' bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/main.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The readable C returns only the r2 and r5 left by sub_80062D6, which matches the sequencing
+    meaning. The interface text mentions r1 and the flags, which the C does not return, but this does
+    not change the meaning.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee sub_80062D6 is described as stopping, freeing and zero-filling the second screen-fade
+    slot, which supports the name resetSecondSlot.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callers battle_pauseAndFadeOut and battle_showCommError are both battle-state functions
+    with probable status, and one of them starts a screen fade, which is consistent with a screen-fade
+    context.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -86,6 +115,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:
 - battle

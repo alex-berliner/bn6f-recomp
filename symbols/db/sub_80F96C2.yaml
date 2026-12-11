@@ -1,0 +1,28 @@
+name: sub_80F96C2
+address: '0x080F96C2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchPanelMoveStep_80F96C2. Runs the panel movement step that matches
+  the attacker''s current hit element state, through a six-entry jump table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The routine has the same shape as sub_80F953C: it loads oAIAttackVars_HitElement, indexes a
+    six-entry pointer table, and calls the selected handler.'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: One table entry is ai_panelMoveStep, which commits a reserved panel. The other entries are unnamed,
+    so the set looks like the movement phase of the attack.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller listed is battle_highlightFrontPanel. It is not clear why a panel highlight
+    function would drive an attack state dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F96C2|aiAttack_dispatchPanelMoveStep_80F96C2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The unnamed handlers sub_80F96EC, sub_80F9716, sub_80F975A, sub_80F97C0 and sub_80F9932 are not described,
+  and the link to battle_highlightFrontPanel is unexplained.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

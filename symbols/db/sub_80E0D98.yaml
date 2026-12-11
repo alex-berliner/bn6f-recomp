@@ -1,0 +1,29 @@
+name: sub_80E0D98
+address: '0x080E0D98'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnLinkedChildType4_80E0D98. Spawns a type 4 child object tied
+  to the calling object, copying its alliance and direction flags and storing a link back to it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType4 with type 7, then copies the alliance and direction flip halfword
+    from r5 into the new object. It stores r5 as the related object pointer and writes the new object
+    pointer into the slot at r7.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets bit 4 of the new object's header flags and sets the direction angle to 1, which is typical
+    setup for a spawned child.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Callers include battle_applyNaviStartupState, which applies barrier and counter chain setup,
+    battle_applyAIVersionBarrier, and battle_updateProjectileObject. This suggests the spawned object
+    is an attached effect or barrier for an existing battle object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0D98|battleObject_spawnLinkedChildType4_80E0D98'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+open_questions:
+- The exact game role of the spawned type 7 object and the meaning of the r7 slot that receives its pointer.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

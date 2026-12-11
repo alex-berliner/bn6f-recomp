@@ -1,0 +1,25 @@
+name: sub_80CF3DC
+address: '0x080CF3DC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpawnAndLaunch_80CF3DC. Initializes a newly spawned battle object:
+  loads its sprite and animation, places it on its panel, sets forward velocity, and creates its collision
+  data before switching it to the update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0x56_80CF3BE runs this function as its state 0 handler, which is the usual spawn
+    or init step of a per-frame state dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF3DC|battleObject_initSpawnAndLaunch_80CF3DC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function sets the object's X velocity from its front direction at 0x10 units per frame,
+    sets a Z velocity, sets a 30-frame timer, and loads sprite data. If collision allocation fails it
+    frees the object. Otherwise it presents collision data and sets CurState to UPDATE.
+open_questions:
+- The exact attack or object kind is not shown, so the name stays general about the spawn-and-launch role.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

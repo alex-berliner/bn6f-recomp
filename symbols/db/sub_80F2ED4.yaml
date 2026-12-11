@@ -1,0 +1,24 @@
+name: sub_80F2ED4
+address: '0x080F2ED4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchHitElementUpdate_80F2ED4. Picks and runs the per-frame attack update
+  handler that matches the attack''s hit element.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads oAIAttackVars_HitElement as a byte index and jumps through a three-entry
+    pointer table to one of three handlers.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee ai_twoPhaseAttackUpdate is a per-frame attack handler and ai_sweepAdvanceStep is
+    a per-frame panel-sweep driver, so the table holds update handlers chosen by element.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2ED4|ai_dispatchHitElementUpdate_80F2ED4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The handler at sub_80F2EF4 has no description, and the element values that map to each handler are not
+  confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

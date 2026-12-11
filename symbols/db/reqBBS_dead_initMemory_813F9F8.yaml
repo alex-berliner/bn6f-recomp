@@ -1,9 +1,9 @@
 name: reqBBS_dead_initMemory_813F9F8
 address: '0x0813F9F8'
 kind: function
-status: hypothesis
-summary: Clears one request slot. It fills a 0x80-byte request entry with the value 0x80 and zeroes one word in
-  each of two per-slot counter tables, indexed by the slot number in r0.
+status: probable
+summary: Initializes one request slot by filling its 0x80-byte entry with 0x80, then zeroes one word in
+  reqBBS_numRequestsSent and one word in unk_2000770, both indexed by the slot number.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -16,6 +16,17 @@ evidence:
     the name most likely reflects that.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_dead_initMemory_813F9F8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The slot number in r0 is shifted left by 7 and added to reqBBS_requestEntriesList. ByteFill
+    is then called with size 0x80 and value 0x80, so the entry is filled as the summary says.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_dead_initMemory_813F9F8' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two ZeroFillByWord calls each use the slot number shifted left by 2 as an offset into reqBBS_numRequestsSent
+    and unk_2000770, with size 4. That zeroes one word in each per-slot table.
 open_questions:
 - Which code once called this function, and what do reqBBS_numRequestsSent and unk_2000770 count? The fill value
   0x80 may be a marker for an empty slot, which is not confirmed.
@@ -26,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

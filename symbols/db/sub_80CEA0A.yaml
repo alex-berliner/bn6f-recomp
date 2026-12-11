@@ -1,0 +1,24 @@
+name: sub_80CEA0A
+address: '0x080CEA0A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchPhaseHandler_80CEA0A. Runs the handler for the battle object''s
+  current phase, choosing between a phase 4 reveal-or-destroy handler and a move-across-panels-then-destroy
+  handler.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads oBattleObject_CurPhase, indexes a two-entry function pointer table with it,
+    and calls the selected handler through blx. It does no other work, so it is a pure phase dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectFrameTick calls it as the per-frame tick of a battle object. The callee names match
+    the handler set a phase dispatcher would select between.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEA0A|battleObject_dispatchPhaseHandler_80CEA0A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of each phase index is not stated in the context, so the exact phase semantics are unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

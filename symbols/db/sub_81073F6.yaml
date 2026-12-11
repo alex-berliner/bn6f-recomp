@@ -1,0 +1,25 @@
+name: sub_81073F6
+address: '0x081073F6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_attackDispatchStepByHitElement_81073F6. Looks up the attack step handler for
+  the current hit element in a jump table and calls it'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads oAIAttackVars_HitElement as a byte, uses it as an index into a 12-entry table of handler
+    pointers, and calls the selected handler with a blx-style call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callee list is nearly all named AI attack step handlers, such as the teleport, charge, sustained
+    attack and delayed strike handlers. This shows it is a per-frame dispatcher that selects the attack
+    step by hit element.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81073F6|ai_attackDispatchStepByHitElement_81073F6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_81067D0 is unnamed, and several table entries (sub_8107518, sub_81075E8, sub_8107610,
+  sub_8107624) are still unnamed, so the full set of steps is not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

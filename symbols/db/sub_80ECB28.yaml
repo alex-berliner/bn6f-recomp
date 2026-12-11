@@ -1,0 +1,26 @@
+name: sub_80ECB28
+address: '0x080ECB28'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_stepSpawnFrontPanelStrike_80ECB28. Runs an attack in phases: first setup
+  and wind-up animation, then a camera shake and a strike object spawned on the panel in front, then an
+  exit to the next attack state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is zero it sets animation 9, clears StepTimer, sets the temp attack object
+    animation and sets AttackElement to 4. Later, at StepTimer 5, it shakes the camera and spawns object
+    0x3C on the panel in front. At StepTimer 0x12 it sets HitElement to 8.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callees cover animation, camera shake, front-panel direction and object spawning, which
+    fit a single attack strike sequence. ai_attackElementDispatch calls it as one of its three attack
+    handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECB28|aiAttack_stepSpawnFrontPanelStrike_80ECB28'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact visual or gameplay identity of spawned object 0x3C is not described in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

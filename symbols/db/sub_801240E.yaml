@@ -1,0 +1,23 @@
+name: sub_801240E
+address: '0x0801240E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bPwrAtkRunFixedStep_801240E. Runs the shared B+power attack step routine
+  with the fixed step id 0x96.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler calls this function as one of the step handlers in its B+power
+    attack jump table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801240E|battle_bPwrAtkRunFixedStep_801240E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the constant 0x96 into r0 and tail-calls loc_80126EA, matching the other
+    wrappers that only differ in their constant.
+open_questions:
+- What loc_80126EA does with the step id, and what step 0x96 represents in game terms.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

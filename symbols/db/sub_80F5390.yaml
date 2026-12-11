@@ -1,0 +1,26 @@
+name: sub_80F5390
+address: '0x080F5390'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_hitElementRepeatAttackLoopStep_80F5390. Runs a timed attack step that repeats
+  up to three times, counting AttackStepIndex, then moves to the next element state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets the animation to 0xC, calls object_setCounterTime with 6, and loads StepTimer from AttackDuration.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer ends it increments AttackStepIndex and compares it to 3. Below 3 it sets HitElement
+    to 8 to repeat the step, and at 3 it sets HitElement to 0x10 to exit the loop.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchHitElementEffect dispatches to this handler by element, and the other per-element
+    handlers follow the same timer and HitElement pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5390|ai_hitElementRepeatAttackLoopStep_80F5390'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The attack that repeats three times is not identified, and the name of the 0x10 state is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

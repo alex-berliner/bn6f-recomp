@@ -1,9 +1,9 @@
 name: navicust_NCP_Humor
 address: '0x0813C9C0'
 kind: function
-status: hypothesis
-summary: Sets the byte at offset 0x25 of the current PET navi's stats to 1, which switches on whatever that field
-  controls.
+status: probable
+summary: Sets the navi stat byte at offset 0x25 of the currently selected PET navi to 1, switching on
+  a flag.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -15,6 +15,28 @@ evidence:
     effect of an active NaviCust program.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Humor' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads r0=0, r1=0x25 and r2=1, then calls SetCurPETNaviStatsByte. The C wrapper
+    apply_ncp_humor passes the same values, so the function writes the constant 1 to that offset and nothing
+    else.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Humor' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: SetCurPETNaviStatsByte is confirmed as the write to the navi selected on the PET, and applyNavicustPrograms_813C684
+    is confirmed as the dispatcher that runs this handler for each active program. Together they support
+    that this handler runs only when Humor is active.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code does not show what the field at 0x25 controls. The meaning only says it is a flag,
+    which fits a 0 or 1 value but is not proven by this function alone.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
 - The game meaning of the field at 0x25 is not known from this code. The name Humor is taken as given and not verified.
 sources:
@@ -24,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

@@ -1,0 +1,29 @@
+name: sub_812AD04
+address: '0x0812AD04'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_checkConnectionTypeStep_812AD04. Checks the link connection type and mode
+  against the comm state, then sets the next comm state bytes and runs the wait-for-state update.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached from HandleCommMenu81291E8, the comm-menu state dispatcher, so it is one state
+    handler of the link menu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AD04|link_checkConnectionTypeStep_812AD04'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls link_dispatchModeHandler_803EAE4 and then compares link state values with
+    camera_readLinkConnectionType results (values 0x10 and 0x08). When the checks match, it writes 0x3C
+    or 0x34 to the state byte at [r5,#1] and clears [r5,#2] and [r5,#3].
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads eLinkState fields through link_getELinkStateAddress_803E8F8 and get_eLinkStateUnk38,
+    which fits a link-cable connection check.
+open_questions:
+- The exact meaning of the connection type values and of the states 0x3C and 0x34 is not known from the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

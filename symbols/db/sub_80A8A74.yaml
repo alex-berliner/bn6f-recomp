@@ -1,0 +1,23 @@
+name: sub_80A8A74
+address: '0x080A8A74'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_freeMovingObjectState_80A8A74. Frees a flying overworld map object when its
+  moving-object update reaches the free state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_dispatchMovingObjectState_80A89DC calls the init, move or free handler chosen by the state
+    byte at +8, and this function is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8A74|ow_freeMovingObjectState_80A8A74'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body only calls FreeOverworldMapObject and returns, so its sole effect is releasing the
+    object.
+open_questions:
+- Which state value selects this handler in the dispatcher is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

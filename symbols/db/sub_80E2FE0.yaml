@@ -1,0 +1,23 @@
+name: sub_80E2FE0
+address: '0x080E2FE0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_freeSlotStep_80E2FE0. Frees the calling battle object''s slot by
+  tail-calling object_freeMemory.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The whole function is a push, one call to object_freeMemory, and a pop. It does nothing else,
+    so its purpose is exactly that release.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t4_0x24_80E2F56 runs this as the handler for one state of a battle object, and the callee object_freeMemory
+    releases the object's slot, flags, and list link.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2FE0|battleObject_freeSlotStep_80E2FE0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which exact state of the type 0x24 object triggers the release is not shown here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

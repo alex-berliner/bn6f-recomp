@@ -1,0 +1,24 @@
+name: sub_811C25C
+address: '0x0811C25C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_objectRunClassStateHandler_811C25C. Runs the handler for the object''s
+  current class byte from a three-entry jump table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the byte at [r5,#8], uses it as an offset into a table of three handler pointers, and
+    calls the selected handler with lr set for a return.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: entity_runStateHandler_8046450 uses the same pattern of indexing a per-state handler table by
+    a state byte, which suggests this is the same kind of dispatcher for battle objects.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C25C|battle_objectRunClassStateHandler_811C25C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+open_questions:
+- The table holds three handlers. The meaning of each class value and whether battle_dispatchByClass_811C1AC
+  is the caller are not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

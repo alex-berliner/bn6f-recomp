@@ -1,0 +1,35 @@
+name: sub_80CCEAC
+address: '0x080CCEAC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_waitFramesThenNextAction_80CCEAC. Makes a battle object wait about
+  one second, then switches it to its next action.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CCEAC(' -- cport/src/game
+  result: 6acee8792
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it sets the phase to 4 and loads a timer of 0x3C frames. On later calls it
+    counts the timer down, and when it goes negative it sets CurAction to 8 and clears the phase bytes.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from object_runCollisionHandler, which dispatches to the current action's collision
+    routine, so the wait is part of a collision-driven action sequence.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCEAC|battleObject_waitFramesThenNextAction_80CCEAC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The name of action 8 and the specific attack or effect that uses this wait are not in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

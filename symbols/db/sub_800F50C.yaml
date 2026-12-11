@@ -1,0 +1,24 @@
+name: sub_800F50C
+address: '0x0800F50C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_canMoveToPanel_800F50C. Tells whether a battle object may move onto a
+  given panel, by checking the panel is valid and its flags allow entry.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function first calls object_isValidPanel. If the panel is not valid it returns 0. Otherwise
+    it calls object_checkPanelParameters with a flag value of 0x10 and a mask of 0xF880080, which is a
+    yes or no test on the panel.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_continuePanelMoveStep calls it while a multi-panel move is in progress, which fits a
+    check that the next panel can be entered.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F50C|object_canMoveToPanel_800F50C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+open_questions:
+- The exact meaning of the 0x10 flag and the 0xF880080 mask is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

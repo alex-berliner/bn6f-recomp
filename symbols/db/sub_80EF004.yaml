@@ -1,0 +1,30 @@
+name: sub_80EF004
+address: '0x080EF004'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_slideToOpposingPanelTick_80EF004. Runs one step of an attack that reserves
+  the current panel, plays an effect, then slides the object onto the nearest opposing-side panel in its
+  row.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first tick it reserves the object's panel, clears its collision region and sets a cannot-slide
+    flag. It then sets a 0x1e step timer and an animation.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: At timer 0x1b it spawns an effect object. When the timer runs out it calls CheckIfOpposingAllianceInObjectRow
+    and, if no opposing panel is found in the row, picks a panel for the opposing alliance and moves the
+    object there.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80EEFDC, which is the attack-state dispatcher for this group of
+    routines. Its callees are panel reservation, collision and effect spawning, which fit a panel-slide
+    attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF004|aiAttack_slideToOpposingPanelTick_80EF004'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact attack name and which chip or enemy move uses it are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

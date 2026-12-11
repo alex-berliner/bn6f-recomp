@@ -1,0 +1,24 @@
+name: sub_810298C
+address: '0x0810298C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_countdownThenAdvanceHit_810298C. Waits for a countdown loaded from scratch
+  data, then sets the hit element to 4 when it runs out'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it copies ScratchVar into StepTimer and sets AttackElement to 4. Each call decrements
+    StepTimer, and when the result goes negative it writes 4 to HitElement.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is entry 1 in the jump table dispatched by sub_8102962, so it is one of the hit step handlers
+    for the same attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810298C|aiAttack_countdownThenAdvanceHit_810298C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What ScratchVar holds for this attack and why hit element 4 is chosen after the wait are not shown in
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

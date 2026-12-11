@@ -1,0 +1,24 @@
+name: sub_80D685A
+address: '0x080D685A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchCurActionHandler_80D685A. Calls the handler for the object''s
+  current action from a small jump table indexed by its current action byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code loads the object's CurAction byte, uses it as an offset into a two-entry word table,
+    and branches to the selected handler with a call-return pattern.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80D6810 and from the state handler t3_0x8a_80D67EC. Its two targets are
+    battle_objectWaitTimerThenAct4, a timed wait that then sets the action, and object_fallIntoHoleDestroy,
+    a destroy routine, which fits a per-action dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D685A|battleObject_dispatchCurActionHandler_80D685A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of action indices 0 and 1 is not given beyond the two target names.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

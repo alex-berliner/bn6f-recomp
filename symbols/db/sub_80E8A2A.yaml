@@ -1,0 +1,25 @@
+name: sub_80E8A2A
+address: '0x080E8A2A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnMirrorChild_80E8A2A. Spawns a type 0x74 child object linked
+  to the current object, passing along the extra-variable pointer and copying the alliance and direction
+  flip byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_8104694, which has no name yet, so the caller does not confirm
+    the purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8A2A|battleObject_spawnMirrorChild_80E8A2A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType4 with type 0x74, which is the type handled by t4_0x74_80E8938,
+    the mirror handler that sub_80E89BA belongs to. It then sets RelatedObject1Ptr to the current object
+    and ExtraVars to r6, and copies AllianceAndDirectionFlip from the current object.
+open_questions:
+- The caller sub_8104694 is unnamed, so the reason the mirror child is spawned there is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

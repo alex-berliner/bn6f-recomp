@@ -1,0 +1,28 @@
+name: sub_80EEB18
+address: '0x080EEB18'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_clearInvulnerabilityAndExit_80EEB18. Ends an element attack by clearing
+  the object''s invulnerability and a related AI flag, then after a short delay detaches linked objects
+  and exits the attack state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchChipAttackByElement picks this routine from its element jump table, so it is the
+    closing phase of an element attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEB18|aiAttack_clearInvulnerabilityAndExit_80EEB18'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first frame it clears AI flag 0x400 and calls object_clearInvulnerableTime, then sets
+    a 5-frame timer and AttackElement to 4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer ends it zeroes RelatedObject1Ptr and TempAttackObjectPtr, then calls object_exitAttackState.
+    The callee name matches an attack exit.
+open_questions:
+- The exact meaning of AI flag 0x400 is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

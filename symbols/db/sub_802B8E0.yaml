@@ -1,0 +1,37 @@
+name: sub_802B8E0
+address: '0x0802B8E0'
+kind: function
+status: probable
+summary: 'Proposed name: chip_previewPlaySoundAfterDelay_802B8E0. Counts frames for a chip preview step,
+  then plays the preview sound at a position from the object and moves the object to the next state.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: git log -1 --format=%h -S'Next sub_802B8E0(' -- cport/src/game
+  result: ccf17f17d
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls sub_802B9E4 each frame, increments the timer at +0x10, and returns until the timer reaches
+    0x18. Then it computes a position from the column and row bytes, calls sound_previewPlayIfReady, sets
+    the state byte to 0x10 and resets the substate and timer.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_802B76C dispatches to this routine as one of the chip-preview steps, and the callee sound_previewPlayIfReady
+    is documented as a chip-preview sound hook, which fits a delayed preview sound.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B8E0|chip_previewPlaySoundAfterDelay_802B8E0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+readable_c: cport/src/game/asm03_0_80299B6.c
+open_questions:
+- The meaning of state 0x10 and the exact sound played are not shown in this context. The name does not
+  say what sub_802B9E4 does per frame.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

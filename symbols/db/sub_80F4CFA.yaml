@@ -1,0 +1,27 @@
+name: sub_80F4CFA
+address: '0x080F4CFA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_attackWaitDurationThenExitStep_80F4CFA. Holds the attack pose for the attack
+  duration, then ends the AI attack.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first run it sets the animation to 0, loads the step timer from oAIAttackVars_AttackDuration,
+    and sets the element to 4. Later runs count the timer down.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer runs out it calls object_exitAttackState, which ends the current AI attack and
+    clears its invincibility and hit-element data.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It shares the dispatcher sub_80F4C24 with sub_80F4CB4, so it is one step of the same attack
+    sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4CFA|ai_attackWaitDurationThenExitStep_80F4CFA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- It is not known which attack uses this wait step or what the duration represents beyond the timer.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

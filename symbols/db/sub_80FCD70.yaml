@@ -1,0 +1,25 @@
+name: sub_80FCD70
+address: '0x080FCD70'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_pickPanelWithinRangeOfTarget_80FCD70. Finds a panel column in the target
+  row that lies within three panels of the given target column, or returns zero if none is close enough'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_getClosestPanelMatchingRowFiltered to find a panel column. It returns zero if
+    none is found. Otherwise it returns that column only when its distance from the stored column at offset
+    0x12 is at most 3, and returns zero when the distance is greater.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers, ai_initProtoManAttack0A and ai_loadVersionedAttackParams, are ProtoMan attack
+    setup routines, which suggests the function chooses a usable target panel during attack setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCD70|aiAttack_pickPanelWithinRangeOfTarget_80FCD70'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the stored value at offset 0x12 and the row argument at offset 0x13 is not clear
+  from this function alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

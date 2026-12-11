@@ -1,0 +1,25 @@
+name: sub_80FB062
+address: '0x080FB062'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_loadDamageFromVersionedTable_80FB062. Loads an AI attack''s damage value
+  from two versioned parameter table entries and stores it in the attack variables.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls battle_aiGetVersionedTableEntry_800FE12 twice, once per table, with the index
+    scaled by 8. It joins the second result, shifted left 16 bits, to the first result, then stores the
+    32-bit value into the object's AI data at offset 0xa0 as oAIAttackVars_Damage.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_aiAttackInit and the unnamed sub_80FAFB4 and sub_80FAFF2 call this function during attack
+    setup, which fits loading per-attack parameters before the attack runs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB062|aiAttack_loadDamageFromVersionedTable_80FB062'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the two lookup tables and the index passed in r0 is not visible, so it is unclear
+  whether the two halves are damage and a second damage-related value.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

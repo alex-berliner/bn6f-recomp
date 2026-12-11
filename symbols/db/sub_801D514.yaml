@@ -1,0 +1,25 @@
+name: sub_801D514
+address: '0x0801D514'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_tickTimedSceneRedraw_801D514. Counts down a per-object timer each frame,
+  clears a flag when it runs out, and otherwise redraws battle scene parts or runs scene setup depending
+  on the bits in the update mask.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchFlaggedUpdates_801BEE0 iterates a mask and calls matching battle update handlers,
+    so this function is one of those per-frame handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D514|battle_tickTimedSceneRedraw_801D514'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It decrements a halfword at [r5,#0x32] and, when it reaches zero, clears bit 0x100000 in the
+    battle flags. Otherwise it checks the low four bits and bit 0x10 of the mask to choose between dispatch_801DA48
+    (scene setup) and dispatch_801DACC (HUD redraw).
+open_questions:
+- The exact game event that starts the timer and the meaning of bit 0x100000 are not visible in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

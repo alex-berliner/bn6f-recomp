@@ -1,0 +1,24 @@
+name: sub_80A6B08
+address: '0x080A6B08'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_freeOverworldMapObject_80A6B08. Frees the overworld map object that
+  belongs to a battle object when its per-state action runs.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function is a bare tail-style wrapper that pushes lr, calls FreeOverworldMapObject, and
+    returns. It does nothing else.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_dispatchRunActionByState_80A6A16 indexes a 3-entry per-state table on CurState,
+    so this is one of the per-state action routines. The callee releases the map object, which matches
+    a cleanup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6B08|battleObject_freeOverworldMapObject_80A6B08'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+open_questions:
+- Which of the three per-state slots this entry occupies, and under which state it is normally reached.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

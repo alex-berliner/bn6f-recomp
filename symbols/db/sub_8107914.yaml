@@ -1,0 +1,25 @@
+name: sub_8107914
+address: '0x08107914'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_pickRandomPanelFromRegion_8107914. Picks one random panel from a shape of
+  panels around a point and returns its packed position, if the front panel passes the flag check.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It first tests the front panel with object_checkPanelParameters and returns early on failure.
+    Otherwise it collects a panel region with object_getPanelRegion, calls GetPositiveSignedRNG, and indexes
+    the list with the random value to return one packed byte.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its two callers, sub_8106BB8 and sub_8106D18, are unnamed, so the call context that selects
+    a random panel target is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107914|ai_pickRandomPanelFromRegion_8107914'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The callers are unnamed, so it is unclear whether the random panel is an attack target or a movement
+  target.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

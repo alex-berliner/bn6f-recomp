@@ -1,0 +1,30 @@
+name: sub_80EFA74
+address: '0x080EFA74'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_windUpThenDashForward_80EFA74. On its first call sets up the attack
+  (flags, animation, timers); later it winds up, launches a forward dash, reserves the target panel and
+  spawns the attack hit.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is zero the function sets the cannot-slide flag, starts animation 0x14, sets
+    a step timer of 8 and moves AttackElement to 4. Otherwise it counts the timer down, then sets X velocity
+    from the front direction, starts animation 0x15 and copies the current panel into the future panel.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reserves a panel, calls sub_80DB666 with the attack damage and a hit parameter, clears the
+    self damage, sets a hit modifier, plays a sound effect and grants invulnerability time. This is the
+    attack launch step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the first of the three handlers in the table selected by sub_80EFA56 through oAIAttackVars_HitElement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFA74|aiAttack_windUpThenDashForward_80EFA74'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact attack name (dash, charge or lunge) is inferred from the velocity and animation changes, and
+  the purpose of sub_80DB666 is not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

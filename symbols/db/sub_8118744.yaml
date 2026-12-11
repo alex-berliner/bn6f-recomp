@@ -1,0 +1,25 @@
+name: sub_8118744
+address: '0x08118744'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_easeSubRecordFieldsStep_8118744. Moves two fields of a sub-record halfway
+  toward their targets and returns how many have arrived.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls calc_stepHalfwayToTarget_8118320 on two halfword fields of a record, each time comparing
+    against a computed target. It counts matches in a local slot and returns that count, which runs from
+    0 to 2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_81187DC supplies the record pointer by a nibble selector, and sub_81184A8 calls this routine,
+    which suggests a per-frame easing step for a sub-record.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118744|battle_easeSubRecordFieldsStep_8118744'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The meaning of the two fields and of the targets (0xb6 and the value derived from r6+0x20) is not known
+  from the context. The caller sub_81184A8 has no description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

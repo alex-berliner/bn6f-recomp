@@ -3,9 +3,9 @@ address: '0x08028DD6'
 kind: function
 previous_names: []
 status: probable
-summary: 'Shuffle-once button handler (custom screen, active slot 8): a chip of type 4/5 whose enabled byte is 0
-  starts the shuffle state machine (jump 0x28 -> sub_80271F8) with sound 0x82; a nonzero enabled byte plays SOUND_CANT_JACK_IN
-  instead.'
+summary: 'Proposed name: custMenu_tryJackInSelectedChip_8028DD6. Shuffle-once button handler (custom screen,
+  active slot 8): a chip of type 4/5 whose enabled byte is 0 starts the shuffle state machine (jump 0x28
+  -> sub_80271F8) with sound 0x82; a nonzero enabled byte plays SOUND_CANT_JACK_IN instead.'
 details: 'Body (asm03_0.s:5766-5795): the chip record''s type byte [r4] == 5 is treated as 4 (sub r4,#0xC); [r4+7]
   != 0 (already used) -> SOUND_CANT_JACK_IN, return 1; otherwise S20364C0+1 = 0x28 and +2 = 0 route the custom screen''s
   state machine into sub_80271F8 (via custMenuMainMaybe_8026A88), sound 0x82 (0x83 + -1), return 0. The chip must
@@ -17,6 +17,28 @@ evidence:
   reproduce: awk 'index($0,"sub_8028DD6:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm03_0.s
   result: 'the body above (asm03_0.s:5766-5795): cmp r1,#5 / sub r4,#0xC, the [r4+7] test, strb 0x28 into oS20364C0_JumpOffset01
     and the two sound paths'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: custMenuSomeHandler_8028B74 handles button input on the custom screen chip picker and confirms
+    a chip, so this function is the confirm step that decides whether the chip can be used.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028DD6|custMenu_tryJackInSelectedChip_8028DD6'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the blocked byte at offset 7 of the chip record and plays SOUND_CANT_JACK_IN
+    if it is set. Otherwise it writes 0x28 to the menu jump offset, clears the state-handled halfword,
+    and plays the jack-in sound. The 0x28 state is the one that runs the jack-in routine.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A chip entry of kind 5 is treated as belonging to the record 0xC bytes earlier, which matches
+    the readable C comment on the owning record.
+  refs:
+  - cport/src/game/asm03_0.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 6)
 related:

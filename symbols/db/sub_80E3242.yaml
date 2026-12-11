@@ -1,0 +1,29 @@
+name: sub_80E3242
+address: '0x080E3242'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnLinkedCopyFromRelated_80E3242. Spawns a type 0x27 battle object
+  and copies panel position, element, alliance flip and related-object links from a source object into
+  it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType4 with type 0x27, and if the spawn succeeds it stores PanelX,
+    PanelY and Element from the saved registers into the new object. It also stores the source object
+    pointer in RelatedObject1Ptr and copies the source AllianceAndDirectionFlip halfword.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It also writes the DamageAndStaminaDamageCounterDisabler and ChipID fields from r6 and r7, so
+    the new object inherits the source object's state and chip data.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_802CCAE, which has no description, so the exact gameplay context
+    of the spawn is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3242|battleObject_spawnLinkedCopyFromRelated_80E3242'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- Which gameplay event sub_802CCAE is spawning this linked object for, and what the type 0x27 object represents.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,34 @@
+name: sub_801299C
+address: '0x0801299C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_clearSixteenByteBlock_801299C. Zeroes a 16-byte block at the given address'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_801299C(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a fixed size of 0x10 into r1 and calls ZeroFillByWord on the address in r0,
+    so it clears exactly 16 bytes.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is ai_resetAttackVars, which resets an object's AI attack state, so the
+    block is likely part of that state.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801299C|battle_clearSixteenByteBlock_801299C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- The exact struct the 16-byte block belongs to is not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)

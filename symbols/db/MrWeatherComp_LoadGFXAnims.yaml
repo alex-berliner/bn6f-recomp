@@ -1,9 +1,9 @@
 name: MrWeatherComp_LoadGFXAnims
 address: '0x0806A070'
 kind: function
-status: hypothesis
-summary: Loads the graphics animation script list picked by the value in r1 for Mr. Weather comp, by passing that
-  list to the generic LoadGFXAnims loader.
+status: probable
+summary: Loads the graphics animation script list chosen by the weather type in r1 for Mr. Weather's comp,
+  by looking up a pointer in the table at off_806A084 and passing it to LoadGFXAnims.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -19,6 +19,22 @@ evidence:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/MrWeatherComp/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly shifts r1 left by 2 (a word index), loads the table base from the literal pool,
+    reads the pointer at base + r1, and calls LoadGFXAnims with it. The readable C does the same with
+    R1 * 4 and LD32 on A_off_806A084 plus the offset.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_LoadGFXAnims' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/MrWeatherComp/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C comment describes the table as one pointer per weather type, which fits the lookup by
+    weather type in r1.
+  refs:
+  - cport/src/game/loader.c
 readable_c: cport/src/game/loader.c
 open_questions:
 - The value in r1 is not shown by any caller. The 'weather type' wording comes only from the readable C comment,
@@ -30,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
+  tool: tools/name_data.py promote-functions

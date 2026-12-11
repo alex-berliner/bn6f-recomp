@@ -1,0 +1,22 @@
+name: sub_8104AA2
+address: '0x08104AA2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_runHitStepJumpTable_8104AA2. Dispatches the current attack hit step
+  by indexing a small jump table with the hit element and calling the matching step routine.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads HitElement, uses it as an index into a four-entry table of step routines, and calls
+    the selected routine through a register branch. The table includes ai_attackStepSpawnEffectLoop.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8103B20, which is unnamed, so the wider attack flow is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104AA2|aiAttack_runHitStepJumpTable_8104AA2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The purposes of the other three table entries (sub_8104AC4, sub_8104B04, sub_8104BC2) are unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

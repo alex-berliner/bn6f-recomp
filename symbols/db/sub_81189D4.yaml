@@ -1,0 +1,24 @@
+name: sub_81189D4
+address: '0x081189D4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_beastSpEaseToSlot_81189D4. Sets the BeastSP state to 0x23 and eases
+  the linked record toward its menu slot position'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The dispatcher battleObject_dispatchSpriteUpdate_8118874 selects this routine as one of the
+    BeastSP sprite update handlers, so it is a per-frame state step for the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81189D4|battleObject_beastSpEaseToSlot_81189D4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine writes 0x23 to the state byte and then tail-calls submenu_easeLinkedRecordToSlot_8118AB0,
+    whose description says it eases the record's coordinates toward slot targets.
+open_questions:
+- The exact meaning of state 0x23 is not stated in the context, and the slot is only inferred from the
+  callee's description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

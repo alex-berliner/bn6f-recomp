@@ -1,0 +1,23 @@
+name: sub_812B7E0
+address: '0x0812B7E0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: e_incBeastLinkTallyB_812B7E0. Adds one to a second capped 16-bit tally in the
+  toolkit struct at offset 0xA, only while the state byte at r5+0x13 equals 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: This is the same routine as sub_812B7C4 with the halfword offset changed from 8 to 0xA. It has
+    the same state-byte gate and the same cap of 0x3E7.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is e_endBeastLinkGateSequence, the same cutscene handler that calls sub_812B7C4,
+    so both tallies are used by that sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B7E0|e_incBeastLinkTallyB_812B7E0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- What the tally at toolkit offset 0xA counts, and how it differs from the offset 8 tally, is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

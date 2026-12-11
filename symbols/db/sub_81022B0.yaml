@@ -1,0 +1,29 @@
+name: sub_81022B0
+address: '0x081022B0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_claimTargetPanelAndStep_81022B0. Asks the attack''s panel chooser for
+  a target panel, reserves it and starts the move step, or ends the attack if the object cannot move or
+  no panel is found.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If object_canMove succeeds, it calls the stored panel chooser callback with the target object.
+    A non-null result sets the future and target panel coordinates, then calls object_reservePanel, ai_attackPhaseOut
+    and ai_attackMoveStepUpdate.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If the object cannot move or the chooser returns null, it clears HasMoved and calls object_exitAttackState,
+    which is the failure path.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the first handler in the table dispatched by sub_8102290, so it is the attack start step
+    that claims a panel before the movement update takes over.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81022B0|aiAttack_claimTargetPanelAndStep_81022B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The identity of the panel chooser callback is not shown in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

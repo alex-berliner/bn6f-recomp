@@ -1,0 +1,30 @@
+name: sub_803E598
+address: '0x0803E598'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_receiveChecksumBlockTick_803E598. Receives one step of a checksummed data
+  block into a buffer from the link state struct, then reports completion or failure.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the shared state struct eStruct200F360 and waits for a start marker value of 0x61 at
+    the source pointer before it begins copying. It then loops over e_updateChecksumCopy2, which copies
+    two bytes at a time and adds them to a running checksum, advancing a byte counter at [r6,#0x28].
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the counter reaches the limit at [r6,#0x20], it compares the checksum stored at [r6,#0x40]
+    with the value kept in the state struct. It then sets a state byte at [r6,#1] to 8 and a halfword
+    at [r6,#0xe] to 4, and returns 0x20 on mismatch or 0 otherwise.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_803E564, and it is a sibling of sub_803E628, which uses the same
+    struct and copy routine. Together they look like the receive side of a transfer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E598|link_receiveChecksumBlockTick_803E598'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- Whether the data is really a link-cable transfer, what the 0x61 marker means, and what the 0x20 return
+  value signals to the caller.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

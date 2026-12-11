@@ -1,0 +1,26 @@
+name: sub_80EE060
+address: '0x080EE060'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_chargeThenSpawnLinkedObject_80EE060. AI attack step: plays a charge animation,
+  waits for the frame flag 0x80, then spawns a linked object on the panel in front and starts the hit
+  timer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackDispatchOnHitElement dispatches AI attack routines by hit element and calls this step.
+    The step calls battle_spawnObject81LinkedToSource, which spawns a linked object at the caller's panel,
+    so the function is a spawn step within an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE060|ai_chargeThenSpawnLinkedObject_80EE060'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first pass sets animation 0x13 and the same flags as the other two steps. Later passes wait
+    for bit 0x80 from sprite_getFrameParameters, then set animation 0x14, spawn the object at the front
+    panel, play a sound, set StepTimer to 0x2D and HitElement to 4. This matches the structure of sub_80EDF78.
+open_questions:
+- The attack that owns this step and the object type 0x81 spawned are not named in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,30 @@
+name: sub_8113984
+address: '0x08113984'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_stepFlightToTargetPanel_8113984. Moves the attacking object through
+  the air by its velocity for a set number of frames, then lands it on the stored target panel.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: While the frame counter at 0x6e is nonzero, it adds the X and Y velocities to the object position
+    and spawns an illusion when a flag bit is set. When the counter reaches zero, it copies the target
+    panel coordinates from 0x6c and 0x6d into the panel fields, recomputes pixel position, sets the facing
+    flip, and sets HitElement to 0x18.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Before starting the flight, it polls sprite_getFrameParameters for bit 0x80 and counts 0x6f
+    up to 0x14, which looks like a launch delay.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller sub_8113840 is the same attack state routine as sub_811389E, so this is a
+    sibling phase of that sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113984|aiAttack_stepFlightToTargetPanel_8113984'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The exact meaning of the 0x6c, 0x6d, 0x6e and 0x6f fields and the velocity fields is not confirmed from
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

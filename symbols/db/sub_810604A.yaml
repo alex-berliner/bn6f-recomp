@@ -1,0 +1,34 @@
+name: sub_810604A
+address: '0x0810604A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_choosePanelAndReserveTick_810604A. On its first tick, picks a target
+  panel through the panel choose callback, reserves it and locks the object from sliding. Later ticks
+  count down a short timer and then set the hit element.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8105FE6 calls this function as one step of an AI attack state machine, so it is a step handler
+    inside an attack, not a standalone routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810604A|aiAttack_choosePanelAndReserveTick_810604A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first tick calls the PanelChooseCallback, stores the result in the scratch and param vars,
+    copies the current panel to the future panel, and calls object_reservePanel. That is the choose-and-reserve
+    step.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If object_canMove fails, the function sets animation 0x14 and calls object_exitAttackState,
+    so the attack is aborted when the object is blocked.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Later ticks decrement StepTimer and set HitElement to 8 when it expires, which is the wait before
+    the hit stage.
+open_questions:
+- The exact meaning of HitElement value 8 and of the panel choose callback is not in the context. The
+  attack's element name is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

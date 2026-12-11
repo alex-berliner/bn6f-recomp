@@ -1,0 +1,24 @@
+name: sub_8117CCC
+address: '0x08117CCC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_resetSpriteScaleHandler_8117CCC. State handler that clears the sprite
+  scale counter and makes the sprite unscalable'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The body is a bare trampoline: push lr, call sprite_clearScaleCounterAndMakeUnscalable_804668A,
+    pop pc. It does nothing else.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_dispatchStateHandlerByByte8_8117BC8 jumps to this handler by the state byte at r5+8,
+    so it is one of the per-state handlers for an object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117CCC|object_resetSpriteScaleHandler_8117CCC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Which state value selects this handler. Its body is identical to sub_8117EC0, so the two may only differ
+  by dispatch slot.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

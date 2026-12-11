@@ -1,0 +1,30 @@
+name: sub_803F118
+address: '0x0803F118'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_copyBufferSlotAndAdvance_803F118. Copies two 0x40-byte-aligned halves of
+  the current link buffer slot to a destination, then advances the slot index modulo 8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function computes a source address from byte_200BC70 plus 0x40 times the slot index stored
+    at byte_200AC21, then calls CopyWords twice, at offsets 0 and 0xC, with the same destination register
+    r7 advanced by 0x10 in between.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The final step increments the slot index and masks it with 7, so the buffer is treated as an
+    8-slot ring that is advanced after each copy.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_803EC54, and the callee CopyWords is a plain block copy, so the
+    function is a copy helper. The rfu prefix comes from the sibling functions in the same file that sit
+    near the link-state code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F118|rfu_copyBufferSlotAndAdvance_803F118'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The direction of the copy (send or receive) and the meaning of the 0xFE value in the neighbouring code
+  are not shown, so the exact role of the buffer is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

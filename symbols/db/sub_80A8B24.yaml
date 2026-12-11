@@ -1,0 +1,22 @@
+name: sub_80A8B24
+address: '0x080A8B24'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_freeCybercrowObject_80A8B24. Releases the Cybercrow map object when its behavior
+  ends.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80A8AB4 is the Cybercrow map object update (type 0x18) that runs one of three state handlers,
+    and this function is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8B24|ow_freeCybercrowObject_80A8B24'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body only calls FreeOverworldMapObject, so it is a removal step with no other behavior.
+open_questions:
+- The context does not confirm that sub_80A8AB4 selects this handler as its free or removal state.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

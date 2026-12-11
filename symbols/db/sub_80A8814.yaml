@@ -1,0 +1,23 @@
+name: sub_80A8814
+address: '0x080A8814'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_npcLoadSpriteAndInit_80A8814. Sets up an overworld NPC by loading its sprite,
+  animation, shadow setting, layer and priority, then advances its state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80A87F0 calls this function as the first entry of its state table, so it is the initial
+    setup step for an overworld object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8814|ow_npcLoadSpriteAndInit_80A8814'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It writes state 3, loads sprite 0x80 with index 0x1c, sets animation 0, loads animation data,
+    disables the shadow, applies a layer effect and sets priority. It then writes state 4 and calls sprite_finishLoad.
+open_questions:
+- The sprite identifiers 0x80 and 0x1c are not described, so the specific NPC type is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

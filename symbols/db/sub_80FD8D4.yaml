@@ -1,0 +1,26 @@
+name: sub_80FD8D4
+address: '0x080FD8D4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_attackRunHitElementPhase_80FD8D4. Runs the current phase of an AI attack by
+  picking a handler from the attack''s hit element index.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80FCFD2 refers to this function, which places it in the same AI dispatch chain as the attack
+    handlers it calls.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD8D4|ai_attackRunHitElementPhase_80FD8D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the byte at the AI attack vars hit element offset, uses it as an index into an 8-entry
+    handler table, and calls that handler. The callees include a panel choose and reserve step (sub_80FD904),
+    a timer expiry step (ai_attackTimerExpired), an element 4 staging step (ai_attackStepElement4), and
+    an attack wait countdown (ai_attackWaitUpdate), which together form the phases of an attack.
+open_questions:
+- The meanings of the unnamed handlers (sub_80FD960, sub_80FD9AA, sub_80FD9CE) are not known, and it is
+  not clear whether the hit element value is always the attack phase or only sometimes.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

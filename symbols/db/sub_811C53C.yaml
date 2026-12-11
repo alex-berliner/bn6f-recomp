@@ -1,0 +1,23 @@
+name: sub_811C53C
+address: '0x0811C53C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_makeUnscalableStep_811C53C. Clears the sprite scale counter and makes
+  it unscalable.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function does nothing but call sprite_clearScaleCounterAndMakeUnscalable_804668A and return,
+    so it is a thin wrapper around that call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_811C4E8 uses this function as one of its three state handlers, so it runs as one state step
+    of the sprite.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C53C|sprite_makeUnscalableStep_811C53C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The exact state value that selects this handler is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

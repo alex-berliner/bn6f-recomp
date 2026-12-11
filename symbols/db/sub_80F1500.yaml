@@ -1,0 +1,23 @@
+name: sub_80F1500
+address: '0x080F1500'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_releaseTrackedChildObjects_80F1500. Walks the attack''s tracked child
+  object slots and processes each non-empty one, most likely to release or clean them up.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop runs over the slots at offset 0x30 for a count derived from the boost counter times
+    4. For each non-zero pointer it calls sub_80DB03E, and it skips empty slots.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is sub_80F1284. The slot array is the one filled by sub_80F14BC, so this function
+    is the matching teardown or update pass over those children.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1500|aiAttack_releaseTrackedChildObjects_80F1500'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- sub_80DB03E is not named in the context, so the exact action (destroy, release, or tick) is unconfirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

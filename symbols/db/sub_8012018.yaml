@@ -1,0 +1,51 @@
+name: sub_8012018
+address: '0x08012018'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_initBPwrAtkStepC_8012018. Sets up the attack variables for a third B+power
+  attack step: sets the AI difficulty tier to 4, reads Damage from the battle object''s alliance navi
+  stats at offset 0x48, sets AttackBoost2 to a fixed 0x114, sets chip use delay to 0x28, and clears the
+  init flag, charge flag, attack boost and extra damage.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler dispatches to this function as one of its B+power attack step
+    handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012018|aiAttack_initBPwrAtkStepC_8012018'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears InitFlag, sets AiDifficultyTier to 4, reads base Damage through GetBattleNaviStatsHword_AllianceFromBattleObject
+    at offset 0x48, stores 0x114 into AttackBoost2, sets ChipUseDelay to 0x28, and returns 0x2B.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function passes r1 = 0x48 to GetBattleNaviStatsHword_AllianceFromBattleObject and stores
+    the result in Damage. This matches the base damage read from the alliance stats.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012018' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: AttackBoost2 is loaded from the literal pool with the value 0x114. This is the fixed secondary
+    value in the summary.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: AiDifficultyTier is set to 4, which supports the difficulty tier mention.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The summary omits the chip use delay of 0x28 and the clearing of several fields. These are missing
+    details, not contradictions.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The dispatcher battle_dispatchBPwrAtkHandler selects this handler by step id, which supports
+    the step naming.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The meaning of AiDifficultyTier 4, the role of AttackBoost2, and the return value 0x2B are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

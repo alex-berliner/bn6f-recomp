@@ -1,0 +1,28 @@
+name: sub_810077C
+address: '0x0810077C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_beginMoveToFuturePanel_810077C. First-frame setup that reserves a future
+  panel for the enemy to move to, or falls back to a fixed timed wait if the object cannot move.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If the object can move, it asks the panel choose callback for a panel based on alliance, stores
+    it as FuturePanelX and FuturePanelY, reserves that panel, sets the cannot-slide flag, and sets the
+    animation to 4 with a short step timer of 2.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If the object cannot move, it sets the attack duration to 60 frames and advances the hit element
+    to 8 instead, and on later frames it counts down the step timer before moving on.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the first step entry in the table dispatched by sub_810075C, and the reserved future panel
+    fits the other panel-reservation routines in this project.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810077C|aiAttack_beginMoveToFuturePanel_810077C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the 60-frame fallback and the hit element 8 branch is not clear from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

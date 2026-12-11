@@ -1,0 +1,28 @@
+name: sub_80E358C
+address: '0x080E358C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnRelatedFromStoredParams_80E358C. Re-spawns a related object
+  using the element, damage settings, chip ID and parameters stored on the current battle object.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the related object pointer, element, damage counter disabler, chip ID and
+    params from the current object (r5), then calls sub_80CE0EC with them and returns.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchByParam1 dispatches to this handler from a table keyed on Param1, which suggests
+    it is one of several selectable spawn actions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E358C|battleObject_spawnRelatedFromStoredParams_80E358C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee sub_80CE0EC is described as spawning a linked object that copies the parent alliance
+    and sets damage and chip ID, which matches the stored fields passed here.
+open_questions:
+- The callee's proposed name is not yet confirmed, and the Param1 value that selects this handler is not
+  shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

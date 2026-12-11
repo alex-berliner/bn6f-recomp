@@ -1,0 +1,25 @@
+name: sub_80F12AC
+address: '0x080F12AC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenHit_80F12AC. On first entry moves the object onto
+  its future panel and resets its collision and damage data, then counts a short timer and sets the hit
+  element.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve,
+    object_setCoordinatesFromPanels and object_updateCollisionPanels. This is a move onto a new panel.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The callees cover the move: releasing the old panel reservation, recomputing pixel position
+    and collision panels, clearing flags, ending invulnerability and refreshing collision data. The later
+    phase counts a 3-frame timer and then writes 0xC to HitElement, which matches the sibling step sub_80F1284.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F12AC|aiAttack_moveToFuturePanelThenHit_80F12AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which attack this belongs to, since the caller sub_80F1198 has no description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

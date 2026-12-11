@@ -1,0 +1,24 @@
+name: sub_804C7C8
+address: '0x0804C7C8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleBg_queueTilePacket_804C7C8. Queues the battlefield background tile packet
+  from a fixed byte table by calling the packet emitter.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is battleObject_initBattleFieldTilesAndSfxTimer_804C770, which sets up the per-frame
+    battlefield background and dispatches the stage tile layout. This function is a small wrapper that
+    hands a fixed table to e_queuePacketEntry.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C7C8|battleBg_queueTilePacket_804C7C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a pointer to a 13-byte table and calls e_queuePacketEntry with it, with no
+    branching and no other side effects.
+open_questions:
+- What the packet data encodes on screen is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

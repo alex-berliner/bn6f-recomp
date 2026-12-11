@@ -1,0 +1,23 @@
+name: sub_8012404
+address: '0x08012404'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bPwrAtkRunFixedStep_8012404. Runs the shared B+power attack step routine
+  with the fixed step id 7.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler dispatches to this function as one of its per-step B+power attack
+    handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012404|battle_bPwrAtkRunFixedStep_8012404'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the constant 7 into r0 and calls loc_80126EA, the same pattern as its sibling
+    wrappers that differ only in the step id.
+open_questions:
+- What loc_80126EA does with the step id, and what step 7 represents in game terms.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

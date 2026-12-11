@@ -1,0 +1,28 @@
+name: sub_80D7D4C
+address: '0x080D7D4C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_moveTowardTargetPanel_80D7D4C. Moves the object one step toward
+  a target panel along X or Y, reversing its velocity after a few steps.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Compares the object's stored target (ExtraVars+4 and ExtraVars+8) against its current panel
+    X and Y. It then sets a fixed velocity of 0x24000 on one axis, with the sign chosen by the comparison,
+    and zeroes the other axis.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A counter in r4 allows at most two axis checks. When both fail, the function negates both velocities
+    and recomputes coordinates, which looks like a bounce back.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller sub_80D7BE0 is unnamed, so the movement context is inferred from the code itself.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7D4C|battleObject_moveTowardTargetPanel_80D7D4C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether the bounce branch is a reversal or a retreat, and which battle behavior sub_80D7BE0 drives,
+  is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

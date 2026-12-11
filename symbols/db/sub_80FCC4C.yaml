@@ -1,0 +1,30 @@
+name: sub_80FCC4C
+address: '0x080FCC4C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_commitFuturePanelMoveTick_80FCC4C. Commits the attacking object to its
+  future panel on the first tick, sets its facing and collision, then counts down a short timer and ends
+  the attack when it runs out'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call the function copies FuturePanelX and FuturePanelY into PanelX and PanelY,
+    releases the panel reservation, recalculates pixel coordinates and collision panels, and sets the
+    currently-moving flag. It then sets the step timer to 13.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On later calls it decrements the step timer and calls object_exitAttackState when the timer
+    reaches zero, so this is a timed attack step that ends the attack.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80FC9C8, which has no description, so the exact role in the caller's
+    state machine is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCC4C|aiAttack_commitFuturePanelMoveTick_80FCC4C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_80FC9C8 is unnamed, so it is unclear which attack uses this step and what the 13-tick
+  timer is tied to.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

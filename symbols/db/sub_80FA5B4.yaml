@@ -1,0 +1,34 @@
+name: sub_80FA5B4
+address: '0x080FA5B4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_slideAcrossPanelsStep_80FA5B4. Moves the attacking object across panels
+  using its X velocity, updates its panel and collision data each frame, and ends the slide after a timer
+  or a stop condition.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first pass sets the animation to 0x16, plays a sound, and sets a StepTimer. Later passes
+    add XVelocity to the X position every frame.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each frame it reads the collision flags, clears the collision region if a per-alliance mask
+    matches, recomputes the panel from coordinates, and updates the collision panels. It then sets the
+    new collision region if the panel changed.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AiAttackParam is set or the timer runs out, it calls sub_80FABEC and sets HitElement to
+    20, which is the exit path.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80FA41E alongside the other attack steps, and its callees are the panel
+    and collision helpers that a moving object uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA5B4|aiAttack_slideAcrossPanelsStep_80FA5B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether this is a charge, a dash or a slide attack is not stated. The meaning of sub_80FABEC and the
+  per-alliance mask table at byte_80FA63C is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

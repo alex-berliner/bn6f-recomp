@@ -1,0 +1,30 @@
+name: sub_80E4CDC
+address: '0x080E4CDC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initCloneSpriteState_80E4CDC. Sets up a clone battle object''s sprite,
+  shadow and animation, then moves it into the update state and runs its first clone update'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads sprite 0x80 with sprite_load, enables the shadow with sprite_hasShadow, clears
+    the current animation bytes, and calls sprite_setAnimation and sprite_update. This is one-time setup
+    work for a sprite object.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It writes CUR_STATE_UPDATE into the object's current state field and then tail-calls battle_cloneUpdate,
+    so it hands the object over to the clone update routine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t4_0x3e_80E4CB8 is a per-frame state dispatcher for clone objects that runs the handler for
+    the current state, and its description refers to this routine. That fits this function being the setup
+    step that runs before the update state takes over.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4CDC|battleObject_initCloneSpriteState_80E4CDC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller's listing says only that it refers to this routine, so the exact state or event that triggers
+  this setup is not confirmed. The bit flag set at the start (flag 0x2) is not identified.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

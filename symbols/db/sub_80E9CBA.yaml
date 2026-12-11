@@ -1,0 +1,24 @@
+name: sub_80E9CBA
+address: '0x080E9CBA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickTimedStateOrDestroy_80E9CBA. Each frame, runs the timed panel-target
+  state while the battle is running and not time-stopped, and sets the object to destroy once the battle
+  is over.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x8a_80E9C88 is described as an object state dispatcher that clears a future panel
+    position, sets a timer, runs an update state, then frees itself. This function is that update step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9CBA|battleObject_tickTimedStateOrDestroy_80E9CBA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks battle_isBattleOver. If the battle is over, it writes CUR_STATE_DESTROY to the state
+    field. Otherwise it checks battle_isTimeStop and, if the battle is not frozen, calls sub_80E9CD6.
+open_questions:
+- The exact meaning of the time-stop check is not clear from this function alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

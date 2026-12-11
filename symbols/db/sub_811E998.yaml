@@ -1,0 +1,24 @@
+name: sub_811E998
+address: '0x0811E998'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_clearScaleModeStep_811E998. Subtype initializer for a kind 23 object that
+  clears its sprite scale and marks it unscalable.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body is the same push lr, call sprite_clearScaleAndMakeUnscalable_80468E0, pop pc wrapper
+    used by the other two thunks.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_initKind23Variant picks one of three subtype initializers from the subtype byte at entity
+    offset 8, and this is one of those three choices.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E998|sprite_clearScaleModeStep_811E998'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Whether this subtype differs from the mode handlers in purpose, since all three bodies are identical
+  and only their callers differ.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

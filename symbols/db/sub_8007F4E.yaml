@@ -1,0 +1,24 @@
+name: sub_8007F4E
+address: '0x08007F4E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_runFrameDispatchAndRender_8007F4E. Runs one battle frame: calls the current
+  phase handler from a jump table, then runs the sprite, panel, callback and OAM render pipeline.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Indexes a jump table by the StatePhase byte and calls battle_pauseAndFadeOut or battle_requestStateTransition.
+    Afterwards it calls the sprite projection, sprite render, sprite update, panel update, flagged callbacks,
+    cust gauge update and OAM queueing routines in order.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_main_8007800 is the per-frame battle tick that calls this function, so this is the per-frame
+    body that wraps the state handler and the render pipeline together.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8007F4E|battle_runFrameDispatchAndRender_8007F4E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- The function ends by writing 2 to a byte in eStruct203F7D8+1, whose purpose is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

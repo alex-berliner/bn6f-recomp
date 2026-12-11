@@ -1,0 +1,36 @@
+name: sub_80B9340
+address: '0x080B9340'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_playWaitAnimThenAdvance_80B9340. Starts a waiting animation with
+  a sound on the first frame, counts a short timer down, then moves the object to the next action.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80B9340(' -- cport/src/game
+  result: b2e7974f5
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first frame it sets CurPhase, sets CurAnim to 3, plays sound 0x94 through PlaySoundEffect,
+    sets the WAIT flag and loads a 3-frame timer. On later frames it decrements the timer and, when it
+    reaches zero, sets CurAction to 4.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80B931A, which is unnamed, so the role of this step inside that
+    handler is inferred from the code alone.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9340|battleObject_playWaitAnimThenAdvance_80B9340'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The meaning of animation 3 and of action 4 in the object's action table is not given in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

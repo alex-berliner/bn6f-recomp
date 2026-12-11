@@ -1,0 +1,29 @@
+name: sub_803A690
+address: '0x0803A690'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_dispatchStateHandlerByIndex_803A690. Runs the battle subsystem handler
+  selected by the state byte at offset 1 of the battle struct, using a function pointer table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cb_80395A4 is described as a per-frame handler that runs the current battle subsystem state
+    from a six-entry jump table, which matches this dispatcher's role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A690|battle_dispatchStateHandlerByIndex_803A690'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a byte from [r5,#1], uses it as an index into a table of 16 handler pointers,
+    and calls the selected one with a blx-style call. The handlers include init, fade, transition, and
+    chip-select routines.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Callees such as battle_startTransitionStep, battle_startInit, and submenu_chipSelectFrameUpdate
+    are the state handlers this table jumps to.
+open_questions:
+- The exact count of states is unclear, since cb_80395A4 mentions six entries while the table here has
+  more. The meaning of each index is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

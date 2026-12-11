@@ -1,0 +1,27 @@
+name: sub_8106CAC
+address: '0x08106CAC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_initTimedPanelTargetAttack_8106CAC. Sets up an AI attack with a panel
+  callback, a timer, and the opposing player as target, then starts attack state 0xe.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Stores the callback sub_8107994, rolls AttackBoost2 through aiAttack_rollAttackBoost2, sets
+    TimerOrCycles from sub_8106BA4, and assigns TargetObjectPtr from battle_findPlayer on the opposing
+    alliance.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_setAttack0 with 0xe. The routine is structurally the same as sub_8106C34 but uses
+    a different callback and roll.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called only from sub_81069B4, which is one of the two dispatchers that also call sub_8106C34.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106CAC|aiAttack_initTimedPanelTargetAttack_8106CAC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The reason for the 0xe state and the effect of the sub_8107994 callback are not shown in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_80FA41E
+address: '0x080FA41E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_runHitElementStepHandler_80FA41E. Dispatches the current attack''s per-frame
+  step to the handler selected by the hit element value'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads HitElement from the AI attack variables and uses it as an index into a table of seven
+    handler pointers, then calls the chosen handler with a bx call. This is a plain jump table dispatch.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The table entries include ai_attackMeleeInitOrTick, ai_stepAttackLunge and ai_attackWaitTick,
+    which are all attack steps. The function is therefore the per-frame driver for the attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA41E|aiAttack_runHitElementStepHandler_80FA41E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller spawn_illusionObject is an odd fit for an attack dispatcher, so the true caller chain is
+  unclear. The meaning of each unnamed table entry is also unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

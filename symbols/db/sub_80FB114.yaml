@@ -1,0 +1,24 @@
+name: sub_80FB114
+address: '0x080FB114'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80FB114. Runs the attack step handler selected
+  by the attack''s current hit element value.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the byte oAIAttackVars_HitElement, uses it as an index into a three-entry
+    table of code addresses, and jumps to the chosen handler. This is a state dispatch on the attack's
+    current step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_spawnAttackFromVars calls this subsystem's attack code, and the three callees are step handlers
+    for the attack, including the wait step ai_attackStepWaitByDuration, which matches a per-step dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB114|aiAttack_dispatchStepByHitElement_80FB114'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The handler at sub_80FB19C is unnamed, so the full set of steps the dispatcher covers is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

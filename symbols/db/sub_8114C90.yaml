@@ -1,0 +1,26 @@
+name: sub_8114C90
+address: '0x08114C90'
+kind: function
+status: hypothesis
+summary: 'Proposed name: snakearm_pickRandomMatchingPanel_8114C90. Returns the column and row of a random
+  panel that matches a status mask, or the snake arm''s own panel when no panel matches.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_collectMatchingPanels to fill a list of matching panels. If the list is empty
+    it returns the object's own PanelX and PanelY. Otherwise it uses GetPositiveSignedRNG and a modulo
+    call to choose one entry from the list, then unpacks its row and column.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller, snakearm_getPanelParamAndNext, passes its result on to the next snakearm routine.
+    This fits a function that supplies a panel coordinate pair.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114C90|snakearm_pickRandomMatchingPanel_8114C90'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The caller's description talks about fetching a panel-effect parameter entry, which does not clearly
+  match a random panel pick, so the caller relationship is unclear. The panel status mask used by battle_collectMatchingPanels
+  is not visible here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

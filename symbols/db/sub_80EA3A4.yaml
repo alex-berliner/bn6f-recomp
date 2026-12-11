@@ -1,0 +1,27 @@
+name: sub_80EA3A4
+address: '0x080EA3A4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickSpawnFrontEffectBurst_80EA3A4. Each tick counts down a timer
+  and spawns one effect object in front of the battle object, with a sound, until the repeat count runs
+  out.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80EA384 sets the timer and repeat counter, then calls this function as its per-frame update.
+    The state dispatcher t4_0x90_80EA364 uses it as an update step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EA3A4|battleObject_tickSpawnFrontEffectBurst_80EA3A4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer reaches zero it reloads 8 frames and decrements the repeat count. It then computes
+    a target panel from object_getFrontDirection and the object's panel X and Y, converts it to screen
+    coordinates, and spawns an effect object with spawn_t1_0x0_EffectObject. It sets a flag on that effect
+    and plays a sound with PlaySoundEffect. When the repeat count goes negative it switches the state
+    to CUR_STATE_DESTROY.
+open_questions:
+- The effect type and the sound ID are not named in the context, so the exact visual is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,26 @@
+name: sub_80D8F20
+address: '0x080D8F20'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_phaseTimerHoldStep_80D8F20. Phase step that holds a battle object
+  for a short timer, clears a linked-object field when the object is in the right state, and then moves
+  it to the next animation and phase'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_runObjectPhaseHandler dispatches this function as one entry of a 3-entry phase jump table
+    for the battle object in r5, so it is a per-phase state step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8F20|battleObject_phaseTimerHoldStep_80D8F20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code sets oBattleObject_Timer to 5, loops over a list of related object pointers at offset
+    0x60 and writes a value to offset 0x20 of each, then if the timer is 5 or less sets CurAnim to 2 and
+    CurPhase to 8, which is a timed hold followed by a phase advance.
+open_questions:
+- The exact meaning of the linked-object list at offset 0x60 and of the value written at offset 0x20 is
+  not clear from this context, so the name only covers the timing and phase-advance behaviour.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,28 @@
+name: sub_80C8850
+address: '0x080C8850'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpriteAndStartUpdate_80C8850. Sets up a battle object''s sprite
+  with a shadow, animation 7, palette 0, facing and panel position, then enters the update state and runs
+  the action dispatcher once.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0x24_80C882C is a per-frame driver that runs one state handler from a three-entry
+    table. This routine acts as an initial state handler that prepares the object, which is consistent
+    with the table design.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8850|battleObject_initSpriteAndStartUpdate_80C8850'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads a sprite, enables its shadow, sets the object's flags, sets animation 7, loads
+    animation data, sets the palette, applies the facing flip, computes panel coordinates, writes the
+    UPDATE state, and calls battle_dispatchObjectAction. Each step is object setup, so the name covers
+    the whole sequence.
+open_questions:
+- It is not clear from the context whether this runs once at spawn or as a repeated initial state. The
+  sprite id 0x80 and animation 7 are not explained.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

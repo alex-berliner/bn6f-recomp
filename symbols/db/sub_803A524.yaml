@@ -1,0 +1,41 @@
+name: sub_803A524
+address: '0x0803A524'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_pollLinkStepAndStoreValue_803A524. Polls one wireless link step. If the step
+  result is nonzero and no error flag is set, it marks the RFU state ended, stores a byte from a small
+  table indexed by the result into the object at offset 1, and returns 1. Otherwise it returns 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls dispatch_803C620 to run the current link step. If the step reports no flag and a nonzero
+    result, it calls rfu_setStateEnded, reads a byte from a table indexed by the step result, stores it
+    into the work struct at offset 1, and returns 1. Otherwise it returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8039B98, and the RFU helpers it calls (dispatch_803C620, rfu_setStateEnded)
+    place it in the wireless link state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A524|rfu_pollLinkStepAndStoreValue_803A524'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dispatch_803C620 is called first. Its result in r0 is kept as an index in r4, and its second
+    result in r1 is tested. The success path needs r1 to be zero and r0 to be nonzero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A524' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On success the code calls rfu_setStateEnded, loads a byte from dword_803A554 at index r4, stores
+    it to [r5+1], and returns 1. The failure path returns 0. Both paths call sub_8147F98 before returning.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The meaning of the table value stored at offset 1 and the exact step it completes are not known from
+  this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

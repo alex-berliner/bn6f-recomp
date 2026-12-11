@@ -1,0 +1,23 @@
+name: sub_80DDBCA
+address: '0x080DDBCA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickAfterimageSpawnTimer_80DDBCA. Counts down a frame timer on the
+  battle object and spawns an afterimage each time it runs out, then resets it to 5.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Decrements ExtraVars+4 each call, returns while the result is positive, and when it reaches
+    zero resets the value to 5 and calls object_spawnAfterimage.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from sub_80DDB24, and the callee object_spawnAfterimage spawns an afterimage at the object's
+    position, which matches the timed behaviour.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDBCA|battleObject_tickAfterimageSpawnTimer_80DDBCA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact role of sub_80DDB24 and whether the interval of 5 is fixed or set elsewhere.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

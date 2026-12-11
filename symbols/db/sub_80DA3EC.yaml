@@ -1,0 +1,26 @@
+name: sub_80DA3EC
+address: '0x080DA3EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bombObjectTickTimer_80DA3EC. Counts down a bomb object''s fuse timer and
+  reports when it reaches zero'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is battle_bombObjectUpdate, described as waiting on a timer before playing the
+    bomb hit sound and spawning an explosion. This function initialises a timer to 0x14 on first call,
+    decrements it each call, and returns 1 when it runs out.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA3EC|battle_bombObjectTickTimer_80DA3EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets the PhaseInitialized flag and loads Timer with 0x14. Each call it sets
+    a flag bit on the object header, clears that bit again when the timer's bit 1 is clear, decrements
+    Timer, and returns 1 once the timer is no longer positive, otherwise 0.
+open_questions:
+- The bit 1 toggling on the header flags is not clearly explained by the context; it may be a blink or
+  visibility effect.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

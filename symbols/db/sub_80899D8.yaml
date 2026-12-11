@@ -1,0 +1,24 @@
+name: sub_80899D8
+address: '0x080899D8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_waitLockoutAfterFadeStep_80899D8. Waits for the screen fade to finish
+  and the chip lockout to expire, then moves the object to its next state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The dispatcher battleObject_runUpdateJumpTable_80895A8 calls this as one of the per-state handlers
+    of the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80899D8|battleObject_waitLockoutAfterFadeStep_80899D8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It first checks IsScreenFadeActive and returns early if the fade is not active. It then calls
+    battle_tickChipLockout_8089CB4, and when that expires it calls sub_8142BF4 and writes state 0x58 into
+    the object.
+open_questions:
+- The role of sub_8142BF4 and the meaning of state 0x58 are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

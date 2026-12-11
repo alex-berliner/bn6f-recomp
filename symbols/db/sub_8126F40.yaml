@@ -1,0 +1,25 @@
+name: sub_8126F40
+address: '0x08126F40'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_petNaviDisplayRunMessageStep_8126F40. Per-frame step that waits for the
+  screen fade to finish, then either starts the next message script or fades the PET navi display out.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_petNaviDisplayUpdate_8126CC0 calls it every frame as part of the PET navi display scene,
+    so it is one of that scene's state handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126F40|battle_petNaviDisplayRunMessageStep_8126F40'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It returns early while IsScreenFadeActive reports a fade, clears and masks chatbox event flags,
+    and either calls SetScreenFade and hides the chatbox or runs eTextScript201BF20 through chatbox_runScript_803FD9C,
+    setting the state byte at +2.
+open_questions:
+- The exact meaning of the 0x1010 check and of the state values 0x18 and 0x4 is not clear from this code
+  alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_81199DC
+address: '0x081199DC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: submenu_clearSpriteScaleState_81199DC. Clears a sprite''s scale counter and makes
+  it unscalable, as a tail step of the submenu state dispatch.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body is only a call to sprite_clearScaleCounterAndMakeUnscalable_804668A wrapped in push
+    and pop of lr, so it does nothing else.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_dispatchState calls it as one of its state handlers, so it resets sprite scale state
+    for the submenu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81199DC|submenu_clearSpriteScaleState_81199DC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Whether this is one of the three submenu state handlers or a reset used by one of them is not clear
+  from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,27 @@
+name: sub_80E4930
+address: '0x080E4930'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_runTimeFreezeStep_80E4930. Runs the current step of a time freeze
+  by indexing a table of screen dim, chip name, wait and undim handlers by the object''s action state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t4_0x3b_80E4910 is described as a per-state dispatcher that starts a time freeze, runs a middle
+    step, then ends it, and it refers to this function.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4930|battleObject_runTimeFreezeStep_80E4930'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads oBattleObject_CurAction as a byte index into a four-entry pointer table and calls the
+    selected handler through a register branch.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table handlers are object_dimScreen and object_undimScreen, which fade the screen dark and
+    back, with a chip-name draw and a wait step between them, matching a freeze effect.
+open_questions:
+- Whether the freeze is the only use of this table and the exact meaning of each state index.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,31 @@
+name: sub_811427A
+address: '0x0811427A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_finishTeleportToFuturePanel_811427A. Counts down the attack timer, plays
+  effects at the source and destination panels, then moves the object onto its future panel and refreshes
+  it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function copies FuturePanelX and FuturePanelY into PanelX and PanelY, releases the panel
+    reserve, recomputes pixel coordinates, updates collision panels and refreshes the sprite. This is
+    the commit of a move to the future panel.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: At timer value 3 and again when the timer reaches zero, the function spawns effect objects through
+    spawn_t1_0x0_EffectObject. The effects are gated by the AiDifficultyTier bit 2, which suggests a visual
+    cue on higher difficulty tiers.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8114214 dispatches to this function as one step of the attack state machine. On completion
+    it sets HitElement to 8, which hands control to the next step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811427A|aiAttack_finishTeleportToFuturePanel_811427A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Whether the object is hidden or teleported in the game sense is not shown directly. The name assumes
+  the move is a teleport-style jump between panels.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

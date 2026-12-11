@@ -1,0 +1,44 @@
+name: sub_80B9F0E
+address: '0x080B9F0E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnPanelChild_80B9F0E. Spawns battle object 0xC on a given panel
+  with an element and links it to the parent object, copying the parent''s side and facing and storing
+  the damage and extra variables.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80B9F0E(' -- cport/src/game
+  result: b2e7974f5
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType1 with object index 0xC and, if the spawn succeeds, writes the panel
+    X, panel Y and element into the new object and stores the parent pointer in its RelatedObject1Ptr
+    field.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It copies the parent's AllianceAndDirectionFlip into the child, stores the damage word and ExtraVars
+    pointer, and sets the byte at ExtraVars to 1. This makes the child a sub-object that belongs to the
+    parent.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_802CCAE, which has no name or description, so the effect that
+    spawns the child is not confirmed.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9F0E|battleObject_spawnPanelChild_80B9F0E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What object type 0xC is and which attack or effect calls sub_802CCAE are not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

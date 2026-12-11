@@ -1,0 +1,26 @@
+name: sub_8038B80
+address: '0x08038B80'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_exitArmTimerWhenFadeDone_8038B80. Waits for the screen fade to finish,
+  then sets the exit state to 4 and loads a 0x78 frame timer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls IsScreenFadeActive and returns early with beq when the zero flag is set. Per
+    the callee note, that flag means the fade is still running, so the setup only runs once the fade is
+    done. When it runs, it writes state 4 to [r5+1], 0 to [r5+2], 0x78 to the timer at [r5+4], and 0 to
+    [r5+6].
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only referrer is sub_8038B64, and it is part of a battle-exit sequence whose state table
+    is in sub_8038B9C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038B80|battle_exitArmTimerWhenFadeDone_8038B80'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The flag sense of IsScreenFadeActive is ambiguous in the note, so the fade-done reading may be inverted.
+  The meaning of the 0x78 timer and of state 4 is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

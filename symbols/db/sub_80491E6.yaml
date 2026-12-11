@@ -1,0 +1,24 @@
+name: sub_80491E6
+address: '0x080491E6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_onFadeDoneSetStateFour_80491E6. Waits for the screen fade to finish, then
+  resets the state byte to 4 and clears the sub-state byte, and runs the battle frame tick.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine skips the state write while IsScreenFadeActive reports a running fade. Once the
+    fade is done it writes 4 to the byte at r5 and 0 to the byte at r5+1, then calls battle_stepFrame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8049080 calls this routine together with sub_80491C4 and sub_8049272, so it is one state
+    of a shared sequence driven by sub_8049080.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80491E6|battle_onFadeDoneSetStateFour_80491E6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+open_questions:
+- The meaning of state value 4 is not given in the context. The caller's state table would show which
+  phase this is.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

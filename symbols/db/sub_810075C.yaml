@@ -1,0 +1,23 @@
+name: sub_810075C
+address: '0x0810075C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_810075C. Jumps to one of three attack step
+  handlers chosen by the current hit element value.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the HitElement byte from the AI attack vars, indexes a three-entry pointer table, and
+    branches to the selected routine with a call-return trick (mov lr, pc; bx r1).
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The table entries include sub_810077C and ai_stepAttackUpdate, both of which are per-frame attack
+    step handlers that set and read HitElement-driven states, so this acts as the step dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810075C|aiAttack_dispatchStepByHitElement_810075C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The second entry sub_81007E4 has no description, so its role in the dispatch is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

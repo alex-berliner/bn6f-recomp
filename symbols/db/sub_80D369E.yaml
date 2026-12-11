@@ -1,0 +1,24 @@
+name: sub_80D369E
+address: '0x080D369E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickPanelSpawner_80D369E. Repeatedly spawns objects onto panels
+  on a countdown, and winds down to an end state once the battle is over.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If battle_isBattleOver reports the battle has ended, the code sets CurAction to 2 and clears
+    the phase word. Otherwise it counts down ExtraVars+4 and, when that reaches zero, decrements Timer2
+    and calls battle_spawnObjectFromPanelList, then reloads the countdown to 10.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80D3654, which is unnamed, so the spawning role rests on the callee
+    name battle_spawnObjectFromPanelList.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D369E|battleObject_tickPanelSpawner_80D369E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80D3654 is, and which object type uses this spawner.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

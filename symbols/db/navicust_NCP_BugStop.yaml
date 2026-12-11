@@ -1,9 +1,9 @@
 name: navicust_NCP_BugStop
 address: '0x0813CA78'
 kind: function
-status: hypothesis
-summary: Handler that sets one flag byte to 1 in the stats of the navi selected in the PET while this NaviCust program
-  is active.
+status: probable
+summary: While this NaviCust program is active, sets navi stats byte 0x1F to 1 on the PET's currently
+  selected navi.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -16,6 +16,25 @@ evidence:
     the program is active.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_BugStop' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads r0 = 0, r1 = 0x1f and r2 = 1, then calls SetCurPETNaviStatsByte, which matches
+    the entry's claim of setting one flag byte to 1.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_BugStop' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: SetCurPETNaviStatsByte is confirmed to write into the record of the navi selected in the PET.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: applyNavicustPrograms_813C684 is the confirmed caller that runs this handler for each active
+    program.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
 - The context does not say what the first argument 0 selects or what field 0x1f holds. The meaning of setting it
   to 1, and whether the name BugStop refers to that effect, are unknown.
@@ -26,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

@@ -1,11 +1,10 @@
 name: sub_800BDD0
 address: '0x0800BDD0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_tryStartAttackSetup_800BDD0. Battle-object phase step: when an action slot''s
-  Unk_30 is in the 0xDD..0x118 window and the cross-team table lookup yields 0xBA, run the panel-targeted sub-animation
-  (sub_800B884) and a panel-XY helper (sub_800ABC6) and set phase to 4; otherwise just bump CurAction by 4 and zero
-  the phase field.'
+status: probable
+summary: 'Proposed name: battleObject_tryStartAttackSetup_800BDD0. For a battle object whose chip ID is
+  in 0xDD to 0x118, checks the opposing side''s table entry. If it returns 0xBA, runs the panel effect
+  setup and sets phase to 4. Otherwise advances CurAction by 4 and clears the phase field.'
 interface: "void sub_800BDD0(void);          // r5 = battle object base, r10 = ?, lr = return\n                \
   \                 // clobbers r0,r1,r2,r3,lr and nz,cv; preserves r4,r5,r6,r7,r10\n"
 details: "Operates on a battle object via r5 (oBattleObject_* layout).\n- Reads Unk_30 (u16 at +0x30) and checks\
@@ -69,6 +68,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BDD0|battleObject_tryStartAttackSetup_800BDD0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly subtracts 0xDD from the u16 at ChipID and compares with 0x3B using bhi, so the
+    accepted window is 0xDD to 0x118, as the C and the summary say.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BDD0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The alliance byte is XORed with 1 and passed to getTable2036720EntryFields_802CE78, and the
+    result is compared with 0xBA. On failure the code adds 4 to CurAction and stores 0 to the phase halfword.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On success it calls object_setBattleEffectParam2_800B884 with the alliance and 4, calls sub_800ABC6
+    with PanelX and PanelY, then stores 4 to the phase halfword. The callee sub_800ABC6 spawns a panel-targeted
+    effect, which fits the name.
+  refs:
+  - cport/src/game/object.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/object.c
@@ -86,6 +106,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/object.c
 coverage:
 - story9

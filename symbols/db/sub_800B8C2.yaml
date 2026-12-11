@@ -1,9 +1,9 @@
 name: sub_800B8C2
 address: '0x0800B8C2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: entryTable_isSlotIdMatch_800B8C2. Looks up some per-slot/state structure for the given
-  index and returns whether its first byte equals that index.'
+status: probable
+summary: 'Proposed name: entryTable_isSlotIdMatch_800B8C2. Returns 1 if the first byte of the slot''s
+  entry equals the slot index, otherwise 0. The slot index is also left in r2.'
 interface: 'int sub_800B8C2(u32 slot); // in: r0=slot/index; out: r0=1 if *ptr==slot else 0, r2=slot (copy of the
   argument); clobbers r1, flags'
 details: 'Saves r0 on the stack, calls sub_800BF5C(r0) (which returns a pointer in r0),
@@ -76,6 +76,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8C2|entryTable_isSlotIdMatch_800B8C2' bn6f |
     grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine saves r0, calls byte_203CF00_getEntryPtr_800BF5C with the slot index, and loads
+    the byte at the returned pointer. The index is then restored into r2 and compared with that byte.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8C2' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The readable C follows the assembly: r0 is set to 1 on equality and 0 otherwise, and r2 holds
+    the original argument on return. The callee is confirmed as a slot-to-entry address helper for a 0x50-byte-per-entry
+    array, which fits the ''first byte is the slot id'' reading.'
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Whether callers depend on r2 holding the slot index is not shown by the context, so that detail
+    is not confirmed here.
+  refs:
+  - cport/src/game/object.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_4.c
@@ -94,6 +115,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/object.c
 coverage:
 - chips

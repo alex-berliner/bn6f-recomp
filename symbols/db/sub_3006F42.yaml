@@ -1,0 +1,24 @@
+name: sub_3006F42
+address: '0x03006F42'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_skipTileDescriptor2_3006F42. Moves the tile descriptor pointer forward
+  by 2 bytes while a sprite tile grid is being walked.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only adds 2 to r0 and returns, so it is a fixed pointer step over a descriptor
+    stream.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_queueTileGrid reads tile descriptors from a static table and calls this helper, which
+    fits a stepping routine for that table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F42|sprite_skipTileDescriptor2_3006F42'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
+open_questions:
+- The exact size of a descriptor entry and the meaning of the 2-byte step are not shown in the context.
+  The sub_3006A5E caller has no description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)

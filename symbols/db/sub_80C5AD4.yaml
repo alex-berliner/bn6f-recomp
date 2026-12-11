@@ -1,0 +1,44 @@
+name: sub_80C5AD4
+address: '0x080C5AD4'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickCollisionHitStep_80C5AD4. Per-frame step for a battle object
+  that has been hit: removes its collision data, spawns the hit effect, checks the panel flags, counts
+  down a timer and sends the object to the destroy state when it runs out.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C5AD4(' -- cport/src/game
+  result: 5b46f4fa0
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0x7_80C5A34 is a per-frame state dispatcher that runs a middle handler for a battle object,
+    which fits this function being the per-frame collision-hit step.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5AD4|battleObject_tickCollisionHitStep_80C5AD4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_removeCollisionData and object_spawnCollisionEffect first, then checks battle_isBattleOver.
+    It reads the panel parameters, decrements oBattleObject_Timer, and writes CUR_STATE_DESTROY into the
+    state field when the timer reaches zero.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Its last call is object_presentCollisionData, which the callee description identifies as refreshing
+    collision state for an object that is in a collision.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact meaning of the 0x1000 and 0x3800000 panel parameter bits and of the timer value 3 is not confirmed
+  by the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: sub_8039ECC
+address: '0x08039ECC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchStateSubHandler_8039ECC. Picks a handler from a jump table
+  using the object''s state byte, calls it, then runs a follow-up step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a byte from r5+0x14, scales it by 4, and indexes a table of function pointers,
+    then calls the selected entry with blx-style dispatch. It then calls sub_803F9E4 unconditionally.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table holds about ten handler entries plus a call to t1_deferToState1c, so this is a per-state
+    sub-dispatcher for an object record.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80399CE, which is not described in the context, so the exact game
+    role is unclear.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039ECC|battleObject_dispatchStateSubHandler_8039ECC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- What the object is and which game states the table entries represent is not shown. The caller sub_80399CE
+  is not described.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

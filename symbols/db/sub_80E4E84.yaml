@@ -1,0 +1,25 @@
+name: sub_80E4E84
+address: '0x080E4E84'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickCurActionAndSprite_80E4E84. Ends the battle object if the battle
+  is over, otherwise runs the handler for its current action and then updates its sprite.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls battle_isBattleOver and jumps to a state-destroy write when it returns nonzero.
+    Otherwise it indexes a handler table by oBattleObject_CurAction, calls the handler, then calls UpdateBattleObjectSprite.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The table entries are battle_hopActionHandler, battle_hopUpdate, battle_updateSlideAttackObject
+    and sub_80E4FB6, so it is the per-frame action dispatcher. t4_0x3f_80E4DB0 is a fly-in state dispatcher
+    that does not tick the sprite itself, which fits this function taking that job.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4E84|battleObject_tickCurActionAndSprite_80E4E84'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact role of the fourth table entry (sub_80E4FB6) and the meaning of each action number are not
+  fully confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

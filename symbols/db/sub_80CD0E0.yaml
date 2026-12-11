@@ -1,0 +1,36 @@
+name: sub_80CD0E0
+address: '0x080CD0E0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_beginTimedAction_80CD0E0. Plays a start sound, loads the object''s
+  timer from its extra variables, and switches the object to action 8 at phase 0.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CD0E0(' -- cport/src/game
+  result: 6acee8792
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It plays sound 0x94, reads the first byte of the extra variables into Timer2, writes action
+    8 to CurAction, and clears CurPhaseAndPhaseInitialized, which is the standard way to enter a new timed
+    action.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectPerFrameUpdate dispatches the object state machine from an action table, so this
+    function is one of the action entry points it can reach.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD0E0|battleObject_beginTimedAction_80CD0E0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What action 8 does in game, and which object kind uses this timed action, are not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

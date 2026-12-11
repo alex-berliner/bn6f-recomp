@@ -2,7 +2,8 @@ name: sub_8095B0C
 address: '0x08095B0C'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: cutscene_copyPaletteRow1_8095B0C. Code label at the start of a routine; no meaning
+  recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,21 @@ evidence:
   date: '2026-12-11'
   detail: 6 reference lines name it, from cutscenescript_8095A70, byte_8095AC2, sub_80958CC, copy_palette_row_1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095B0C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine sets r0 to 1, calls palette_copyTableRow_80AA104, then sets r0 to 0 and returns.
+    Its only job is one palette row copy with a fixed index.
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is referenced from cutscenescript_8095A70 and byte_8095AC2, which are cutscene scripts. The
+    copy is therefore a cutscene-side palette step, though the exact visual effect is not shown.
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095B0C|cutscene_copyPaletteRow1_8095B0C'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s'
 open_questions:
 - What sub_8095B0C does; its entry would settle this label.

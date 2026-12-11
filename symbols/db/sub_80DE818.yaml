@@ -1,0 +1,31 @@
+name: sub_80DE818
+address: '0x080DE818'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_setupLaunchedAttackState_80DE818. One-time setup for a battle object
+  that has just been launched: sets its timers and velocity from the facing direction, loads its sprite
+  and collision, plays a sound, and moves it into the update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0xca_80DE7F4 is the per-frame state handler that runs the routine for the object's current
+    state, so this function is likely the entry or setup state that runs once before the update state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE818|battleObject_setupLaunchedAttackState_80DE818'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads Alliance, DirectionFlip, Param1 and Param2 to pick a table entry for timers, computes
+    a velocity from object_getFrontDirection, applies object_applyPanelXOriginOffset, and sets the header
+    flag bit 0x02.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battleObject_initSpriteAndCollision_8011504, sprite_setPalette, object_setCollisionHitEffect
+    and object_clearCollisionRegion, plays a sound effect, sets CurState to CUR_STATE_UPDATE, and then
+    calls sub_80DE8C0.
+open_questions:
+- The specific attack that this setup belongs to is not shown. The name describes the setup steps but
+  not which move it is. The meaning of the table at off_80DE888 is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

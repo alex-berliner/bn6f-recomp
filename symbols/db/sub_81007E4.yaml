@@ -1,0 +1,25 @@
+name: sub_81007E4
+address: '0x081007E4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_moveToFuturePanelStep_81007E4. Sets the attack element, plays the move
+  animation, moves the object onto its target panel and then arms the strike element after a short timer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it copies the future panel X and Y into the current panel X and Y, releases
+    the panel reserve, and recomputes pixel position and collision panels. It then sets the currently-moving
+    flag and starts a 2-frame timer. On later calls it counts the timer down and writes HitElement 8 when
+    it expires.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_810075C is a neighbouring attack-state routine, which fits a step that moves
+    the attacker to a chosen panel before the strike.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81007E4|aiAttack_moveToFuturePanelStep_81007E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact purpose of HitElement 8 and the caller's full state logic are not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

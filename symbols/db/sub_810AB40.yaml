@@ -1,0 +1,28 @@
+name: sub_810AB40
+address: '0x0810AB40'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_sweepSetupTargetAndStart_810AB40. Sets up a sweep attack: picks the
+  closest enemy as target, loads the attack duration, sets the attack to 0xB and starts its first step.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is dispatched from ai_dispatchScriptStateHandlers as one per-state AI handler, so it is a
+    state entry step for an enemy attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810AB40|aiAttack_sweepSetupTargetAndStart_810AB40'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battleObject_findClosestEnemyBattleObject_80103F8 to store a target pointer, sets a
+    panel choose callback (sub_810ACC4), loads a duration from a table and adds 60 frames when flag 0x8000
+    is set.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_setAttack0 with attack 0xB and then ai_sweepAttackRunStep, and clears the AI
+    script state, so the sweep attack is started here.
+open_questions:
+- The exact meaning of the duration table byte_810AA6C and of flag 0x8000 is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

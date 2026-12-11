@@ -1,0 +1,23 @@
+name: sub_8089234
+address: '0x08089234'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_cameraTargetPlayerAndPetEffect_8089234. Points the overworld camera at the
+  player, queues PET effect 1, and returns 0 to the state dispatcher.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls camera_targetPlayer, then doPETEffect_8033fc0 with r0 set to 1, then returns
+    0. The camera and PET effect steps are both visible in the code.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dispatch_8089140 calls it through a jump table keyed on the object state byte, so it is one
+    state handler. Its return value of 0 is the dispatcher's flag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089234|ow_cameraTargetPlayerAndPetEffect_8089234'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+open_questions:
+- Which game event triggers this state and why the PET effect index is 1 is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

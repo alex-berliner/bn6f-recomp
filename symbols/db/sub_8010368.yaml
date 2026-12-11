@@ -1,0 +1,35 @@
+name: sub_8010368
+address: '0x08010368'
+kind: function
+status: probable
+summary: 'Proposed name: battle_lookupAllianceTableEntry_8010368. Looks up a pair of table words for a
+  battle object, choosing the table by its alliance and by whether it has object flag 0x10.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8010368(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_getFlag, tests bit 0x10, adds 0x10 to the table base when the bit
+    is set, then indexes by the object's alliance byte times 8 and loads two words from byte_8010388.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_findPanelInAllianceDir uses this function while searching a row or column in the direction
+    tied to the object's alliance, so the table likely gives per-alliance direction data.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010368|battle_lookupAllianceTableEntry_8010368'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- The meaning of the two words in each entry and of the flag 0x10 is not stated in the context.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)

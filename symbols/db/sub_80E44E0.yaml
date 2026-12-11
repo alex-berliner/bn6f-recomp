@@ -1,0 +1,27 @@
+name: sub_80E44E0
+address: '0x080E44E0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_runDigiBeastHpGaugeTimer_80E44E0. Counts down a timer while the digi-beast
+  HP gauge is shown, then closes it and moves the object to its next action.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry the timer is set to 0x5A and the phase flag is set. Each tick the gauge is drawn
+    while the timer is at least 0x14, then the timer decrements.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer runs out, sub_80E45F8 is called, the action is set to 0xC, and the phase is reset
+    to 0, which is a clean end-of-display transition.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee battle_drawDigiBeastHpGauge is described as drawing the controlled digi-beast HP
+    gauge, which matches the drawing branch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E44E0|battle_runDigiBeastHpGaugeTimer_80E44E0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The purpose of sub_80E45F8 and the meaning of action 0xC are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

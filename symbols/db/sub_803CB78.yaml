@@ -1,0 +1,22 @@
+name: sub_803CB78
+address: '0x0803CB78'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_syncJackInPairIfState7_803CB78. Re-syncs the jack-in pair table from the overworld,
+  but only when the game state byte equals 7.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads the byte at eS200BC50 and returns early unless it equals 7, otherwise calls ow_syncJackInPairTableFromOverworld.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80399CE and sub_8049080, which suggests it is a guarded hook run from
+    a larger flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CB78|ow_syncJackInPairIfState7_803CB78'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+open_questions:
+- What state value 7 represents in eS200BC50, and what the callers are, is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

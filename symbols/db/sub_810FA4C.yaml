@@ -1,0 +1,24 @@
+name: sub_810FA4C
+address: '0x0810FA4C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiSwoop_getProgressPhase_810FA4C. Maps a swoop step count against a total into
+  a small phase index from 0 to 4, used to pick animation or offset values.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It runs two SWI 6 calls, which on GBA is the integer divide routine. It divides the second argument
+    by 5, then divides the first argument by that quotient, and clamps a result of 5 down to 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_810F7EC passes its step counter and its total into it, then multiplies the result by a table
+    value and adds a second table lookup to set CurAnim. This suggests a phase or frame index.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FA4C|aiSwoop_getProgressPhase_810FA4C'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+open_questions:
+- The SWI 6 reading and the exact meaning of the output are inferred from the arithmetic. The second caller
+  sub_80DE594 is not described, so the purpose beyond swoop movement is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

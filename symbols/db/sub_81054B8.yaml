@@ -1,0 +1,28 @@
+name: sub_81054B8
+address: '0x081054B8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchScriptStateStep_81054B8. Looks up the Falzar AI script state handler
+  by the object''s script ID and calls it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads the script ID byte from AIState (oAIState_ScriptId) and uses it to index a pointer table
+    at off_81054D4, then branches to the selected handler with a manual call through lr.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dashAttackSpawnPanelEffect is the caller, and it runs during the dash-attack AI state, so
+    this routine is the per-frame dispatcher for that state's script step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81054B8|ai_dispatchScriptStateStep_81054B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The only callee in the table is sub_81054D8, which handles the state byte and an RNG gate for
+    the attack. That matches a dispatched state handler.
+open_questions:
+- The full contents of the pointer table and the other handlers it can reach are not in the context, so
+  the exact script set is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

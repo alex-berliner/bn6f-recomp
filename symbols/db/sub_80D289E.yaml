@@ -1,0 +1,27 @@
+name: sub_80D289E
+address: '0x080D289E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_spawnAttachedVolleyPhase_80D289E. Attack phase that fires a timed series
+  of three attached objects toward the panel in front of the attacker, then sets the done flag.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets anim 0x11 and clears Timer2 on first entry, then counts Timer down to 0 and resets it
+    to 60 after each spawn.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each pass calls spawn_battleObjectAttached using the front direction from object_getFrontDirection
+    plus the panel X and Y, and increments Timer2. When Timer2 reaches 3 it sets Param2 to 1.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D27E2 calls this through its phase table and reads Param2 afterward to move to the next
+    action, which fits a volley that ends after three shots.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D289E|battle_spawnAttachedVolleyPhase_80D289E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact attached object type (passed in ExtraVars) and what it does are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

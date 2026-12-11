@@ -1,0 +1,32 @@
+name: sub_809A6EC
+address: '0x0809A6EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: chipTrader_slideInAndStartDialog_809A6EC. Slides the trader sprites toward their
+  resting spot each frame and, on the first pass, starts the chip trader dialog script and sets its event
+  flag.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Decrements a position byte at [r5,#4] by 0x10 with a floor at 0, then moves three sprites to
+    that offset, so it animates a position over time.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the chatbox is idle it runs TextScriptChipTrader script 0x33, sets event flag 1725, and
+    stores 8 into the state word at offset 0x84. This is a one-time dialog start.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each frame it also calls the entity update and eStruct sprite routines, which matches a per-frame
+    actor step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_809A6EC and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A6EC|chipTrader_slideInAndStartDialog_809A6EC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
+open_questions:
+- The caller is not known, so it is unclear which actor this is. The trader reading comes only from the
+  script name.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

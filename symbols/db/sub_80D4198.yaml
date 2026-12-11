@@ -1,0 +1,23 @@
+name: sub_80D4198
+address: '0x080D4198'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_resetPhaseAndPlaySound_80D4198. Resets the object''s animation and
+  phase, sets a short timer, plays sound effect 0x94, and switches the object to action 8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function zeroes CurAnim, sets Timer2 to 10, calls PlaySoundEffect with 0x94, writes CurAction
+    to 8, and clears CurPhaseAndPhaseInitialized to 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from battle_objectPerFrameTick, the per-frame tick for battle objects, which runs
+    the standard update pipeline and would pick a new action this way.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4198|battleObject_resetPhaseAndPlaySound_80D4198'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What action 8 represents and what sound 0x94 is are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

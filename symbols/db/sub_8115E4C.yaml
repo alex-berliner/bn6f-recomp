@@ -1,0 +1,24 @@
+name: sub_8115E4C
+address: '0x08115E4C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchScriptIdTick_8115E4C. Per-frame tick that runs the AI handler selected
+  by the object''s current script id, which covers the attack start and a third state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the byte oAIState_ScriptId from the object (r6), indexes a three-entry pointer
+    table with it, and calls the chosen handler.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: One of the callees, ai_startAttack0IfNoActorsHaveParams, starts a charge attack, so the table
+    entries look like AI script states that begin or run an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E4C|ai_dispatchScriptIdTick_8115E4C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The two unnamed targets (sub_8115E6C and sub_8115F74) are not described, so the meaning of script ids
+  0 and 2 is unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

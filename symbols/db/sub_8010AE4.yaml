@@ -1,0 +1,38 @@
+name: sub_8010AE4
+address: '0x08010AE4'
+kind: function
+status: probable
+summary: 'Proposed name: battle_lookupRankedChipValue_8010AE4. Gets a chip''s rank-dependent value by
+  converting its counter to BCD, finding its rank against fixed thresholds, and reading the value for
+  that rank.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8010AE4(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function gets chip data through getChip8021DA8, reads a halfword counter from byte_203EB00,
+    converts it with memory_bcd_8000D84, compares it against the ten thresholds in byte_8010B2C to get
+    a rank, and returns a halfword from byte_8020E54 indexed by that rank.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_chipEffectDispatcher_80109A4 calls into the chip use path and this function returns a
+    chip-specific value, which fits a rank-scaled chip effect lookup.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010AE4|battle_lookupRankedChipValue_8010AE4'
+    bn6f | grep -v '// symdb:'
+  result: '20 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- What the counter in byte_203EB00 counts and what the returned value is used for are not shown in this
+  context.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)

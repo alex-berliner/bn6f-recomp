@@ -1,0 +1,23 @@
+name: sub_80E7A88
+address: '0x080E7A88'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_spawnLinkedGuardObject_80E7A88. Spawns a type 4 guard object (id 0x63) and
+  links it to the calling object, copying the caller''s alliance and direction flip.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_guardAttackStep is described as turning the enemy into a guard object on its panel for a
+    timed duration, which matches a spawn-and-link helper that creates that guard object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7A88|ai_spawnLinkedGuardObject_80E7A88'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads object id 0x63, calls object_spawnType4, then stores the caller's pointer
+    in RelatedObject1Ptr of the new object and copies the AllianceAndDirectionFlip halfword from the caller.
+open_questions:
+- The exact game-side role of object type 0x63 is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

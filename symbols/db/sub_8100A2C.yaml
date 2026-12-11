@@ -1,0 +1,29 @@
+name: sub_8100A2C
+address: '0x08100A2C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_runHitElementStepHandler_8100A2C. Calls the attack step routine that
+  matches the current HitElement value, from a jump table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads HitElement from the AI attack vars at r7, uses it as an index into a table of seven
+    handler pointers, and calls the selected one with blx-style indirection. This is a standard dispatch
+    pattern.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table holds ai_attackStepMoveToTarget, ai_attackStepTeleportToTarget, ai_chargeFrontPanelRegion
+    and other attack steps, so it selects one attack step by its element value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_8100144, which is described as a JudgeMan picker. That description
+    does not match a dispatch on attack step values, so the caller link is weak.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100A2C|aiAttack_runHitElementStepHandler_8100A2C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The listed caller sub_8100144 may be mislabelled. The true caller of this dispatcher is not confirmed,
+  and the three unnamed table entries (sub_8100B04, sub_8100B72, sub_8100BA6, sub_8100BC6) are still unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

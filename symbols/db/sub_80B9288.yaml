@@ -1,0 +1,36 @@
+name: sub_80B9288
+address: '0x080B9288'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnEffectOnQualifyingPanel_80B9288. Spawns an effect on a panel if its
+  flags contain both required bits, using the battle object''s element and damage.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80B9288(' -- cport/src/game
+  result: b2e7974f5
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_forEachConePanel walks the panels in front of a battle object and calls this function
+    once per panel, so it acts as the per-panel callback for that cone sweep.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9288|battle_spawnEffectOnQualifyingPanel_80B9288'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the panel status flags with object_getPanelParameters, returns early unless both bits
+    0x10000 and 0x10 are set, then copies the object's Element and damage value and passes them to sub_80C8DE0
+    as the spawn call.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact effect spawned by sub_80C8DE0 is not named in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

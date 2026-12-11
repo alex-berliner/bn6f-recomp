@@ -1,0 +1,23 @@
+name: sub_80F0754
+address: '0x080F0754'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_waitThenExitAttackState_80F0754. Waits about half a second after an
+  attack''s last phase, then clears the animation and ends the attack state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets AttackElement to 4 and loads a 30-frame timer. When the timer runs out
+    it sets the animation to 0 and calls object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_exitAttackState is described as ending a battle object's current AI attack by setting
+    its animation to 0, which matches the code here. sub_80F070E dispatches to this routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0754|aiAttack_waitThenExitAttackState_80F0754'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The 30-frame timing is taken from the assembly, and its purpose in the attack timeline is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

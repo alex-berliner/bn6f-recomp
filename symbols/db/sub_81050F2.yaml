@@ -1,0 +1,24 @@
+name: sub_81050F2
+address: '0x081050F2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnFrontPanelEffects_81050F2. Computes the panel in front of the object
+  and spawns two effect objects there using the AI attack variables.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It gets the facing direction from object_getFrontDirection, offsets the object's panel X by
+    twice that value, and passes the panel Y, the attack init flag and the damage value to sub_80DA5D2
+    twice with different flag words.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_81046F6 calls it, which points to an attack routine that acts on the panel in front of the
+    object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81050F2|aiAttack_spawnFrontPanelEffects_81050F2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The purpose of sub_80DA5D2 is not known from the context, so the effect spawned is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

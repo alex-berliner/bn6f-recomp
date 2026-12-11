@@ -1,0 +1,23 @@
+name: sub_80282C2
+address: '0x080282C2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_queueGfxChunkFromRomTable_80282C2. Queues one fixed 0x100-byte graphics
+  block, taken from a ROM table at offset 0x200, into the battle graphics transfer queue.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the ROM address byte_86E79CC, adds 0x100 twice to get an offset of 0x200, and passes
+    that source with size 0x100 to QueueEightWordAlignedGFXTransfer.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_queueIndexedGfxChunk queues graphics chunks into the battle gfx queue, and this helper
+    uses the same queue call with a fixed source address.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80282C2|battle_queueGfxChunkFromRomTable_80282C2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- The contents of the table at byte_86E79CC and why this particular block is needed are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

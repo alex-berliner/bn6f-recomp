@@ -1,9 +1,10 @@
 name: sub_8026A50
 address: '0x08026A50'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_allocActorAndStartAffine_8026A50. Queries some value via sub_802FE48, stores it
-  on the object, starts sub_802FE7A with (0,0x40,0x40,value), then moves the object to state 4 and returns 0.'
+status: probable
+summary: 'Proposed name: battle_allocActorAndStartAffine_8026A50. Allocates an actor slot index, stores
+  it on the object at offset 0x0E, starts an affine transform for that index with size 0x40 by 0x40, sets
+  the object state to 4, and returns 0.'
 interface: u8 sub_8026A50(S20364C0* self /* r5 */); /* returns 0 in r0, sets Z=1 N=0, clobbers r1-r3 */
 details: Small state-machine step for an object whose struct pointer arrives in r5 (type S20364C0). It calls sub_802FE48
   with no visible arguments, saves the returned byte at self+0x0E (oS20364C0_Unk_0e), then calls sub_802FE7A with
@@ -64,6 +65,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026A50|battle_allocActorAndStartAffine_8026A50'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C calls battle_allocateActorIndex_802FE48 and stores its returned byte at self plus 0x0E.
+    The callee is described as allocating a free slot index from a bitmap, which matches.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026A50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function passes the stored index in r3 and 0x40 in both r1 and r2 to sprite_setAffineTransform_802FE7A,
+    with 0 in r0. This matches starting an affine transform for that slot.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function writes 4 to the object's state word at offset 0, and the caller battle_endSequenceDispatchStateTick_8026A28
+    is confirmed to dispatch the state machine, so the state change fits a step in that sequence.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The meaning of the 0x40 arguments as size is still a guess, since the C does not say what they
+    are. The core behaviour is supported by the code.
+  refs:
+  - cport/src/game/asm03_0.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -90,6 +117,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - battle

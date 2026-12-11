@@ -1,0 +1,23 @@
+name: sub_802A0C8
+address: '0x0802A0C8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_storeEmotionAdjustedValue_802A0C8. Computes an emotion-adjusted value
+  for a slot and stores it in the battle state block at offset 0x4C.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function takes the slot index in r0, subtracts 1, adds 0xD, and passes the result to battle_getEmotionAdjustedBaseValue_801E660.
+    It then stores the returned byte at r5 plus 0x4C, where r5 points to eStruct2035280.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_802759E, and the callee's known meaning is a slot base value plus
+    an emotion bonus, which fits a store of that value into a battle state field.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A0C8|battle_storeEmotionAdjustedValue_802A0C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- The exact meaning of the byte at offset 0x4C and the caller's purpose are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

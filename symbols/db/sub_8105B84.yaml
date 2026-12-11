@@ -1,0 +1,30 @@
+name: sub_8105B84
+address: '0x08105B84'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chargeThenSpawnHelper_8105B84. Plays a charge sound and runs a wind-up
+  timer, then spawns a linked helper object and sets the hit element.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from ai_attackDispatchStep, which selects Falzar attack step handlers by the current
+    attack element. This function is one of those step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105B84|aiAttack_chargeThenSpawnHelper_8105B84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets AttackElement to 4, sets the animation to 0x19, plays a sound effect,
+    and loads a 60 frame StepTimer. On later calls it counts the timer down, then sets animation 0x18,
+    calls object_spawnLinkedType41Helper, stores the returned object pointer in the scratch variable,
+    and sets HitElement to 0x10.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The callee object_spawnLinkedType41Helper spawns a helper object owned by the caller, which
+    fits a helper spawn after a wind-up.
+open_questions:
+- The exact meaning of animation 0x19 and the sound ID, and what the spawned type 0x41 helper represents
+  in game, are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,26 @@
+name: sub_81087F0
+address: '0x081087F0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_tickThenWarpToTargetPanel_81087F0. Counts down a step timer, then moves
+  the attacker straight to its target panel and sets the next hit element.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function decrements oAIAttackVars_StepTimer and returns while it is still positive. When
+    the timer runs out, it copies oAIAttackVars_TargetPanelX and TargetPanelY into the object's panel
+    fields, then recomputes pixel position and collision panels. It then reloads the timer with 3 and
+    writes 8 to oAIAttackVars_HitElement.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_810874A is the only listed caller, and it shares the same step-timer and target-panel pattern,
+    so this looks like one state in an AI attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81087F0|aiAttack_tickThenWarpToTargetPanel_81087F0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact game-level move (teleport-style jump versus a short hop) and the meaning of hit element 8
+  are not shown in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

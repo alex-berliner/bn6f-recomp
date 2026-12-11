@@ -1,0 +1,51 @@
+name: sub_802D950
+address: '0x0802D950'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_returnToFuturePanelTick_802D950. On its first call, moves the object
+  onto its future panel, releases the panel reservation, resets its animation and AI script data, then
+  counts down a short timer and sets the hit element to 4 when it runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is 0 it copies FuturePanelX and FuturePanelY into PanelX and PanelY, calls
+    object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels, then
+    refreshes the sprite and sets animation 4. It finally sets the step timer to 4 and AttackElement to
+    4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On later calls it decrements the step timer and, once it passes zero, sets HitElement to 4.
+    This matches a timed step that ends the attack.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_802D926, the hit-element dispatcher, and its panel-move logic is similar
+    to aiAttack_stepTickAndMoveToFuturePanel_80F7B70 in the same subsystem.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D950|aiAttack_returnToFuturePanelTick_802D950'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When the attack element byte is 0, the code copies FuturePanelX and FuturePanelY into PanelX
+    and PanelY, then calls object_removePanelReserve and object_setCoordinatesFromPanels, which match
+    the summary's panel move and reservation release.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D950' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It then sets animation 4 through object_setAnimation, zeroes RelatedObject1Ptr and the AI temp
+    attack object pointer, and resets AIScriptOffset to 0, which matches the animation and AI script reset.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The timer at StepTimer is decremented on every call. When it does not stay positive, the code
+    writes 4 to HitElement, which is the step-ending action the summary describes only loosely.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- Whether the object is returning, landing or repositioning is inferred from the future panel copy. The
+  exact game action is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

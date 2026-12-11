@@ -1,0 +1,24 @@
+name: sub_811A858
+address: '0x0811A858'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_dispatchStateTableEntry_811A858. Calls one of three GUI sprite state handlers
+  chosen by the sprite''s state byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the state byte at offset 8 of r5, indexes a three-word table at off_811A86C, and calls
+    the handler through a blx-style call before returning.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: entity_runStateHandler_8046450 dispatches to per-state handlers in the same way, and this function
+    uses the same pattern with the initSpriteObj23 handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A858|sprite_dispatchStateTableEntry_811A858'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+open_questions:
+- Whether the handlers sub_811A8D0 and sub_811A8EC are init, tick, or cleanup steps is not known, and
+  the GUI prefix is a guess.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

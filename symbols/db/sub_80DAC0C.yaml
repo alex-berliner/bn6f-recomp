@@ -1,0 +1,24 @@
+name: sub_80DAC0C
+address: '0x080DAC0C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_pickNeighborPanelAvoidRecentHits_80DAC0C. Picks a random neighboring panel
+  that matches the alliance panel flags and was not one of the last three hit panels.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chooseCornfiestaPanelXY_80DABC4 calls it to choose a chip attack panel, so it selects a target
+    panel for an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAC0C|battle_pickNeighborPanelAvoidRecentHits_80DAC0C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It walks eight neighbor offsets around a base panel, tests each with object_checkPanelParameters
+    against alliance-dependent wanted and unwanted flags, and skips panels equal to the three entries
+    stored in the object's last-hit bytes. It then picks one candidate using GetPositiveSignedRNG.
+open_questions:
+- The exact in-game attack pattern that uses this neighbor list is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_8106E94
+address: '0x08106E94'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_stepTimerTickOrEndAttack_8106E94. Counts down an AI attack step timer;
+  when a step expires it either starts the next attack phase or ends the attack.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackDispatchByHitElement3 dispatches to this routine based on the element stored in the
+    AI attack vars, so it is one of the per-element attack step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106E94|aiAttack_stepTimerTickOrEndAttack_8106E94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is 0, the timer counts down. On expiry it clears the animation, clears a
+    flag, sets the currently-moving flag, reloads StepTimer from AttackDuration and sets AttackElement
+    to 4. When AttackElement is nonzero, the timer counts down and on expiry it calls object_exitAttackState,
+    which ends the attack.
+open_questions:
+- The exact game meaning of the movement phase and of the 0x40 flag is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

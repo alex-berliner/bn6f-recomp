@@ -1,0 +1,24 @@
+name: sub_811FFC0
+address: '0x0811FFC0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_giveAllChipsToPack_811FFC0. Loops over the chip database and grants a
+  set number of copies of each eligible chip, skipping some ID ranges, into the player''s chip pack.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8041DF4 handles a chips sub-command for giving chips, and this routine is called from
+    that handler, so it is the bulk give path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811FFC0|battle_giveAllChipsToPack_811FFC0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It iterates chip IDs from 1 to 0x13F, checks a flag bit in the chip record for most IDs, and
+    calls GiveChips with a count of 0x5A for each non-0xFF code entry.
+open_questions:
+- Whether the flag test is an unlock check or a debug filter is not clear from the context, and the exact
+  purpose of the 0x5A count is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

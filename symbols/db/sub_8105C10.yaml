@@ -1,0 +1,28 @@
+name: sub_8105C10
+address: '0x08105C10'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_moveToFuturePanelStep_8105C10. Moves the attacking object onto its planned
+  future panel, releases the old panel reservation, and updates its collision and position.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from ai_attackDispatchStep, so it is one step of the Falzar attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105C10|aiAttack_moveToFuturePanelStep_8105C10'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve,
+    object_setCoordinatesFromPanels, and object_updateCollisionPanels. It also sets Z to 0, sets the collision
+    region, and sets the currently-moving flag.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On later calls it counts a short timer down, then sets HitElement to 0x18 to advance to the
+    next step. It also resets an entity timer and counter when the scratch pointer is set.
+open_questions:
+- Whether the object jumps, warps, or walks to the panel is not shown here, and the animation 0x16 meaning
+  is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

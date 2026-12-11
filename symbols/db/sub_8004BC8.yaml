@@ -1,0 +1,24 @@
+name: sub_8004BC8
+address: '0x08004BC8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: text_formatHex8DigitsToTiles_8004BC8. Writes a 32-bit value as eight hexadecimal
+  digit tiles.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table dword_8004BDC holds powers of 16 from 0x10000000 down to 0x1, and r6 is set to 8.
+    This means eight nibble digits are emitted by sub_8004BFC.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80049FC dispatches to this routine from its % escape table for hex conversion codes such
+    as X and x.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004BC8|text_formatHex8DigitsToTiles_8004BC8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- It is not shown whether the routine uses uppercase or lowercase digits, or whether it pads leading zeros.
+  The r3 adjustment may control width.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

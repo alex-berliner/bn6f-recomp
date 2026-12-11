@@ -1,0 +1,44 @@
+name: sub_80C23F0
+address: '0x080C23F0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_pickAttackPanelAndMove_80C23F0. Releases the old panel reservation,
+  picks a new attack panel, moves the object there, and spawns an attack object, then waits and returns
+  to a later action.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C23F0(' -- cport/src/game
+  result: 86fb34c85
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it clears the future panel reservation, calls battle_pickAttackPanel, stores
+    the new panel and facing, updates the pixel position and sprite flip, reserves the new panel, plays
+    sound 0xB0, and spawns a type-5 temp attack object.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Later frames count down a timer, call sub_80C26A0 and battle_spawnFrontDimRegion at a set timer
+    value, and finally set CurAction to 0x1c.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80C21AC calls it as entry 6 of the action table, so it is one of the battle object's action
+    handlers.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C23F0|battleObject_pickAttackPanelAndMove_80C23F0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- Whether the move is a dash toward an enemy or a stationary attack is not clear from the context, and
+  the purpose of sub_80C26A0 and battle_spawnFrontDimRegion is unknown.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

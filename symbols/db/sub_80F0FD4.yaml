@@ -1,0 +1,25 @@
+name: sub_80F0FD4
+address: '0x080F0FD4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_hitElementAnimStep_80F0FD4. On its first tick, sets the attack element,
+  starts a hit animation (0x13) and arms a short timer. When the timer runs out it sets the hit element,
+  which moves the attack on to its hit handling.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchHitElement calls this function as one of three handlers selected by the current
+    AI attack's hit element, so it is a hit-element step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0FD4|aiAttack_hitElementAnimStep_80F0FD4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It has the same structure as sub_80F0CD4 but does not change damage. It sets the animation to
+    0x13, sets StepTimer to 0x14, then writes HitElement to 4 when the timer expires.
+open_questions:
+- Which attack uses animation 0x13 and which of the three hit element handlers this is are not stated
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

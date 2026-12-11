@@ -1,0 +1,23 @@
+name: sub_812D378
+address: '0x0812D378'
+kind: function
+status: hypothesis
+summary: 'Proposed name: bg_copyTwoTileBlockRegions_812D378. Copies two rectangular tile id regions into
+  background tile blocks, one 30 by 20 and one 60 by 17'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls CopyBackgroundTiles twice in a row, once with tile ids from unk_201D620 at size 0x1e
+    by 0x14 and once with tile ids from unk_201DB20 at size 0x3c by 0x11, both into tile block 1.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Three routines call it, including sub_812D298 and two code labels in sub_812C7B4 and sub_812CA84,
+    so it is a shared screen or background setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D378|bg_copyTwoTileBlockRegions_812D378'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+open_questions:
+- Which screen or scene uses these two tile regions, and what the tile id buffers depict.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

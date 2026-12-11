@@ -1,0 +1,23 @@
+name: sub_80428E4
+address: '0x080428E4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: chatbox_advanceStreamPtrBy2_80428E4. Steps the chatbox read pointer forward by
+  two bytes and reports success to the state dispatcher.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_F7_move tail-jumps to this function as one of its per-state update handlers, so it is
+    a state step in the chatbox state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80428E4|chatbox_advanceStreamPtrBy2_80428E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only adds 2 to r4 and returns 1, which looks like skipping a two-byte field in
+    a script or data stream and continuing the state.
+open_questions:
+- What the two skipped bytes hold and what state the chatbox moves to next are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_8049360
+address: '0x08049360'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_evaluateConnectionCountStep_8049360. Link-menu step that compares the connected
+  player count with the jack-in limit, then either sets the link flags and advances to the next state
+  or shows the alternate network script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from sub_8049080 next to the link tick sub_8049290. It ends with the same redraw calls,
+    so it is part of the connect menu flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049360|rfu_evaluateConnectionCountStep_8049360'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks a chatbox flag bit and the chatbox state. It then adds the byte at [r5,#0xe] to [r5,#0xb]
+    and compares the sum with the jack-in flag value. When the sum is below that value, it sets flags
+    4 and 0x100 and calls sub_813D5C8. Otherwise it dispatches a script and sets the state byte.
+open_questions:
+- The meaning of the counters at [r5,#0xb] and [r5,#0xe] and of sub_813D5C8 is not established here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

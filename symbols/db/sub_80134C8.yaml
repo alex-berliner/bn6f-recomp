@@ -1,0 +1,23 @@
+name: sub_80134C8
+address: '0x080134C8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_resetBattleStateDefaults_80134C8. Zero-fills a 0x64-byte battle state
+  block and writes its default values, including a 0x1F4 timer value.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_initBattleStateBuffer_800B144 initializes the per-battle state buffer at the
+    start of a battle, and this function is part of that setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80134C8|battle_resetBattleStateDefaults_80134C8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls ZeroFillByWord on 0x64 bytes, then stores fixed default bytes and a 0x1F4
+    halfword at several offsets.
+open_questions:
+- The exact meaning of each default field is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_804961C
+address: '0x0804961C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_startScreenFadeStep_804961C. Checks a condition, starts a screen fade
+  when it passes and advances the battle state byte, then runs one battle frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls sub_80496B4 and branches on its result. On the non-skip path it calls SetScreenFade
+    with fade id 0xc and parameter 0x10, then writes 0x68 to the state byte at [r5,#1]. It always ends
+    by calling battle_stepFrame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8049080, which is a state dispatcher of the same family. The pairing
+    with sub_8049636, which waits on a fade, suggests a fade-start and fade-wait step sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804961C|battle_startScreenFadeStep_804961C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+open_questions:
+- The exact meaning of the check in sub_80496B4 and the role of fade id 0xc are not in the context. The
+  caller sub_8049080 has no description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

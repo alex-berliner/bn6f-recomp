@@ -1,0 +1,30 @@
+name: sub_80F1902
+address: '0x080F1902'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_sweepFrontRowTick_80F1902. Runs the front row sweep attack: on its first
+  frame it sets up the animation and timer, then after a countdown it shakes the camera, plays a sound
+  and hits each panel in front of the user.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchHitElementAttack indexes a 3-entry table with oAIAttackVars_HitElement and tail-calls
+    handlers like this one, so it is one stage of a multi-step AI attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1902|aiAttack_sweepFrontRowTick_80F1902'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is 0 it sets the element to 4, sets the animation to 0x12 and loads a 30
+    frame StepTimer. When the timer reaches 20 it calls camera_initShakeEffect, PlaySoundEffect and ai_attackSweepFrontRow.
+    When the timer runs out it sets HitElement to 8 to advance to the next stage.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: ai_attackSweepFrontRow is documented as hitting the 6 panels in front of the user in sequence,
+    which matches the sweep timing here.
+open_questions:
+- The exact meaning of the 0x12 animation index and of the HitElement value 8 as the next stage is not
+  confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

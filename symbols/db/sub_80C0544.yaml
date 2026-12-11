@@ -1,0 +1,26 @@
+name: sub_80C0544
+address: '0x080C0544'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_countdownDisplaceRelatedTick_80C0544. Runs a short countdown for
+  a battle object, shifting a related object by an angle each frame and setting a color shader, then switches
+  the object to its next action when the count ends.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchAction calls this function through the action table, so it is an action handler
+    that runs each frame while the object has this action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0544|battleObject_countdownDisplaceRelatedTick_80C0544'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first run the timer is set to 0x16 and the phase flag is set. Each frame the timer decreases.
+    When it goes negative, the action is set to 4 and the phase is cleared. Otherwise the function calls
+    battle_displaceRelatedObjectByAngle with the timer value and sets color shader 0x2108 through sprite_setColorShader.
+open_questions:
+- The exact game effect of the displacement and shader (for example a shake or fade), and what action
+  4 does.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

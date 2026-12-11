@@ -2,7 +2,8 @@ name: sub_8092E78
 address: '0x08092E78'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: ow_player_dispatchStateHandler_8092E78. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,22 @@ evidence:
   date: '2026-12-11'
   detail: 5 reference lines name it, from groundmanMinigameDialogueCutscene_8092DE8, off_8092E90, run_player_state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092E78' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first byte of the player state data is used as an offset into the word table at off_8092E90.
+    The handler found there is called with the area pointer at +0x70 in r7, and the result sets N and
+    Z.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: off_8092E90 is the 13-entry handler table this function reads, and the table entries are the
+    state handler routines. groundmanMinigameDialogueCutscene_8092DE8 refers to this dispatch path.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092E78|ow_player_dispatchStateHandler_8092E78'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
 - What sub_8092E78 does; its entry would settle this label.

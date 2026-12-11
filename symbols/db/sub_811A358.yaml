@@ -1,0 +1,23 @@
+name: sub_811A358
+address: '0x0811A358'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_initGuiSubEntryState_811A358. Sets up the sprite in state 4 with its sub
+  entry and clears two animation bytes, then runs the palette cycle tick.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores 4 to the state byte at [r5,#8], calls initGuiSprite_subEntry, zeroes the
+    bytes at [r5,#0xc] and [r5,#0xd], then calls sprite_cyclePaletteAnim.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_811A338 uses this function as the first entry of its state table, so it is the state 0 setup
+    step that runs before the palette cycling and rebuild states.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A358|sprite_initGuiSubEntryState_811A358'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The exact meaning of bytes 0xc and 0xd is not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_80E2388
+address: '0x080E2388'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnType1BChild_80E2388. Spawns a type 0x1B child object and copies
+  the caller''s alliance and direction flip onto it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E2208 calls this function once its spawn timer reaches zero, so it is the periodic spawn
+    step of that object's loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2388|battleObject_spawnType1BChild_80E2388'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It is a sibling of sub_80E2244. Both call object_spawnType4 with a different type and copy AllianceAndDirectionFlip,
+    but this one does not set RelatedObject1Ptr.
+open_questions:
+- What the type 0x1B effect is and what it does after it spawns is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

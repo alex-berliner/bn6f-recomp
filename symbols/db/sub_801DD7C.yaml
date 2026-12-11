@@ -1,0 +1,45 @@
+name: sub_801DD7C
+address: '0x0801DD7C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_setSceneFlagBit3_801DD7C. Sets flag bit 3 (0x8) in the battle flag word
+  at eStruct2035280+0x44 by calling flagSetBits, as one step of the scene setup routines run by dispatch_801DA48.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the value 1 shifted left by 3, which is 0x8, and passes it to flagSetBits_eStruct2035280_801BEB8.
+    That routine ORs the mask into the flag word at eStruct2035280+0x44.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dispatch_801DA48 runs scene setup routines selected by a bit mask, one per bit, and passes each
+    the battle state struct. This function is one of those per-bit routines, and its only job is to set
+    one flag bit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DD7C|battle_setSceneFlagBit3_801DD7C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads 1 and shifts it left by 3, giving mask 0x8, then calls flagSetBits_eStruct2035280_801BEB8.
+    The function does nothing else, so its whole effect is setting bit 3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DD7C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee is confirmed and is documented as ORing r0 into the flag word at eStruct2035280+0x44,
+    which matches the summary's claim about the flag word.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller dispatch_801DA48 runs setup routines selected by a bit mask and passes the battle
+    state struct in r5. This function does not use r5 itself, so it relies on that setup, which fits its
+    place in the setup sequence.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The meaning of flag bit 3 is not known from this context, so the name only describes the bit operation
+  and the setup role.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

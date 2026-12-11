@@ -1,0 +1,30 @@
+name: sub_8102AF2
+address: '0x08102AF2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_playAnimThenExitTick_8102AF2. Per-frame tick of an AI attack: starts
+  the attack animation on first entry, counts down a step timer, then clears the attack state and ends
+  the attack.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call (AttackElement is zero) it sets the object's current animation to 0x13 or
+    0x2b/0x2e by difficulty tier, loads a step timer, and sets AttackElement to 4. Later calls decrement
+    the timer and, when it runs out, clear the animation and temp attack pointer.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The expiry branch calls object_exitAttackState and stores its return value into HitElement,
+    which fits an attack that is finished and handed back to the state machine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_8102962, which is part of the same AI attack chain, so it is one stage
+    of an attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102AF2|aiAttack_playAnimThenExitTick_8102AF2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact animation meanings (0x13, 0x2b, 0x2e) and what the timer counts are not known from this code
+  alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

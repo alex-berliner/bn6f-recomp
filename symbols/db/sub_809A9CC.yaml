@@ -1,0 +1,41 @@
+name: sub_809A9CC
+address: '0x0809A9CC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_slideSpriteGroupStep_809A9CC. Per-frame step that slides a sprite group
+  toward its end position, updates entities and sprites, and returns whether chatbox flag 0x80 is set.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_809A9CC(' -- cport/src/game
+  result: fec93fb0e
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The state byte at offset 4 drops by 0x10 each call, clamped at 0. The sprite group is positioned
+    at that value minus 0x30, so the group slides to x = -0x30 as the byte reaches 0.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each call also runs the entity update handlers and the eStruct sprite pipeline, then tests chatbox
+    flag 0x80 and returns 1 if it is set.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller is get_bugfragTraderCost, the same caller as sub_809A950, so it likely belongs
+    to the same trader menu scene.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A9CC|battle_slideSpriteGroupStep_809A9CC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+readable_c: cport/src/game/asm28_0.c
+open_questions:
+- The meaning of the chatbox flag 0x80 for the caller is unknown, and the caller only refers to this function.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

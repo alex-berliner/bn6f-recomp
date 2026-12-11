@@ -1,0 +1,23 @@
+name: sub_80E8E92
+address: '0x080E8E92'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_clearFlagsAndFree_80E8E92. Clears battle flag bit 4 and then frees
+  the battle object''s memory slot.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls battle_clearFlags with 4 and then object_freeMemory, with nothing else in
+    between.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from t4_0x77_80E8DF0, the state dispatcher for type 4 variant 0x77, which fits
+    an object teardown or exit state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8E92|battleObject_clearFlagsAndFree_80E8E92'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether the object is always removed here or only on one state branch is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

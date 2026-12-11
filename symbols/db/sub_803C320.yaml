@@ -1,0 +1,24 @@
+name: sub_803C320
+address: '0x0803C320'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_resetLinkSessionCounters_803C320. Resets two session fields in the shared
+  link state block to zero, used when a wireless link session starts or ends.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only writes zero to a halfword at offset 0x20 and a byte at offset 0x16 of the
+    eS200A290 struct, so it is a pure reset routine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Most callers are RFU link setup and session steps (rfu_linkSessionStep, rfu_tryStartLinkSession,
+    start_wirelessLinkSession), and the scene init callers also reset it, which suggests a shared link
+    state reset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C320|rfu_resetLinkSessionCounters_803C320'
+    bn6f | grep -v '// symdb:'
+  result: '15 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+open_questions:
+- The exact meaning of the two cleared fields is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_81057C0
+address: '0x081057C0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_startPanelScanAttack_81057C0. Starts Falzar''s attack variant 0xB: sets
+  the AI difficulty tier, loads attack parameters, points the panel chooser at the own-row scan, picks
+  the opposing player as target, and switches the object into that attack state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_81054D8 gates this routine with an RNG check on the AI state, so it is one of several selectable
+    Falzar attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81057C0|aiAttack_startPanelScanAttack_81057C0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It stores the panel chooser callback as battle_scanOwnRowForPanel+1 and then calls object_setAttack0
+    with attack id 0xB, which is the attack-state dispatch.
+open_questions:
+- The exact game-visible attack that id 0xB produces is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

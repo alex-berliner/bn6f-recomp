@@ -1,0 +1,25 @@
+name: sub_80D3F42
+address: '0x080D3F42'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_pickRandomTeleportPanel_80D3F42. Collects the candidate panels around
+  the object, picks one at random with the game RNG, and returns its packed panel value, or zero when
+  no panel is available.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_getPanelRegion to fill a stack list of panels and returns zero if the count
+    is zero. Otherwise it calls GetPositiveSignedRNG, takes the result modulo the count, and reads one
+    packed byte from the list, returning its low 3 bits and high nibble.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is object_phaseTeleportToPanel, which warps the object to a panel chosen
+    by a helper and aborts when no panel is found. That matches the zero return on an empty region.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F42|battleObject_pickRandomTeleportPanel_80D3F42'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact packing of the returned byte into panel coordinates is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

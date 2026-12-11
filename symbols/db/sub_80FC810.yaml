@@ -1,0 +1,29 @@
+name: sub_80FC810
+address: '0x080FC810'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chooseAndReserveMovePanel_80FC810. Asks the panel chooser callback for
+  a target panel, reserves it, and starts the move. If no panel is found or the object cannot move, it
+  clears the moved flag and ends the attack.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks object_canMove first. If the object is free, it calls the panel choose callback with
+    a per-alliance table entry, then stores the returned panel into the future panel fields and reserves
+    it.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On success it sets the cannot-slide flag, sets the animation to 4, sets the step timer to 3,
+    sets HasMoved to 1, and sets HitElement to 4. On failure it clears HasMoved and calls object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the first entry in the jump table run by sub_80FC7E6, which implies it is the initial
+    step of the move-type attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC810|aiAttack_chooseAndReserveMovePanel_80FC810'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the panel chooser callback selects for each alliance is not known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

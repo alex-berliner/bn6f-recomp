@@ -1,0 +1,25 @@
+name: sub_80271C2
+address: '0x080271C2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_showChipSelectTutorial_80271C2. Waits for the screen fade to finish,
+  then shows the first battle tutorial text for chip select and moves the object to its next state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function returns early while IsScreenFadeActive reports a fade. Once the fade ends, it sets
+    the state fields and, when the state byte at +0xc equals 3, loads the TextScriptFirstBattleTutorials
+    entry and runs script 0xa through chatbox_runScript.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_chipSelectStateTick dispatches this as one of its per-frame state handlers, which
+    fits a chip-select step that runs once the screen is ready.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80271C2|battleObject_showChipSelectTutorial_80271C2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- The exact meaning of state value 3 and of script index 0xa in the tutorial archive is not shown in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,48 @@
+name: sub_8039830
+address: '0x08039830'
+kind: function
+status: probable
+summary: 'Proposed name: battle_submenuWaitFadeSetMode4_8039830. When no screen fade is running, clears
+  the shared scratch state and sets the mode byte at r5 to 4. Every call also draws the submenu numbers
+  and cursor.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchModeAndRunUpdates jumps to this function as one of its mode handlers, and it
+    shares the fade-wait pattern of the two neighbouring handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039830|battle_submenuWaitFadeSetMode4_8039830'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks IsScreenFadeActive, calls cleareMemory_802FF2C when the fade is done, writes 4 to
+    the mode byte at [r5], and always calls submenu_drawNumbersAndCursor.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: IsScreenFadeActive is called first and the beq skips the clear and mode write when the zero
+    flag is set, which means the fade is still active. So the clear and the mode write run only once the
+    fade has finished.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039830' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'When the fade is done, cleareMemory_802FF2C runs and then mov r0, #4 and strb r0, [r5] set
+    the mode byte to 4, as the name says.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_drawNumbersAndCursor is called after the branch target, so it runs every frame whether
+    or not the fade is active.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The description of cleareMemory_802FF2C also mentions resetting a global state word, so the
+    scratch clear is slightly broader than a buffer clear alone.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The meaning of mode 4 and the target screen it leads to are not shown in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

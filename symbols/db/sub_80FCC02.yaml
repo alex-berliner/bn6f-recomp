@@ -1,0 +1,28 @@
+name: sub_80FCC02
+address: '0x080FCC02'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_waitAttackDurationStep_80FCC02. Holds an attack phase for its configured
+  duration, then moves the attack on to its next hit element.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it sets the phase to 4 and loads the step timer from AttackDuration. Later
+    calls count the timer down.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer expires it sets HitElement to 0x14, which is a transition to a following stage.
+    It calls no other functions, so the wait is the whole step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80FC9C8, which is unnamed. The wait is inferred from the timer
+    logic and the AttackDuration field.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCC02|aiAttack_waitAttackDurationStep_80FCC02'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the attack does during this wait, and which stage HitElement 0x14 leads to, is not known from the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

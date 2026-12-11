@@ -1,9 +1,9 @@
 name: CutsceneCmd_encryption_cmd_80382de
 address: '0x080382DE'
 kind: function
-status: hypothesis
-summary: Cutscene command that reads a 16-bit index from the script and applies the pack encryption step to that
-  index, then advances the cursor by 3.
+status: probable
+summary: Cutscene command that reads a 16-bit index from the script and passes it to encryption_applyPack_8006e70,
+  advancing the script cursor by 3 and returning 1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -20,6 +20,18 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_encryption_cmd_80382de' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code sets the read offset to 1 and calls ReadMapScriptHalfword, which loads a 16-bit operand
+    into r4. The value in r4 is then passed as r0 to encryption_applyPack_8006e70.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_encryption_cmd_80382de' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The cursor in r7 is increased by 3, which matches a one-byte opcode plus a 16-bit operand. The
+    command then returns 1. The neighbour entry for encryption_applyPack_8006e70 says it re-encrypts one
+    pack byte, which is the pack encryption step named in the summary.
 open_questions:
 - Why a cutscene needs to re-encrypt a pack byte, and what the operand value selects in game terms, is not known
   from the context.
@@ -30,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
+  tool: tools/name_data.py promote-functions

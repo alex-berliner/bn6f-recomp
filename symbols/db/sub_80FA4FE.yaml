@@ -1,0 +1,28 @@
+name: sub_80FA4FE
+address: '0x080FA4FE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE. Waits a short wind up time, then
+  spawns a random panel pattern of attacks and plays a sound effect.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first pass sets the counter time to 0x12, clears AiAttackParam and sets a 30 frame StepTimer.
+    Later, when the timer runs out, it calls ai_spawnRandomPatternAttacks and stores the returned target
+    panel coordinates.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After spawning it calls PlaySoundEffect and sub_80FAB2C, then sets HitElement to 12, which moves
+    the attack on to its next step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80FA41E, and ai_spawnRandomPatternAttacks is a callee whose description
+    matches spawning the pattern attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA4FE|aiAttack_windUpThenSpawnRandomPattern_80FA4FE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The purpose of the HP value copied into PanelParamFlags2 and of sub_80FAB2C is not clear from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

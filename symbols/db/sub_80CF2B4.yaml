@@ -1,0 +1,26 @@
+name: sub_80CF2B4
+address: '0x080CF2B4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_enemyObjectSpawnHitRegionTick_80CF2B4. Runs each frame for a live enemy
+  object: ends it when the battle is over, otherwise counts down a timer and periodically spawns a hit
+  collision region on its panel, with the region type chosen by alliance.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateEnemyObjectFrame calls this function as part of its per-frame update, so it is
+    the active-phase handler for the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF2B4|battle_enemyObjectSpawnHitRegionTick_80CF2B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If battle_isBattleOver returns false, the function counts down a timer. At zero it reloads the
+    timer and calls sub_80CF332 to decide on an effect. It then counts Timer2 down and, at zero, reloads
+    it and calls object_spawnCollisionRegion using a table indexed by Alliance. When the battle is over
+    it sets action 2.
+open_questions:
+- What sub_80CF332 checks and what the spawned region represents in game terms are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,26 @@
+name: sub_80D54C0
+address: '0x080D54C0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_breakPanelAndDestroy_80D54C0. Action that, when the object sits
+  on a solid panel, spawns debris, may crack or break that panel, plays a sound, then clears the collision
+  region and moves the object to its destroy state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D53F4 dispatches to this function through its action table at index 2, so it is one of
+    the object's working actions that ends in the destroy state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D54C0|battleObject_breakPanelAndDestroy_80D54C0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks object_isCurrentPanelSolid, calls battle_spawnDebrisBurst, and calls object_crackPanel
+    with the panel X and Y when Param3 is set. It plays sound 0xd9 unless Param4 is set, then clears the
+    collision region and sets CUR_STATE_DESTROY.
+open_questions:
+- The role of Param3 and Param4 is inferred from how they gate the crack and sound, and their exact meaning
+  is not given.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

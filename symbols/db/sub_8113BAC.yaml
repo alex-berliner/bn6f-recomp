@@ -1,0 +1,23 @@
+name: sub_8113BAC
+address: '0x08113BAC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_launchAdvancingAttacker_8113BAC. Launches the enemy''s advancing attack
+  from the panel in front of the object, using its damage and alliance values.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_windupTimerTick calls this when the wind-up timer expires and the attack launches, which
+    fits a launch step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113BAC|aiAttack_launchAdvancingAttacker_8113BAC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the attack damage fields from the AI attack vars, finds the front panel with object_getFrontDirection
+    and object_getCoordinatesForPanels, then calls battle_spawnAdvancingAttacker.
+open_questions:
+- The exact meaning of the 0x1C0000 constant passed to the spawner is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

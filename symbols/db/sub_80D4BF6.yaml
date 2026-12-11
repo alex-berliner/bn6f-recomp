@@ -1,0 +1,27 @@
+name: sub_80D4BF6
+address: '0x080D4BF6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_hitEffectAndDestroy_80D4BF6. Ends a projectile after a hit by removing
+  its collision, showing the hit effect, clearing its region and destroying it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_removeCollisionData, object_spawnCollisionEffect, object_clearCollisionRegion and
+    object_genericDestroy in that order, which is a full teardown sequence.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The spawn callee creates the hit-effect object at the last collision point of the object, so
+    the sequence is a hit-and-remove path.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from t3_0x7c_80D4B68, a projectile state dispatcher that moves and checks collisions.
+    This function is its third state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4BF6|battleObject_hitEffectAndDestroy_80D4BF6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether this path is only reached on a hit, or also on a timeout, is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

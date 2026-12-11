@@ -1,0 +1,23 @@
+name: sub_8089B94
+address: '0x08089B94'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_waitChatboxFlagStep_8089B94. Per-frame state step that waits for
+  chatbox event flag 0x80 to be set, arming a countdown byte when it is not yet set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the 34 state handlers dispatched by battleObject_runUpdateJumpTable_80895A8, which
+    returns its result as a boolean.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089B94|battleObject_waitChatboxFlagStep_8089B94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It tests bit 0x80 through chatbox_mask_eFlags2009F38. If the bit is clear, it sets the object's
+    byte at +8 to 1 and returns 0. If the bit is set, it returns 1.
+open_questions:
+- The meaning of the flag bit 0x80 and what the +8 byte triggers are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,30 @@
+name: sub_80DAF98
+address: '0x080DAF98'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_stepFrontLungeDash_80DAF98. Advances a lunging battle object one
+  frame along its row, spawning collision on each new panel, and destroys it when the timer runs out or
+  the next panel blocks it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When CurPhase is 0 it sets the phase to 4 and calls object_startFrontLunge, which sets the X
+    velocity and a dash timer. Otherwise it adds the X velocity to X each frame, which is a per-frame
+    movement step.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It converts the new position to panel coordinates, checks the panel is valid and free of blocking
+    parameters, and spawns a collision region when PanelX changes. If the check fails it spawns effect
+    0 and sets the state to DESTROY. Its timer counts down and then ends the state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objStepWaitForRelatedAction is the per-frame step that calls this lunge-related routine
+    and sets CurState to DESTROY, so this function is the active phase of a dash-style action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAF98|battleObject_stepFrontLungeDash_80DAF98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact attack this dash belongs to is not shown in the context, and the phase numbering is not documented.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

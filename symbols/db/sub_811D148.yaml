@@ -1,0 +1,23 @@
+name: sub_811D148
+address: '0x0811D148'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initAnimTimerState_811D148. Sets an object''s animation timer to
+  0xCF frames, moves it to state 4, and resets its animation index to 0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is sub_811D124, which refers to it alongside the two sibling state handlers
+    sub_811D15C and sub_811D19C, so the three form one timed sequence on the same object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D148|battleObject_initAnimTimerState_811D148'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It writes a 16-bit timer at [r5,#0xc], a state byte 4 at [r5,#9], and clears the byte at [r5,#0xa].
+    It is a one-time initializer with no branches, which fits a state setup function.
+open_questions:
+- The game-level meaning of the 0xCF frame wait and of state 4 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

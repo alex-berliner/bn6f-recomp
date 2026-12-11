@@ -1,0 +1,22 @@
+name: sub_81160B0
+address: '0x081160B0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_pickRandomMoveTargetPanel_81160B0. Picks a random panel from the filtered
+  panel list as a movement target, using alliance-dependent panel parameters.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_pickMoveTarget calls this routine when choosing a movement target panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81160B0|battle_pickRandomMoveTargetPanel_81160B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a panel parameter entry for the object's alliance, then calls sub_8015C94, which is
+    described as a random panel picker with no filter callback that excludes the current panel.
+open_questions:
+- The meaning of the parameter table byte_81161A0 is not clear from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

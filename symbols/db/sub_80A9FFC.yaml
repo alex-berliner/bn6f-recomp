@@ -1,0 +1,22 @@
+name: sub_80A9FFC
+address: '0x080A9FFC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_stateFreeMapObject_80A9FFC. State handler that frees the overworld map object
+  when its state is reached.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function is a bare tail-style wrapper that calls FreeOverworldMapObject and returns.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_runObjectStateHandler calls it through the state field of the object, so it acts as one state's
+    handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9FFC|ow_stateFreeMapObject_80A9FFC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+open_questions:
+- Which state value selects this handler.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

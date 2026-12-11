@@ -1,0 +1,24 @@
+name: sub_81082FE
+address: '0x081082FE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchVolleyWaitStep_81082FE. Runs the current AI attack step by indexing
+  a table with the hit element. The table holds a step that starts the attack, the volley attack, and
+  the wait-and-update state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function uses oAIAttackVars_HitElement as an index into a three-entry handler table and
+    calls the selected entry. The entries are sub_810831C, ai_stepVolleyAttack and ai_attackStateWaitUpdate.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller is ai_spawnObjectAtFrontPanel, the same caller as sub_810821C. It has the
+    same structure, so it is the sibling phase dispatcher for a different attack type.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81082FE|aiAttack_dispatchVolleyWaitStep_81082FE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The name of sub_810831C is not known from the context, so the first phase of this table is unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

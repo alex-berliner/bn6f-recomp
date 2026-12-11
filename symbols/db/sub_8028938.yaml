@@ -1,0 +1,37 @@
+name: sub_8028938
+address: '0x08028938'
+kind: function
+status: hypothesis
+summary: 'Proposed name: customMenu_getPairCoordParams_8028938. Returns two fixed constants and the address
+  of a byte table of coordinate pairs used by the custom menu.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_8028938(' -- cport/src/game
+  result: 0cfcd2565
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is battle_custMenuDispatchSelection_8028820, the custom-menu chip-select dispatcher.
+    That caller packs (row, column) pair-coords into FIFO records, which suggests the returned table holds
+    pair-coordinates.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028938|customMenu_getPairCoordParams_8028938'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads constants 0x38 and 0x80 into r0 and r1 and sets r6 to the address of a 36-byte
+    table (byte_8028948) placed right after the function. It has no callees and no side effects.
+  refs:
+  - cport/src/game/asm03_0.c
+readable_c: cport/src/game/asm03_0.c
+open_questions:
+- The meaning of the constants 0x38 and 0x80 and the exact layout of the byte table are not shown in the
+  context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

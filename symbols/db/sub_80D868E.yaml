@@ -1,0 +1,26 @@
+name: sub_80D868E
+address: '0x080D868E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchCurActionTick_80D868E. Runs the per-frame handler that matches
+  the battle object''s current action index, choosing among a wait-then-action phase, a timed wait, a
+  front panel effect spawn, and a wait-then-destroy state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads oBattleObject_CurAction, indexes a four-entry pointer table with it, and
+    calls the selected handler through a register branch. It is a pure dispatch with no other logic.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0x99_80D8620 is described as a per-frame state dispatcher for a battle object,
+    and the four callees are a timed wait, a panel effect spawn, a phase handler, and a destroy state,
+    which fits a generic per-frame action switch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D868E|battleObject_dispatchCurActionTick_80D868E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller description says the selection uses CurState, but this code reads oBattleObject_CurAction,
+  so the index field should be checked against the caller.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

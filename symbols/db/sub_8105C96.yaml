@@ -1,0 +1,24 @@
+name: sub_8105C96
+address: '0x08105C96'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_attackRunHitElementHandler_8105C96. Runs the attack step handler that matches
+  the current hit element, using a jump table indexed by HitElement.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads HitElement from the AI attack vars and uses it as an offset into a six-entry table of
+    Thumb function pointers, then calls the selected one with blx-style mov lr, pc / bx r1.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Every callee is an AI attack step (wood charge, jump to target panel, windup, ground shake,
+    duration exit), so the function is a pure dispatcher over attack states.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105C96|ai_attackRunHitElementHandler_8105C96'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact table index meaning for each HitElement value is not fully confirmed, and the listed referrer
+  ai_dashAttackSpawnPanelEffect is only marked as a reference.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

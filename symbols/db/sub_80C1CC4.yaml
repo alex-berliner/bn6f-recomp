@@ -1,0 +1,44 @@
+name: sub_80C1CC4
+address: '0x080C1CC4'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runDimAttackStep_80C1CC4. Runs the phases of a dimming attack: reserves
+  a destination panel, plays the attack animation and sound, spawns the attack objects, then resets the
+  object when the sequence ends.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C1CC4(' -- cport/src/game
+  result: 86fb34c85
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is battle_objectRunCurrentAction, the per-action dispatcher, so this is one
+    action handler among the battle object actions.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1CC4|battleObject_runDimAttackStep_80C1CC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It calls sub_80C1EF4 to pick a destination panel, then object_removePanelReserve and object_reservePanel
+    to move the object's panel reservation, the same reservation pattern used by the slam and dash actions.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets a 0x1E timer, spawns two attack objects with the 0x10B06 and 0x10005
+    parameters, and plays sound 0xB9. Later frames count down timers, play the dimming region spawn and
+    the end-of-sequence reset, and set the next action to 0x1C.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact game-side name of the dimming attack and the meaning of the two spawned attack objects are
+  not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

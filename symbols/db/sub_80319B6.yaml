@@ -1,0 +1,24 @@
+name: sub_80319B6
+address: '0x080319B6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_layerRegionKindRelPosStep_80319B6. Runs one step of a layer region handler
+  by working out the relative position and then the actor count for an AI sub-state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: checkLayerPriority_80318b0 finds the layer-region record for an object's cell and height and
+    runs its kinds handler, and this function is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80319B6|ow_layerRegionKindRelPosStep_80319B6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_calcRelPosToTarget_803172E first, then a routine with fixed arguments (8, 0,
+    8, 0x10), then battle_aiIndexToActorCount_8031980 and returns.
+open_questions:
+- The callee named textbox_computeCursorBlinkAdvance_80315B8 looks misnamed for this use, so the real
+  purpose of the middle call and the handler's effect are unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

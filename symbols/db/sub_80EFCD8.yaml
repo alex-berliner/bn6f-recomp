@@ -1,0 +1,28 @@
+name: sub_80EFCD8
+address: '0x080EFCD8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnEffectAndSweepStep_80EFCD8. Attack step that spawns a flash effect
+  in front of the attacker, plays a sound, then after a short countdown runs a sweep over all battle objects.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first entry (AttackElement 0) it spawns an effect object offset by the front direction,
+    sets an animation and flags, plays sound 0xAD, then sets StepTimer to 9 and AttackElement to 4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On later entries it counts StepTimer down and, when it runs out, calls battle_forEachBattleObject,
+    then resets the timer to 0xB and sets HitElement to 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from the unnamed sub_80EFCB4, so it is one state of an AI attack sequence, which
+    fits the aiAttack_ prefix used by the project.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFCD8|aiAttack_spawnEffectAndSweepStep_80EFCD8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact effect and the purpose of the sweep (sub_80EFD8C and sub_800F8B0) are not clear from this
+  context. The name of sub_80EFCB4 is also unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

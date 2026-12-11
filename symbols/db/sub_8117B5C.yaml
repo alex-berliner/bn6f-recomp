@@ -1,0 +1,24 @@
+name: sub_8117B5C
+address: '0x08117B5C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: palette_writeDuplicatedColourPair_8117B5C. Reads two colour values from IWRAM
+  variables and writes each one twice into a four-halfword output buffer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a halfword from the word_3001684 pointer chain and another from byte_3001686, then
+    stores the first value at [r6] and [r6,#4] and the second at [r6,#2] and [r6,#6].
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is only called by sub_8117AB4, so its role is inferred from the output pattern and the sibling
+    function sub_8117B4A, which appends table colours to the same kind of buffer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117B5C|palette_writeDuplicatedColourPair_8117B5C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- What the two IWRAM values represent, and whether the duplicated layout is for a palette or an OAM-style
+  record.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

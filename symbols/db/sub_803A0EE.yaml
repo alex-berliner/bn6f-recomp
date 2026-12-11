@@ -1,0 +1,24 @@
+name: sub_803A0EE
+address: '0x0803A0EE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_fadeCheckStepFrame_803A0EE. Checks for a running screen fade, marks the
+  state for the fade wait when one is active, then runs one battle frame step'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls IsScreenFadeActive and, when the fade is active, writes 8 to [r5] and 0 to
+    [r5,#1]. It then always calls battle_stepFrame, so the frame step runs whether or not the fade is
+    active.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80399CE, and the name of that caller is unknown, so the fade gating
+    is only partly confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A0EE|battle_fadeCheckStepFrame_803A0EE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- What the state value 8 means for the caller's state machine, and what sub_80399CE does with it.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

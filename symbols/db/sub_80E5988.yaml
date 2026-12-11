@@ -1,0 +1,26 @@
+name: sub_80E5988
+address: '0x080E5988'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_snapToPanelThenCountdownAction_80E5988. On first run snaps the object
+  to its panel and starts a countdown timer, then after the timer runs out switches the object to a new
+  action.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it calls sub_80D2E94 with the panel X and Y, sets Param2 to 1, sets Timer
+    to 0x28 and marks the phase initialized. Later calls decrement Timer and, when it goes negative, write
+    0x0C to CurAction and reset the phase.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_execCurActionHandler dispatches per-action handlers by CurAction, and its listed actions
+    include dim screen, draw chip name and undim screen, so this is one timed step in that sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5988|battleObject_snapToPanelThenCountdownAction_80E5988'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The name of sub_80D2E94 is unknown, so the exact panel snap action is not confirmed, and the meaning
+  of action 0x0C is unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

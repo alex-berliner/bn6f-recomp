@@ -1,0 +1,25 @@
+name: sub_80E35E8
+address: '0x080E35E8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_runTimedDimWaitStep_80E35E8. On first entry sets a 60 frame timer
+  and spawns the panel dimming effects, then counts down and advances the object''s action when the timer
+  runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When oBattleObject_PhaseInitialized is zero, the code stores 0x3C in oBattleObject_Timer, calls
+    sub_80E362C and sets the phase flag to 4. Later calls decrement the timer and, when it goes negative,
+    write 0x0C to oBattleObject_CurAction and reset the phase word.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E35C4 selects this routine as the third step of the dim sequence, so it is the timed wait
+    between the chip name step and the undim step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E35E8|battleObject_runTimedDimWaitStep_80E35E8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of action 0x0C after the timer expires is not known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

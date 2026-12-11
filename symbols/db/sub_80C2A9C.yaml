@@ -1,0 +1,43 @@
+name: sub_80C2A9C
+address: '0x080C2A9C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndPlaceOnPanel_80C2A9C. Sets up a battle object''s sprite,
+  animation, flip, palette and shader, places it on its panel, and switches it to the update state.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C2A9C(' -- cport/src/game
+  result: 86fb34c85
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller, t1_0x3d_80C2A78, is a per-frame router that dispatches on the object's state,
+    so this function is one of the handlers it picks, and it sets the state to the update action at the
+    end.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2A9C|battleObject_initSpriteAndPlaceOnPanel_80C2A9C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a sprite, loads animation data, sets animation 0 and flip, copies the panel XY, calls
+    object_setCoordinatesFromPanels, zeroes Z, sets the palette and colour shader, and sets the object
+    flag bit 2. That is one-time initialisation of the object's visuals and position.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It ends by tail-calling sub_80C2AF8, which runs the per-frame update, so this function is the
+    setup step that hands off to the regular tick.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact game meaning of the spawn data in r7 and the 0x80/8/0xB sprite ids is not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

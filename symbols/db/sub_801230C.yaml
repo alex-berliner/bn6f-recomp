@@ -1,0 +1,35 @@
+name: sub_801230C
+address: '0x0801230C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_initTenDamageVarsAlt_801230C. Sets up the same 10-damage attack variables
+  as its twin routine, but returns step 0xC.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_801230C(' -- cport/src/game
+  result: 99d6513c1
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler selects this routine by attack step id, alongside sub_80122F2.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801230C|aiAttack_initTenDamageVarsAlt_801230C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body is identical to sub_80122F2 (Damage 10, ExtraDamage 0, InitFlag 0, boost and timer
+    6). Only the returned step id differs, 0xC instead of 0xB.
+  refs:
+  - cport/src/game/asm00_2.c
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- Why two identical setups exist with different next steps, and what step 0xC does, is not shown in the
+  context.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)

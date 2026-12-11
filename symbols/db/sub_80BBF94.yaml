@@ -1,0 +1,42 @@
+name: sub_80BBF94
+address: '0x080BBF94'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_countdownThenChooseAction_80BBF94. Plays a start sound and runs
+  a short countdown, then picks the next action based on whether the object''s panel is walkable.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BBF94(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first frame it sets CurPhase to 4, CurAnim to 3, plays sound 0x94, sets header flag 2,
+    and loads a 10-frame timer. Later frames decrement the timer.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer runs out it calls object_getPanelParameters at the object's panel position, masks
+    the result with 0x10010, and sets CurAction to 4 if the panel matches, otherwise to 0x10.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80BBF6E calls this function as the first entry of its action table, so it is one of the
+    object's per-frame states.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBF94|battleObject_countdownThenChooseAction_80BBF94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What the chosen actions 4 and 0x10 do is not shown here. The meaning of the panel mask bits is also
+  unknown.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

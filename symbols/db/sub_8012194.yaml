@@ -1,0 +1,26 @@
+name: sub_8012194
+address: '0x08012194'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_beastPwrAtk_initFixedDamageVars_8012194. Resets the B+power attack AI
+  variables for difficulty tier 4 and sets a fixed damage value of 0x32.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler dispatches to this function as a per-step B+power attack handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012194|battle_beastPwrAtk_initFixedDamageVars_8012194'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Its body matches sub_80120FE almost exactly, with the same tier 4, damage 0x32, AttackBoost2
+    0x114, and return 0x2b values.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It writes ChipUseDelay twice, first as 0 and then as 0x28, so the first write has no effect.
+open_questions:
+- This looks like a near duplicate of sub_80120FE. The reason for two copies, such as a different caller
+  or a removed branch, is not visible in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

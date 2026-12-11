@@ -1,0 +1,30 @@
+name: sub_80E4220
+address: '0x080E4220'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickTimedDamagePulse_80E4220. Counts down a timer and, on each pulse,
+  reads the next entry of a per-object table and fires a damage effect through sub_80CF5B2, ending the
+  object after its pulse count runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function decrements oBattleObject_Timer and reloads it with 10 each time it reaches zero,
+    then decrements Timer2. When Timer2 goes negative it sets the phase to 0xC, which looks like an end
+    state.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each pulse indexes a table at offset 0x60 using an index that wraps against ExtraVars+0x14.
+    It unpacks a nibble and a 3-bit field, reads the object's element, and passes these with the damage
+    counter and Z16Save to sub_80CF5B2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller, sub_80E41CC, is unnamed, so the purpose is inferred from the timed pulse
+    pattern and the call into sub_80CF5B2 rather than from a known caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4220|battleObject_tickTimedDamagePulse_80E4220'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80CF5B2 does exactly, and what the nibble and 3-bit fields in the table mean.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

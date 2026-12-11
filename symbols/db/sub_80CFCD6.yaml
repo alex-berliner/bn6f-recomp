@@ -1,0 +1,23 @@
+name: sub_80CFCD6
+address: '0x080CFCD6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnChildCopyAlliance_80CFCD6. Spawns a type 3 child object that
+  inherits the parent''s alliance and facing and takes an extra variable from the caller'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType3, then copies the parent's AllianceAndDirectionFlip halfword into
+    the new object and stores r7 into its ExtraVars. It also sets flag 0x10 on the child's header.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80E47F8, whose description is empty, so the spawning context is
+    not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFCD6|battleObject_spawnChildCopyAlliance_80CFCD6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which child effect is spawned, and what the flag 0x10 and the ExtraVars value mean to the child.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

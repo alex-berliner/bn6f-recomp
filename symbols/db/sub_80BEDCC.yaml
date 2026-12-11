@@ -1,0 +1,25 @@
+name: sub_80BEDCC
+address: '0x080BEDCC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_dimmingRegionAttackWaitTick_80BEDCC. Counts down a 30-frame wait for the
+  dimming-region attack, then advances the object to its next action.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dimmingRegionAttackPhaseDispatch calls this function for the attack phase of a dimming-region
+    object, so the function is one phase of that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEDCC|battle_dimmingRegionAttackWaitTick_80BEDCC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets the timer to 0x1E and marks the phase initialised with value 4. On each
+    call it decrements the timer, and when the timer is no longer positive it sets the current action
+    to 0x20 and clears the phase field.
+open_questions:
+- What action 0x20 represents in the attack sequence, and whether the 30-frame delay is a fixed attack
+  wait or a shared constant.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

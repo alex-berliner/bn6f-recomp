@@ -1,0 +1,27 @@
+name: sub_80D3DFA
+address: '0x080D3DFA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_pickMoveDirectionAndSetVelocity_80D3DFA. Tries up to three candidate
+  directions from a table, picks the first one whose target panel passes a flag check, and sets the object''s
+  X and Y velocity along it; otherwise it zeroes the velocity.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop offsets the panel coordinates by a direction from byte_80D3ED8, calls object_checkPanelParameters
+    on the target panel, and on success multiplies the direction by ExtraVars+8 and stores the result
+    to XVelocity and YVelocity. It also updates Param3 to the chosen direction index. On failure over
+    all three tries it stores zero velocity.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Callers object_stepGlideToPanel, battle_objTimedMovePhaseUpdate and battle_countdownPhaseStep
+    are all battle object movement or phase handlers that need a step direction, which fits a helper that
+    chooses a move direction and velocity.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3DFA|battleObject_pickMoveDirectionAndSetVelocity_80D3DFA'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the direction table and of Param3 is not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

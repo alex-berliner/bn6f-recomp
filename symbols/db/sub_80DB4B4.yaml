@@ -1,0 +1,27 @@
+name: sub_80DB4B4
+address: '0x080DB4B4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_spawnFacingAEEffect_80DB4B4. Spawns an AE-type effect object offset from
+  the object''s position, with the offset chosen by alliance side and facing direction'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code XORs the Alliance and DirectionFlip bytes, multiplies by 3, negates, and adds 5 to
+    get a value passed as the first argument to battle_initObjAE. It then tail-calls battle_initObjAE
+    with type-specific arguments (1 and 0x10 in r1 and r2), so the function is a thin wrapper that picks
+    a spawn parameter from facing.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is aiAttack_runTierHandlerStep_80EC39C, an attack-state step, which suggests
+    this spawns a visual effect during an attack. The callee battle_initObjAE is listed as spawning battle
+    object type 0xAE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB4B4|battle_spawnFacingAEEffect_80DB4B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the computed value (a panel or position offset, or a pointer into a table) is not
+  clear from the context. The effect's visual purpose is also unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

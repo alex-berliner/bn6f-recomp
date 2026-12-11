@@ -1,0 +1,23 @@
+name: sub_806971C
+address: '0x0806971C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_copyPlayerCoordsToObject_806971C. Copies the overworld player''s X, Y and
+  Z position into the current object''s fields and clears a flag byte. Duplicate of the routine at sub_8069634.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The body is the same as sub_8069634: a call to ReadOWPlayerObjectCoords, three stores to r5
+    at offsets 0x24 to 0x2c, and a call to sub_809F904.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed referrer is sub_8069634, which suggests it is a second copy of the same helper,
+    possibly in a different map file.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806971C|ow_copyPlayerCoordsToObject_806971C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/maps/JudgeTreeComp/data.s'
+open_questions:
+- It is unclear whether this copy is called from a different place, since no other caller is listed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

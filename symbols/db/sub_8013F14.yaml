@@ -1,0 +1,25 @@
+name: sub_8013F14
+address: '0x08013F14'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_naviEffectSetStatusTimer_8013F14. Sets the status effect timer in the
+  navi''s collision data to 0x258 (600). It is one of the effect handlers the navi effect dispatcher can
+  pick.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_dispatchNaviBattleEffectHandler_8013E58 picks one of nine handlers from a
+    table, so this small function is one handler in that table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013F14|battle_naviEffectSetStatusTimer_8013F14'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the constant 0x258 and stores it into oCollisionData_StatusEffectTimer of
+    the object's collision data. Nothing else is touched.
+open_questions:
+- Which status effect this timer belongs to, and whether 600 is a fixed duration for that effect, is not
+  shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

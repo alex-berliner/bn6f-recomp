@@ -1,0 +1,27 @@
+name: sub_801802C
+address: '0x0801802C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_beginFallOntoPanelAndReset_801802C. Starts a falling or dropping
+  state: sets the alliance from a flag, computes a downward Z velocity, releases the reserved panel, plays
+  a sound and clears collision, then sets the animation index to 4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_runAnimHandler selects this function from a 6-entry jump table by PreventAnim, so it
+    is one animation or state entry point of the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801802C|battleObject_beginFallOntoPanelAndReset_801802C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets oBattleObject_Alliance from flag 0x400 and sets ZVelocity to (0x400000 minus Z) divided
+    by 0x20 via svc 6, which reads as a drop toward a ground height. It also releases the future panel
+    reserve, sets a wobble or effect timer to 0x20, plays a sound effect and clears the collision region,
+    then writes PreventAnim = 4.
+open_questions:
+- The exact game event (spawn, defeat, or panel fall) and the meaning of flag 0x400 and the LCDControl
+  flag argument are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_811A940
+address: '0x0811A940'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_initAnimationNoShadow_811A940. Sets a sprite''s animation from a struct
+  entry, loads its animation data, removes its shadow, and clears a field for slot 1'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Looks up a struct with getStructFrom2008450, sets the animation index with sprite_setAnimation,
+    then calls sprite_loadAnimationData and sprite_noShadow. When the first argument is 1 it also calls
+    sprite_setUnk0x2c with 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: initSpriteObj23 calls it as a sub-init (with arguments 0 and 6) while setting up GUI sprite
+    object 0x23, and several other sprite setup routines call it too.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A940|sprite_initAnimationNoShadow_811A940'
+    bn6f | grep -v '// symdb:'
+  result: '13 lines in 4 files: bn6f/asm/asm32.s, bn6f/data/dat33.s, bn6f/data/dat34.s, bn6f/data/dat35.s'
+open_questions:
+- The meaning of field 0x2c and of the first argument value 1 is not clear from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

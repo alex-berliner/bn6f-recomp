@@ -1,0 +1,25 @@
+name: sub_80EE55E
+address: '0x080EE55E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_jumpHitElementHandler_80EE55E. Dispatches the current attack state by
+  looking up the HitElement value in a small table and calling the matching attack handler.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads HitElement from the AI attack variables, uses it as an index into a table of three
+    handler addresses, and calls the chosen handler through bx r1 with lr set to return.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The three callees are ai_beginTempAttack, ai_updateChargeAttack and ai_chipAttackWaitStep, which
+    are attack-start, charge and chip-wait steps. nullsub_105 sits next to this table as the handler for
+    state 0x0F, so this is the attack state jumptable dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE55E|aiAttack_jumpHitElementHandler_80EE55E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Only three table entries are listed, so the full set of states it can dispatch is not known from the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

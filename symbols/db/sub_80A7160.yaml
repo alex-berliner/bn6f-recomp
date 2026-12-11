@@ -1,0 +1,31 @@
+name: sub_80A7160
+address: '0x080A7160'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_stepBoardRequestCutscene_80A7160. Steps a four-stage cutscene on
+  an enemy battle object: plays two animations with a sound effect, then clears the bulletin-board request
+  flag and resets the object.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_updateAnimation_80A6F2C calls it every frame from the enemy battle object update,
+    so it runs as a per-frame state step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7160|battleObject_stepBoardRequestCutscene_80A7160'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The state byte at [r5,#9] selects four stages. Stage 0 sets animation 0x0A, stage 2 copies three
+    words from the map table into the object position and sets animation 9 with SFX 0xE1, and stage 3
+    waits for the animation end flag before calling reqBBS_clearFlag_8140A0C and resetting the state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reqBBS_clearFlag_8140A0C is a callee that completes a bulletin-board request, which fits the
+    final stage clearing the request flag. The same animation pair (0x0A then 9, SFX 0xE1, BBS clear)
+    appears in req_stepBoardCutsceneAnim, which suggests a matching board cutscene pattern.
+open_questions:
+- The role of sub_80A6F70 at the end of the sequence is unknown, and it is unclear whether this object
+  is always the enemy or whether the cutscene is tied only to a bulletin-board request.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_80F6560
+address: '0x080F6560'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initCollisionAndStatusSlot_80F6560. Sets up a battle object''s collision
+  region and damage fields and claims a battle status list slot for it'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only known caller is battleObject_runTableDrivenAiTick_80F2354, a Navi battle object main
+    dispatch, so this looks like a per-object setup step run from the object's AI tick table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6560|battleObject_initCollisionAndStatusSlot_80F6560'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears flag 0x40, claims a status slot for object 0, refreshes the collision record, sets
+    collision region 1, and copies the damage counter disabler into the collision data's self damage and
+    stamina fields.
+open_questions:
+- The exact state in which the object's table entry calls this routine is not shown, so the trigger is
+  unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

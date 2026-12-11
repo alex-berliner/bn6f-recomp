@@ -1,0 +1,43 @@
+name: sub_801135A
+address: '0x0801135A'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnRelatedObject2Variant6_801135A. Spawns a kind 0x47 battle object
+  with a caller halfword and stores it as the owner''s second related object, using variant 6.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_801135A(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The entry sets r3 to 6 and branches to the shared body at loc_8011368, which packs 0x0A0C with
+    the halfword, spawns the object, and stores the result to the RelatedObject2 field of the battle object
+    in r5.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Because the variant is 6 and not 0, the shared body skips the object_setFlag call, which is
+    the only difference from the variant 0 entry battle_spawnRelatedObject2.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers sub_8010DF6 and dispatchMode_8011268 are the same as for the other entries at 0x801135E
+    and 0x8011362, which share the same body.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801135A|battle_spawnRelatedObject2Variant6_801135A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- What variant 6 means in game terms, and why the variant changes whether the flag is set, is not clear
+  from the context.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)

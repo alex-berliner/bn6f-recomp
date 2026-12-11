@@ -1,0 +1,41 @@
+name: sub_80CC6E8
+address: '0x080CC6E8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_advanceWaveFlightFrame_80CC6E8. Moves a wave-flying battle object
+  one frame along X while its Y follows a sine wave, and destroys it once it leaves the panel field.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CC6E8(' -- cport/src/game
+  result: 6acee8792
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine adds the X velocity to X, reads a sine table value from the high byte of Timer2
+    to set Y around a base line, and then refreshes the panel and collision data for the object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If PanelX falls outside columns 1 to 6, it clears the collision region and sets the state to
+    destroy, so the object is removed once it leaves the field.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller listed is sub_80CC668, which is not named in the context, so its role is only
+    inferred from this routine's own behaviour.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC6E8|battleObject_advanceWaveFlightFrame_80CC6E8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The caller sub_80CC668 is unnamed, so it is not confirmed that this is the only wave-flight entry point.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

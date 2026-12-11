@@ -1,0 +1,37 @@
+name: sub_800D120
+address: '0x0800D120'
+kind: function
+status: probable
+summary: 'Proposed name: battle_scanRowForLastMatchingPanel_800D120. Walks a row of panels in a step direction
+  and returns the X of the last panel that matches the required and forbidden flags, or 0 if none.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/object.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/object.c
+  reproduce: git log -1 --format=%h -S'Next sub_800D120(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop calls object_checkPanelParameters on each panel with the required and forbidden masks,
+    remembers the last match, advances by the X step in r4, and stops when object_isValidPanel reports
+    the panel is off the field. It returns the last matching X or 0 if the start X was the only one.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_findPanelInAllianceDir is documented as searching a row in the alliance direction for
+    a matching panel via sub_800D120, which matches this row scan. object_decideFacingFlip also uses it,
+    which fits a directional panel search.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800D120|battle_scanRowForLastMatchingPanel_800D120'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
+readable_c: cport/src/game/object.c
+open_questions:
+- The meaning of the specific flag masks passed by callers is not known from the context.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)

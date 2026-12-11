@@ -1,0 +1,28 @@
+name: sub_80F2C82
+address: '0x080F2C82'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_endRelatedObjectAnim_80F2C82. Ends the current animation of the
+  object''s related object, if that related object exists.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the RelatedObject2 pointer from the battle object and tests it. If the pointer is non-null,
+    it calls battle_EndObjectCurrentAnim_80C44D2, then branches to loc_80F2C92.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_EndObjectCurrentAnim_80C44D2 is described as ending an object's current animation and
+    treating a NULL pointer as a no-op. This matches the null test here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2C82|battleObject_endRelatedObjectAnim_80F2C82'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battleObject_runTableDrivenAiTick_80F2354 is the main AI dispatch for battle objects,
+    so this cleanup step is part of that per-tick flow.
+open_questions:
+- The code after loc_80F2C92 is not shown, so the full effect of the step is unknown. It is also unclear
+  why this object is linked to a second related object.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

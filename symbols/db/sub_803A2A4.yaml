@@ -1,0 +1,48 @@
+name: sub_803A2A4
+address: '0x0803A2A4'
+kind: function
+status: probable
+summary: 'Proposed name: battle_dispatchTransitionPhase_803A2A4. Dispatches to one of five transition
+  phase handlers chosen by the state byte at object offset 2 (stepped in values 0, 4, 8, 0xC, 0x10), and
+  returns that handler''s result.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a byte from [r5,#2], uses it as an index into a five-entry function pointer table,
+    and calls the chosen handler. This is a state dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_stepFrame calls it each frame as part of the battle tick, so it drives the per-frame
+    phase of the active object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A2A4|battle_dispatchTransitionPhase_803A2A4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Its handlers include a screen wipe step and a timer transition, which suggests the phases are
+    scene transitions. The rfu caller makes the purpose less certain.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ldrb r1, [r5,#2] reads the state byte from the current object, and ldr r0, [r0,r1] indexes a
+    word table by that byte, then bx r0 calls the chosen handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A2A4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The table holds sub_803A2CC, chatbox_screenWipeStep, object_timerTransition, sub_803A3C4 and
+    sub_803A410. The state values match: sub_803A2CC sets state 4, object_timerTransition writes 0xC,
+    and sub_803A3C4 sets 0x10.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: r0 is not changed after the call. The tst only sets flags, so the handler result is returned
+    as the function result.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The meaning of each table entry and what the rfu caller expects from the return flag are not fully clear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

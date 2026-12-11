@@ -1,0 +1,25 @@
+name: sub_80DCA38
+address: '0x080DCA38'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_getApproachTargetCoords_80DCA38. Finds the opposing player''s panel and
+  returns the screen coordinates of the panel the object should move toward, plus a flag.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_findPlayer with the inverted alliance to get the opposing player, then computes
+    the offset from the object's own panel, picks an adjacent panel in the front direction, and converts
+    it with object_getCoordinatesForPanels.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_moveAlongPathPhase uses this function as the path query while it interpolates the object
+    panel by panel, so the returned coordinates are the move target.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCA38|object_getApproachTargetCoords_80DCA38'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact rule for choosing the adjacent panel when the offset is not straight or diagonal is not fully
+  clear from the listing alone, and the meaning of the returned flag in r3 is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

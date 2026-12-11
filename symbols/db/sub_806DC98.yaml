@@ -1,0 +1,36 @@
+name: sub_806DC98
+address: '0x0806DC98'
+kind: function
+status: probable
+summary: 'Proposed name: comps1_swapStoryFlags8E8FUnlessKind4_806DC98. Swaps story flags 0x8E and 0x8F
+  before the Comps1 map handler runs, except when kind is 4 and param is 0.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/loader.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/loader.c
+  reproduce: git log -1 --format=%h -S'Next sub_806DC98(' -- cport/src/game
+  result: ccf17f17d
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function returns early only when r0 equals 4 and r1 equals 0. Otherwise it clears EVENT_8E
+    and sets EVENT_8F through the same two flag routines as the other flag swap helpers.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Comps1_UnkFunction_806dc0c runs this step ahead of the 16-entry Comps1 map handler table, which
+    matches the flag swap being a per-map setup step.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806DC98|comps1_swapStoryFlags8E8FUnlessKind4_806DC98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/Comps1/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- What the kind 4 and param 0 case represents is not known, and the meaning of the flags themselves is
+  unclear.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,24 @@
+name: sub_80DFE1C
+address: '0x080DFE1C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_chargeAttackSetStage1_80DFE1C. Sets the charge attack stage field to 1 on
+  a non-null battle object.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_chargeAttackUpdate is a charge attack state handler that counts down a charge timer and then
+    waits for input. It calls this routine, which suggests the routine moves the charge attack into an
+    earlier stage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DFE1C|ai_chargeAttackSetStage1_80DFE1C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine writes the constant 1 to offset 0x60 of the object when the pointer is not null.
+    Its sibling sub_80DFE28 writes 2 to the same offset, so the value looks like a stage index.
+open_questions:
+- The exact meaning of the value 1 at offset 0x60, and what sub_80F2124 does with it.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

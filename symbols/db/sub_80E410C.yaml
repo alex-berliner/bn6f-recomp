@@ -1,0 +1,30 @@
+name: sub_80E410C
+address: '0x080E410C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchTimeFreezePhase_80E410C. Runs the freeze phase handler that
+  matches the object''s current action, choosing among screen dim, chip name draw, front panel wait, and
+  screen undim.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It indexes a four-entry pointer table with CurAction and calls the handler at that index. This
+    is a standard action dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, t4_0x33_80E40EC, is the state dispatcher for a time-freeze object. It starts
+    the freeze on state 0, runs a middle handler on state 1, and ends the freeze on state 2, which matches
+    a four-phase sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E410C|battleObject_dispatchTimeFreezePhase_80E410C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table targets are the dim, chip name, front panel wait, and undim phases, which together
+    form the freeze sequence.
+open_questions:
+- The exact mapping of CurAction values to these four phases is inferred from the table order and is not
+  confirmed by a label.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

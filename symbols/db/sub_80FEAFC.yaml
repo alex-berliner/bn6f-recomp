@@ -1,0 +1,29 @@
+name: sub_80FEAFC
+address: '0x080FEAFC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_beginAttackOnOpponent_80FEAFC. Starts an AI attack aimed at the opposing
+  player, choosing the target panel with the CircusMan picker and setting the attack action to 9.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores sub_80FF528+1 into the object's callback slot at r7+0x28, which is the panel
+    picker. It then looks up the player on the opposite alliance (alliance flag XOR 1) and stores that
+    object at r7+0x2c as the target.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It finishes by calling object_setAttack4 with action byte 9, which starts a new attack on the
+    object. This matches an attack setup routine rather than a per-frame tick.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function has no listed callers, so its role comes only from its callees. The callees show
+    that it prepares a targeted attack on the player.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEAFC|aiAttack_beginAttackOnOpponent_80FEAFC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of action 9 and of the value sub_80FE98A returns are not known from this context. It is
+  also unclear whether this is the only attack setup for the player-targeting case.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

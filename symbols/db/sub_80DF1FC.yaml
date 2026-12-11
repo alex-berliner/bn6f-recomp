@@ -1,0 +1,24 @@
+name: sub_80DF1FC
+address: '0x080DF1FC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_runCurActionHandler_80DF1FC. Looks up the handler for the object''s
+  current action in a jump table and runs it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0xce_80DF188 calls it as one of the per-state handlers, and its only callee shown is sub_80DF218,
+    which it reaches through the table indexed by the current action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF1FC|battleObject_runCurActionHandler_80DF1FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads oBattleObject_CurAction, indexes a word table at off_80DF214, and calls the entry through
+    bx. The fall-through mov of 8 into the object at offset 8 is never reached on a normal return.
+open_questions:
+- What the table entries do, since sub_80DF218 is unnamed, and whether the unreachable store is a leftover
+  or a sign of a different return path.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

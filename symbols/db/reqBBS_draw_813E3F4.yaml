@@ -1,9 +1,9 @@
 name: reqBBS_draw_813E3F4
 address: '0x0813E3F4'
 kind: function
-status: hypothesis
-summary: Per-frame draw step of the BBS screen that sets up display state, waits for any screen fade to finish,
-  and then moves the screen state on to 0x1c.
+status: probable
+summary: Sets the same six display registers each frame, then once no screen fade is running, sets the
+  screen state to 0x1C.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,6 +21,20 @@ evidence:
   date: '2026-12-09'
   detail: Every path ends in a call to reqBBS_813E534 and returns 0, which suggests a shared end step for the draw
     callbacks.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The opening block is identical to reqBBS_draw_813E398, writing 0x1A, 0x36, 0, 0xFF, 0x50 and
+    0x50 to the same toolkit offsets each frame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E3F4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The same beq after IsScreenFadeActive gates the state change, so the state byte at [r5] becomes
+    0x1C only when no fade is active.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function finishes by calling reqBBS_813E534 and returning 0, the same shared per-frame flow
+    as its sibling handler.
 open_questions:
 - The meaning of the oToolkit_Unk200f3a0 and oToolkit_Unk2009740 fields, what reqBBS_813E534 does, and what the
   state value 0x1c stands for in the caller's state machine.
@@ -31,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

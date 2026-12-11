@@ -1,0 +1,27 @@
+name: sub_80F45B8
+address: '0x080F45B8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_pickRandomAdjacentPanel_80F45B8. Picks a random neighbouring panel of
+  the acting object that passes a panel test, preferring panels whose row differs from the object''s own
+  row field.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A four-entry offset table is added to the object's PanelX and PanelY to visit the four orthogonal
+    neighbours. Each neighbour is tested with object_checkPanelParameters, and passing panels are sorted
+    into two lists by whether their row matches the object's field at +0x13. One list is then chosen with
+    GetPositiveSignedRNG and a random entry is returned.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller ai_selectAttackBranch is the enemy AI per-turn routine that picks among attack setups,
+    so this function supplies a random panel for the chosen move.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F45B8|battle_pickRandomAdjacentPanel_80F45B8'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact game meaning of the +0x13 field and of the two lists (for example free panels versus enemy-side
+  panels) is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

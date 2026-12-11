@@ -1,0 +1,48 @@
+name: sub_80C30C2
+address: '0x080C30C2'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_updatePlayerLinkedVisibility_80C30C2. Per-frame update that shows
+  a battle object only while its alliance has a live player, then runs the handler for its current action.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C30C2(' -- cport/src/game
+  result: 5b46f4fa0
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function sets the visible bit in the object flags, calls battle_findPlayerByAlliance_800EB6C
+    with the object's alliance, and clears the visible bit when the lookup returns zero.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It then indexes a three-entry handler table with CurAction and calls the chosen handler through
+    a code address.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t1_0x45_80C3000 is a per-frame lifecycle handler that picks a state handler and calls this function,
+    and the callees sub_80C3100, sub_80C314E and sub_80C31B0 are the action handlers it dispatches to.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C30C2|battleObject_updatePlayerLinkedVisibility_80C30C2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_findPlayerByAlliance_800EB6C is described as returning whether the opposing alliance
+    has a player who is blinded, which fits the visibility test.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The description of battle_findPlayerByAlliance_800EB6C suggests a blinded-player check, so the name
+  may need to reflect that more closely. The three action handlers are not yet named.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

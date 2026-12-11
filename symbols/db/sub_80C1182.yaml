@@ -1,0 +1,36 @@
+name: sub_80C1182
+address: '0x080C1182'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnOnRelatedDefeat_80C1182. When the related object''s HP reaches
+  zero, spawns a linked object, sets a 0x20 frame timer and switches the object to action 8.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C1182(' -- cport/src/game
+  result: 86fb34c85
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the HP of the related object. If it is nonzero, it returns that HP. If it
+    is zero, it calls battle_spawnLinkedObject_80E1A6A, stores 0x20 into the object's Timer and stores
+    8 into its CurAction.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_spawnLinkedObject_80E1A6A is documented as spawning a type-0x11 object cross-linked to
+    a parent, which matches the spawn step. sub_80C1094 is the only listed caller and it has no description.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1182|battleObject_spawnOnRelatedDefeat_80C1182'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What the spawned linked object is in game terms, and what action 8 does.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

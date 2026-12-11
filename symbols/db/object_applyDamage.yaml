@@ -1,9 +1,10 @@
 name: object_applyDamage
 address: '0x0801162A'
 kind: function
-status: hypothesis
-summary: Calls basicHandleBattleObjectDamage_801156A to apply a hit, and when that reports a hit it spawns an effect
-  from the object's effect block and plays the bomb-hit sound. It returns the hit result unchanged.
+status: probable
+summary: Applies a hit to a battle object. It calls basicHandleBattleObjectDamage_801156A, and if that
+  returns a nonzero result it spawns the hit effect from the three words at object + 0x34 and plays the
+  bomb-hit sound. It returns the damage result unchanged.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -20,6 +21,34 @@ evidence:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_applyDamage' bn6f | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly calls basicHandleBattleObjectDamage_801156A first and compares r0 with 0. On zero
+    it branches straight to the return, so nothing else happens. On nonzero it saves r0 and continues.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_applyDamage' bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On a hit, the assembly adds 0x34 to r5, loads three words with ldmia into r1 to r3, sets r4
+    to 0 and calls spawn_t1_0x0_EffectObject. This is the effect spawn from the object's effect block.
+    The callee is described as spawning a type-4 object with effect type 0, which matches the r4 = 0 setup.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function then calls PlaySoundEffect with SOUND_HIT_BOMB_1, restores the saved r0 and returns.
+    The return value is the damage result, which matches the claim that the result is returned unchanged.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several battle object collision and hit handlers call this function, including battle_objectHitCollisionUpdate,
+    object_processCollision and battleObject_resolveCollisionHit. That fits a shared hit step used by
+    those handlers.
+  refs:
+  - cport/src/game/asm00_2.c
 readable_c: cport/src/game/asm00_2.c
 open_questions:
 - 'The name may be wrong: The function does not subtract HP itself. It hands the damage to basicHandleBattleObjectDamage_801156A
@@ -33,3 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

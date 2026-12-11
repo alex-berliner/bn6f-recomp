@@ -1,0 +1,29 @@
+name: sub_810F7EC
+address: '0x0810F7EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiSwoop_stepTickAndReversePath_810F7EC. Advances a swooping enemy one step along
+  its panel path and reverses its direction when it reaches the end of the path.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the normal path it increments a step counter, moves X by the X velocity, updates the bob
+    height and panel, then calls ai_swoopMoveCheckPanel and ai_syncPanelHighlight, which are swoop-specific
+    helpers.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the counter reaches its limit it negates the Y velocity, flips the direction flag, resets
+    the counter, plays a sound effect, and sets the hit and attack elements. This is a turn-around at
+    the end of the path.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_810F5D0 has no description, so the swoop role rests on the callees named ai_swoopMoveCheckPanel
+    and ai_syncPanelHighlight.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F7EC|aiSwoop_stepTickAndReversePath_810F7EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The caller sub_810F5D0 is not described, so the exact attack it belongs to is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

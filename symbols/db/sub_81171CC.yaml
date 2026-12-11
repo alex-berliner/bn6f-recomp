@@ -1,0 +1,23 @@
+name: sub_81171CC
+address: '0x081171CC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_beastOutClearSpriteScale_81171CC. Beast-out action handler that
+  clears the sprite scale counter and makes the sprite unscalable.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_dispatchBeastOutAction_8117110 jumps to one of three handlers chosen by the B-Left
+    ability byte, and this function is one of them.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81171CC|battleObject_beastOutClearSpriteScale_81171CC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body is identical to sub_8116FD4, a tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A.
+open_questions:
+- Its identical body to sub_8116FD4 suggests both are the same helper reused in two dispatchers. The beast-out
+  name is only one possible context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

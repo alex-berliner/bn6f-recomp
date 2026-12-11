@@ -2,7 +2,8 @@ name: sub_8083DC4
 address: '0x08083DC4'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: scenario_applyStateBlockAndFlags_8083DC4. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,22 @@ evidence:
   date: '2026-12-11'
   detail: 7 reference lines name it, from loc_8083DE8, clear_8083D7C, apply_scenario_state_8083dc4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083DC4' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine sets EVENT_4FB, loads the scenario state block pointer, and passes it to struct_copy_8084120
+    with r5 as the destination. It then calls reqBBS_setFlag_e17b0f7_8140A00 and tests EVENT_4FE, calling
+    chatbox_startDispatchEntry when that flag is set.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only referrer in the context is the local label loc_8083DE8, so no caller shows when this
+    routine runs. The name rests on the callees and the flag operations alone.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083DC4|scenario_applyStateBlockAndFlags_8083DC4'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
 open_questions:
 - What sub_8083DC4 does; its entry would settle this label.

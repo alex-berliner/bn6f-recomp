@@ -1,0 +1,24 @@
+name: sub_809A3BC
+address: '0x0809A3BC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: mysteryData_loadTraderGfxStep_809A3BC. Runs the trader graphics load as a prerequisite
+  step and sets a status value in the work structure.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'mysteryData_gatherForNavi runs a prerequisite step before it looks up the Navi''s mystery data
+    entry. This function matches that description: it calls sub_809A334 first.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A3BC|mysteryData_loadTraderGfxStep_809A3BC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After the call it stores the constant 0x20 at offset 0x74 of the structure in r5, then returns
+    0. This is probably the status byte written into the work structure.
+open_questions:
+- It is not clear what the 0x20 status value means or whether r5 is the same work structure that mysteryData_gatherForNavi
+  uses.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_810694C
+address: '0x0810694C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_loadScriptIdByDifficulty_810694C. Reads the enemy AI difficulty tier and stores
+  the matching script id into the object''s AI state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchScriptStep selects one of three per-enemy script handlers using oAIState_ScriptId.
+    This routine is the step that fills that field, so it is the setter the dispatcher relies on.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810694C|ai_loadScriptIdByDifficulty_810694C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_getAiDifficultyTier_800FE36 to get a tier value, uses it as an index into a
+    byte table, and stores the byte into oAIState_ScriptId of the object in r6.
+open_questions:
+- The contents of the table at byte_8080404 are not shown, so the exact script ids are unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

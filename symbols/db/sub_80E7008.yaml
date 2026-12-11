@@ -1,0 +1,25 @@
+name: sub_80E7008
+address: '0x080E7008'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_spawnType4LinkedCopy_80E7008. Spawns a type 4 battle object that copies
+  its creator''s panel position, element, and alliance and links back to the creator.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType4 with 0x58, then copies panel X, panel Y, and element from the arguments,
+    stores the creator pointer in RelatedObject1Ptr, copies the creator's alliance, and stores the damage
+    counter and chip ID. This is the same copy-and-link pattern as battle_spawnType13LinkedCopy, but for
+    type 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_802CCAE is unnamed, so the caller adds little beyond showing that it is a spawn
+    helper invoked from elsewhere.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7008|battle_spawnType4LinkedCopy_80E7008'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the type 4 object and of the 0x58 argument is not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,27 @@
+name: sub_80D2F3C
+address: '0x080D2F3C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickStateOrDestroyOffPanel_80D2F3C. Per-frame tick that runs the
+  current state handler and updates the sprite while the object stands on a valid panel, otherwise sends
+  the object to its destroy state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_isCurrentPanelValid. If the panel is invalid, it writes CUR_STATE_DESTROY
+    to the state field. If valid, it indexes a jump table by oBattleObject_CurAction, calls the handler,
+    then calls object_updateSprite.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0x73_80D2EBC is described as a per-frame three-state machine, and this function
+    is one of its two handlers. object_dispatchStateStepHandler in the jump table is a shared state-step
+    dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2F3C|battleObject_tickStateOrDestroyOffPanel_80D2F3C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the two handlers in the jump table (sub_80D2F70 and sub_80D2FA0) is only partly
+  known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

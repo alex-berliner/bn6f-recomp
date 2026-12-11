@@ -1,0 +1,29 @@
+name: sub_80D4242
+address: '0x080D4242'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickTimedHitSequence_80D4242. Ticks a timed hit sequence: it plays
+  sound effects and fires invulnerability or hit-region actions on a timer, and ends the phase when the
+  timer runs out or the battle is over.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D41FC calls this as phase 1, the running phase between the init step and the wait step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4242|battleObject_tickTimedHitSequence_80D4242'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It returns to phase 8 when battle_isBattleOver is nonzero or when Timer2 reaches zero, which
+    marks the end of the sequence.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'On a counter reaching zero it plays a sound from a byte table indexed by Param1 with PlaySoundEffect,
+    and on another counter it calls one of four actions by Param1: battle_grantAllianceInvulnerability,
+    sub_80D4392, battle_spawnCollisionHitRegion or battle_spawnPanelCollisionRegion.'
+open_questions:
+- Which attack or move this sequence represents, and what sub_80D4392 and sub_80D42B0 do, are not shown
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

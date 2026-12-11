@@ -1,0 +1,24 @@
+name: sub_8123198
+address: '0x08123198'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_addAccumulatorSlot0_8123198. Adds a value to the first 16-bit counter
+  in the shared state block at word_200DCF0'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the halfword at word_200DCF0, adds the argument in r0, and stores it back. It has no
+    other effects and no callees.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_8121198, which uses it alongside sub_81231A4 to update the same counter
+    block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123198|battle_addAccumulatorSlot0_8123198'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
+open_questions:
+- The meaning of the counter at word_200DCF0 is not known, and the name only reflects its offset within
+  the block.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

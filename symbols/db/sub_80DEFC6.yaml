@@ -1,0 +1,25 @@
+name: sub_80DEFC6
+address: '0x080DEFC6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_enterDestroyState_80DEFC6. Clears the object''s flag bit 2 and switches
+  the object to the destroy state so it is removed on the next update.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectRunActionHandler destroys the object when the battle is over, and this function
+    is the one that sets the object's state to CUR_STATE_DESTROY, so it is the destroy entry point it
+    uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DEFC6|battleObject_enterDestroyState_80DEFC6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function clears bit 2 of the object header flags and writes CUR_STATE_DESTROY into the current
+    state field, with no other work.
+open_questions:
+- Whether bit 2 is the active or initialized flag, and whether other callers besides battle_objectRunActionHandler
+  use this entry point.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

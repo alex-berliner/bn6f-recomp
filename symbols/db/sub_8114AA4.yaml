@@ -1,0 +1,24 @@
+name: sub_8114AA4
+address: '0x08114AA4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_pickRandomPanelFromTableB_8114AA4. Picks a random panel using the alliance-dependent
+  panel parameter table B, for the snakearm move choice.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: snakearmAI_81149E0 calls this function as one of several panel sources it tries in order for
+    the snakearm move target.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114AA4|ai_pickRandomPanelFromTableB_8114AA4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It is identical in shape to sub_8114A84, but it loads a different table (byte_8114C50), resolves
+    it with GetAllianceDependentPanelParamArgs, and then calls the random panel picker sub_8015C94.
+open_questions:
+- The contents of byte_8114C50 are not shown, so the difference from table A is unknown. The name B is
+  only a label for this table.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

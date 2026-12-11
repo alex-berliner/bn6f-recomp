@@ -1,0 +1,24 @@
+name: sub_803F664
+address: '0x0803F664'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_readFourSlotWords_803F664. Reads four 16-bit link slot values from a fixed
+  link buffer and returns them in r0 to r3.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a base pointer and then performs four consecutive ldrh loads at offsets 0,
+    2, 4 and 6, placing them in r0 to r3, then returns. It is a plain getter with no logic.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, sub_803F644, compares all four returned values against the sentinel 0xA6C0,
+    so the function serves as a source of four link slot words.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F664|link_readFourSlotWords_803F664'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The base address is mislabeled in the lifted code (it loads 0x40 with a byte_2009940 comment), so the
+  exact buffer and what the four slots represent are unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,26 @@
+name: sub_811D080
+address: '0x0811D080'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickTimerThenSwitchAnim_811D080. Counts down a 16-bit timer on the
+  object, and when it reaches zero switches the sprite animation, removes the shadow, moves the object
+  to state 0x14, and resets the timer to 0x32.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine decrements the halfword at [r5+0xC] and returns early while it is nonzero. On zero
+    it calls sprite_setAnimation with 5 plus the byte at [r5+0x10], then sprite_loadAnimationData and
+    sprite_noShadow, writes state 0x14 to [r5+9], and reloads the timer with 0x32.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the entries in the behavior jump table that object_behaviorDispatch selects by
+    the byte at [r5+9], so it is a per-state behavior step of a battle object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D080|battleObject_tickTimerThenSwitchAnim_811D080'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The game-level meaning of the 0x32 wait and the state 0x14 hand-off is not visible in this function
+  alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

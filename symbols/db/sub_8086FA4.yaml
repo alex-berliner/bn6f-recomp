@@ -1,0 +1,28 @@
+name: sub_8086FA4
+address: '0x08086FA4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: toolkit_isMappedEventFlagSet_8086FA4. Picks an event flag from a small table
+  using a state value and returns whether that story flag is set.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a byte from a state object. If the value is 0x81 it uses a second byte as
+    the index, otherwise it uses index 3. The index selects a halfword from a fixed table.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The halfword is passed to TestEventFlag. The function returns 1 when the flag is set and 0 when
+    it is not.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is sub_8086DF8, which is a bare code label with no recorded meaning. This gives
+    little information about the purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086FA4|toolkit_isMappedEventFlagSet_8086FA4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm22.s, bn6f/data/dat21.s'
+open_questions:
+- The meaning of the table entries and of the 0x81 check is not known, so the flag's gameplay role is
+  unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

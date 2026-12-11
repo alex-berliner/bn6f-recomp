@@ -1,0 +1,42 @@
+name: sub_80B8338
+address: '0x080B8338'
+kind: function
+status: probable
+summary: 'Proposed name: object_waitThenChooseActionByPanel_80B8338. Waits 30 frames, then picks the object''s
+  next action based on whether the panel it stands on passes the panel check.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80B8338(' -- cport/src/game
+  result: b2e7974f5
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first tick the timer is loaded with 0x1E and the phase is set to 4. Later ticks decrement
+    the timer and return while it is positive.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer runs out, the code calls object_checkPanelParameters with the object's panel
+    coordinates and a required flag mask of 0x10. It then writes action 4 or action 8 to CurAction and
+    clears the phase.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_dispatchPhase reads the object's phase byte and jumps to this handler, so this is one
+    of the phase handlers of the battle object state machine.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8338|object_waitThenChooseActionByPanel_80B8338'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The meaning of the 0x10 panel flag and of the two action numbers 4 and 8 is not stated in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

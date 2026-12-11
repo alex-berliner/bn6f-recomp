@@ -1,0 +1,25 @@
+name: sub_80C9A58
+address: '0x080C9A58'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_hopStepReflectAtEdge_80C9A58. Moves a battle object one hop step
+  across panels and reverses the hop direction with a sound when it reaches the field edge.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_hopAcrossPanels is a state handler that repeatedly hops an object across panels over
+    a timer, so this function is one step of that hop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9A58|battleObject_hopStepReflectAtEdge_80C9A58'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks the target column and row against bounds. When out of range it negates the step (r2
+    or r3), plays sound effect 0xb6 through PlaySoundEffect, and then passes the new position to object_getCoordinatesForPanels.
+    The alliance byte chooses which edge check applies.
+open_questions:
+- The exact meaning of the r1 and r3 offsets and the bounds used for each alliance side are not fully
+  confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

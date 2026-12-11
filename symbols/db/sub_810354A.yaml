@@ -1,0 +1,24 @@
+name: sub_810354A
+address: '0x0810354A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_attackStepCountdownAndFire_810354A. Counts down a fixed wait on first entry,
+  then fires the attack hit element when the timer reaches zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets AttackElement to 4, anim 0xC and StepTimer to 0x28. On later entries
+    it decrements StepTimer, calls sub_8103A20 when the timer hits 0x14, and sets HitElement to 0x10 when
+    the timer reaches 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8103476, which does not have a description, so the step's place
+    in the attack sequence is only partly known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810354A|ai_attackStepCountdownAndFire_810354A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_8103A20 does at the 0x14 mark, and what sub_8103476 uses this step for.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

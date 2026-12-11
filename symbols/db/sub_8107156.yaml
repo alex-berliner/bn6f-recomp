@@ -1,0 +1,25 @@
+name: sub_8107156
+address: '0x08107156'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_attackArmThenExitStep_8107156. AI attack step that arms an attack timer from
+  its duration, resets the phase counter if a scratch object exists, then ends the attack state when the
+  timer runs out.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is dispatched from ai_dispatchAttackOnHitEffect alongside sub_81070EC, and it uses the same
+    two-phase layout of arm on first call and count down afterwards.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107156|ai_attackArmThenExitStep_8107156'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it sets AttackElement to 4, clears the animation, and loads StepTimer from
+    AttackDuration. If the scratch variable is set it calls battle_resetObjectPhaseCounter_80B8E58. On
+    later calls it counts the timer down and calls object_exitAttackState when it reaches zero.
+open_questions:
+- Which attack uses this routine and what the phase counter reset is for is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

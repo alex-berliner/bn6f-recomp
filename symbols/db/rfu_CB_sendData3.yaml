@@ -1,9 +1,10 @@
 name: rfu_CB_sendData3
 address: '0x0814B2A0'
 kind: function
-status: hypothesis
-summary: Send-data callback that reports command 0x24 with a 16-bit value when that value is nonzero. When the value
-  is zero and the first argument is 0xff, it reports command 0xff with value 0 instead.
+status: probable
+summary: Send-data callback. If the 16-bit value is nonzero, it reports command 0x24 with that value to
+  rfu_STC_REQ_callback. If the value is zero and the first argument is 0xff, it reports command 0xff with
+  value 0. Otherwise it does nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -16,6 +17,20 @@ evidence:
     so it is part of the same send-data request family.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_sendData3' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After zero-extending both arguments, cmp r1 with 0 branches to loc_814B2B6 when the value is
+    zero. Otherwise it sets r0 to 0x24 and calls rfu_STC_REQ_callback with the value still in r1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_sendData3' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On the zero path, it compares the first argument with 0xff. If equal, it calls rfu_STC_REQ_callback
+    with 0xff and 0. Otherwise it returns without a call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: rfu_REQ_sendData is probable and is the only caller. It selects the send callback from session
+    state, which matches a send-data callback variant.
 open_questions:
 - What the 0xff marker in r0 means and why it is reported as a separate command.
 sources:
@@ -25,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

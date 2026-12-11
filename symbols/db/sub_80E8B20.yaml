@@ -1,0 +1,26 @@
+name: sub_80E8B20
+address: '0x080E8B20'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E8B20. Runs the time-freeze action for
+  the object''s current action: dims the screen, draws the chip name, runs the middle step, or undims
+  the screen.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function indexes a four-entry jump table with the object's CurAction byte and calls the
+    matching handler. The entries are object_dimScreen, object_drawChipName, sub_80E8B44 and object_undimScreen.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t4_0x76_80E8B00 is described as a per-state controller that runs the time-freeze begin, middle
+    and end steps by object state, and it calls this function. The callees match those begin and end steps
+    (screen dim and undim) with the chip-name banner in between.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8B20|battleObject_dispatchTimeFreezeAction_80E8B20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of each action index and whether the middle step is always sub_80E8B44 is not confirmed
+  by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

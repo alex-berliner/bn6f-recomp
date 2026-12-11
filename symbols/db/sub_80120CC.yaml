@@ -1,0 +1,24 @@
+name: sub_80120CC
+address: '0x080120CC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_requestBPwrAtkStep2b_80120CC. Hands the B+power attack flow to a shared
+  helper with step id 0x2b'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler lists this as one of its step handlers, so it is a dispatch target
+    within the B+power attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120CC|aiAttack_requestBPwrAtkStep2b_80120CC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function does nothing except load 0x2b into r0 and call loc_80126EA, and sub_80120A6 also
+    returns 0x2b, which suggests 0x2b is a step id.
+open_questions:
+- loc_80126EA has no description, so the actual effect of the call and whether 0x2b is a step id or a
+  state value are unconfirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

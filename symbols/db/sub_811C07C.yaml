@@ -1,0 +1,23 @@
+name: sub_811C07C
+address: '0x0811C07C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_updateObjectType23_811C07C. Per-frame update for a type 0x23 sprite object
+  by forwarding to the shared sprite update'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_spawnObjectType23 spawns a sprite tagged with type 0x23, and this function is one of
+    the two callers that reference it, which suggests it is the update tick for that spawned object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C07C|sprite_updateObjectType23_811C07C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body only pushes lr, calls sprite_update, and returns, so it adds no type-specific behaviour
+    beyond the generic update.
+open_questions:
+- Whether this is the true update routine for type 0x23 or only a shared wrapper used by several objects.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

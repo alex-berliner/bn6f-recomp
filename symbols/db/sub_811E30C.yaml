@@ -1,0 +1,23 @@
+name: sub_811E30C
+address: '0x0811E30C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_scenarioEffectClearScaleStep_811E30C. Scenario effect step that clears
+  the scale on a sprite and makes it unscalable.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The function is identical to sub_811E1FA: it tail-calls sprite_clearScaleAndMakeUnscalable_80468E0
+    and returns.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchScenarioEffect_811E248 tail-calls it as one of its scenario-effect step handlers,
+    chosen by a sub-state byte at r5+8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E30C|battle_scenarioEffectClearScaleStep_811E30C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Which scenario effect uses this step and what the effect is meant to show on screen.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

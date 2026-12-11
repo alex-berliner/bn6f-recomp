@@ -1,0 +1,23 @@
+name: sub_812ACF0
+address: '0x0812ACF0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_runSceneInitStep_812ACF0. Runs the fade-gated scene setup, then calls
+  a follow-up routine only when the jump offset byte equals 8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls battle_initSceneFromFade first, then reads eStruct200BC30_getJumpOffset00
+    and compares it with 8. Only on a match does it call sub_803C612.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is invoked from battle_stepDispatchByEntityArg2, a battle entity step routine, which suggests
+    it is one of the per-entity step handlers that set up a scene for that entity.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812ACF0|battle_runSceneInitStep_812ACF0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- The meaning of the jump offset value 8 and of sub_803C612 is not known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

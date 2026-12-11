@@ -1,0 +1,35 @@
+name: sub_80BF866
+address: '0x080BF866'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_waitThirtyFramesThenAdvance_80BF866. Counts a battle object''s timer
+  down from 30 frames and, when it runs out, moves the object on to action 4.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BF866(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry the code loads the timer with 0x1E (30) and sets the phase flag. Each call decrements
+    the timer, and when it is no longer positive the code writes 4 to CurAction and clears the phase fields.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80BF800, which is also unnamed, so the wider role is only partly
+    visible here.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF866|battleObject_waitThirtyFramesThenAdvance_80BF866'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- Which unnamed caller phase uses this wait, and what action 4 does once it starts.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

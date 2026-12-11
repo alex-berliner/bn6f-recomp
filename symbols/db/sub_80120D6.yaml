@@ -1,0 +1,27 @@
+name: sub_80120D6
+address: '0x080120D6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_beastPwrAtk_initScaledDamageVars_80120D6. Resets the B+power attack AI
+  variables for difficulty tier 1 and sets its damage from a scaled base value.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler runs this as one of the per-step B+power attack handlers, so it
+    is a setup step for that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120D6|battle_beastPwrAtk_initScaledDamageVars_80120D6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears the init flag and charge flag, sets the difficulty tier to 1, and writes ExtraDamage
+    and AttackBoost2 before computing Damage.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_beastPwrAtk_addScaledBase_8012642 with base 0x50 and multiplier 0xa, so the
+    damage is a scaled base value.
+open_questions:
+- The meaning of the 0x94 ExtraDamage value and the returned step id 0x13 is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

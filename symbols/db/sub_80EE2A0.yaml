@@ -1,0 +1,23 @@
+name: sub_80EE2A0
+address: '0x080EE2A0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchChargeShotPhase_80EE2A0. Runs the current phase of a charge
+  shot AI attack for the stored hit element: setup, charge update, or teardown.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Indexes a three-entry word table with oAIAttackVars_HitElement and calls the chosen handler.
+    The table shape matches a state dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callees cover variable initialization, a charge-style per-frame update, and clearing of
+    the temp attack object, which together describe a charge shot life cycle.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE2A0|aiAttack_dispatchChargeShotPhase_80EE2A0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Confirm that the first entry is always the init step and that the table is only used for charge shots.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

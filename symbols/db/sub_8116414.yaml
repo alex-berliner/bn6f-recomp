@@ -1,0 +1,29 @@
+name: sub_8116414
+address: '0x08116414'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_placeOnPanelAndInitAi_8116414. Clears the object''s old collision
+  region, moves it to panel 7, updates its coordinates, and sets its timer-like fields from a table chosen
+  by the AI version.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_8108F74 is the per-frame update for virus and enemy objects and dispatches on AIData.AIIndex,
+    which fits a setup step run when a battle object is placed or reset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116414|battleObject_placeOnPanelAndInitAi_8116414'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_clearCollisionRegion, sets PanelX to 7, then calls object_setCoordinatesFromPanels
+    and object_updateCollisionPanels. This is a panel placement sequence.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads AIData.Version, indexes two small halfword tables (0x28/0x3C/0x50 and 0x64/0x5A/0x3C),
+    stores the results in fields 0x60, 0x62, 0x64 and 0x66, and makes an SVC 6 (divide) call. This looks
+    like per-version initial values for the object.
+open_questions:
+- The exact meaning of the stored fields at 0x60 to 0x66 and of the SVC 6 result is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

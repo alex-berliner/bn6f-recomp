@@ -1,0 +1,28 @@
+name: sub_80DDAA8
+address: '0x080DDAA8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initLaunchedHitObject_80DDAA8. Initial state routine that sets up
+  a battle object''s sprite, facing, starting velocity and collision, then switches it to the update state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads a sprite, clears the shadow, sets the flip from object_getFlip, and sets XVelocity
+    to 0xC0000 times the front direction. It then shifts PanelX by the facing and creates and sets up
+    collision data before presenting it.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets CurStateActionPhaseAndPhaseInitialized to CUR_STATE_UPDATE and then tail-calls sub_80DDB24,
+    which is the matching per-frame update routine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached from t3_0xc4_80DDA84, the per-frame state dispatcher for this object type, which
+    runs the handler for the current state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDAA8|battleObject_initLaunchedHitObject_80DDAA8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact attack or projectile role of this object type is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

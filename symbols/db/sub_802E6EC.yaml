@@ -1,0 +1,29 @@
+name: sub_802E6EC
+address: '0x0802E6EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_compactShuffleSlotList_802E6EC. Copies the entries of a 0xFFFF-terminated
+  slot list that are not 0xFFFF into a temp buffer, shuffles them with the RNG, and writes them back into
+  the list.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function fills a 0x3C-byte temp buffer with 0xFFFF, then copies every halfword from the
+    struct that is not 0xFFFF into it, counting valid entries in r3. This is a compaction step that drops
+    empty slots.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It then calls ShuffleHwordList_PrimaryRNG on the compacted buffer and writes the shuffled values
+    back into the same struct slots, skipping 0xFFFF slots again.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_802E790 calls it once after its countdown reaches a threshold and before it plays a sound
+    effect, which suggests a random reordering step tied to the selected chip flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E6EC|battle_compactShuffleSlotList_802E6EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+open_questions:
+- The exact meaning of the struct slots (chip, panel or attack list) is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

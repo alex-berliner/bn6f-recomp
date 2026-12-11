@@ -1,0 +1,26 @@
+name: sub_802E69C
+address: '0x0802E69C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_selectedChipComputeUseDelay_802E69C. Computes the frame delay before a
+  selected chip can be used, using a threshold table and two modifier flags.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_processSelectedChip waits out the selected chip's use delay, and this function returns
+    a numeric value that such a wait would need.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E69C|battle_selectedChipComputeUseDelay_802E69C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function returns early when a flag at offset 0x50 is set or a byte at offset 6 equals 1.
+    It then scans up to four threshold and value pairs in word_802E6DC using the halfword at offset 0x28,
+    doubles the result when the flag at 0x3a is set, and halves it with rounding up when the flag at 0x3c
+    is set.
+open_questions:
+- The meaning of the table values and of the flags at offsets 0x3a, 0x3c, and 0x50 is not known, so the
+  delay interpretation is inferred from the caller.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

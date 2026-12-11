@@ -1,0 +1,27 @@
+name: sub_803C28A
+address: '0x0803C28A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_endLinkStateAndPlaySfx_803C28A. Ends the current wireless link state,
+  sets flag bit 0x8 in the RFU flags, and plays the sound effect whose ID is passed in r0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function saves r0, calls rfu_setStateEnded, calls rfu_orFlags with 8, then calls PlaySoundEffect
+    with the saved r0. It is a short sequence of three actions.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_chatboxStep plays effect 0x68 on B press and object_netScriptTriggerStep shows text index
+    0x83 through this function, so it runs when a chatbox or network script object is dismissed or confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C28A|object_endLinkStateAndPlaySfx_803C28A'
+    bn6f | grep -v '// symdb:'
+  result: '8 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_pollWirelessLinkState also calls it, which ties the function to the wireless connection state.
+open_questions:
+- The exact effect of flag bit 0x8 on the link state is not known. The caller that passes the sound ID
+  is not fully identified.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_80495B4
+address: '0x080495B4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_startFadeAndSetState58_80495B4. When the check in sub_80496B4 passes,
+  starts a screen fade and sets the battle state byte to 0x58, then runs the frame tick.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls sub_80496B4, and on the taken branch calls SetScreenFade with fade id 0xc and parameter
+    0x10, then stores 0x58 into the state byte at [r5,#1]. It always ends by calling battle_stepFrame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Sibling sub_80495EC has the same shape with state 0x60, and sub_8049080 refers to both, so this
+    looks like one state of a shared battle phase dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80495B4|battle_startFadeAndSetState58_80495B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+open_questions:
+- What sub_80496B4 tests, and what fade 0xc is in game terms. The 0x58 state value is not tied to a named
+  phase.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

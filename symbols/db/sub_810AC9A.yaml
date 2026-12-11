@@ -1,0 +1,25 @@
+name: sub_810AC9A
+address: '0x0810AC9A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_advanceRandomStepCounter_810AC9A. Advances a per-object five-step counter,
+  adding a random 0 or 1 each step, and reports when the cycle wraps back to zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The byte at offset 0x6b of the object (r5) is incremented each call. While it stays below 5,
+    the byte is rewritten as the old counter plus (RNG & 1), so each step adds a random 0 or 1. At 5 it
+    resets to 0 and returns 1.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_810AAD0, which calls this routine. The callee list shows only
+    GetPositiveSignedRNG, which supports a random step helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810AC9A|ai_advanceRandomStepCounter_810AC9A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the counter and the return value depends on sub_810AAD0, which has no name yet. The game-level
+  purpose of the five-step walk is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

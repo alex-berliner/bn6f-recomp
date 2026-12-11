@@ -1,0 +1,27 @@
+name: sub_811E57C
+address: '0x0811E57C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchGuiSpriteSubstate_811E57C. Runs the GUI sprite handler that
+  matches the object''s current sub-state byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a byte at r5+8, uses it as an index into a three-entry table of handler addresses,
+    and calls the chosen handler through a BX with a saved return address.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first table entry is initGuiTopRightSprite, which sets up a fixed GUI sprite, so the handlers
+    are sprite setup or update routines for the object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_scanHitboxesAndSetFlags_80466D8 calls it while it updates per-object hitbox and
+    on-screen flags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E57C|battleObject_dispatchGuiSpriteSubstate_811E57C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+open_questions:
+- What the two other handlers, sub_811E5EC and sub_811E5F8, do, and what the sub-state values stand for.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

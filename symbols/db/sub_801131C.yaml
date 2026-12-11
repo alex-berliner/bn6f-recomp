@@ -1,0 +1,35 @@
+name: sub_801131C
+address: '0x0801131C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnObj56Variant109_801131C. Spawns battle object 0x56 with parameter
+  0x109 and links it to the parent object.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_801131C(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads the constant 0x109 into r0 and tail-calls battle_spawnObj56StoreRelatedObject2 with the
+    parent object in r5.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee stores the new object into the owner's RelatedObject2Ptr, and the caller dispatchMode_8011268
+    is a mode dispatcher, which suggests this is one spawn variant among several.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801131C|battle_spawnObj56Variant109_801131C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- The meaning of parameter 0x109 and of object type 0x56 is not known beyond the callee's description.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,24 @@
+name: sub_8106A84
+address: '0x08106A84'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_getDifficultyTierValueAdjusted_8106A84. Reads a difficulty tier value for
+  the caller and adds 16 when object flag 0xA000 is set.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code calls sub_800FE28 on a table pointer, which is named ai_readDifficultyTierTableByte
+    in the context, then tests object_getFlag against 0xA000 and adds 0x10 to the result when the flag
+    is set.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_8106BB8, which is also the caller of sub_8106AA8, so both appear to feed
+    the same AI tier lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106A84|ai_getDifficultyTierValueAdjusted_8106A84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the returned value and of flag 0xA000 is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,29 @@
+name: sub_811800C
+address: '0x0811800C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_beastSpStepHalfwayToTarget_811800C. Eases a Beast-SP value halfway toward
+  its target each frame and advances the phase when it arrives'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads two halfword values from r5 at offsets 0x16 and 0x14, calls calc_stepHalfwayToTarget_8118320
+    on them, and stores the result back at offset 0x14. When the two values are equal, it sets the byte
+    at offset 0xa to 8 and the halfword at offset 0x12 to 2, which looks like a phase change.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_beastsp_dispatchToPhaseHandler_8117FC4 is the Beast-SP phase dispatcher, so this is one
+    of its six phase sub-handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811800C|battle_beastSpStepHalfwayToTarget_811800C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: calc_stepHalfwayToTarget_8118320 is documented as easing a value halfway toward a target, which
+    matches the step-and-compare loop here.
+open_questions:
+- What the values at offsets 0x14 and 0x16 represent in the Beast-SP actor, and what phase 8 and phase
+  2 at offsets 0xa and 0x12 mean.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

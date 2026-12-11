@@ -1,0 +1,23 @@
+name: sub_80DA620
+address: '0x080DA620'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initLobbedSprite_80DA620. Sets up the sprite, height, animation
+  and state for a lobbed battle object'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0xa8_80DA5FC is the state dispatcher for a lobbed battle object, so this function
+    is the setup that prepares that object before its per-state handler runs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA620|battleObject_initLobbedSprite_80DA620'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It places the object on its panel, sets a Z height of 0x5A, loads sprite 0x80, disables the
+    shadow, sets animation 0x55 and palette 0, applies the facing flip, and sets the state to CUR_STATE_UPDATE.
+open_questions:
+- The meaning of sprite 0x80 and animation 0x55 is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

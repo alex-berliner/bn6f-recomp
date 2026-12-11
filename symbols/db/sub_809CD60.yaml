@@ -1,0 +1,28 @@
+name: sub_809CD60
+address: '0x0809CD60'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_linkBattleEntryTick_809CD60. Per-frame handler for starting or waiting on
+  a link battle from the overworld, returning 1 while the wait continues and 0 when it finishes.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call a flag at r5+0x70 is set, the battle state is reset and the link setup routine
+    runs. Later calls poll battle_getLinkStateCode_803F560 and count down a timer at word_200AD06.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the link wait ends, the function clears EVENT_163, runs chatbox script 0x31 and returns
+    0, and otherwise returns 1 to keep waiting.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_lookupScenarioTileData_809CA84 refers to this function, which suggests it is one of the tile-triggered
+    overworld actions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809CD60|ow_linkBattleEntryTick_809CD60'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+open_questions:
+- The role of the link state code values and of the timer at word_200AD06 is not described in the context,
+  so the link battle reading is a guess.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

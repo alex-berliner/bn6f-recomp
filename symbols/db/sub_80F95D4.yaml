@@ -1,0 +1,30 @@
+name: sub_80F95D4
+address: '0x080F95D4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_commitFuturePanelAndWait_80F95D4. On first entry, sets the attacker
+  to wood element, moves it onto its reserved future panel and starts a short wait; when the timer runs
+  out it advances the hit element state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call (AttackElement zero) it copies FuturePanelX/Y into PanelX/Y, releases the
+    panel reservation, recomputes coordinates and collision panels, and sets the currently-moving flag.
+    This matches the move commit done by ai_panelMoveStep.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Later calls decrement StepTimer and, when it expires, store 8 into HitElement. That is the exit
+    to the next state, so the routine is a timed step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached only through the dispatcher sub_80F953C, as one of the attack-phase handlers in
+    its table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F95D4|aiAttack_commitFuturePanelAndWait_80F95D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Why element 4 (wood) is assigned here, and the meaning of the value 8 that ends the step, are not clear
+  from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

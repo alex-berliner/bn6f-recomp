@@ -1,0 +1,23 @@
+name: sub_81174B8
+address: '0x081174B8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_variantStateClearScale_81174B8. Variant object state step that makes the
+  sprite unscalable by clearing its scale counter.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_dispatchVariantObjectState calls this as one of its per-state handlers, so it is a single
+    state step rather than a general helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81174B8|sprite_variantStateClearScale_81174B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body does nothing but call sprite_clearScaleCounterAndMakeUnscalable_804668A, whose description
+    says it zeros the scale counter and makes the sprite unscalable.
+open_questions:
+- Which state index this handler is assigned to, and whether it is only used for init or teardown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_8123A40
+address: '0x08123A40'
+kind: function
+status: hypothesis
+summary: 'Proposed name: petNaviMenu_playMessageScript_8123A40. Plays a fixed chatbox text script for
+  the PET navi sub-menu, passing a constant script index.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: petNaviMenuFrame_812368C is the per-frame handler for the PET navi sub-menu and is the only
+    caller, so this stub serves that menu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123A40|petNaviMenu_playMessageScript_8123A40'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The stub loads a fixed text script archive pointer and a script index in r1, then tail-calls
+    chatbox_runScript_803FD9C. It does nothing else.
+open_questions:
+- Which message the script shows and which menu event triggers it are not visible in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

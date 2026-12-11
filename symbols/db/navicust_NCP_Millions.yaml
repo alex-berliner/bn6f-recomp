@@ -1,9 +1,9 @@
 name: navicust_NCP_Millions
 address: '0x0813C9B0'
 kind: function
-status: hypothesis
-summary: Sets the byte at offset 0x33 of the current PET navi's stats to 1, which switches on whatever that field
-  controls.
+status: probable
+summary: When its NaviCust program is applied, it sets stat byte 0x33 to 1 on the navi selected in the
+  PET.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -15,6 +15,20 @@ evidence:
     effect of an active NaviCust program.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Millions' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads r0=0, r1=0x33 and r2=1, then calls SetCurPETNaviStatsByte. The function does
+    nothing else, so the write is the whole effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Millions' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: applyNavicustPrograms_813C684 dispatches to this handler through navicust_jt_NCPs when the program
+    is active, which matches the existing summary's condition.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The existing summary's claim that the byte switches on 'whatever that field controls' is not
+    shown by this code. Only the write itself is confirmed.
 open_questions:
 - The game meaning of the field at 0x33 is not known from this code. The name Millions is taken as given and not
   verified.
@@ -25,3 +39,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

@@ -1,0 +1,24 @@
+name: sub_80F5F98
+address: '0x080F5F98'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_commitMoveToTargetPanel_80F5F98. When its timer runs out, moves the
+  object onto the target panel, updates its position and collision panels, and sets the next hit element.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After the timer expires it copies TargetPanelX and TargetPanelY into the object's PanelX and
+    PanelY, then calls object_setCoordinatesFromPanels and object_updateCollisionPanels, which is the
+    usual sequence for putting an object on a new panel.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of three step routines that sub_80F5DD2 dispatches, and it follows sub_80F5F26, which
+    chooses the target panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5F98|aiAttack_commitMoveToTargetPanel_80F5F98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether the animation value 3 is a walk or a landing animation is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

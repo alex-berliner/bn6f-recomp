@@ -1,9 +1,9 @@
 name: TakeNaviCustPrograms
 address: '0x0803D128'
 kind: function
-status: hypothesis
-summary: Removes a number of NaviCust programs, given in r2, from the key-item array by passing a computed slot
-  index and the count to TakeItem.
+status: probable
+summary: Removes r2 NaviCust programs from the key-item array by finding the battle object slot for the
+  alliance in r0 and calling TakeItem with that slot and the count.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -19,6 +19,23 @@ evidence:
   date: '2026-12-09'
   detail: The description of sub_803D148 says it searches battle object slots by alliance. That does not match a
     key-item slot lookup, which makes the name for that callee doubtful.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The count in r2 is saved in r4 and then passed as r1 to TakeItem, which removes that many items.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TakeNaviCustPrograms' bn6f | grep -v '// symdb:'
+  result: '6 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s,
+    bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_findSlotByAlliance_803D148 is called with the entry r0 unchanged, and its return
+    value in r0 becomes the slot argument for TakeItem. TakeItem is confirmed to take items from a key-item
+    array slot.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The NaviCust link comes from the callers, which the cutscene command and chatbox opcode describe
+    as taking NaviCust programs away. The wrapper code itself does not name NaviCust. The battle object
+    slot being used directly as the key-item slot is taken from the callee descriptions and is not fully
+    shown here.
 open_questions:
 - It is unclear whether sub_803D148 really returns a key-item slot for NaviCust programs. Its proposed name points
   to battle objects, so the index it returns may be something else, or the callee may be misnamed.
@@ -29,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
+  tool: tools/name_data.py promote-functions

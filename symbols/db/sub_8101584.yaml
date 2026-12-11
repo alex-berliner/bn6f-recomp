@@ -1,0 +1,25 @@
+name: sub_8101584
+address: '0x08101584'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_lookupPlayerPanelTableValue_8101584. Finds the player''s current panel position
+  in a five-row table for the Colonel and returns the matching value, or 0 if no row matches.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It finds the opposing player with battle_findPlayer, reads that player's PanelX and PanelY,
+    then scans five 3-byte entries. For the non-player-side alliance the column is mirrored (7 minus x),
+    and the third byte of the first match is returned.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_81013AA is the Colonel AI step that picks a 1-or-2 choice, so this lookup likely supplies
+    a per-panel value used in that choice.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101584|ai_lookupPlayerPanelTableValue_8101584'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the table values mean in game terms (for example a target weight or attack index) is not stated
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

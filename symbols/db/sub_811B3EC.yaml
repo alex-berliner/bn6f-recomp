@@ -1,0 +1,23 @@
+name: sub_811B3EC
+address: '0x0811B3EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: submenu_resetSpriteScale_811B3EC. Clears the scale state of a submenu object''s
+  sprite so it is drawn unscaled'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenuDispatchTypeUpdate tail-calls this function as one of its per-type handlers for submenu
+    objects.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B3EC|submenu_resetSpriteScale_811B3EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body is the same single call to sprite_clearScaleCounterAndMakeUnscalable_804668A as sub_811B290,
+    so it has the same effect.
+open_questions:
+- Which submenu type uses this handler is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

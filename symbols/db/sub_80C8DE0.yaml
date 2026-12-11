@@ -1,0 +1,35 @@
+name: sub_80C8DE0
+address: '0x080C8DE0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnPanelChildFromParent_80C8DE0. Spawns a type-3 child object
+  on a given panel, copying the element, damage and alliance from its parent.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C8DE0(' -- cport/src/game
+  result: 6acee8792
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_checkBreakPanelAtPanel calls it when a panel has the break or hole flag, and battle_scanAdjacentPanels
+    calls it for adjacent panels with flag 0x10, so it reacts to panel state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8DE0|battleObject_spawnPanelChildFromParent_80C8DE0'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType3 with object index 0x26, writes panel X, panel Y and element into
+    the new object, copies the parent's AllianceAndDirectionFlip, and sets header flag 0x10.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact game-side role of object 0x26 (a hazard or hit effect) is not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

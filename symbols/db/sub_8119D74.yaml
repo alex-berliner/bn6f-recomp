@@ -1,0 +1,29 @@
+name: sub_8119D74
+address: '0x08119D74'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_initEventObjectSprite_8119D74. Sets up the sprite and display state for an
+  overworld event object, then refreshes it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a GUI sprite with initGuiSprite_8002770, sets the animation to 0, loads animation
+    data, disables the shadow, and sets OAM priority. It finishes by calling ow_updateEventObjectSprite,
+    which is the per-frame update for overworld event objects.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It picks one of two graphics sources depending on a flag byte at r5+4, and writes state value
+    4 to r5+8. This matches a one-time setup step for an object's state machine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8119D54, which is unnamed, so the caller does not confirm the
+    purpose on its own.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119D74|ow_initEventObjectSprite_8119D74'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The exact meaning of the two graphics pointers and of the state value 4 is not known. The caller sub_8119D54
+  is still unnamed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -3,8 +3,8 @@ address: '0x080D0A80'
 kind: function
 previous_names: []
 status: probable
-summary: 'SlashMan wave (T3 0x62) input check: when Param1 != 0 and Param2 is still 0, the user holding B sets Param2
-  = 1 and plays SOUND_OK.'
+summary: 'Proposed name: battle_slashWaveConfirmOnBPress_80D0A80. SlashMan wave (T3 0x62) input check:
+  when Param1 != 0 and Param2 is still 0, the user holding B sets Param2 = 1 and plays SOUND_OK.'
 interface: (r5 = battle object) -> void; writes oBattleObject_Param2
 details: 'Reads RelatedObject1Ptr -> AIDataPtr -> oAIData_JoypadHeld & 2. Called each frame of battle_delayPhaseWait.
   No reader of the Param2 it sets was found in the object''s own code (it is 0 at init, sub_80D07FC). Roots: off_802CD5C[4]
@@ -18,6 +18,23 @@ evidence:
   - docs/reviews/chip-inputs.md
   reproduce: python3 tools/chip_inputs.py --sites | grep -w sub_80D0A80; python3 tools/chip_inputs.py --readers
     | grep -w sub_80D0A80
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function returns early unless Param1 is set and Param2 is still 0. It then reads the owner's
+    joypad state through RelatedObject1Ptr and AIDataPtr, tests the B bit (0x0002), sets Param2 to 1,
+    and calls PlaySoundEffect with SOUND_OK.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_delayPhaseWait calls this function every frame during its wait. The per-frame polling
+    matches a confirm-on-press check, and PlaySoundEffect is the only callee, so the function has no other
+    effect.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0A80|battle_slashWaveConfirmOnBPress_80D0A80'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 sources:
 - Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)
 changes:

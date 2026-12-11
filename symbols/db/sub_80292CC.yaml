@@ -1,0 +1,44 @@
+name: sub_80292CC
+address: '0x080292CC'
+kind: function
+status: probable
+summary: 'Proposed name: custMenu_formProgramAdvance_80292CC. Forms a Program Advance in the hand. The
+  used chips at the start of the run are replaced by one new chip, and the remaining chips shift up behind
+  it.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_80292CC(' -- cport/src/game
+  result: 0cfcd2565
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: custMenu_confirmAndProcessSelectedChips_8029110 builds the per-slot chip-use queue at dword_2033000
+    from the active chip slots and calls this function while doing so.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80292CC|custMenu_formProgramAdvance_80292CC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function writes the new chip ID into the first hand slot, stores its damage from battle_chipEffectDispatcher_80109A4
+    and its extra byte from getChip8021DA8, then ORs bit 0 of the other used chips' flags into the new
+    slot. Finally it copies the remaining chips and the terminator up over the used ones.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop that copies entries stops at the terminator chip ID of -1, which matches the hand list
+    layout.
+  refs:
+  - cport/src/game/asm03_0.c
+readable_c: cport/src/game/asm03_0.c
+open_questions:
+- The name Program Advance comes from the readable C comment. The context does not show the game's own
+  name for this operation, and the exact condition that triggers it is not visible in this function.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

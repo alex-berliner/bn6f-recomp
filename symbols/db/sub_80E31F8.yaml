@@ -1,0 +1,25 @@
+name: sub_80E31F8
+address: '0x080E31F8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchFreezeScreenStep_80E31F8. Runs the current step of a freeze
+  effect by calling one of four routines picked from the object''s current action: screen dim, chip name
+  banner, a timed step, or screen undim.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads oBattleObject_CurAction, uses it as an index into a four-entry jump table,
+    and calls the selected routine, which is the usual state dispatcher pattern.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x27_80E31D8 is a per-frame dispatcher for a time freeze object, and the callees
+    include screen dim and undim routines, which fit a freeze screen effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E31F8|battleObject_dispatchFreezeScreenStep_80E31F8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller describes three states while this table has four entries, so the exact state order and the
+  role of the third routine (sub_80E321C) are not fully settled.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

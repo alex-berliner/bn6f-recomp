@@ -1,0 +1,24 @@
+name: sub_80F9088
+address: '0x080F9088'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initCollisionAndStatusSlot_80F9088. Sets up a battle object''s collision
+  record, claims a status list slot, and copies its damage disabler values into collision data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battleObject_runTableDrivenAiTick_80F2354 is the Navi battle object main dispatch,
+    and this routine is a one-time setup step inside it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9088|battleObject_initCollisionAndStatusSlot_80F9088'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears a flag bit, claims a status slot for the object, updates collision data with fixed
+    parameters, sets collision region 1, and writes the damage disabler into the collision record's self
+    damage and stamina fields.
+open_questions:
+- It is not clear whether this runs only at object spawn or on every AI tick.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

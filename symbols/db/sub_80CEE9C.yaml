@@ -1,0 +1,29 @@
+name: sub_80CEE9C
+address: '0x080CEE9C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80CEE9C. Sets up a new battle object: places
+  it on its panel, loads and configures its sprite, sets HP from a table, and creates and presents its
+  collision data, or frees the object if no collision slot is available.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a sprite, disables its shadow, sets animation and palette, reads starting HP from a
+    byte table indexed by Param1, and writes both HP and MaxHP.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It allocates collision data; on failure it calls object_freeMemory, and on success it sets up
+    and presents the collision data and sets the state to CUR_STATE_UPDATE.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from t3_0x54_80CEE78, a per-frame state dispatcher, which suggests it is the setup
+    step of a state sequence rather than a general object constructor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEE9C|battleObject_initSpriteAndCollision_80CEE9C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether this runs once at spawn or on a particular state is not confirmed by the dispatcher alone. The
+  object type it applies to is also unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,29 @@
+name: sub_80F92F0
+address: '0x080F92F0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_reserveChosenFuturePanelStep_80F92F0. Picks a destination panel for
+  the alliance, reserves it for the object and starts the move; if the object cannot move it sets a fallback
+  attack duration and hit element instead'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80F92D0 refers to this function alongside sub_80F9358, which commits the move, so the pair
+    looks like a reserve-then-commit move sequence in the same AI attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F92F0|aiAttack_reserveChosenFuturePanelStep_80F92F0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls a panel chooser callback from an alliance-indexed table, stores the result
+    into oBattleObject_FuturePanelX and FuturePanelY, then calls object_reservePanel and sets the CANNOT_SLIDE
+    flag. On the blocked path it sets AttackDuration to 0x50 and HitElement to 8.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A later tick decrements StepTimer and, when it runs out, sets HitElement to 4, so the state
+    advances once the timer expires.
+open_questions:
+- The exact panel selection rule lives in the chooser callback and the table, which are not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

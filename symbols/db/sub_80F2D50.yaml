@@ -1,0 +1,23 @@
+name: sub_80F2D50
+address: '0x080F2D50'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_readAltDifficultyTierByte_80F2D50. Reads one byte from a second difficulty
+  tier table using the caller''s index'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads a different four-byte table (0x30, 0x24, 0x18, 0x18) and tail-calls sub_800FE28 with it,
+    with no other logic.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from ai_initAttackSelection alongside sub_80F2D2C and sub_80F2D88, so it supplies another
+    tier-based value for the same attack setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D50|ai_readAltDifficultyTierByte_80F2D50'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The reason for a second table and what its values control are not visible in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

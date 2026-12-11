@@ -1,0 +1,24 @@
+name: sub_80F1284
+address: '0x080F1284'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_startAnimThenSetHitElement_80F1284. Starts an attack animation on first
+  entry, then counts a short timer down and sets the hit element when it runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry (AttackElement is zero) it sets AttackElement to 4, sets the animation to 4,
+    calls sub_80F1500, and loads a 3-frame StepTimer. On later entries it decrements StepTimer and, once
+    it is no longer positive, writes 8 to HitElement.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80F1198, which has no description, and its neighbour sub_80F12AC
+    has the same two-phase shape. That supports a generic attack step, but the exact attack is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1284|aiAttack_startAnimThenSetHitElement_80F1284'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80F1500 does and what sub_80F1198 is, so the attack type can be pinned down.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

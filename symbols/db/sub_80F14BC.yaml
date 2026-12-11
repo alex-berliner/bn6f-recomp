@@ -1,0 +1,24 @@
+name: sub_80F14BC
+address: '0x080F14BC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnTrackedPanelChild_80F14BC. Spawns a linked child object on the
+  future target panel and stores its pointer in the attack''s tracking slots, up to two times per attack.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the attack's boost counter and returns early if it is 2 or more. Otherwise
+    it passes the object's FuturePanelX and FuturePanelY to battle_spawnLinkedChildObject, then stores
+    the returned pointer at offset 0x30 plus counter times 4 and increments the counter.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackDashAdvanceStep runs the advance or dash phase of an enemy attack and reserves the
+    target panel first. Spawning a child object on that panel fits this phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F14BC|aiAttack_spawnTrackedPanelChild_80F14BC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact visual or gameplay role of the spawned type-0xAC object is not shown in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

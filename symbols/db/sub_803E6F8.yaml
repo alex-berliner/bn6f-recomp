@@ -1,0 +1,25 @@
+name: sub_803E6F8
+address: '0x0803E6F8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_scanMarkerAndCountdown_803E6F8. Scans a list of slots for a marker value
+  0x62 and sets a done flag when the scan finishes; otherwise it decrements a countdown field.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If the flag byte at r6+8 is zero, the routine loops over a count held in r7, calls sub_803E78C
+    on each slot, and compares the halfword at the slot against 0x62. When the loop completes it sets
+    the flag byte at r6+8 to 1. If the flag is already set, it decrements the halfword at r6+0xc when
+    that value is nonzero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_803E200 refers to it, so it is a helper called from a larger per-frame or per-state
+    routine in the same block of code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E6F8|battle_scanMarkerAndCountdown_803E6F8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- Whether 0x62 is a real marker or a sentinel, and what the countdown at r6+0xc controls.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,29 @@
+name: sub_8061422
+address: '0x08061422'
+kind: function
+status: hypothesis
+summary: 'Proposed name: npc_stepCutsceneDecayCounter_8061422. Each frame, subtracts a decay step from
+  a cutscene motion value, adds it to the NPC''s counter, and when the counter drops to zero or below
+  resets it and clears the NPC''s byte 0x19 field.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a value and a step from the cutscene state object at offsets 0x74 and 0x78,
+    subtracts the step from the value, adds the result to the NPC counter at offset 0x2c, and stores it
+    back.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the counter is at or below zero it stores zero back to offset 0x2c and calls sub_809F904,
+    which is proposed as npc_clearByte19Field, so the function ends a timed motion.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No callers are listed. Its callees sub_8061B6C and sub_8061B84 are the sibling step and init
+    routines that share the same cutscene state layout.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061422|npc_stepCutsceneDecayCounter_8061422'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
+open_questions:
+- The exact game event that drives this counter is not visible in the context, and no caller is listed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

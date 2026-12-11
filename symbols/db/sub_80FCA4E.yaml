@@ -1,0 +1,31 @@
+name: sub_80FCA4E
+address: '0x080FCA4E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chargeAndArmStrike_80FCA4E. Charges up for a set number of cycles while
+  flashing the target panels, then reserves the target panel, locks the object in place and arms the attack''s
+  damage and hit element.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it sets the attack phase to 4, loads the step timer from AttackBoost2 and
+    clears ChargeCycles. Later calls count charge cycles and call object_highlightPanelRegion every 8
+    cycles, which reads as a telegraph warning.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the step timer runs out it saves the current panel as the future panel, calls object_reservePanel,
+    sets the CANNOT_SLIDE flag, and writes the attack damage into the collision data. It then sets HitElement
+    to 8, which reads as arming the strike.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80FC9C8, which is unnamed, so the attack-sequence role is inferred
+    from the callees and the AIAttackVars fields alone.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCA4E|aiAttack_chargeAndArmStrike_80FCA4E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact attack type that uses this phase is not known from the context, and the caller sub_80FC9C8
+  has no name yet.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

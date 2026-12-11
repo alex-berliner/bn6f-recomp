@@ -1,0 +1,26 @@
+name: sub_80E2CC4
+address: '0x080E2CC4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_runTimeFreezeActionStep_80E2CC4. Runs the current action step of
+  a battle object during a time-freeze effect, picking the begin, middle, or end handler from the object''s
+  CurAction value.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x22_80E2CA4 is described as running the handler for the object's current state
+    for a time-freeze effect, covering begin, a middle step, and end.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2CC4|battleObject_runTimeFreezeActionStep_80E2CC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function indexes a four-entry pointer table with oBattleObject_CurAction. The entries are
+    object_dimScreen (begin), object_drawChipName, sub_80E2CE8 (middle), and object_undimScreen (end),
+    so it is a per-action dispatcher.
+open_questions:
+- The exact meaning of CurAction value 1 (object_drawChipName) inside the freeze effect is not clear from
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

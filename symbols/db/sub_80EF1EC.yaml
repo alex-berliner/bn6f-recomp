@@ -1,0 +1,27 @@
+name: sub_80EF1EC
+address: '0x080EF1EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF1EC. Runs the handler for the current
+  attack hit element state by indexing a two-entry jump table with the attack''s HitElement value.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads oAIAttackVars_HitElement from the attack vars, uses it as an offset into
+    a table of two handler pointers, and calls the selected handler through a bx r1 indirect call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its two targets, sub_80EF208 and sub_80EF248, are a startup step and a countdown step that both
+    act on the same attack variables, so this is a per-state dispatcher for the attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF1EC|aiAttack_runHitElementStateHandler_80EF1EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: nullsub_105 is listed as a stub at the start of the AI attack jump table region, which fits
+    this function being part of that AI attack dispatch structure.
+open_questions:
+- The exact meaning of each HitElement index (0 and 4 in the code) is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

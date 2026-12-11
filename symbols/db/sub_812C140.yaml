@@ -1,0 +1,24 @@
+name: sub_812C140
+address: '0x0812C140'
+kind: function
+status: hypothesis
+summary: 'Proposed name: camera_writeEndStatePacket_812C140. Writes a camera end-state packet header and
+  copies an 8-word block of end-camera data into the destination.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Gets a pointer from sub_803EF7C, stores 0x8888 plus the halfword at r5+0x2e into it, then calls
+    CopyWords with 8 words from the camera buffer at offset r5+0x40.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the third entry in the dispatch table of sub_812C0CC, so it is a later step in the same
+    end-state sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C140|camera_writeEndStatePacket_812C140'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- The destination is not named, so it is unclear whether this is a packet sent to a link or a memory copy
+  for another system.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_8012D64
+address: '0x08012D64'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_transferPanelReserveSlot0To1_8012D64. Moves the panel reservation held
+  in slot 0 over to slot 1 by calling the transfer routine with fixed arguments.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function does nothing but set r0 to 0 and r1 to 1, call object_transferPanelReserve, and
+    return. It is a thin wrapper with fixed slot numbers.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee moves a panel reservation from one slot entry to another, which matches the 0-to-1
+    transfer that this wrapper performs. There are no callers in the context to confirm when it is used.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012D64|battle_transferPanelReserveSlot0To1_8012D64'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+open_questions:
+- Which battle situation calls this wrapper, and whether the slot numbers 0 and 1 have a named meaning
+  elsewhere in the code.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

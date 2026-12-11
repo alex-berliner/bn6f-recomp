@@ -1,0 +1,24 @@
+name: sub_80F4F88
+address: '0x080F4F88'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_waitDurationThenArmHitTick_80F4F88. Runs one frame of an attack that
+  counts down its duration timer, then sets the hit element when the timer finishes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80F4D1E is the only caller and refers to this function, which matches the sibling attack-step
+    handlers it dispatches.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4F88|aiAttack_waitDurationThenArmHitTick_80F4F88'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets AttackElement to 4 and loads StepTimer from AttackDuration. Later frames
+    decrement StepTimer, and once it is no longer positive it stores hit element 0x1c. It does not move
+    the object or touch panels.
+open_questions:
+- Whether the 0x1c hit element is an active hitbox or a different state is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

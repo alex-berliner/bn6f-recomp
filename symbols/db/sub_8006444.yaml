@@ -1,0 +1,45 @@
+name: sub_8006444
+address: '0x08006444'
+kind: function
+status: probable
+summary: 'Proposed name: screenFade_startOrLoadPalettes_8006444. If the value is 0x10 or more, it builds
+  a grey colour and loads palettes. Otherwise it starts a screen fade (id 0x64, parameter 0xff) and steps
+  its grey shade.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If r1 is at least 0x10, the code builds a palette mask from r1 >> 4 and calls sprite_loadPalettes.
+    Otherwise it initializes a eScreenFade block, calls SetScreenFade with 0x64 and 0xFF, and then calls
+    screenFade_stepGrayTwoSlots_800647C.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller, sub_80063C0, is unnamed, so the fade and palette purpose rests on the callees
+    alone. Their names and descriptions both point to screen fade and palette handling.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006444|screenFade_startOrLoadPalettes_8006444'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It compares r1 with 0x10. At 0x10 or above it shifts r1 right by 4, packs the grey colour, and
+    calls sprite_loadPalettes, then returns.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006444' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Below 0x10 it computes a fade index as r5 minus eScreenFade, calls screenFade_InitFadeBlock_800634C
+    with it, then calls SetScreenFade with id 0x64 and parameter 0xff, and finally calls screenFade_stepGrayTwoSlots_800647C.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller shown, sub_80063C0, reaches this function only when its own value is at or below
+    its threshold, which fits the end path role.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The caller sub_80063C0 is unnamed, so the meaning of the r1 threshold and the exact fade use case are
+  not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

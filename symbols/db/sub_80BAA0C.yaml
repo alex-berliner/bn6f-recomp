@@ -1,0 +1,43 @@
+name: sub_80BAA0C
+address: '0x080BAA0C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnOnListedPanels_80BAA0C. Loops over the panel list stored in
+  the object and calls a spawner once for each listed panel, passing the panel''s X and Y and the object''s
+  parameters.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BAA0C(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads panel bytes from offset 0x68 of the object, splits each into X (low 3 bits) and Y (high
+    nibble), and calls sub_80D7C7E for each one, using a spawn work address at offset 0x74.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop repeats while the index is below the count stored at ExtraVars+4, so it visits every
+    listed panel.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objTimedWaitHandler calls it as a one-shot helper at the halfway point of a timed wait,
+    which fits an effect spawned across the object's panels.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAA0C|battleObject_spawnOnListedPanels_80BAA0C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The purpose of sub_80D7C7E, the spawned effect or hit object, is unknown, so the name rests on the loop
+  shape and the caller.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

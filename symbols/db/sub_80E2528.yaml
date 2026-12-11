@@ -1,0 +1,30 @@
+name: sub_80E2528
+address: '0x080E2528'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_reserveAndReleasePanel_80E2528. Reserves the panel under the related
+  object when the battle object first runs, spawns a linked type 30 object, and releases the reservation
+  later, then moves the object to its next action.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call (PhaseInitialized is zero) it calls object_reservePanel on the panel of the
+    related object, sets a reserved flag, spawns a linked object with battle_spawnType30Linked, and sets
+    PhaseInitialized to 4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When Param2 is zero it calls object_removePanelReserve on the same panel, sets CurAction to
+    0xC, and clears the phase word. This is the matching release step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_80E2504, which is the state routine that drives this reserve and
+    release sequence. The callee names agree with a reserve and release pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2528|battleObject_reserveAndReleasePanel_80E2528'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact role of the type 30 linked object and of the Param1 and Param2 fields is not shown in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,31 @@
+name: sub_80E9272
+address: '0x080E9272'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnChildOnPanelStep_80E9272. On its first visit, picks a spawn
+  routine from a jump table keyed by Param3 and creates a child object at the object''s panel position,
+  then moves the object to phase 8 once Param2 is zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first visit (PhaseInitialized is zero) the code loads panel X/Y, element, alliance flags
+    and the related object pointer, then calls through a 5-entry table indexed by Param3. Every entry
+    points to sub_80C2F96, whose description says it takes panel X, panel Y, element and spawn args and
+    returns a new object.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After the spawn call it sets PhaseInitialized to 4. On later visits it writes 8 to CurPhaseAndPhaseInitialized
+    when Param2 is zero, which looks like a phase advance once the spawn is done.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_80E922C, which refers to it alongside sub_80E92C4. Both are phase
+    steps of the same object, so this is a step in a multi-phase action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9272|battleObject_spawnChildOnPanelStep_80E9272'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of Param3 and Param2, and what the caller sub_80E922C does with the spawned child,
+  are not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

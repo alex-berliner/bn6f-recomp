@@ -1,0 +1,23 @@
+name: sub_81291D8
+address: '0x081291D8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_tutorialRunChipSelectionCheck_81291D8. Runs the tutorial chip-selection
+  check each tick by passing the submenu state to the chip-selection step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only loads the sSubmenu pointer into r5 and tail-calls battle_tutorialStepCheckChipSelection,
+    so it is a thin wrapper around that step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_80494D6, which has no description, so the tutorial context is
+    inferred from the callee's name and description.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81291D8|battle_tutorialRunChipSelectionCheck_81291D8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s'
+open_questions:
+- Which tutorial flow calls sub_80494D6, and whether this wrapper is called once or every tick.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

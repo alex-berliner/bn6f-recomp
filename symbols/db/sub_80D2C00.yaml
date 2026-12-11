@@ -1,0 +1,24 @@
+name: sub_80D2C00
+address: '0x080D2C00'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_repositionAndRunAction_80D2C00. Snaps the object to its panel position,
+  sets its current state to update, and runs its current action handler.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0x72_80D2BDC is a per-frame state machine that calls this function for state 0, so it is
+    the step that runs before the action handler on each frame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2C00|battleObject_repositionAndRunAction_80D2C00'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_setCoordinatesFromPanels to recompute pixel position from the panel
+    grid, writes CUR_STATE_UPDATE into the object's state field, then calls object_callCurActionHandler.
+open_questions:
+- Whether the state write is meant to mark the object as updating for the next frame or only for this
+  one.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

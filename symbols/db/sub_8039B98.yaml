@@ -1,0 +1,27 @@
+name: sub_8039B98
+address: '0x08039B98'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_waitFadeAdvanceToStateTick_8039B98. Per-frame battle step that waits for
+  a fade to finish, then sets the state byte to 0x1c, runs a setup routine with 0x1e, and clears the net
+  script timer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: While the fade is active it calls sub_803A524, and only when that returns zero does it call
+    sub_803C320, write 0x1c to the state byte, call sub_803BB7C with 0x1e, and call object_setNetScriptTimer
+    with 0. It then calls battle_stepFrame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callee sub_803BB7C stores a value into the object at offset 0x28, and object_setNetScriptTimer
+    writes the timer at offset 0x2C. Both match the setup step of a state transition. The handler is called
+    from sub_80399CE alongside the other two.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039B98|battle_waitFadeAdvanceToStateTick_8039B98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The roles of sub_803A524 and sub_803C320 are not described in the context, so the condition for advancing
+  is only partly known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

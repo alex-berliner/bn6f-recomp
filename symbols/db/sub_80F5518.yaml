@@ -1,0 +1,28 @@
+name: sub_80F5518
+address: '0x080F5518'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_pickRandomPanelWithFallbackColumn_80F5518. Picks a random valid panel
+  in a preferred column for the attacker''s side, falling back to a second column if the first has none.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks rows 1 and 3 in a first column, chosen as 1 for one alliance and 6 for the other.
+    If nothing passes, it repeats the check in a second column, 2 or 5 depending on alliance.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The valid panels are stored in a list, and GetPositiveSignedRNG picks one at random. The function
+    returns the packed row and column, or 0 when no panel passes either pass.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80F4AFE and battle_aiLoadAttackDamage, which both handle AI attack damage
+    and targeting setup. The shape is similar to sub_80F5484, which is a more general front-panel picker.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5518|aiAttack_pickRandomPanelWithFallbackColumn_80F5518'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the two columns per alliance (for example which side is the primary target column) and
+  the panel flags tested are not confirmed from this code alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_80A8FFC
+address: '0x080A8FFC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: owMapObject_weatherTornado_free_80A8FFC. Frees the weather tornado overworld
+  map object.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body only calls FreeOverworldMapObject and returns, so it is a thin release wrapper for
+    one specific object type.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The tornado init routine is the caller, and its name shows this object type. The free wrapper
+    is the matching teardown for that object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8FFC|owMapObject_weatherTornado_free_80A8FFC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+open_questions:
+- Which code path calls this teardown (the init routine or a later despawn step) is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

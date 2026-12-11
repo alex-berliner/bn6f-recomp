@@ -1,0 +1,30 @@
+name: sub_80DF930
+address: '0x080DF930'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initRandomPanelSpawn_80DF930. Sets up a new battle object at a random
+  panel with a random animation, starting velocity and collision box, then switches it to its update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller t3_0xd1_80DF90C is a per-frame state dispatcher for a second battle object type,
+    so this routine is most likely that type's init step that runs once when the object is created.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF930|battleObject_initRandomPanelSpawn_80DF930'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a sprite and hides its shadow, picks a random animation index and a random panel row
+    with GetPositiveSignedRNG, then places the object with object_setCoordinatesFromPanels and sets a
+    fixed panel column of 7.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It creates and sets up collision data, applies a hit effect, and writes CUR_STATE_UPDATE into
+    the current state field before calling object_updateCollisionStateBasic. This is the usual pattern
+    of a battle object init.
+open_questions:
+- The exact game-side attack or effect this object represents is not clear from the code alone. The random
+  tables for animation, velocity and damage are not decoded.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

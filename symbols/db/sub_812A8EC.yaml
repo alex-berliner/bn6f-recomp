@@ -1,0 +1,24 @@
+name: sub_812A8EC
+address: '0x0812A8EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_beastGateStepTick_812A8EC. Runs one frame of the beast link gate check,
+  showing the gate text scripts and setting or clearing the gate event flag based on the link state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function tests chatbox event flag bits, runs text scripts 0x23, 0x26, 0x27, 0x29, 0x2A,
+    and sets or clears EVENT_1722_BEAST_LINK_GATE_RELATED, which points to a beast link gate step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It calls link_dispatchModeHandler_803EAE4 and reads the link record at eStruct200BC30, so it
+    runs as a per-frame link state step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A8EC|link_beastGateStepTick_812A8EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- The only caller is object_tickChipCursorSprite, which does not obviously fit a link gate. The exact
+  gate condition and the meaning of the script indexes are not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_80E7BD8
+address: '0x080E7BD8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_spawnLinkedGuardObjectAlt_80E7BD8. Spawns a second type 4 guard variant (id
+  0x64) and links it to the calling object, copying the caller''s alliance and direction flip.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code is identical to sub_80E7A88 except that it loads object id 0x64 instead of 0x63, so
+    it is a sibling spawn-and-link helper.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its two callers, sub_80F6C96 and sub_80F7500, have no descriptions, so the purpose of the 0x64
+    variant is only inferred from the shared pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7BD8|ai_spawnLinkedGuardObjectAlt_80E7BD8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The callers sub_80F6C96 and sub_80F7500 are unnamed, so it is not clear which attack or state uses object
+  type 0x64.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

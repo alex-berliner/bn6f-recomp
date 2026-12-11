@@ -1,0 +1,25 @@
+name: sub_80F3D24
+address: '0x080F3D24'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchMoveStateTick_80F3D24. Per-frame dispatcher that runs the current
+  step of the move attack, chosen by the HitElement state byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'Loads a jump table indexed by the oAIAttackVars_HitElement byte and calls one of three handlers:
+    sub_80F3D44, sub_80F3DC0, or ai_attackDurationTick. It is a simple state dispatcher with no game logic
+    of its own.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callees are the start, step and duration-tick handlers of one attack, and the callee ai_attackDurationTick
+    is described as a per-frame attack timer. The dispatcher therefore drives the whole sequence of this
+    attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3D24|aiAttack_dispatchMoveStateTick_80F3D24'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which specific attack uses this dispatcher, and what the highlight caller passes it, is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

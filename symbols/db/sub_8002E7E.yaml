@@ -1,0 +1,25 @@
+name: sub_8002E7E
+address: '0x08002E7E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_getSubEntryPosIfActive_8002E7E. Returns the position fields of the selected
+  sub-entry when the entry is active, otherwise returns zeros.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Tests the active byte at offset 0 and returns zeros through loc_8002EA4 when it is clear. When
+    it is set, it selects a sub-entry using the high nibble of the byte at offset 2, reads a halfword
+    at offset 0xc and a signed byte at offset 0xe, masks both, and returns 1 with them in r0 to r2. This
+    looks like a fetch of a position with an active flag.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No callers are listed, so the purpose rests only on the return values and the file it sits in
+    (sprite.s).
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002E7E|sprite_getSubEntryPosIfActive_8002E7E'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/sprite.s'
+open_questions:
+- Which fields at 0xc and 0xe are x and y, and what the caller does with the returned flag and values.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)

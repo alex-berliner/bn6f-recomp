@@ -1,9 +1,10 @@
 name: reqBBS_draw_813E4F4
 address: '0x0813E4F4'
 kind: function
-status: hypothesis
-summary: Per-frame step of the request BBS screen that slides a panel by 8 units, counts down a timer, and then
-  either starts a screen fade or moves the screen to another state.
+status: probable
+summary: Each frame it slides a panel by 8 units and counts down a timer. When the timer reaches zero
+  it either starts screen fade 0x0C or, if the halfword at offset 0x1E is set, redraws the background
+  and moves to state 4. The fade path moves the state to 8.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -21,6 +22,23 @@ evidence:
     The fade call suggests a transition out of the screen, but the callees have no descriptions to confirm it.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E4F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It adds 8 to the byte at offset 7 and subtracts 8 from the byte at offset 6 of the toolkit struct,
+    which is the panel slide.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E4F4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It decrements the byte at [r5,#8] and branches to the common tail when the result is greater
+    than zero, so the timer works as a countdown.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When the timer expires and the halfword at [r5,#0x1E] is zero, it calls SetScreenFade with 0x0C
+    and 0x10 and sets the state to 8. Otherwise it sets the state to 4 and calls reqBBS_813E890.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Every path ends with a call to reqBBS_813E534 and a return of 0.
 open_questions:
 - What the states 4 and 8 mean, what reqBBS_813E890 does, and which on-screen element is being slid.
 sources:
@@ -30,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

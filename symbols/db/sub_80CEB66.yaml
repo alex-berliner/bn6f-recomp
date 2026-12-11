@@ -1,0 +1,27 @@
+name: sub_80CEB66
+address: '0x080CEB66'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickActionOrDestroyOnBattleEnd_80CEB66. Per-frame tick for a battle
+  object: destroys it when the battle is over, skips the action while time is stopped, and otherwise runs
+  the handler for its current action.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function first calls battle_isBattleOver. If the battle is over, it writes CUR_STATE_DESTROY
+    to the state field. Otherwise it calls battle_isTimeStop and returns early when time is stopped. Finally
+    it dispatches on oBattleObject_CurAction through a four-entry pointer table.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0x53_80CEB00 is a per-frame state dispatcher that runs a middle state and destroys the object
+    at the end. This function fits the per-frame action step of that loop, and its callees include the
+    swoop and bomb flight actions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEB66|battleObject_tickActionOrDestroyOnBattleEnd_80CEB66'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The four action indices and the handler at index 0 (sub_80CEB9C) are only partly named, so the full
+  action list is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

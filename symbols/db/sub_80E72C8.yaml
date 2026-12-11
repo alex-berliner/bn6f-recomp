@@ -1,0 +1,30 @@
+name: sub_80E72C8
+address: '0x080E72C8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_targetFrontPanelActor_80E72C8. Picks the panel in front of the object,
+  plays a sound, finds the actor standing there, and records it as the target while gathering other living
+  opponents into a list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E72A4 refers to this function and to its two timer-step neighbours, so it is one state
+    of a shared action state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E72C8|battleObject_targetFrontPanelActor_80E72C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It offsets the object's panel coordinates by the front direction, converts them to screen coordinates,
+    plays sound 0xBD, and looks up the actor on that panel with a flag check. It stores that actor in
+    ExtraVars and sets the timer to 20 and the phase to 4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A loop over the four alive-opponent slots collects actors that are not the target and are outside
+    the NameID range 0x49 to 0x4E into a list, which is a targeting pattern.
+open_questions:
+- The exact attack this state belongs to is unclear, and the meaning of the excluded NameID range is not
+  known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

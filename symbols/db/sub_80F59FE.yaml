@@ -1,0 +1,25 @@
+name: sub_80F59FE
+address: '0x080F59FE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_setDifficultyScaledParams_80F59FE. Reads the enemy AI difficulty tier, fetches
+  a version-dependent parameter pair for index 1, and passes them to an unnamed helper with a zero argument.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls battle_getAiDifficultyTier_800FE36, then ai_getVersionedParamPair with r0
+    set to 1, then sub_80E9A1C with r2 set to 0. This is a parameter setup built from difficulty and AI
+    version.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller battleObject_runTableDrivenAiTick_80F2354 is the per-object AI tick, so this routine
+    runs as part of the AI update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F59FE|ai_setDifficultyScaledParams_80F59FE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The purpose of sub_80E9A1C, the helper that receives the difficulty-scaled values, is unknown, so the
+  exact effect of the setup is not clear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

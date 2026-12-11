@@ -1,0 +1,30 @@
+name: sub_8104832
+address: '0x08104832'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_panelHighlightWarnStepTick_8104832. Runs an AI attack warning step that
+  repeatedly highlights the battle panel for the object''s alliance while a timer counts down, then advances
+  to the next attack step.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchAttackStepByElement dispatches to this handler as one step of an attack, so it is
+    a phase of the attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104832|aiAttack_panelHighlightWarnStepTick_8104832'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it loads the step timer from AttackBoost2 and clears ChargeCycles. On later ticks
+    it increments ChargeCycles, calls object_highlightBattlePanelByAlliance on a periodic bit test, counts
+    StepTimer down, and sets HitElement to 0xC when the timer expires.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee object_highlightBattlePanelByAlliance highlights a panel using the object's alliance
+    colours, which fits a telegraphed warning before the attack lands.
+open_questions:
+- The exact warning semantics of the periodic highlight and the meaning of HitElement 0xC are inferred,
+  not confirmed. The unreachable code after the branch is not explained.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

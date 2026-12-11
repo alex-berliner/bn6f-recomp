@@ -1,0 +1,24 @@
+name: sub_80EE6FC
+address: '0x080EE6FC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_runHitElementPhaseTable_80EE6FC. Dispatches a later AI attack phase
+  by hit element through a three-entry handler table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine has the same shape as sub_80EE634. It indexes a pointer table with oAIAttackVars_HitElement
+    and calls the chosen handler.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is nullsub_105, the same empty stub that calls sub_80EE634. This suggests
+    the two dispatchers belong to the same attack state group.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE6FC|aiAttack_runHitElementPhaseTable_80EE6FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The three handlers (sub_80EE71C, sub_80EE748, sub_80EE7A0) have no descriptions in the context, so the
+  phase they represent is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

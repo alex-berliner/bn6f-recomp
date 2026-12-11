@@ -1,0 +1,25 @@
+name: sub_8106BB8
+address: '0x08106BB8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_setupRandomPanelAttack_8106BB8. Prepares a random panel attack: sets
+  a panel pick callback, an attack duration, the opposing player as target, and starts attack 9.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores object_pickRandomPanelPosFiltered+1 as the panel choose callback in the
+    AI attack vars, stores a duration from sub_8106A84, sets the target to battle_findPlayer with the
+    alliance flipped, and calls object_setAttack4 with 9.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callees show it picks a random panel from a filtered set, aims at the opposing player, and
+    starts an attack. Its callers sub_8106964 and sub_81069B4 both invoke it as a setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106BB8|aiAttack_setupRandomPanelAttack_8106BB8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What attack 9 is in game terms, and what sub_8106A84 computes for the duration, are not shown in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

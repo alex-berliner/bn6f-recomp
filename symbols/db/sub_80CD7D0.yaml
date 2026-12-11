@@ -1,0 +1,24 @@
+name: sub_80CD7D0
+address: '0x080CD7D0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_flipAllianceAndShakeCamera_80CD7D0. Flips the owner''s alliance
+  to the opposing side, spawns a collision region on its panel, shakes the camera and plays a sound effect.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_destroy calls this function as part of tearing down a battle object, so it is a cleanup
+    or hook action tied to the object's panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD7D0|battleObject_flipAllianceAndShakeCamera_80CD7D0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the panel owner alliance, XORs it with 1 and writes the result back to the object alliance.
+    It then spawns a collision region at the object panel and calls camera_initShakeEffect_80302a8 with
+    magnitude 1 and duration 0x3c, followed by PlaySoundEffect 0xC3.
+open_questions:
+- Which attack or event triggers this cleanup hook, and what the spawned collision region does exactly.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

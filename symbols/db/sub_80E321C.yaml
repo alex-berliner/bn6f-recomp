@@ -1,0 +1,25 @@
+name: sub_80E321C
+address: '0x080E321C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_timedSpawnFrontPanelVariant_80E321C. Counts down a short timer,
+  spawns the paired variant object on the front panel at the start, then moves the object to its next
+  action when the timer ends.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first visit it sets the timer to 0x1E, calls battle_spawnPairedVariantAtFrontPanel, and
+    marks the phase as initialized. Later visits decrement the timer and, when it goes negative, set the
+    current action to 0xC and reset the phase.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from the freeze state dispatcher sub_80E31F8 as one of its four steps, so it is
+    one timed step of that freeze sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E321C|battleObject_timedSpawnFrontPanelVariant_80E321C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Why the variant spawn happens inside this timed step, and what action 0xC does.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

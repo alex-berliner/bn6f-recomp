@@ -1,0 +1,29 @@
+name: sub_300631C
+address: '0x0300631C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_projectToScreenPos_300631C. Converts an object''s world position into
+  screen coordinates relative to the camera and stores the x, y and frame offsets in the sprite record.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_projectAndCull is described as projecting an object's world position to the screen through
+    the camera mode and marking which frame pieces are visible, which matches the camera-relative math
+    here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_300631C|sprite_projectToScreenPos_300631C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm38.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the object's x, y and z words, subtracts oCamera_nextX, oCamera_nextY and oCamera_nextZ
+    from the toolkit camera, shifts down by 16 bits, adds offsets like 0x78 and 0x52, and writes halfword
+    and byte results to the output record at offsets 0xa, 0xc, 0xe and 0xf.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When a flag bit is clear it calls checkZCoordModifiers to get a Z modifier, otherwise it reads
+    a z value from offset 8 of the object. This Z adjustment sits in the projection step.
+open_questions:
+- The exact meaning of the output bytes at offsets 0xe and 0xf (likely frame or piece bounds) is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,42 @@
+name: sub_80BD984
+address: '0x080BD984'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runTeardownAndFree_80BD984. Destroys a battle object: runs the teardown
+  for its NameID, clears the first byte of its extra-vars block if present, then frees the object memory.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BD984(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It unpacks the NameID through unpackVerActorTyAndAIIdx_800F29C, calls battle_runObjectTeardownByNameID
+    with r2 set to 1, clears the byte at ExtraVars when that pointer is non-zero, and then calls object_freeMemory.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller t1_0x20_80BD388 is a per-frame state handler for a type 1 battle object, so this
+    routine is the removal step at the end of that object's life.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD984|battleObject_runTeardownAndFree_80BD984'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_freeMemory is described as releasing a battle object's slot and unlinking it from the
+    active list, which fits the final free step here.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact teardown work done for each NameID is in battle_runObjectTeardownByNameID, which is not shown
+  in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

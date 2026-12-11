@@ -1,0 +1,24 @@
+name: sub_80D0FB0
+address: '0x080D0FB0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initPanelSpriteAndCollision_80D0FB0. Initializes a newly spawned
+  battle object on its panel: sets its position, loads its sprite and animation, builds its collision
+  data, sets HP from a table, and moves it to the update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D1182 spawns a type 0x65 object, copies its panel and alliance data, then calls sub_80D0FB0
+    once as the setup step, so it runs only at creation time.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0FB0|battleObject_initPanelSpriteAndCollision_80D0FB0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reserves the panel, loads sprite 0x80, disables the shadow, creates collision data (freeing
+    the object if that fails), and finally writes CUR_STATE_UPDATE so the per-frame dispatcher takes over.
+open_questions:
+- The exact game object that type 0x65 represents is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

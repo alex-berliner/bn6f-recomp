@@ -1,0 +1,31 @@
+name: sub_80E7816
+address: '0x080E7816'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_copySpriteFromRelated_80E7816. Copies the position, palette, shader,
+  flip, alpha and render state from a related object''s sprite onto this object, and sets it to destroy
+  when the battle is over or its related action has changed.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller t4_0x61_80E7788 is a per-frame state handler for an object that takes its sprite
+    from a related object, which matches the copying work here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7816|battleObject_copySpriteFromRelated_80E7816'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the related object pointer from oBattleObject_RelatedObject1Ptr and copies palette,
+    color shader, final palette, flip, and mosaic/alpha values through the sprite_get and sprite_set pairs.
+    It also copies a block of 12 bytes from the related object's offset 0x34 and the direction flip byte.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If battle_isBattleOver returns zero, or if Param1 is zero and the related object's current action
+    differs from Param2, it writes CUR_STATE_DESTROY into the state field, so the object ends when its
+    link breaks.
+open_questions:
+- The exact meaning of the 12-byte block copied from offset 0x34 and of the Param1 and Param2 fields is
+  not clear from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

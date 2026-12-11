@@ -1,0 +1,26 @@
+name: sub_803DD60
+address: '0x0803DD60'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_checkConnectionState_803DD60. Reports whether the link state is in a connected
+  or active state, based on the jump offset and the link state byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the offset from eStruct200BC30_getJumpOffset00. It returns 0 for offset 4,
+    returns 1 for offset 8, and otherwise returns 1 only if the low two bits of the eLinkState byte at
+    +0x48 are nonzero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The camera_checkLinkConnectionType caller validates eLinkState and enforces a connection-type
+    match, which fits a link-state test. Its other callers are not named here, so the link reading rests
+    on the eLinkState access.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DD60|link_checkConnectionState_803DD60'
+    bn6f | grep -v '// symdb:'
+  result: '42 lines in 8 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s,
+    and 4 more'
+open_questions:
+- What the offset values 4 and 8 mean, and what the callers do with the 0 or 1 result.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,27 @@
+name: sub_803F17C
+address: '0x0803F17C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_computeLinkStateChangeMask_803F17C. Compares the current link state buffer
+  against the previous stored slot and returns a bit mask of what changed, or 0 when the buffer is empty.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: rfu_prepareLinkState dispatches on the value returned by sub_803F17C as a mask, which fits a
+    function that reports which fields changed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F17C|rfu_computeLinkStateChangeMask_803F17C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function scans the input buffer in 0xC-byte steps for the sentinel 0xFE and returns 0 if
+    it finds the end of data. Otherwise it picks the previous slot from word_200A010 using the index at
+    unk_200AC30 minus 1 modulo 8, and passes it with the current buffer to sub_803F1C0 to get the result.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The returned value is the mask produced by sub_803F1C0, or 0 when no valid entry is found.
+open_questions:
+- The exact meaning of the 0xFE sentinel and of the individual mask bits is not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

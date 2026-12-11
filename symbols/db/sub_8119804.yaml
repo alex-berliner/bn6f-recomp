@@ -1,0 +1,23 @@
+name: sub_8119804
+address: '0x08119804'
+kind: function
+status: hypothesis
+summary: 'Proposed name: npc_clearSpriteScaleCounter_8119804. Clears a sprite''s scale counter and makes
+  the sprite unscalable by tail-calling the sprite clear routine.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only saves lr, calls sprite_clearScaleCounterAndMakeUnscalable_804668A, and returns.
+    It is a thin wrapper around that routine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_StateModeDispatcher_8119364 dispatches to one of three per-state handlers. This wrapper
+    is one of those handlers, and its callee is the scale-clearing routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119804|npc_clearSpriteScaleCounter_8119804'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Which state triggers the scale reset is not visible in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

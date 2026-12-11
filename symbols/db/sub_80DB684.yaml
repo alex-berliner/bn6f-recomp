@@ -1,0 +1,25 @@
+name: sub_80DB684
+address: '0x080DB684'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_placeRelativeToParent_80DB684. Positions a battle object at an offset
+  from its related parent object, using the facing direction and a per-object distance parameter, and
+  copies the parent''s Y.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It multiplies the facing direction from object_getFrontDirection by Param1 and a fixed-point
+    step of 0x3A0000, then adds the result to the parent's X. The Y value is copied directly from the
+    parent's Y.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both sub_80DB590 and sub_80DB5E8 call it, and both are part of the same collision and position
+    update path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB684|battleObject_placeRelativeToParent_80DB684'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The units of the 0x3A0000 step and the exact meaning of Param1 are not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

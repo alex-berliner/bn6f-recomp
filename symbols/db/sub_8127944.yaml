@@ -1,0 +1,23 @@
+name: sub_8127944
+address: '0x08127944'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnPairedSpriteChild_8127944. Spawns a child battle object for
+  a paired sprite, using a variant index taken from the object''s byte at offset 0xD.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_queuePairedSprites calls it when queueing two OAM sprite entries for a battle object,
+    so it is the spawn step of that paired-sprite setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127944|battleObject_spawnPairedSpriteChild_8127944'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It computes a value from the signed byte at +0xD times 8 plus 0x22A, loads two lookup tables,
+    and passes them to battleObject_dispatchCmdSpawnChild_812730C, which spawns a queued child object.
+open_questions:
+- The meaning of the 0x22A and 0x6E constants and of the two lookup tables is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

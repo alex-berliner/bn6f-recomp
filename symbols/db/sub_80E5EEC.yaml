@@ -1,0 +1,31 @@
+name: sub_80E5EEC
+address: '0x080E5EEC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAltAction_80E5EEC. Runs the current step of a
+  second time-freeze style action by calling the handler for the object''s current action. It uses the
+  same dim, chip name, front panel wait, undim sequence as the other time-freeze dispatcher, but with
+  a different middle handler.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, t4_0x4b_80E5ECC, is described as a state dispatcher for a second time-freeze
+    style action that uses the same begin, middle, end pattern as the 0x4a variant.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5EEC|battleObject_dispatchTimeFreezeAltAction_80E5EEC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The code is the same shape as sub_80E5E20: it indexes a four-entry table by oBattleObject_CurAction
+    and calls the handler. The only difference is the third entry, battle_phaseCheckFrontPanelWait60 instead
+    of ai_waitAndCheckFrontPanelPhase.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The shared callees object_dimScreen, object_drawChipName and object_undimScreen match the time-freeze
+    begin and end steps described for the 0x4a dispatcher.
+open_questions:
+- The exact purpose of the difference in the middle handler is not known. It may select a different wait
+  condition for this variant.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

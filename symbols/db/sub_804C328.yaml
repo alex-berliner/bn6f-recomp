@@ -1,0 +1,25 @@
+name: sub_804C328
+address: '0x0804C328'
+kind: function
+status: hypothesis
+summary: 'Proposed name: cutscene_clearFullscreenBgFlag_804C328. Clears the fullscreen background bit
+  in the render info, sets the text window render value, and sets the cutscene state byte to 8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function clears bit 0x800 in the RenderInfo flags word. That is the same bit that drawFullscreenBackgroundTiles
+    sets, so this undoes fullscreen background mode. It then writes 0x1F0B to RenderInfo+0xA and stores
+    8 into the Unk2009740 state byte.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_808C378, a Cybercrow cutscene helper that runs a timed sequence.
+    That fits a cutscene step that resets the screen state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C328|cutscene_clearFullscreenBgFlag_804C328'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm24.s'
+open_questions:
+- The exact meaning of state value 8 and of the 0x1F0B render value is not clear from the context. The
+  caller's full cutscene flow is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_80AA1E0
+address: '0x080AA1E0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: npc_dispatchObjectStateHandler_80AA1E0. Runs the handler for the object''s current
+  state, picked from a four-entry jump table by the state byte at offset 8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the state byte at [r5,#8], indexes a table of four handler pointers, and
+    calls the selected one with blx-style dispatch. It is a plain state-machine dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its table entries are an init routine, two timer routines and a falling-object landing routine.
+    This suggests a per-object state machine for falling objects, and npc_clearOverworldNpcStateWord clears
+    the state word that selects these states.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA1E0|npc_dispatchObjectStateHandler_80AA1E0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
+open_questions:
+- The exact meaning of each state index and whether the table is used only for the type 0x2C falling object
+  are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

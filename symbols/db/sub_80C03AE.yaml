@@ -1,0 +1,30 @@
+name: sub_80C03AE
+address: '0x080C03AE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchActionUnlessTimeStop_80C03AE. Runs the current action handler
+  of a battle object through a jump table, but skips it when the object is on the ground and a time stop
+  is active.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t1_0x29_80C0334 is a per-state dispatcher that runs the object's per-frame logic, and this function
+    is the per-frame step it calls for each object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C03AE|battleObject_dispatchActionUnlessTimeStop_80C03AE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the ZVelocity field and calls battle_isTimeStop. If ZVelocity is zero and time stop
+    is active, it returns without action. Otherwise it indexes a table by oBattleObject_CurAction and
+    calls the handler through a register branch.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The jump table holds battle_objectBlinkTimerTick for action 0 and sub_80C0404 for action 1,
+    so the function is a generic action dispatcher and not tied to one action.
+open_questions:
+- Which exact flags battle_isTimeStop returns, and what sub_80C0404 does. The name is inferred from the
+  dispatch and the time-stop check, and the sub_80C0404 behaviour is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

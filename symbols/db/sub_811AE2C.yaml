@@ -1,0 +1,27 @@
+name: sub_811AE2C
+address: '0x0811AE2C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_scaleUpStepAndAdvance_811AE2C. Grows the GUI sprite scale by one step
+  and moves to the next state once full size is reached'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It adds 0x30 to the byte at [r5,#0x10], clamps it to 0xFF, then calls sprite_setScaleParameters
+    with arguments 0 and 0x40. This is a scale step that stops at a full value of 0xFF.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the byte reaches 0xFF, it clears [r5,#9] and sets [r5] to 1, which advances the sprite
+    state machine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_updateGui68 calls it from its per-frame state dispatch, so it is one step of the GUI
+    sprite animation.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AE2C|sprite_scaleUpStepAndAdvance_811AE2C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The exact meaning of the scale parameters 0 and 0x40, and what the state value 1 leads to.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

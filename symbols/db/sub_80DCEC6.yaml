@@ -1,0 +1,24 @@
+name: sub_80DCEC6
+address: '0x080DCEC6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_spawnLinkedObjectAtPanel_80DCEC6. Spawns a type 3 battle object on a given
+  panel and links it to the calling object, copying its alliance and facing.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_targetFrontPanelTwice calls this routine twice with the panel column in front of the object,
+    so it places a spawned object on a chosen panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCEC6|ai_spawnLinkedObjectAtPanel_80DCEC6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls object_spawnType3 with type 0xbe, stores the panel X and Y passed in r1 and
+    r2, saves the parent object pointer in RelatedObject1Ptr, copies AllianceAndDirectionFlip from the
+    parent, and sets flag bit 0x10.
+open_questions:
+- The exact effect of the spawned type 3 object is not shown in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

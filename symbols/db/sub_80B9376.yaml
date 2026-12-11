@@ -1,0 +1,37 @@
+name: sub_80B9376
+address: '0x080B9376'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_waitThirtyFramesThenAdvance_80B9376. Shows animation 0 and waits
+  30 frames, then moves the object to action 8.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80B9376(' -- cport/src/game
+  result: b2e7974f5
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first frame it sets CurPhase to 4, sets CurAnim to 0 and loads a timer of 0x1E (30).
+    On later frames it decrements the timer and, at zero or below, sets CurAction to 8 and resets the
+    phase.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It shares the same structure and the same caller, sub_80B931A, as sub_80B9340, so it is probably
+    one step of a timed action sequence in that handler.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9376|battleObject_waitThirtyFramesThenAdvance_80B9376'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The meaning of action 8 and of animation 0 is not given in the context, so the 30-frame wait may be
+  a pause for a specific effect.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

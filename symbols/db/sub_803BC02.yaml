@@ -1,0 +1,29 @@
+name: sub_803BC02
+address: '0x0803BC02'
+kind: function
+status: hypothesis
+summary: 'Proposed name: submenu_drawAnimatedCursorFrame_803BC02. Draws one frame of an animated cursor
+  or icon as two OAM entries and advances the animation frame counter, wrapping at 0x12.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls sprite_queueOamEntryThunk_802FE28 twice, once for a base OAM word and once
+    for a second word offset by 0x10 in the high half. A per-frame tile offset is read from byte_803BC58
+    using the frame index at struct offset 0x07.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The frame index is advanced by r2 and reset to 0 when it reaches 0x12, which is the usual shape
+    of a looping animation.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is submenu_drawNumbersAndCursor, whose description mentions a cursor or icon,
+    so the animated element is probably the cursor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BC02|submenu_drawAnimatedCursorFrame_803BC02'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact on-screen object is not confirmed, and the 0x12 frame count and the table values are not explained
+  by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

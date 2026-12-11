@@ -1,0 +1,23 @@
+name: sub_80D75D4
+address: '0x080D75D4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnType3AndInit_80D75D4. Spawns a type 3 battle object with a
+  fixed parameter and fills in its base fields if the spawn succeeded'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the constant 0x92 as the first argument and calls object_spawnType3. It returns
+    early when the spawn result is zero and otherwise calls BasicBattleObjectInitialize on the new object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_80EE66E, which is a spawn-related routine, so this is a small
+    spawn wrapper rather than a behaviour routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D75D4|battleObject_spawnType3AndInit_80D75D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What object type 0x92 represents and what sub_80EE66E spawns through this wrapper.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

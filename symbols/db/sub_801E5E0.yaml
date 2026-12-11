@@ -1,9 +1,9 @@
 name: sub_801E5E0
 address: '0x0801E5E0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: flags_clearBit14Thunk_801E5E0. One-line wrapper that invokes sub_801BEC2 with the fixed
-  argument 0x4000 (1<<14), contributing nothing else.'
+status: probable
+summary: 'Proposed name: flags_clearBit14Thunk_801E5E0. Clears bit 0x4000 (bit 14) in the flag word at
+  eStruct2035280+0x44 by calling flags_clearBits_20352C4_801BEC2, then returns to its caller.'
 interface: void sub_801E5E0(void) — tail-behaves as Next sub_801BEC2(int arg /* 0x4000 */); callers pass only lr,
   and see through r0-r2, NZC and lr from the callee.
 details: 'Sets r0 = 1 << 14 = 0x4000 using the Thumb "mov r0,#1; lsl r0,#14" idiom, then branches to
@@ -100,6 +100,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5E0|flags_clearBit14Thunk_801E5E0' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly sets r0 to 1 shifted left by 14, which is 0x4000, then calls flags_clearBits_20352C4_801BEC2.
+    The function does nothing else.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5E0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee is confirmed to clear the bits given in r0 in the flag word at +0x44, so this function
+    clears bit 0x4000 in that word.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller listed is dispatch_801DACC, which is probable. The function is a thin wrapper
+    and the name matches what it does.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -122,6 +142,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle

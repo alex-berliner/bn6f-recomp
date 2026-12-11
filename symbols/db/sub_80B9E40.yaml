@@ -1,0 +1,44 @@
+name: sub_80B9E40
+address: '0x080B9E40'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_flyForwardTick_80B9E40. Per-frame tick for a battle object in flight:
+  on first call it sets its launch velocity and timer, then each frame it moves the object, updates its
+  panels and highlights the path until the timer runs out and the object is destroyed.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80B9E40(' -- cport/src/game
+  result: b2e7974f5
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On phase 0 it sets the phase to 4, the animation to 0x14, a Z height of 0x10, and X and Y velocities
+    scaled by the front direction, then plays a sound. Later frames add the velocities to X and Y, so
+    the object travels in a straight line over panels.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each frame it calls object_highlightPanelRegion on a timer-gated step and, when the timer reaches
+    zero, clears the collision region and sets the state to DESTROY. This matches a projectile that flies,
+    marks its path and then disappears.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80B9C9C, which has no name or description, so the exact attack
+    it belongs to is not confirmed.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9E40|battleObject_flyForwardTick_80B9E40'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- Which attack uses this projectile and what sub_80B9C9C does are not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

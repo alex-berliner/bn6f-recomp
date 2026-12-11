@@ -1,0 +1,27 @@
+name: sub_80DAE48
+address: '0x080DAE48'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_spawnAttackChildAtPanel_80DAE48. Spawns a child attack object at a given panel,
+  copying its element, alliance and facing flip from the parent object and linking the parent pointer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType3 with type 0xAB, then copies panel X, panel Y and element from the
+    arguments into the new object and stores the source object pointer as its related object.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It copies the AllianceAndDirectionFlip field from the source object and sets flag 0x10 in the
+    new object header.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_spawnOffsetPairAttack calls it to queue the same AI spawned attack at two tile offsets, which
+    fits a helper that spawns one attack object at a chosen panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAE48|ai_spawnAttackChildAtPanel_80DAE48'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of flag 0x10 and of the type 0xAB object is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

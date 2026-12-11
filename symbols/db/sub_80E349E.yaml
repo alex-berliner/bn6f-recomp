@@ -1,0 +1,28 @@
+name: sub_80E349E
+address: '0x080E349E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnPanelChildObject_80E349E. Spawns a child object at a panel
+  position with an element, linked to the parent object and taking the parent''s alliance.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType4 with type 0x29, then stores panel X, panel Y and element
+    from the saved registers into the new object. It also sets the related object pointer and copies the
+    Alliance byte from the parent (r5).
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It also copies the damage counter disabler and chip ID from r6 and r7 into the new object, so
+    the child inherits the attack context of its parent.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_802CCAE is the only listed caller, and its purpose is not described, so the game-level role
+    is still a guess.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E349E|battleObject_spawnPanelChildObject_80E349E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_802CCAE is unnamed, so it is unclear which attack or effect uses this spawn.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

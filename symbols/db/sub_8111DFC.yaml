@@ -1,0 +1,27 @@
+name: sub_8111DFC
+address: '0x08111DFC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchSetupAttackPlan_8111DFC. Looks up the AI handler for the object''s
+  script id in a table and calls it, which here reaches ai_setupAttackPlan to prepare the enemy''s per-turn
+  attack plan.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the object's AI script id from oAIState_ScriptId, indexes a pointer table
+    with it, and calls the selected routine through mov lr, pc and bx r1. The only table entry is ai_setupAttackPlan+1,
+    so it is a plain state-script dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The listed referrer ai_getPanelRegionFromAllianceParam is an AI state step that works on alliance-dependent
+    panel arguments. This fits a state dispatcher within the same AI state machine, though the link is
+    indirect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8111DFC|ai_dispatchSetupAttackPlan_8111DFC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The table has only one entry, so the dispatch index is always 0 in this build. The exact caller that
+  reaches this dispatcher is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

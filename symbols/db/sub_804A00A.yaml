@@ -1,0 +1,25 @@
+name: sub_804A00A
+address: '0x0804A00A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: scene_onFadeDoneAdvanceStep_804A00A. Checks the screen fade and, once it is finished,
+  loads sprite tiles, sets the next sub-state, and runs the scene init sequence.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8049E84 dispatches to this handler as one of nine chatbox, scene, and fade sub-state steps,
+    so it is a stage in a scene state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A00A|scene_onFadeDoneAdvanceStep_804A00A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It tests IsScreenFadeActive, and only in one branch does it call sprite_loadTilesAndPlaySfx_804A14C
+    and write 4 and 0 to the state bytes at r5 and r5+1. It then always calls sub_8049F70, which the context
+    proposes as battle_runSceneInitSequence_8049F70.
+open_questions:
+- The branch sense of the beq after IsScreenFadeActive is ambiguous, so it is unclear whether the advance
+  runs when the fade ends or while it runs.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

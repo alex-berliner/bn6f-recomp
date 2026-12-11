@@ -1,0 +1,28 @@
+name: sub_81089A6
+address: '0x081089A6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chargeSpawnObjectsTick_81089A6. Runs a charge-up phase of the attack.
+  On first entry it spawns two temporary attack objects, plays sound 0xAE and sets a timer. Each tick
+  it pulses the animation for a set number of cycles, then clears the spawned objects and sets the hit
+  element to 0x28.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_810874A, which is unnamed, so the role comes from the callees and the
+    shared attack-variable layout with sub_8108986 and sub_8108A3A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81089A6|aiAttack_chargeSpawnObjectsTick_81089A6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first entry spawns two objects through spawn_t1_0x5_tempAttackObject_80B8E30 and stores
+    their pointers in AiAttackParam and PanelParamFlags2. It then plays sound 0xAE and sets StepTimer
+    to 0x5A and ChargeCycles to 3. Later ticks reset the animation, call battle_setEntityField11FF on
+    the stored pointers, and call battle_objectInvalidateAnimCopy. The exit writes HitElement 0x28.
+open_questions:
+- What the two spawned objects look like on screen and whether the attack is a charge or a windup is not
+  shown here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

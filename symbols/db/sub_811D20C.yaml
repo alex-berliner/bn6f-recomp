@@ -1,0 +1,28 @@
+name: sub_811D20C
+address: '0x0811D20C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_tickTimerSetAnimation_811D20C. Counts down a timer, then when it expires
+  starts a looked-up animation, turns off the shadow, and advances to the next step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It decrements the halfword at [r5,#0xc] and returns early while it is nonzero. On expiry it
+    resets the timer to 10, reads an animation index from byte_811D240 by [r5,#5], and skips the animation
+    work when that index is 0xFF.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When an animation is chosen it calls sprite_setAnimation, sprite_loadAnimationData and sprite_noShadow,
+    then sets the state byte to 0x23 and the step byte at [r5,#9] to 8.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: objectDispatch selects this routine through the step byte at [r5,#9], and the three sprite callees
+    are named and match the animation setup performed here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D20C|object_tickTimerSetAnimation_811D20C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Why the timer resets to 10 and what the 0xFF sentinel and the 0x23 state value represent in game terms.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

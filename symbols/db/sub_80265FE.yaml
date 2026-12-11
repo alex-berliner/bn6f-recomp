@@ -1,9 +1,10 @@
 name: sub_80265FE
 address: '0x080265FE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_validateFacingPanelAlliance_80265FE. Checks a panel against the actor''s alliance
-  and, when the check hits, sets the result register to 2 for the facing check.'
+status: probable
+summary: 'Proposed name: battle_validateFacingPanelAlliance_80265FE. Calls object_checkEnemyOrAllyPanel_800E680
+  with r0, a fixed 2, and r5. If the check passes, it returns the original r0 with r1 set to 2. If it
+  fails, it returns the original r0 and r1.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -28,6 +29,32 @@ evidence:
     r0 unchanged, changing r1 to 2 only when the panel check is nonzero.
   refs:
   - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly sets r1 to 2 and passes it to object_checkEnemyOrAllyPanel_800E680. The 2 is a
+    fixed argument, not the actor alliance.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80265FE' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On a nonzero result, the pop restores r0 and leaves r1 at 2, and bne skips the restore of the
+    saved inputs. On zero, r0 and r1 are restored from r6 and r7, which matches the C.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The alliance lookup happens inside object_checkEnemyOrAllyPanel_800E680 (confirmed). This function
+    only passes the call through and tags the result.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_runFacingOffsetCheck_802665A (confirmed) calls this function as a post-processing step,
+    which fits a facing check result marker.
+  refs:
+  - cport/src/game/asm03_0.c
 readable_c: cport/src/game/asm03_0.c
 open_questions:
 - The exact meaning of the value 2 in r1 and of the alliance check result is not stated in the context.
@@ -38,3 +65,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

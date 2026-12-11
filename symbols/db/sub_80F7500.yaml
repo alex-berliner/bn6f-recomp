@@ -1,0 +1,25 @@
+name: sub_80F7500
+address: '0x080F7500'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_setXVelocity_80F7500. Packs a 16-bit value into the high half of
+  a word and passes it to a setter, likely storing the object''s X velocity.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function shifts the argument r0 left by 16 bits into the high halfword of r4, leaves the
+    low halfword zero, and calls sub_80E7BD8 with that packed value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackObjectSlideAndExpire chooses a difficulty-scaled X velocity and then slides the object
+    each tick. ai_slideAttackUpdate also slides an object along the row, which fits a call that sets an
+    X speed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7500|battleObject_setXVelocity_80F7500'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The callee sub_80E7BD8 is unnamed, so the packed format and the exact field being set are not confirmed.
+  The name relies on the caller descriptions.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

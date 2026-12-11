@@ -1,0 +1,28 @@
+name: sub_80FF378
+address: '0x080FF378'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_queueEffectAndPickHitStep_80FF378. Queues the attack effect for the
+  attacker''s alliance, then picks the next hit step by checking whether the target is on the attacker''s
+  own panel.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_80FF248, which dispatches the aiAttack step functions, so it is one step
+    of an attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF378|aiAttack_queueEffectAndPickHitStep_80FF378'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It builds an argument set from the AI attack vars and calls sub_80E9EFA, then battle_queueEffectRequest
+    with the object's alliance byte, which matches queuing an effect.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It compares the target's panel bytes at offsets 0x12 and 0x13 with the object's PanelX and PanelY,
+    then sets AttackStepIndex and HitElement to one of two values.
+open_questions:
+- The exact effect id 0x183 and what sub_80E9EFA computes are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

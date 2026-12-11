@@ -1,9 +1,9 @@
 name: GraveyardImmortalArea_LoadGFXAnims
 address: '0x0807ED6C'
 kind: function
-status: hypothesis
-summary: Loads the GFX animation script list for one map variant, chosen by a table index passed in r1 (probably
-  the map number), by handing it to the generic GFX animation loader.
+status: probable
+summary: Loads the GFX animation script list for the map at index r1 within the Graveyard / Immortal Area,
+  then passes that list to the generic LoadGFXAnims loader.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -17,6 +17,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_LoadGFXAnims' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code shifts r1 left by 2 to make a 4-byte pointer-table offset, then loads the pointer at
+    off_807ED80 plus that offset from the table.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_LoadGFXAnims' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine then calls LoadGFXAnims with that pointer. The confirmed callee loads each GFX animation
+    script from a terminated array of pointers, which fits a list of animation scripts.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C comment describes r1 as the map index within the area, so the index is a per-area map
+    number rather than a global map ID.
+  refs:
+  - cport/src/game/loader.c
 open_questions:
 - Which caller passes r1 and what value it holds is not shown. The assumption that it is the map number is unverified.
 sources:
@@ -26,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
+  tool: tools/name_data.py promote-functions

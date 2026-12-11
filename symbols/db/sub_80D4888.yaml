@@ -1,0 +1,27 @@
+name: sub_80D4888
+address: '0x080D4888'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchDestroyPhase_80D4888. Runs the destroy-phase handler for
+  a battle object, picking the step from its current phase byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads oBattleObject_CurPhase from the object in r5, indexes a three-entry jump table, and calls
+    the selected handler. Each entry is a phase step.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table targets are battle_setCurPhase4, object_destroyProcState and battle_destroyBattleObject,
+    which are the phase-advance, countdown and teardown steps.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from battle_objectTickA, the per-frame tick for battle objects, so it runs as part of
+    the object's per-frame update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4888|battleObject_dispatchDestroyPhase_80D4888'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of each phase number is not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

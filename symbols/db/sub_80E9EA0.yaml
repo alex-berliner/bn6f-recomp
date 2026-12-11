@@ -1,0 +1,28 @@
+name: sub_80E9EA0
+address: '0x080E9EA0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickTimedDimEffectSpawn_80E9EA0. Runs a timed phase that spawns
+  dimming regions and jittered effects at intervals, then spawns a final dimming region and ends when
+  the timer runs out.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_dispatchCurAction calls it as one action handler, so it is a per-frame state routine
+    of a battle object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9EA0|battleObject_tickTimedDimEffectSpawn_80E9EA0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On entry it loads a timer from ExtraVars+8, sets an animation, and clears two fields. Each later
+    frame it decrements the timer and every 8 frames calls battle_spawnDimRegionFromParams and spawn_jitteredEffectAtPanel.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer goes negative it calls spawnParamDimRegion and switches the object to the destroy
+    state.
+open_questions:
+- The reason for the 8-frame interval and the exact effect of the dimming regions are not shown here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

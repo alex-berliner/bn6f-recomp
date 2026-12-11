@@ -1,0 +1,29 @@
+name: sub_80CA95C
+address: '0x080CA95C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80CA95C. Sets up a battle object''s sprite,
+  shadow, palette, panel position and collision data, then moves it to the update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0x35_80CA938 is a per-frame state dispatcher that runs sub_80CA95C as one of its state handlers.
+    This fits a one-time setup step that runs when the object enters its initial state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA95C|battleObject_initSpriteAndCollision_80CA95C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads sprite 0x80, enables the shadow, sets the animation and palette, and aligns
+    the object to its panel. It then allocates collision data, configures it, presents it, and sets the
+    state field to UPDATE.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If collision allocation fails, it frees the object memory and returns, so the function is a
+    full setup routine with a failure exit.
+open_questions:
+- The function also calls sub_80CA9CA at the end, which is a teardown handler. The reason for that call
+  is not clear from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

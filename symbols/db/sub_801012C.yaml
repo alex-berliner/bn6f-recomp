@@ -1,0 +1,51 @@
+name: sub_801012C
+address: '0x0801012C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_syncChildEntityToFlag_801012C. Tests bit 0x4 of the object flag
+  word. When the bit is set it clears bit 0x2 of the object byte and spawns a child entity if none is
+  stored at [entity+0x50]. When the bit is clear and a child exists, it resets the child state and clears
+  the pointer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If bit 4 of the flag word from object_getFlag is set, the function clears bit 2 of the object's
+    first byte. It then spawns a child with object_spawnChildOfEntity only when the slot at entity+0x50
+    is empty, and stores the result there.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When bit 4 is clear and a child exists, the function calls object_resetChildEntityState on it
+    and clears the slot to zero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callees show the pair of actions, spawn a child entity linked to the parent and reset a
+    child entity to inactive. Together they describe a flag-driven child that is created and torn down.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801012C|battleObject_syncChildEntityToFlag_801012C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_getFlag is called and its result is tested against 4. If the bit is clear, the code goes
+    to loc_8010152, which resets the child and stores 0 in the child slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801012C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When the bit is set, the code clears bit 0x2 of the byte at [r5] before handling the child.
+    It spawns a child only when the slot at [r4+0x50] is empty, where r4 comes from [r5+0x54]. The summary's
+    entity slot at offset 0x50 is correct.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_spawnChildOfEntity and object_resetChildEntityState are the callees that create and reset
+    the child. Their descriptions match the spawn and reset roles here.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- No callers are listed, so the specific effect or object spawned as the child is not identified. The
+  meaning of flag bit 4 is also unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

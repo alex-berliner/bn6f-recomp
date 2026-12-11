@@ -1,0 +1,29 @@
+name: sub_80DE168
+address: '0x080DE168'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpriteAndStartJump_80DE168. Sets up a battle object''s sprite,
+  palette, flip and panel position, then starts its variant jump motion.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads a sprite, disables its shadow, sets animation 7, loads the animation data, and sets the
+    palette from Param1 times 3. Then it applies the facing flip and snaps the object to its panel coordinates.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Lowers the Z position by 0x24, calls battle_initVariantJumpMotion, writes the UPDATE state to
+    CurState, and runs battle_objectRunAction once. This is a one-time setup that ends by starting the
+    jump.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller t3_0xc8_80DE13C is a per-frame state machine that includes an unnamed handler, which
+    fits this function being the entry or setup state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE168|battleObject_initSpriteAndStartJump_80DE168'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether this is the only setup path for this object type, and what the Z offset of 0x24 represents,
+  are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

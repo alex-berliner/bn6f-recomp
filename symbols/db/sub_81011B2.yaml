@@ -1,0 +1,26 @@
+name: sub_81011B2
+address: '0x081011B2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_trackTargetPanelRow_81011B2. Moves the stored target panel one row toward
+  the target object''s row, then returns its column if the panel passes the flag test, otherwise returns
+  0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the stored target X and Y from the attack variables, and if the target object's byte
+    at offset 0x13 is between 1 and 3 it moves the stored Y one step toward that row. It then calls object_checkPanelParameters
+    with the same masks as sub_8101190 and returns the column or 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller ai_stepTargetedPanelAttack fires repeatedly on one chosen panel, so a helper that
+    keeps the target panel aligned with the target's row and validates it fits that use.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81011B2|aiAttack_trackTargetPanelRow_81011B2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The offset 0x13 is assumed to be the target's row. The context does not confirm that, and the panel
+  flag meanings are not given.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

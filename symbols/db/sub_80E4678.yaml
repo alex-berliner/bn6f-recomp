@@ -1,0 +1,26 @@
+name: sub_80E4678
+address: '0x080E4678'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnPanelAfterDelay_80E4678. Runs a timed step that spawns a field
+  panel object once, plays a sound, then counts down and hands the object back to its next action.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80E4654, and the context does not describe that caller beyond
+    a bare reference, so the purpose rests mainly on the callees.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4678|battleObject_spawnPanelAfterDelay_80E4678'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it computes the facing direction, spawns a type 0x59 field panel object at the
+    panel position through battle_spawnFieldPanelObject, plays a sound effect, and sets a 0x3C frame timer
+    and phase 4. Later frames decrement the timer and, when it expires, set CurAction to 0xC and reset
+    the phase.
+open_questions:
+- What sets up sub_80E4654, and whether the spawned panel object is an attack or a visual effect, is not
+  shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

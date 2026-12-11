@@ -1,0 +1,30 @@
+name: sub_80F0262
+address: '0x080F0262'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_tickChargeWobbleAndExit_80F0262. Per-frame update for a charging attack:
+  counts charge cycles, plays a sound on each full cycle, wobbles the X position, and ends the attack
+  when the step timer runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The charge cycle counter increments each call and resets at 0x10, where a sound effect is played.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On alternate frames the X coordinate gets a random offset from AddRandomVarianceToTwoCoords,
+    which gives a shaking look.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the step timer drops below zero, it recalculates the position from panels and calls object_exitAttackState,
+    which ends the attack.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80F0262 and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0262|aiAttack_tickChargeWobbleAndExit_80F0262'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller sub_80F020E is unnamed, so the attack type that uses this per-frame update is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

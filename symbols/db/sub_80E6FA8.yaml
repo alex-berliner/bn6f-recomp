@@ -1,0 +1,25 @@
+name: sub_80E6FA8
+address: '0x080E6FA8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchDimScreenAction_80E6FA8. Runs the current action of a battle
+  object during a screen dim sequence: dim, chip name banner, middle step, then undim.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The routine loads oBattleObject_CurAction from the object in r5 and calls one of four table
+    entries: object_dimScreen, object_drawChipName, sub_80E6FCC, or object_undimScreen. The table order
+    follows a dim, middle, undim sequence.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x58_80E6F88 is a state dispatcher that starts a freeze, runs an unnamed middle
+    state, and ends it. Its states match the dim, middle, and undim entries of this table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6FA8|battleObject_dispatchDimScreenAction_80E6FA8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80E6FCC does in the middle state, and whether the chip name banner step is part of the dim
+  sequence or a separate sequence.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

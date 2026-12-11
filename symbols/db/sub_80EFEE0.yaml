@@ -1,0 +1,29 @@
+name: sub_80EFEE0
+address: '0x080EFEE0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80EFEE0. Jump-table dispatcher that runs the
+  attack step handler selected by the current HitElement value.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads HitElement from the AI attack vars, indexes a table of three handler pointers, and
+    calls the selected one.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The three handlers are ai_resetAttackVars (reset), battle_chargeAttackStep (charge and slash)
+    and ai_attackStepWaitForObject (wait for a linked object), which are all attack step functions.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: nullsub_105 sits at the start of the AI attack jumptable region as a stub for one state ID,
+    which places this dispatcher in the same attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFEE0|aiAttack_dispatchHitElementHandler_80EFEE0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which caller invokes this dispatcher, and why only three handler slots are used, is not shown in the
+  context. The similar existing name ai_attackDispatchHitElementStep_81120E4 suggests a related dispatcher,
+  but its body is not given here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

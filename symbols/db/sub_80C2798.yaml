@@ -1,0 +1,36 @@
+name: sub_80C2798
+address: '0x080C2798'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runCurPhaseHandler_80C2798. Looks up the battle object''s current
+  phase in a handler table and calls that phase handler.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C2798(' -- cport/src/game
+  result: 86fb34c85
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads oBattleObject_CurPhase as a byte offset, loads the matching entry from the off_80C27AC
+    table, and calls it with r0 set to the phase offset and r1 set to the handler address.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_updateByAction calls this function as one of its three dispatch paths, and the table
+    entries are the hit flash handler and the wait then step forward handler.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2798|battleObject_runCurPhaseHandler_80C2798'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The table may hold more entries than the two named callees, and the context does not name the remaining
+  handlers.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

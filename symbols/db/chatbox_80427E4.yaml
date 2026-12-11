@@ -1,9 +1,10 @@
 name: chatbox_80427E4
 address: '0x080427E4'
 kind: function
-status: hypothesis
-summary: Reads the BBS GUI request index, maps it through a byte table, stores the mapped value plus one in the
-  chatbox state, and moves the text cursor forward by 2 bytes.
+status: probable
+summary: Reads the request index from the BBS GUI request block at offset 0x0F, maps it through the byte
+  table at byte_813F380, stores the mapped value plus one at chatbox offset 0x4C, and advances the script
+  pointer by 2.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -19,6 +20,26 @@ evidence:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80427E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads the byte at eReqBBSGui + 0xF, uses it as an index into byte_813F380, adds
+    1, and stores the result at [r5 + 0x4C]. This matches the C.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80427E4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine adds 2 to r4 and returns 1, which matches the text cursor advance in the summary
+    and the C.
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C names the store offset oChatbox_TextParam1. The assembly uses the literal 0x4C, so that
+    name is not verified here, but the stored value and the cursor advance match the summary.
+  refs:
+  - cport/src/game/chatbox.c
 readable_c: cport/src/game/chatbox.c
 open_questions:
 - What the table at byte_813F380 holds, what the value stored at chatbox plus 0x4C is used for, and what the 0xF
@@ -30,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

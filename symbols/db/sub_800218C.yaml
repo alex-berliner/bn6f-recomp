@@ -1,0 +1,25 @@
+name: sub_800218C
+address: '0x0800218C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: gfx_flipTile4bppVertical_800218C. Flips two 4bpp 8x8 tiles top to bottom by copying
+  their eight row words in reverse order'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Copies words from source offsets 0x00 to 0x1C into destination offsets 0x1C down to 0x00, then
+    does the same for 0x20 to 0x3C. Each block is 8 words, one 4bpp tile, so the row order is reversed
+    without changing the pixels.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: buildGFXAnimFrame_8001CFC uses this together with sub_8002042 to transform tile data while building
+    an animation frame, which fits a vertical flip pass.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800218C|gfx_flipTile4bppVertical_800218C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
+open_questions:
+- Whether the reversed block is a vertical flip or a 180 degree rotation depends on the caller's use,
+  which is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)

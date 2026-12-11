@@ -1,0 +1,30 @@
+name: sub_80FA01A
+address: '0x080FA01A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_getPackedPatternTimingEntry_80FA01A. Returns a packed 32-bit timing
+  entry for an attack pattern, combining one halfword from a pattern table with one from a version-indexed
+  table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80F9FA6 calls it with index 3 and stores the result in the scratch var, and it is the only
+    listed caller, so its role is a lookup for one attack parameter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA01A|aiAttack_getPackedPatternTimingEntry_80FA01A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads two halfwords from the same table layout used by sub_80F9FEC, one indexed by the pattern
+    number and one through battle_aiGetVersionedTableEntry_800FE12, and returns them packed into one word
+    without storing anything.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The data tables are at byte_80FA050 and byte_80FA080, with the panel-related callbacks sitting
+    beside them in the same literal pool.
+open_questions:
+- It is not clear whether the packed return value is a duration with a boost, a panel index, or something
+  else, and the callee list does not settle it.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,26 @@
+name: sub_803C3B6
+address: '0x0803C3B6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bumpCappedCounterPair_803C3B6. Adds one to one 16-bit counter and adds
+  the given amount to a second one, capping both at 999.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function increments the halfword at offset +4 by 1 and adds r0 to the halfword at offset
+    +6 of the same block at word_2006770. Both results are clamped to the constant 0x3E7 (999) with a
+    compare and move.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Four unnamed functions in the sub_8039F10 to sub_8039F48 range call it, so it is a small shared
+    helper for updating a pair of running totals. The callers themselves are not described, so the specific
+    counter meaning is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3B6|battle_bumpCappedCounterPair_803C3B6'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- What the two counters count (for example steps, turns, or time) and what the callers pass in r0 is not
+  shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

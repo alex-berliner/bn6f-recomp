@@ -1,0 +1,29 @@
+name: sub_80CAB28
+address: '0x080CAB28'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnOwnedChild_80CAB28. Spawns a type 0x35 child battle object,
+  copies the parent''s byte at offset 0x16 into it, clears its offset 0x0E byte, and stores a caller-supplied
+  pointer at offset 0x2C.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_spawnType3 with type 0x35, and only copies fields into the new object when the
+    spawn returned a non-null pointer (beq skips the copy on failure).
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Copies the byte at r5+0x16 into the new object's +0x16 and stores r6 at +0x2c, so the new object
+    is linked to its creator.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller, sub_80CAB44, passes it a packed position word in r4 and spawns the child
+    at that spot, which matches a child-spawn helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAB28|battleObject_spawnOwnedChild_80CAB28'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What object type 0x35 is, and what r6 points to at the call site (likely the parent object, but not
+  shown in the context).
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_80FEAA8
+address: '0x080FEAA8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_readAttackParamByTier_80FEAA8. Returns one attack parameter byte picked from
+  the difficulty tier table, for use when an AI attack is set up.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller ai_circusmanInitAttackState fills attack parameters from helpers and then launches
+    an attack, and this function is one of those helpers that supplies a parameter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEAA8|ai_readAttackParamByTier_80FEAA8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the address of dword_80FEAB8 (bytes 06 06 06 06) and passes it to sub_800FE28,
+    the difficulty tier table lookup, then returns. It is a thin wrapper over that lookup.
+open_questions:
+- What the 0x06 values mean as an attack parameter, and which parameter the caller receives, are not stated
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

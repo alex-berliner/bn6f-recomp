@@ -1,9 +1,9 @@
 name: navicust_NCP_Poem
 address: '0x0813C9D0'
 kind: function
-status: hypothesis
-summary: When its NaviCust program is active, it sets stat byte 0x5f to 1 on the currently selected navi through
-  SetCurPETNaviStatsByte.
+status: probable
+summary: When its NaviCust program is applied, it sets stat byte 0x5F to 1 on the navi selected in the
+  PET.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -15,6 +15,25 @@ evidence:
     program, so it runs as a passive effect whenever the program is on.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Poem' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads r0=0, r1=0x5f and r2=1, then calls SetCurPETNaviStatsByte. The C wrapper
+    uses the same values through NAVI_STAT_POEM = 0x5F.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Poem' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The readable C comment says it turns on a flag in the current PET navi's stats. That agrees
+    with the single write, and the flag's meaning is not shown here.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: applyNavicustPrograms_813C684 is the only caller and dispatches to this handler for active programs.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
 - What stat does byte 0x5f control, and what does the program do in game? The name Poem cannot be checked against
   the code, since the code only sets one flag.
@@ -25,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

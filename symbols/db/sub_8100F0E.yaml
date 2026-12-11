@@ -1,0 +1,26 @@
+name: sub_8100F0E
+address: '0x08100F0E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_rollElementAndCountdownTick_8100F0E. Second attack phase: on entry rolls
+  a random element using the damage value and starts a timer, then counts down and moves the hit element
+  on when the timer ends.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On entry with AttackElement zero, the routine sets it to 4, loads oAIAttackVars_Damage into
+    r0 and calls sub_810112C, sets animation 7 and sets StepTimer to 0x10. Later frames decrement StepTimer
+    and set HitElement to 0xC when it expires.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_810112C is a random element picker, and this routine is index 2 of the dispatcher sub_8100E9C,
+    so it is a step of the attack sequence that chooses an element.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100F0E|aiAttack_rollElementAndCountdownTick_8100F0E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- It is not confirmed that sub_810112C returns the chosen element, and the meaning of animation 7 and
+  the value 0xC is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_811D0AC
+address: '0x0811D0AC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_dispatchStateByIndex_811D0AC. Reads the state byte at [r5+9] and calls
+  the matching one of three sub-handlers from a small function table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads the byte at [r5+9], indexes a three-entry word table at off_811D0C0, and calls
+    the selected handler through bx r0. The table holds object_centerAndArmTimer, sub_811D0EC and sub_811D120.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_runStateHandler calls this routine as one of its state-handler dispatch steps, so it
+    is a generic state switch rather than a specific behavior.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D0AC|object_dispatchStateByIndex_811D0AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The purposes of sub_811D0EC and sub_811D120 are not known, so the specific role of this three-way state
+  set is unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

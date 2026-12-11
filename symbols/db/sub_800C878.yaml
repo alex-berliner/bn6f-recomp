@@ -1,0 +1,30 @@
+name: sub_800C878
+address: '0x0800C878'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_resetPanelGridState_800C878. Clears and rebuilds the battle panel grid
+  state, setting flags from a bitmask and copying each panel''s entry byte into its panel data for all
+  8 by 5 panels.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first loop walks the bits of r0 and, for each set bit, writes a flag and a value byte into
+    an 8-byte entry of unk_2034010, which looks like a reset or setup of pending panel records.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The nested loop runs over 8 columns and 5 rows. For each panel it gets the panel data pointer,
+    copies a byte from the panel entry into offset 4, then calls object_updatePanelParameters, so it refreshes
+    every panel.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callees are all panel helpers, which places this function in the battle panel subsystem.
+    It has no listed callers, so its trigger is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C878|battle_resetPanelGridState_800C878'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/object.s'
+open_questions:
+- The exact meaning of the bitmask in r0 and of the value in r1 is not clear, and the trigger for this
+  reset is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

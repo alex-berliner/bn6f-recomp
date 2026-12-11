@@ -1,0 +1,36 @@
+name: sub_8009720
+address: '0x08009720'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_mergeHitPoints_8009720. Adds the HP of two battle objects and gives
+  both objects the combined total.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 838ee991c; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: git log -1 --format=%h -S'Next sub_8009720(' -- cport/src/game
+  result: 838ee991c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code reads the HP word at offset 0x24 from both object pointers, adds them, and stores the
+    sum back into both objects. It returns early if either pointer is null.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8009704 passes it the two objects of a pair from a structure holding two pairs, so the merge
+    applies to a linked pair of objects.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009720|battleObject_mergeHitPoints_8009720'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+readable_c: cport/src/game/asm00_1_800801C.c
+open_questions:
+- Which game mechanic uses this shared HP, such as a fusion or a linked pair, and whether sub_8009704
+  is the only caller.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)

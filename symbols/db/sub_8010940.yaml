@@ -1,0 +1,24 @@
+name: sub_8010940
+address: '0x08010940'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_copyHandSlotFields_8010940. Copies the stored fields of one hand slot
+  entry into another slot entry, both halfword and byte fields.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads five halfword fields and two byte fields from the source index (r1) and writes them
+    to the destination index (r0), with the halfword offsets scaled by two.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_801092C calls it in a loop that shifts slots down, so this is the per-slot copy step of
+    that shift.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010940|battle_copyHandSlotFields_8010940'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+open_questions:
+- The exact meaning of the copied fields (card ID, code, or other data) is not known from the assembly
+  alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

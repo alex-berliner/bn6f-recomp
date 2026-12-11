@@ -1,0 +1,41 @@
+name: sub_80BD742
+address: '0x080BD742'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchMovePhaseStep_80BD742. Runs the handler for the battle object''s
+  current movement phase: a 3 frame wait, a snap to target, or a follow-up step.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BD742(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads CurPhase, indexes a three-entry table of handler addresses, and calls the
+    chosen handler with the phase offset in r0.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchCurPhaseByParam1 dispatches the current phase and refers to this function, which
+    matches a per-phase dispatcher.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD742|battleObject_dispatchMovePhaseStep_80BD742'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The callees are object_phaseWait3Frames, battle_objectPhaseSnapToTarget and sub_80BD7D6, which
+    together form a wait, snap and advance sequence.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- sub_80BD7D6 is unnamed, so the exact purpose of the third phase is unknown.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,36 @@
+name: sub_8026DB0
+address: '0x08026DB0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: custMenu_enterState14IfReady_8026DB0. Checks whether the custom menu is ready,
+  and if so moves the menu object into state 0x14 and restarts that state.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_8026DB0(' -- cport/src/game
+  result: 0cfcd2565
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: custMenuMainMaybe_8026A88 runs one step of the custom-menu state machine and dispatches the
+    handler for the current state, which fits this function being a state transition helper.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026DB0|custMenu_enterState14IfReady_8026DB0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls sub_802B734, and only when its r0 result is nonzero does it store 0x14 to
+    the state byte at object+1 and zero the 16-bit substate at object+2. The object pointer is taken from
+    r5 as left by the callee.
+  refs:
+  - cport/src/game/asm03_0.c
+readable_c: cport/src/game/asm03_0.c
+open_questions:
+- The meaning of sub_802B734 and of state 0x14 in the custom menu is not known from the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,27 @@
+name: sub_80D644E
+address: '0x080D644E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnHitAndEffectsOnPanels_80D644E. Plays an attack sound, spawns
+  an effect on the object''s panel, and for one attack type also spawns hit regions and effects on the
+  eight surrounding panels.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It plays a sound from a table indexed by Param2, converts the panel to screen coordinates, and
+    spawns an effect object there.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When Param2 equals 2, it loops over eight (dx, dy) offsets, checks each panel with object_isValidPanel,
+    and for valid panels calls object_spawnCollisionRegion and spawns another effect.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D644E and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D644E|battleObject_spawnHitAndEffectsOnPanels_80D644E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The unnamed caller sub_80D62E8 was not given a name, so the attack's game-level identity is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

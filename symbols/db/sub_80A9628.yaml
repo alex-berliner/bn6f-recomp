@@ -3,8 +3,9 @@ address: '0x080A9628'
 kind: function
 previous_names: []
 status: probable
-summary: 'Mr. Weather comp: returns 1 iff the object''s per-instance event flag is set — TestEventFlag(byte_80A9648[[r5+4]]),
-  i.e. flag 0x0BF4 + instance index.'
+summary: 'Proposed name: owMapObject_mrWeatherReadEventFlag_80A9628. Mr. Weather comp: returns 1 iff the
+  object''s per-instance event flag is set , TestEventFlag(byte_80A9648[[r5+4]]), i.e. flag 0x0BF4 + instance
+  index.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -14,6 +15,21 @@ evidence:
     -A4 '^byte_80A9648:' bn6f/asm/asm29.s
   result: 'the body above (asm29.s:8535-8556): ldrb r0,[r5+4]; lsl r0,1; ldrh r0,[byte_80A9648+r0]; bl TestEventFlag;
     r4 = 1 on set; byte_80A9648 = 0x0BF4..0x0BFA then 0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owMapObject_mrWeatherInit_80A9458 uses this check during Mr. Weather NPC setup, and the function's
+    own summary says it returns 1 only when the instance flag is set.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9628|owMapObject_mrWeatherReadEventFlag_80A9628'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the byte at offset +4 of the object, indexes a table of flag ids (0x0BF4 to 0x0BFA),
+    and passes the chosen id to TestEventFlag, returning nonzero when the flag is set.
+  refs:
+  - cport/src/game/asm29.c
 related:
 - sub_80A9614
 open_questions: []

@@ -1,9 +1,9 @@
 name: Underground_LoadGFXAnims
 address: '0x0807939A'
 kind: function
-status: hypothesis
-summary: Loads the GFX animation script list for one of two fixed variants of underground map data, chosen by the
-  r1 argument.
+status: probable
+summary: Takes a map index in r1, picks that map's GFX animation script list pointer from a two-entry
+  table, and passes it to LoadGFXAnims.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -16,6 +16,29 @@ evidence:
     does not explain why it would load animation scripts. The caller link is unreliable.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Underground/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly shifts r1 left by 2, loads the table base off_80793AC, reads the entry at [base
+    + r1], and calls LoadGFXAnims with that pointer. The C does the same lookup and call, so the code
+    matches the summary.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_LoadGFXAnims' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Underground/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The data after off_80793AC holds exactly two pointers (off_80793B4 and off_80793CC), each leading
+    to its own script list. This supports the 'one of two fixed variants' wording. The lookup has no bounds
+    check, so an index of 2 or more would read past the table.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: LoadGFXAnims is confirmed and its meaning is to load every GFX animation script from a pointer
+    array, which fits the claim that this function starts the animations for the map.
+  refs:
+  - cport/src/game/loader.c
 open_questions:
 - What r1 represents (map number, game state, or a variant flag) and which routine really calls this function.
 sources:
@@ -25,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
+  tool: tools/name_data.py promote-functions

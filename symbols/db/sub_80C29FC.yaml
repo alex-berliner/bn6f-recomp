@@ -1,0 +1,36 @@
+name: sub_80C29FC
+address: '0x080C29FC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_countDownTimedEffect_80C29FC. Sets up a short-lived effect''s animation
+  and timer on its first frame, then counts the timer down and destroys the object when it runs out.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C29FC(' -- cport/src/game
+  result: 86fb34c85
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_updateByAction runs this as the per-frame handler for the object's current action, so
+    it is the generic update for a timed effect object.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C29FC|battleObject_countDownTimedEffect_80C29FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first frame (CurPhase 0) it writes animation 4, timer 5 and phase 4. On later frames
+    it decrements the timer and, when the timer is no longer positive, clears header flag bit 0x02 and
+    sets the state to destroy.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- Which effects use this handler, and why the animation value is 4 is not stated in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,24 @@
+name: sub_80E268C
+address: '0x080E268C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_clearRelatedFlagsAndFree_80E268C. Clears the flags byte of the related
+  panel-effect object and then frees the calling battle object''s memory slot.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function zeroes the Flags byte of the object at RelatedObject1Ptr, then tail-calls object_freeMemory,
+    which releases the battle object's slot.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, t4_0x1e_80E25D0, is a three-state dispatcher whose middle state drives a panel
+    trail effect, so this is the teardown step for that effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E268C|battleObject_clearRelatedFlagsAndFree_80E268C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact state in t4_0x1e_80E25D0 that reaches this teardown is not shown, so the effect's precise
+  lifetime is unconfirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

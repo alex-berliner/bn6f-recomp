@@ -1,0 +1,23 @@
+name: sub_809A3EC
+address: '0x0809A3EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: mysteryData_showTextScriptStep_809A3EC. Opens a chatbox text script from the
+  chip trader archive, using the index stored in the work structure, then finishes the step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the TextScriptChipTrader archive, reads the script index from [r5,#8], and
+    calls chatbox_runScript. It then calls sub_809A80C and returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: mysteryData_gatherForNavi calls this as one step of a sequence, and chatbox_runScript is the
+    callee that displays the text.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A3EC|mysteryData_showTextScriptStep_809A3EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+open_questions:
+- It is not known which script index is stored at [r5,#8] or what sub_809A80C finalises.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

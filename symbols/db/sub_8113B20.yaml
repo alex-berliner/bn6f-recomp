@@ -1,0 +1,25 @@
+name: sub_8113B20
+address: '0x08113B20'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_checkTargetPanelFrontOrBack_8113B20. Checks whether the attack target
+  stands on a valid panel one step in front of it or one step behind it, and updates the in-front flag
+  when it does.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller ai_attackHitTarget runs an attack check and then either marks a hit or a miss, so
+    this function acts as that check.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113B20|aiAttack_checkTargetPanelFrontOrBack_8113B20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It gets the facing direction from object_getFrontDirection, reads the target object position,
+    and calls object_getPanelParameters on the panel one step ahead and then one step behind. Each panel
+    is tested for flag 0x10 and not the mask 0xF800000. When a panel passes, it calls ai_updateTargetInFrontFlag.
+open_questions:
+- The return value in r0 and the exact meaning of the 0x10 and 0xF800000 panel flag bits are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

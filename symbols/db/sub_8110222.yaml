@@ -1,0 +1,25 @@
+name: sub_8110222
+address: '0x08110222'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnEffectOnOwnPanel_8110222. Spawns an effect on the panel the
+  battle object is standing on, with flags from alliance and direction'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the object's PanelX and PanelY fields, converts them to screen coordinates
+    with object_getCoordinatesForPanels, and spawns an effect with spawn_t1_0x0_EffectObject. The flags
+    come from the alliance XOR direction flip, as in sub_811016C.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_810F5D0 is a sibling of sub_810F660, which calls the variant that takes explicit
+    panel coordinates. Together they suggest effect spawning at a panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110222|battleObject_spawnEffectOnOwnPanel_8110222'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Which effect the spawned object represents, and what the constant flags mean, are not known from this
+  code.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_8129ECC
+address: '0x08129ECC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_waitScreenFadeThenAdvance_8129ECC. Waits on a screen fade check
+  and, when it passes, moves the object to state 8 and clears a flag bit.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_8129C28 runs a per-step handler selected by the state byte at [r5+3], so this
+    function is one of those step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129ECC|battleObject_waitScreenFadeThenAdvance_8129ECC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls IsScreenFadeActive, then writes 8 to the state byte at [r5+3] and clears bit 0 of the
+    flag byte at [r5+0x1b] only when the check passes.
+open_questions:
+- Whether the branch fires when the fade is running or when it has finished, since the zero flag convention
+  of IsScreenFadeActive is not fully clear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

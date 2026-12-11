@@ -1,0 +1,26 @@
+name: sub_810401C
+address: '0x0810401C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_setupTargetedAttackScratch_810401C. Initialises the AI attack variables
+  for a second Gregar attack: difficulty tier, parameters, timings, a scratch value copied from the object''s
+  extra vars, the opposing player as target, then starts attack state 0xD.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The same Gregar AI step sub_8103CD0 calls it alongside sub_8103F80, so the two are sibling attack
+    initialisers chosen by the AI.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810401C|aiAttack_setupTargetedAttackScratch_810401C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'It follows the same pattern as sub_8103F80: tier lookup, param pair, timing triple, player
+    target and object_setAttack0. It differs by clearing InitFlag to 0, copying the extra vars into the
+    scratch slot, and using attack state 0xD.'
+open_questions:
+- The purpose of the scratch value copied from ExtraVars, and what attack state 0xD does, are not known
+  from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

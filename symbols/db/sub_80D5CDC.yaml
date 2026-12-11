@@ -1,0 +1,26 @@
+name: sub_80D5CDC
+address: '0x080D5CDC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_highlightFrontPanelAndSpawnHit_80D5CDC. Highlights the panel in
+  front of the object and spawns a collision region there with the object''s element and damage'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It gets the front direction, uses a direction offset table to find a target panel from the object's
+    panel X and Y, and calls object_highlightPanel on that panel.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It then loads the object's element and damage counter disabler, chooses a collision region type
+    value, and calls object_spawnCollisionRegion.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_80D5C9A, which calls it on each early frame of the highlight phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5CDC|battleObject_highlightFrontPanelAndSpawnHit_80D5CDC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact hit shape and the meaning of the fixed constants used for the collision region are not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

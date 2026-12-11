@@ -1,0 +1,29 @@
+name: sub_803F5B0
+address: '0x0803F5B0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: startScreen_lookupEntryAndStartTimer_803F5B0. Looks up a 16-bit key in a 13-entry
+  table of paired values, stores the matching index in the object, and restarts a 30-frame timer when
+  the index changes.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a key at offset 0x40, scans byte_803F5FC in steps of 2, and on a match computes
+    key minus 0x127 as the index. It stores that index at offset 0x3e, sets a flag bit at offset 0x0c,
+    and writes 0x1e to offset 0x3c.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The scan loop (loc_803F5CA) and the match branch (loc_803F5DA) are its only callees. A not-found
+    key stores 0xff as the result.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_803F5B0 and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F5B0|startScreen_lookupEntryAndStartTimer_803F5B0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- No callers are listed, so the object type, the meaning of the table entries, and whether it belongs
+  to the start screen are all unconfirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

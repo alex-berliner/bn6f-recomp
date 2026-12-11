@@ -1,0 +1,30 @@
+name: sub_8128E2C
+address: '0x08128E2C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_chipSelectCursorTick_8128E2C. Per-frame state handler that moves the chip
+  selection cursor with the D-pad, refreshes names and the preview sprite when the cursor changes, and
+  returns on B.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It passes the joypad low-sensitivity held value to menu_adjustCursorOrValue_811F7F8. If the
+    cursor moved, it calls battle_renderChipSelectNames when the position changed, then loads the sprite
+    for the new entry through sub_811C2A8 and battle_loadEnemySprite.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the cursor did not move and JOYPAD_B is pressed, it starts a screen fade with SetScreenFade
+    and sets state 8 at [r5,#2], which is a back or exit path.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_renderChipSelectNames draws the chip names for the chip selection screen, which matches
+    the cursor-driven list in this function. It is dispatched from battle_tickStateAndEntities.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128E2C|battle_chipSelectCursorTick_8128E2C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- Whether state 8 is a return to the previous menu or a close of the screen is not shown. The meaning
+  of the 0xFFFF sentinel in the name table is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

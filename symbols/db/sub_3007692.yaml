@@ -1,0 +1,26 @@
+name: sub_3007692
+address: '0x03007692'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_collisionAccumulateHitDamage_3007692. Checks that a pair of colliding
+  objects is eligible, then merges their collision flags and elements and adds the hit damage to the defender'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_checkCollisionFlagsAndLinkPair calls this for a pair of battle objects after its flag
+    match, so this function handles the damage side of a collision that has already been linked.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3007692|battle_collisionAccumulateHitDamage_3007692'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm38.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function first calls battle_isTimeStop and tests several flag words, and it exits early
+    if a check fails. Otherwise it ORs the collision type flags into the target, ORs the secondary element
+    into an element byte, adds the self damage to the primary element damage slot, and adds the heat on
+    grass bonus from applyHeatOnGrassDamage_300766c.
+open_questions:
+- The exact meaning of each flag bit and of the damage slots is not given in the context, but the collision
+  and damage role is clear from the callee names and the field usage.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)

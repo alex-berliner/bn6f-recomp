@@ -1,0 +1,30 @@
+name: sub_80BC58C
+address: '0x080BC58C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: copy_syncMirrorSpriteState_80BC58C. Copies sprite state (palette, color shader,
+  final palette, flags, alpha, position offsets, anim) from the related source object onto the mirror
+  copy object each frame'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: copy_update dispatches this as the only entry of its jump table, so it is the per-frame update
+    of the mirror/copy effect object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC58C|copy_syncMirrorSpriteState_80BC58C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads oBattleObject_RelatedObject1Ptr and copies a 12-byte block from the source at +0x34
+    into the object at +0x34, then copies the palette, color shader, final palette, flag bit and alpha
+    from the source sprite into the object's own sprite settings.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It adjusts CurAnim and the Y16/Z16 position by Param1 to Param4 values, so the copy is offset
+    from the source rather than identical to it.
+open_questions:
+- The exact meaning of the Param1 to Param4 offsets and of the 12-byte block at +0x34 is not known from
+  this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

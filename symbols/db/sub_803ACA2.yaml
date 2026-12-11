@@ -1,0 +1,23 @@
+name: sub_803ACA2
+address: '0x0803ACA2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_moduleEnterStep24AndInit_803ACA2. Clears the module''s sub-field at offset
+  8, sets the module step to 0x24, and runs the module init.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It writes 0 to [r5,#8], writes 0x24 to [r5,#1], and then tail-calls battle_moduleInit_803A820
+    with no conditions.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_803A690 calls it alongside sub_803AC2C and sub_803ACB2, which set other step values in the
+    same structure before the same init call.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803ACA2|battle_moduleEnterStep24AndInit_803ACA2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The game meaning of step 0x24 is not known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

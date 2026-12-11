@@ -1,0 +1,30 @@
+name: sub_800F998
+address: '0x0800F998'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_findNearbyValidPanel_800F998. Tries up to four directions from a base
+  panel, offsets each by the actor''s alliance, and returns the first neighbouring panel that passes the
+  move validity check.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_getTargetPanelByMode resolves a target panel by selector mode, and battleObject_aiAttackStepMoveTowardTarget_80EB088
+    picks a destination panel. Both fit a helper that searches for a usable panel near a base position.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F998|battle_findNearbyValidPanel_800F998'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loops over four entries of a direction table, converts each through dirOffsetFromAlliance_800F9DE,
+    adds the result to the base coordinates, and calls playerObjectMovingToPanelValidityRelated_800E618.
+    It returns the first coordinate pair that passes, or zero if none does.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: An early check on an object flag (bit 0x1000 from object_getFlag) exits with zero before the
+    loop starts, so the search is skipped for objects with that flag.
+open_questions:
+- The contents of the direction table at byte_800FA00 and the exact meaning of the flag bit are not shown.
+  The assembly also reads the alliance from r5 without loading it, which may be a lifting artifact.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

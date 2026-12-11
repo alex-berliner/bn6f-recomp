@@ -1,8 +1,9 @@
 name: copy_8002668
 address: '0x08002668'
 kind: function
-status: hypothesis
-summary: Copies two 32-byte blocks of fixed data into RAM buffers. A second entry point copies only the second block.
+status: probable
+summary: Copies two 32-byte blocks of fixed data into RAM buffers. The entry at call_8002676 copies only
+  the second block.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -19,6 +20,24 @@ evidence:
     but that is only a hint from the name.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copy_8002668' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The entry point loads dword_86A5500 and chatboxTileRowScratchBuf, sets r2 to 0x20, and calls
+    CopyByEightWords for the first copy.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copy_8002668' bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After that first copy the code branches to loc_8002678, which copies byte_80025CC to byte_3001730
+    with size 0x20 and then returns.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label call_8002676 pushes lr and falls into loc_8002678 without the first copy, so it copies
+    only the second block.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The size argument to CopyByEightWords is documented as bytes, and both copies pass 0x20, so
+    each block is 32 bytes.
 open_questions:
 - What the source data at dword_86A5500 and byte_80025CC holds, and whether the destination buffers are really used
   for the chat box, is not confirmed by the context.
@@ -29,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

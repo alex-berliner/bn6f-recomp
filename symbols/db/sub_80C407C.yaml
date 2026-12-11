@@ -1,0 +1,23 @@
+name: sub_80C407C
+address: '0x080C407C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_setExtraVar10Flag_80C407C. Sets the flag stored in extra variable
+  slot 0x10 of a battle object, if the object pointer is not null.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Returns early when r0 is zero, otherwise stores the value 1 at oBattleObject_ExtraVars+0x10
+    of the object. This is a plain null-checked setter for one extra-variable field.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_810E81E, whose purpose is not named in the context, so the game
+    meaning of the flag is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C407C|battleObject_setExtraVar10Flag_80C407C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+open_questions:
+- What the flag in extra variable slot 0x10 controls, and what sub_810E81E does with it.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_8012572
+address: '0x08012572'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_runBPwrStepCode56_8012572. Runs the B+power attack step with code 0x56
+  by passing that constant to the shared step routine.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler selects per-step B+power handlers from a jump table keyed by the
+    attack step id, and this function is one of those steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012572|aiAttack_runBPwrStepCode56_8012572'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only loads the constant 0x56 into r0 and calls loc_80126EA, so it is a thin wrapper
+    around a shared routine.
+open_questions:
+- What loc_80126EA does with the value in r0 is not in the context, so the exact step action is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

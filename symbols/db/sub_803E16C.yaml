@@ -1,0 +1,24 @@
+name: sub_803E16C
+address: '0x0803E16C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_dispatchPerStateAction_803E16C. Looks up the link state byte in a jump table
+  and calls the matching state handler.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the byte at offset 2 of r7, scales it by 4, and indexes a table of six function pointers.
+    States 0 and 5 call sub_803E198, and states 1 to 4 call sub_803E1AC, then it returns.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ho_803E114 is described as dispatching to one of five handler routines chosen by the current
+    link state byte, which matches this table-driven selection.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E16C|link_dispatchPerStateAction_803E16C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The names and behaviour of sub_803E198 and sub_803E1AC are not in the context, so the specific action
+  of each state is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

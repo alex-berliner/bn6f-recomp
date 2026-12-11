@@ -1,0 +1,24 @@
+name: sub_80E8E10
+address: '0x080E8E10'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_setCurStateToUpdate_80E8E10. Sets the battle object''s current state
+  phase to the update state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The whole body stores the CUR_STATE_UPDATE constant into the object's CurStateActionPhaseAndPhaseInitialized
+    field at r5. Nothing else happens.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t4_0x77_80E8DF0 is the state dispatcher for this object variant, and it reaches this function
+    as one of its state handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8E10|battleObject_setCurStateToUpdate_80E8E10'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- It is not clear whether the caller uses this as a transition to the next frame's update phase or as
+  a handler reached by a state byte. The exact trigger is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,29 @@
+name: sub_8004BFC
+address: '0x08004BFC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: text_formatNumberDigits_8004BFC. Splits a value into decimal digits by repeated
+  subtraction and writes each digit as a glyph halfword into an output buffer, with width padding.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop counts how many times the divisor in r4 fits into r2 by repeated subtraction, which
+    is how a number is split into digits. Each digit is used as an index into a byte table at byte_8004D34,
+    and the result minus 0x20 is stored with strh into the buffer at r1, advancing by 2 bytes.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A width counter in r6 and r8 controls leading or trailing skipped digits, and the buffer end
+    limit in r5 is checked before each write, which fits a bounded text or number formatter.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called by sub_8004B72 and sub_8004BC8, which are unnamed, so the exact caller role is
+    not known from context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004BFC|text_formatNumberDigits_8004BFC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- The callers are unnamed, so it is not confirmed that the output is on-screen text rather than another
+  buffer. The meaning of the byte table and the 0x20 offset is also unverified.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

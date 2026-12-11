@@ -1,0 +1,30 @@
+name: sub_80E92C4
+address: '0x080E92C4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_waitTimerThenAdvance_80E92C4. On its first visit, calls a linked-object
+  helper and sets a 30 frame timer, then counts the timer down and sets the object''s action to 0x10 and
+  clears its phase when the timer runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first visit it calls sub_80E1332 with the related object pointer and a zero second argument,
+    then loads the timer with 0x1E (30) and sets PhaseInitialized to 4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each later visit decrements oBattleObject_Timer by one. When the result drops below zero, it
+    writes 0x10 to CurAction and zeroes CurPhaseAndPhaseInitialized, which is a countdown followed by
+    a state change.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The listed caller sub_80E922C refers to this function and to sub_80E9272, so both belong to
+    one phase chain in the same object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E92C4|battleObject_waitTimerThenAdvance_80E92C4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of action 0x10 and of the linked-object helper sub_80E1332 in this object's logic is not
+  in the context. The 30 frame timer length is taken from the constant only.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,28 @@
+name: sub_811D530
+address: '0x0811D530'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_initIndexedVariantSprite_811D530. Sets up an object''s sprite from small
+  per-index tables selected by the byte at +5, covering graphic id, palette, priority, and screen coordinates.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_initVariant calls this as one of its per-variant setup routines, and it has the same
+    sprite setup call chain as the other two variant routines.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D530|object_initIndexedVariantSprite_811D530'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'It sets type byte 1 and uses the byte at +5 to index several tables: a sprite id table (0x59
+    to 0x5D), palette, sub-entry bank, sub-record field, and an x/y coordinate pair table.'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Unlike sub_811D2F8 it does not decompress any data, so it only picks from preset values per
+    index.
+open_questions:
+- The number of indexes (five entries per table) and what each index represents in game are not stated
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

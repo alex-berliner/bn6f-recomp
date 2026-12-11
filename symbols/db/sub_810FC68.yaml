@@ -1,0 +1,24 @@
+name: sub_810FC68
+address: '0x0810FC68'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_syncDivePanelTypeFromTable_810FC68. Sets the panel type under a diving enemy
+  from a per-AI lookup table, but only when the position is on the field and the panel is solid.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_syncPanelHighlight is described as keeping the highlighted or collision panel of a diving
+    or swooping enemy in sync with its position, which matches this function's role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FC68|ai_syncDivePanelTypeFromTable_810FC68'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function bounds-checks the column (1 to 6) and row (0 to 3), requires object_isPanelSolid
+    to return true, reads oAIData_Version to index byte_810FC9C, skips the call when the entry is 0xFF,
+    and otherwise calls object_setPanelType.
+open_questions:
+- The exact meaning of the lookup table values and of the AI version index is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_80E025E
+address: '0x080E025E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_beastSpFireAtFirstFrontPanel_80E025E. Finds the first valid panel in front
+  of a Beast PET along its row and runs the follow-up attack on it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_beastSpAttackStep is the Beast PET special-attack state machine and fires a directional projectile
+    on a timer, and it calls this function as part of that step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E025E|ai_beastSpFireAtFirstFrontPanel_80E025E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function gets the facing direction, uses the battle object's alliance to pick a row-walk
+    parameter pair from a small table, calls object_getFirstPanelInDirectionFiltered, and only if a panel
+    is found calls sub_80E0248 with the saved arguments.
+open_questions:
+- The exact contents of sub_80E0248 and the table bytes are not known, so the attack it performs is only
+  inferred.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

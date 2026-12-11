@@ -2,7 +2,8 @@ name: sub_80950B8
 address: '0x080950B8'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: cutscene_loadTableEntry19ToObject_80950B8. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,21 @@ evidence:
   date: '2026-12-11'
   detail: 5 reference lines name it, from cutscenescript_809506F, load_table_entry_0x19.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80950B8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The code loads index 0x19, calls getIndexed20ByteTableEntry_80355DE, and stores r0 at [r5,
+    #0x34] before returning zero in r0.'
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from cutscenescript_809506F, a cutscene tail that restores the player and map state,
+    so the stored value is probably used for scene restore.
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80950B8|cutscene_loadTableEntry19ToObject_80950B8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 open_questions:
 - What sub_80950B8 does; its entry would settle this label.

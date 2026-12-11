@@ -1,0 +1,29 @@
+name: sub_80F3DC0
+address: '0x080F3DC0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_advanceMoveAndArrive_80F3DC0. Each frame moves the object by its velocity
+  and counts down the step timer; on arrival it commits the reserved panel, releases the reservation,
+  re-enables movement and ends the attack.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Adds the X and Y velocity to the object position, updates panels and collision, then decrements
+    StepTimer. When the timer goes negative it copies the future panel to the current panel and removes
+    the reservation.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On arrival it clears flag 0x40, sets the currently-moving flag, and calls object_exitAttackState_801171C
+    to tear down the attack.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80F3D44 sets the velocity, timer and reservation that this routine uses, and sub_80F3D24
+    calls it as the per-frame step state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3DC0|aiAttack_advanceMoveAndArrive_80F3DC0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of flag 0x40 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

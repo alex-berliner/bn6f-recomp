@@ -1,0 +1,26 @@
+name: sub_8049582
+address: '0x08049582'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_fadeOutWhenReadyTick_8049582. Each frame, waits for a readiness check,
+  then starts a screen fade and advances the state. Otherwise it keeps stepping the battle frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls sub_8049704 and branches on its result. When the branch is not taken, it calls SetScreenFade
+    with id 0x0c and parameter 0x10, then writes 0x50 to the state byte at offset 1.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Always ends with battle_stepFrame, so it runs as a per-frame tick that advances the battle.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from sub_8049080 alongside the other two functions in this group, which suggests a shared
+    state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049582|battle_fadeOutWhenReadyTick_8049582'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+open_questions:
+- What sub_8049704 tests, and whether the branch condition is inverted, is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

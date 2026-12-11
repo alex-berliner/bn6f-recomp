@@ -1,9 +1,11 @@
 name: rfu_CB_CHILD_pollConnectRecovery
 address: '0x0814A6AC'
 kind: function
-status: hypothesis
-summary: Callback for connection recovery polling. When the reply has no status and recovery is pending, it marks
-  the child slots whose pending bits are set as recovered, then passes the event on to the generic REQ callback.
+status: probable
+summary: Connection recovery poll callback for the child side. When the reply status is zero and recovery
+  is pending, it marks the child slots whose pending bits are set as recovered, then passes the event
+  to the generic REQ callback. It only runs this when a gate byte at offset 4 of the object at +0xdc is
+  zero.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -22,6 +24,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_CHILD_pollConnectRecovery' bn6f | grep -v '//
     symdb:'
   result: '6 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine tests r1 for zero, so the reply has no status. If it is nonzero, the routine skips
+    straight to the generic callback.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_CB_CHILD_pollConnectRecovery' bn6f | grep
+    -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine checks a pending flag at byte 5 of the object pointed to by dword_2010CC4. If the
+    flag is clear, it skips the marking work.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: In the loop over four slots, a slot is marked when its bit is set in both the pending flag and
+    the per-slot byte at offset 3. The code then sets the slot bit in byte 2, clears the pending bit in
+    byte 3, increments the count in byte 1, and zeroes a per-slot byte. These match the summary's description
+    of marking recovered slots.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the loop, the pending flag at byte 5 is cleared, and the routine calls rfu_STC_REQ_callback
+    with r8 and r7, which is confirmed and matches the pass-through in the summary.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine is armed by rfu_REQ_CHILD_pollConnectRecovery and set as the wireless callback by
+    rfu_REQ_CHILD_endConnectRecovery, so its role as the recovery poll handler is supported by its neighbours.
 open_questions:
 - What the bytes at [+2], [+3] and the counter at [+1] mean, and whether the per-slot table write at +0xa is a reset
   or a status value.
@@ -32,3 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

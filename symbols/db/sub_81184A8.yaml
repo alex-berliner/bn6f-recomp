@@ -1,0 +1,25 @@
+name: sub_81184A8
+address: '0x081184A8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_beastOut_setupSpriteAndPalette_81184A8. Sets up a beast-out actor''s state,
+  sprite palette, and element visibility mask when the beast-out sequence starts.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_beastOut_runBattleStep_81183C4 is the beast-out per-frame step, and this routine
+    is likely the setup run when that sequence begins.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81184A8|battle_beastOut_setupSpriteAndPalette_81184A8'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine sets the state byte at [r5] to 1, clears the byte at [r5+0xc], and then calls sub_8118744,
+    battleObject_setPaletteFromOffsetTable_81185E4, and battle_beastSpBuildSpriteMaskFromFlagTable in
+    turn. Those are the state, palette, and sprite mask steps of an actor setup.
+open_questions:
+- The role of sub_8118744 is unknown, and the context does not confirm that the function runs only once
+  at sequence start.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

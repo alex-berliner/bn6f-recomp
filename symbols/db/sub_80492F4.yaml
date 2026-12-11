@@ -1,0 +1,23 @@
+name: sub_80492F4
+address: '0x080492F4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_waitLinkStatusStep_80492F4. One step of the link-connect sequence that waits
+  for the wireless status flag, then queues a network script and moves the state byte on.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Only reached through the jump table in sub_8049290, which dispatches it as a connect step. That
+    makes it one state of the link sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80492F4|rfu_waitLinkStatusStep_80492F4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It tests status flag 2 with rfu_testStatusFlags. If the flag is clear, it calls sub_803C28A
+    with 0x83 and sets the state byte to 0x5C, then returns 0 either way.
+open_questions:
+- What sub_803C28A does and what the 0x83 argument selects are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

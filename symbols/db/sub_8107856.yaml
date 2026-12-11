@@ -1,0 +1,26 @@
+name: sub_8107856
+address: '0x08107856'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_spawnPanelPatternWithPulseTick_8107856. Starts an attack that spawns
+  a panel hit pattern with a sound effect, then pulses the sound while a timer counts down before advancing
+  the hit element.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from ai_dispatchAttackTickByHitElement, so it is one per-element stage of the AI attack
+    tick.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107856|aiAttack_spawnPanelPatternWithPulseTick_8107856'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first entry it sets AttackElement to 4, sets CurAnim to 0x12, calls ai_attackSpawnPanelPattern
+    and plays a sound through PlaySoundEffect. Later it repeats the sound each time ChargeCycles runs
+    out and sets HitElement to 0x14 when StepTimer expires.
+open_questions:
+- Whether this stage is the actual strike or a windup is not clear from the context. The meaning of animation
+  0x12 and the sound ID are unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

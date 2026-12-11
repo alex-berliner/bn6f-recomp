@@ -1,0 +1,29 @@
+name: sub_8114DF2
+address: '0x08114DF2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_resetStateAndCollision_8114DF2. Clears the object''s timer and state
+  fields, refreshes its collision record, and saves its current panel position.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function zeroes halfwords at offsets 0x84 and 0x86, a word in ExtraVars+0x14, and two words
+    at 0x7c and 0x80. It then clears the byte at 0x69 and copies PanelX and PanelY into the bytes at 0x6a
+    and 0x6b.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_updateCollisionData, which refreshes a battle object's collision record. This
+    fits a reset step that ends by re-registering the object's collision.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is battle_8108F74, the virus and enemy per-frame update. That suggests
+    this is a per-object reset or setup routine, though the context does not say when it runs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114DF2|battleObject_resetStateAndCollision_8114DF2'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+open_questions:
+- The assembly has a dead load into r1 (the value 0x3a is overwritten before use). It is unclear which
+  exact state the reset targets and when battle_8108F74 invokes it.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

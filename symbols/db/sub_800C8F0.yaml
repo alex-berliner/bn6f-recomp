@@ -1,9 +1,9 @@
 name: sub_800C8F0
 address: '0x0800C8F0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_initRefreshPanelParams_800C8F0. Battle start step that forwards to the routine that
-  refreshes all panel parameters'
+status: probable
+summary: 'Proposed name: battle_initRefreshPanelParams_800C8F0. Battle start step that forwards its state
+  pointer and argument to battle_updateAllPanelParams_800C918, which refreshes all panel parameters.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -26,6 +26,20 @@ evidence:
   detail: It does nothing except call sub_800C918 and return, so its only role is to pass control on.
   refs:
   - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly is a plain tail-style call: push lr, call battle_updateAllPanelParams_800C918,
+    pop pc. The C wrapper does nothing else but forward r6 and r7.'
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C8F0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_initEntry_8007A0C is confirmed and initializes a new battle, which supports
+    the init part of the name. The callee is described as recomputing every panel's parameters.
+  refs:
+  - cport/src/game/object.c
 readable_c: cport/src/game/object.c
 open_questions:
 - Whether the battle init sequence needs this extra wrapper layer, and what the phase index 4 stage does, is not
@@ -37,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

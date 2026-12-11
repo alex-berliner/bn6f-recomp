@@ -1,0 +1,32 @@
+name: sub_80EE406
+address: '0x080EE406'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chargeAndFireTick_80EE406. Runs one frame of an enemy charge attack:
+  starts the charge animation and sound, then fires the elemental attack on the panel in front after a
+  timed delay and counts down the charge cycles.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80EE34A, which also calls sub_80EE50C, so it is one step of a larger AI
+    attack routine rather than a standalone action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE406|aiAttack_chargeAndFireTick_80EE406'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On its first run with AttackElement 0 it sets an animation, ends the current actor animation,
+    resets the counter timer, plays a sound, spawns a temp attack object and sets the step timer to 0x15.
+    Later, when the step timer reaches a set value, it calls object_getFrontDirection and spawnType3CopyOfObject
+    to place an attack on the panel in front of the actor.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each frame it decrements the step timer and, when that runs out, decrements ChargeCycles. When
+    the cycles are used up it clears the object links and pops out of the routine. Otherwise it sets HitElement
+    to 0x10 or 0xC, which steers the next state.
+open_questions:
+- The exact meaning of the AI difficulty tier values 0x10, 0x11, 0x12 and the sound IDs is not given in
+  the context, so the attack type is only approximate.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

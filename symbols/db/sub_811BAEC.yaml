@@ -1,0 +1,22 @@
+name: sub_811BAEC
+address: '0x0811BAEC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_makeSpriteUnscalable_811BAEC. Resets the sprite''s scale counter
+  and makes the sprite unscalable.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The whole function is a tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A, which
+    zeros the scale counter and rebuilds the sprite as unscalable.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_811B9B4, and the function does nothing beyond the callee's work.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BAEC|battleObject_makeSpriteUnscalable_811BAEC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Why sub_811B9B4 needs the sprite made unscalable at that point is not shown here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

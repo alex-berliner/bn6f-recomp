@@ -1,0 +1,24 @@
+name: sub_80ED998
+address: '0x080ED998'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_tickStepTimerAndExit_80ED998. Counts down the attack step timer and,
+  when it runs out, clears the attack flag and ends the current AI attack state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function decrements oAIAttackVars_StepTimer and returns early while the result is still
+    non-negative. On expiry it calls object_clearFlag with 0x40 and then object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackDispatchOnHitElement and sub_80EE7D0, sub_80EE840 and sub_80EF282 all call this function,
+    which fits a shared timed exit used by several attack states. object_exitAttackState is described
+    as ending the current AI attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED998|aiAttack_tickStepTimerAndExit_80ED998'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of flag 0x40 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_80E9A1C
+address: '0x080E9A1C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnChildInheritingParent_80E9A1C. Spawns a child battle object
+  and copies the parent''s element, related-object pointer, damage counter flag and alliance/direction
+  flip onto it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType4 with type 0x88, then, if the spawn succeeded, stores the element
+    byte, the related object pointer (from r5), the damage counter disabler (from r6) and the alliance/direction
+    flip halfword copied from the parent at r5.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80F59FE, which has no name yet, so the parent-child role is inferred
+    from the copied fields rather than from the caller's purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9A1C|battleObject_spawnChildInheritingParent_80E9A1C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the spawned type 4 object does, and what sub_80F59FE is for.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

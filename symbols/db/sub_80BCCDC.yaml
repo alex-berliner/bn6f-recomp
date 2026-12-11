@@ -1,0 +1,41 @@
+name: sub_80BCCDC
+address: '0x080BCCDC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnChildOnPanel_80BCCDC. Spawns battle object 0x1E as a child
+  of a parent object on a given panel, copying the parent''s alliance, facing and name.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BCCDC(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_spawnType1 with object index 0x1E, then writes PanelX, PanelY, Element, the damage
+    counter word, RelatedObject1Ptr and ExtraVars into the new object, and sets a flag in its header.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Copies AllianceAndDirectionFlip and NameID from the parent (r5) into the child, so the child
+    is on the same side and faces the same way as the parent.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller, battleObject_runInitPhaseOrAdvance, initializes panel-position state
+    for a battle object, which fits spawning a panel-placed child.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCCDC|battleObject_spawnChildOnPanel_80BCCDC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What object 0x1E is and what its role is in the game is not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

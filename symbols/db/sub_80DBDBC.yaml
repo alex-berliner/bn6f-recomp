@@ -1,0 +1,29 @@
+name: sub_80DBDBC
+address: '0x080DBDBC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_stepFallAndLandArc_80DBDBC. Advances the object along its arc each
+  frame with gravity, and on touching ground it spawns a landing effect, may crack the panel and may shake
+  the camera.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It adds XVelocity to X, adds a per-Param2 table value to ZVelocity as gravity, and when Z drops
+    below zero it sets CurAction to 4 and zeroes Z.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On landing it spawns an effect at the panel position with random jitter, spawns an element region,
+    reads panel flags, calls object_crackPanel depending on flags and a random bit, and calls camera_initShakeEffect_80302a8
+    when flag 0x10 is set.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called only from sub_80DBDA0, which is the state dispatcher, so it is the arc-in-flight
+    state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBDBC|battleObject_stepFallAndLandArc_80DBDBC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact game-level meaning of the Param2 gravity table and the flag 0x10 is not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_8100E9C
+address: '0x08100E9C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchHitElementPhase_8100E9C. Jump table that runs the attack phase
+  handler selected by the current hit element value.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads oAIAttackVars_HitElement, uses it as an index into a four-entry table of handler
+    pointers, and calls the chosen handler with blx. The handlers are sub_8100EC0, ai_attackChargeTick,
+    sub_8100F0E and sub_8100F38.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is sub_8100144, a picker routine, and the table entries are the attack step
+    handlers, so this is a per-frame dispatcher for the attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100E9C|aiAttack_dispatchHitElementPhase_8100E9C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact game-level meaning of each hit element index is not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

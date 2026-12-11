@@ -1,0 +1,24 @@
+name: sub_80DFD74
+address: '0x080DFD74'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnRelatedChildObject_80DFD74. Spawns a type 3 battle object tied
+  to the current object, copying its alliance and direction flags and marking it with a flag bit.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_storeMode9Extras calls this routine during mode 9 and stores its return value in the
+    ExtraVars of a battle object, so the routine creates a helper object for another object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DFD74|battleObject_spawnRelatedChildObject_80DFD74'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType3 with fixed arguments, then stores the caller object pointer in the
+    related object field, copies the alliance and direction word, sets element to 0 and sets header flag
+    0x10 on the new object.
+open_questions:
+- The game role of object type 0xd2 and of the child object is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

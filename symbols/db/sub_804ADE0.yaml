@@ -1,0 +1,35 @@
+name: sub_804ADE0
+address: '0x0804ADE0'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_copyListWithTerminator_804ADE0. Copies a list of 32-byte entries to a
+  destination and writes an empty terminating entry after them.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_804ADE0(' -- cport/src/game
+  result: ccf17f17d
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_stageEntry is the only caller, and it copies list entries into unk_202A3E0 in the same
+    menu flow, so this function does the list copy for that handler.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804ADE0|submenu_copyListWithTerminator_804ADE0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the count is nonzero it calls CopyByEightWords on count times 0x20 bytes, then calls ZeroFillByEightWords
+    on the 0x20 bytes just past the copied data. The zeroed entry is the list terminator.
+  refs:
+  - cport/src/game/asm03_2.c
+readable_c: cport/src/game/asm03_2.c
+open_questions:
+- None of the list contents are known, so the exact list type is only inferred from the caller.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

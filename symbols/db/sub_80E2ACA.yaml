@@ -1,0 +1,23 @@
+name: sub_80E2ACA
+address: '0x080E2ACA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnLinkedOnPanel_80E2ACA. Spawns a child battle object on the
+  panel of the calling object and copies its alliance, direction and link pointer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_spawnType4 with type 0x1f, then, if the spawn succeeded, writes the panel X and
+    Y, the alliance and direction flags, and RelatedObject1Ptr from the caller's object into the new object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E2B2C calls it on the first visit to place a linked object on the same panel. battle_damageLinkedObjectStep
+    also deals with objects linked to a target panel, which fits the same linking pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2ACA|battleObject_spawnLinkedOnPanel_80E2ACA'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact effect of the spawned type 4 object is not visible in this function.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

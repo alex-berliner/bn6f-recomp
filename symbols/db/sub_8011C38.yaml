@@ -1,0 +1,23 @@
+name: sub_8011C38
+address: '0x08011C38'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_beastPwrAtk_applyStepDamageA_8011C38. Sets the damage and extra damage
+  values for one B+power attack step using the scaled base damage helper'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler selects this as a per-step handler for the B+power attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011C38|battle_beastPwrAtk_applyStepDamageA_8011C38'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_beastPwrAtk_addScaledBase_8012642 with base 0x28 and 0x14, stores the result
+    as damage, and sets extra damage to 0x94, the init flag to 3, and the attack boost fields. It returns
+    0x3e as the next step value.
+open_questions:
+- Which attack this step belongs to and what the 0x3e return value selects are not known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

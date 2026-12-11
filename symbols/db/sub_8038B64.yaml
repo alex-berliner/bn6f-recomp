@@ -1,0 +1,23 @@
+name: sub_8038B64
+address: '0x08038B64'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_dispatchSubStateHandler_8038B64. Per-frame sub-state dispatcher that picks
+  one of two handlers using the byte at offset 1 of the battle struct.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads the byte at [r5+1], uses it as an index into a two entry table of function pointers, and
+    calls the selected handler with bx.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cb_8038AD0 calls it once per frame to run the current screen logic for the state byte, and the
+    table targets are sub_8038B80 and sub_8038B9C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038B64|battle_dispatchSubStateHandler_8038B64'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The handlers sub_8038B80 and sub_8038B9C are unnamed, so what each sub-state does is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

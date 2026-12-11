@@ -1,0 +1,23 @@
+name: sub_80EFC1C
+address: '0x080EFC1C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchShotOrReleaseStep_80EFC1C. Calls one attack step chosen by the current
+  HitElement value, either a shot step or a release-attack-object step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads oAIAttackVars_HitElement and uses it to index a two-entry table of function pointers,
+    then calls the selected handler. The table holds ai_stepShotAttack and ai_releaseAttackObject.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is nullsub_105, an empty stub in the AI attack jumptable region, so its exact
+    role there is unclear.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFC1C|ai_dispatchShotOrReleaseStep_80EFC1C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the HitElement values 0 and 1 mean in game terms, and which attack uses this dispatch.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

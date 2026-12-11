@@ -1,0 +1,24 @@
+name: sub_80090AC
+address: '0x080090AC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_tickDelayTimerThenAdvance_80090AC. Counts down a frame timer stored in
+  the state object, and when it runs out, moves the state on to its next step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry (byte at +3 is zero) it loads a 30 frame count into the halfword at +8 and sets
+    the byte at +3 to 4. Each later call decrements the halfword at +8, and when it drops to zero or below
+    it writes 8 to the halfword at +2, which looks like a state change.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8009058, which has no name yet, so the timer's purpose in the
+    wider flow is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80090AC|battle_tickDelayTimerThenAdvance_80090AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- What the value 8 written to +2 represents, and what sub_8009058 does with this state object.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

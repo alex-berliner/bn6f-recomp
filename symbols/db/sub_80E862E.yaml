@@ -1,0 +1,26 @@
+name: sub_80E862E
+address: '0x080E862E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnType52CopyParams_80E862E. Spawns a type 0x52 child object that
+  copies this object''s element, Z position, params and damage disabler.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads Element, Z, Params and DamageAndStaminaDamageCounterDisabler from the current
+    battle object (r5) into r2, r3, r4 and r6, then calls battle_spawnType52 with nothing else changed.
+    It is a thin pass-through wrapper.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_spawnType52 is documented as spawning a type 0x52 object and base-initializing it, so
+    this function is a copy-the-parent-fields spawn helper. Its caller sub_80E85A8 has no description,
+    which limits how sure we can be about the higher-level purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E862E|battleObject_spawnType52CopyParams_80E862E'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which attack or effect uses this spawn, and why these four fields are passed along, is not visible from
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

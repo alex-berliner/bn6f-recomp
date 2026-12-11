@@ -1,0 +1,24 @@
+name: sub_810D98C
+address: '0x0810D98C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_rearmOwnedObjectSpawn_810D98C. Clears the cached owned-object handle
+  for a battle object and then spawns that owned object once again.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function zeroes the ExtraVars+0xc slot of the battle object in r5 and then tail-calls battleObject_spawnOwnedObjectOnce_810DCCE,
+    so its only effect is resetting the cached handle before the spawn helper runs again.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_8108F74 is the per-frame update of virus and enemy objects, which fits a routine that
+    refreshes an auxiliary entity during the object's update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D98C|battleObject_rearmOwnedObjectSpawn_810D98C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+open_questions:
+- Whether the reset is triggered by a particular object state or happens every frame is not visible in
+  this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

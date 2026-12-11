@@ -1,0 +1,25 @@
+name: sub_8100DD6
+address: '0x08100DD6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8100DD6. Runs the attack step handler that
+  matches the current hit element value, so the AI moves through its attack phases.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of four handler
+    pointers, and calls the selected handler with a bx through lr. It is a plain jump-table dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The handlers it jumps to are ai_beginWoodStrikeAttack (the first attack phase) and ai_updateAttackStep
+    (the per-frame tick), so the table is a sequence of attack phases. The caller sub_8100144 is a picker
+    that chooses among candidates, which fits a dispatch on the chosen attack state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100DD6|aiAttack_dispatchStepByHitElement_8100DD6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact trigger for each hit element value is not visible in this context. The caller sub_8100144
+  may set it.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_8012364
+address: '0x08012364'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bpwrAtkRunStep39_8012364. Runs the shared B+power attack step routine
+  with step code 0x39 for a battle object.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler dispatches to this function as one of its per-step B+power attack
+    handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012364|battle_bpwrAtkRunStep39_8012364'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function sets r0 to 0x39 and tail-calls loc_80126EA, the same wrapper pattern as its neighbours
+    with a different constant.
+open_questions:
+- The purpose of loc_80126EA and what step 0x39 does in game are not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

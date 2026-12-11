@@ -1,0 +1,24 @@
+name: sub_80F3E7A
+address: '0x080F3E7A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_elementChargeStepB_80F3E7A. Runs one timed step of a second element
+  attack: on first entry it sets the attack element and a state value, starts a 0xA frame timer, and after
+  it expires sets the hit element to 8.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller is battle_dispatchHitElementHandler, the dispatcher that selects among element-specific
+    routines. It has the same structure as sub_80F3E48, which suggests a sibling element variant.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3E7A|aiAttack_elementChargeStepB_80F3E7A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it writes AttackElement to 4, sets the scratch object's byte at offset 0xB to
+    2, and loads a 0xA step timer. On expiry it writes HitElement to 8.
+open_questions:
+- The meaning of the byte value 2 written to the scratch object and the element identity are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

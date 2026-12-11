@@ -1,0 +1,26 @@
+name: sub_80F31EE
+address: '0x080F31EE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_moveToTargetPanelAndCharge_80F31EE. Moves the enemy onto its target
+  panel, then charges for 30 frames, highlighting the panel under it, and finally sets the hit element
+  to 0xC for the strike.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first tick it copies TargetPanelX and TargetPanelY into the object's panel fields, then
+    calls object_setCoordinatesFromPanels and object_updateCollisionPanels, and sets StepTimer to 30.
+    Later ticks increment ChargeCycles and call ai_highlightPanelUnderObject every 8 cycles, then count
+    StepTimer down and set HitElement to 0xC when it expires.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one entry in the element-dispatch table called from sub_80F3124, and its callees show
+    it moves the object to a panel and highlights that panel before the strike.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F31EE|aiAttack_moveToTargetPanelAndCharge_80F31EE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The name of the strike that follows hit element 0xC is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

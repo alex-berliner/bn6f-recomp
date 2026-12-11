@@ -1,0 +1,26 @@
+name: sub_803ECFC
+address: '0x0803ECFC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_queueMarkedBlockToRing_803ECFC. Writes a 0xFE marker halfword into a work
+  structure, then copies a 16-byte block into the send ring buffer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers are RFU link setup and transfer routines (rfu_startLinkTransfer, rfu_initWirelessSession),
+    so this function runs as part of wireless link preparation.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803ECFC|rfu_queueMarkedBlockToRing_803ECFC'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sub_803EF7C twice, stores 0xFE with strh into the first returned address, then calls
+    copyIntoRingSlot with size 0x10 on the second returned address. That is a marker write followed by
+    queuing a 16-byte block into the 8-slot ring.
+open_questions:
+- The description of sub_803EF7C says it returns a camera end value, but the assembly uses its return
+  value as a store address, so that description may be wrong. The meaning of the 0xFE marker and the 16-byte
+  block contents are not known.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

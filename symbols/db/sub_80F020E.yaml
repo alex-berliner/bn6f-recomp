@@ -1,0 +1,24 @@
+name: sub_80F020E
+address: '0x080F020E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchHitElementPair_80F020E. Dispatches an AI attack step by HitElement
+  index into a two-entry jump table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads HitElement, indexes a two-word table and calls the selected handler. It has
+    the same structure as sub_80F00F2 but with two entries.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is nullsub_105, a stub at the start of the AI attack jump table region,
+    which gives no further meaning.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F020E|aiAttack_dispatchHitElementPair_80F020E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Neither sub_80F0228 nor sub_80F0262 has a name or description, so the attack this dispatcher belongs
+  to is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

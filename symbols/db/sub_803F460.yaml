@@ -1,0 +1,25 @@
+name: sub_803F460
+address: '0x0803F460'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_scanSlotRingForMatch_803F460. Walks a ring of eight slots, comparing entries
+  in two parallel tables, and reports whether a matching or free slot was found.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function steps a 3-bit index (and 7 mask) over eight slots, with each slot at a 0x40 stride
+    in word_200A010 and byte_200BC70. It compares a byte at offset 1 and offset 0xd against the previous
+    slot plus one, and returns 0 on a match or 1 once the ring is exhausted.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_803F26C, which has no description here, so the exact role of the
+    scan is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F460|battle_scanSlotRingForMatch_803F460'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- What the two tables hold and what the match condition means in game terms is not clear from this code
+  alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

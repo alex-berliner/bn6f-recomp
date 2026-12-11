@@ -1,0 +1,23 @@
+name: sub_8012628
+address: '0x08012628'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_bpwrStepRunSubAttack_8012628. Runs one step of the B+power attack by passing
+  a fixed code to a shared helper.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler selects this function from its per-step jump table for the B+power
+    attack, so it is one step of that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012628|battle_bpwrStepRunSubAttack_8012628'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the constant 0x17 into r0 and tail-calls the shared routine loc_80126EA with
+    it. The meaning of the constant and of loc_80126EA is not shown.
+open_questions:
+- What the 0x17 code means and what loc_80126EA does with it. The helper has no description in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

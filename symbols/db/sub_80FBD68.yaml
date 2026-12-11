@@ -1,0 +1,23 @@
+name: sub_80FBD68
+address: '0x080FBD68'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_protoManReadDifficultyParamB_80FBD68. Reads a second difficulty-scaled value
+  for a ProtoMan attack from a different fixed table entry during attack setup.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function is the same four-instruction wrapper as its siblings. It loads a different fixed
+    data word (dword_80FBD78, value 0xC0E1014) and tail-calls sub_800FE28.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_protoManInitAttack calls it during ProtoMan attack setup, alongside the other table lookups,
+    and the callee is the difficulty tier table lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBD68|ai_protoManReadDifficultyParamB_80FBD68'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact parameter this entry supplies is unknown. The B suffix only separates it from the other wrappers.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,28 @@
+name: sub_80EE89C
+address: '0x080EE89C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_fireWoodStrikeAtPanel_80EE89C. On the flagged animation frame, finds
+  a valid target panel ahead of the attacker, spawns the strike there with the attack damage, plays a
+  sound, and sets a short step timer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Checks the 0x80 flag from sprite_getFrameParameters, then scans panels ahead with a signed offset
+    table and checks each panel against the alliance bit, which is target selection for an attack.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads oAIAttackVars_Damage, calls sub_80D981C, plays sound 0xC4, sets StepTimer to 0x14, and
+    sets HitElement to 8, which is the spawn and hand-off of the strike.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from sub_80EE840 as the second wood dispatch entry, after the windup step ai_stepWoodAttackAnim,
+    so it is the strike phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE89C|aiAttack_fireWoodStrikeAtPanel_80EE89C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of hit element 8 and the exact effect of sub_80D981C are not described in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

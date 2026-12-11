@@ -1,0 +1,25 @@
+name: sub_80EE34A
+address: '0x080EE34A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchIllusionOrChargeStep_80EE34A. Runs the current AI attack step
+  for the stored hit element across several attack types, including illusion spawning, charge shot setup
+  and waiting for an attack object to expire.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Uses oAIAttackVars_HitElement to index a five-entry word table and calls the selected handler.
+    The pattern is the same as the other attack dispatchers in this group.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Named callees include an illusion spawner, a charge shot variable setup and an expiry wait.
+    Two entries (sub_80EE406 and sub_80EE50C) have no description, so the set of attack types is only
+    partly known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE34A|aiAttack_dispatchIllusionOrChargeStep_80EE34A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80EE406 and sub_80EE50C do, and whether all five entries belong to one attack family.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

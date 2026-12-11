@@ -1,0 +1,23 @@
+name: sub_8117990
+address: '0x08117990'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_makeSpriteUnscalable_8117990. Resets a sprite''s scale counter and makes
+  the sprite unscalable, as a mode handler step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function does nothing but call sprite_clearScaleCounterAndMakeUnscalable_804668A and return,
+    so its purpose is the same as that callee.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_dispatchModeHandler_81178D8 tail-invokes one of three mode handlers based on the object's
+    mode byte, so this is one mode's handler that turns off sprite scaling.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117990|object_makeSpriteUnscalable_8117990'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- Which mode of object_dispatchModeHandler_81178D8 selects this handler is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

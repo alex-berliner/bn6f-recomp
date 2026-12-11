@@ -1,0 +1,24 @@
+name: sub_80F0728
+address: '0x080F0728'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_timedWindupThenAdvanceElement_80F0728. Plays a short timed windup animation,
+  then fires a follow-up routine and moves the attack to its next hit element.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets AttackElement to 4, sets the animation to 0x15, and loads an 8-frame
+    step timer. On later entries it counts the timer down, and when it expires it sets the animation to
+    0x10, calls sub_80F08BA, and writes 4 to HitElement.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80F070E dispatches to this routine by hit element, so it is one phase of a multi-step attack
+    state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0728|aiAttack_timedWindupThenAdvanceElement_80F0728'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What sub_80F08BA does and what the animations 0x15 and 0x10 show on screen are not given in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

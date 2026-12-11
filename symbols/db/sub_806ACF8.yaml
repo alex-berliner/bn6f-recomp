@@ -1,0 +1,35 @@
+name: sub_806ACF8
+address: '0x0806ACF8'
+kind: function
+status: probable
+summary: 'Proposed name: pavilionComp_mapHookNoop_806ACF8. Empty per-map hook for the pavilion compositor
+  that does nothing and returns'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/loader.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/loader.c
+  reproduce: git log -1 --format=%h -S'Next sub_806ACF8(' -- cport/src/game
+  result: ccf17f17d
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: PavilionComp_UnkFunction_806acc0 picks one routine from a five-entry table by map number and
+    calls it. This function is one of those table entries, and it is a bare push lr, pop pc with no body.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806ACF8|pavilionComp_mapHookNoop_806ACF8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/PavilionComp/loader.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body is only push {lr} and pop {pc}, so it changes no state. The stub is a placeholder hook
+    for a map that needs no special handling.
+  refs:
+  - cport/src/game/loader.c
+readable_c: cport/src/game/loader.c
+open_questions:
+- Which map number maps to this entry in the five-entry table is not in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)

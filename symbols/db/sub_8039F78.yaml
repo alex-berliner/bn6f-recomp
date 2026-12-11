@@ -1,0 +1,27 @@
+name: sub_8039F78
+address: '0x08039F78'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_pollLinkHandshakeTick_8039F78. Runs one frame of the wireless link handshake
+  wait: when the link status flags show a connection, it clears link state, starts the battle music and
+  sound, and moves the task state on; otherwise it shows a network script and advances the state byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function polls a wait step (t4_dispatchWaitStep), tests RFU status flags with rfu_testStatusFlags,
+    and branches. One branch plays SOUND_BATTLE_START, calls rfu_initCommStateCall, and writes a new state
+    byte to [r5,#1]. The other branch plays SOUND_UNSELECT, selects a script ID, and writes another state
+    byte.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_80399CE, and it ends by calling rfu_drawConnectedPlayerEntries, which
+    draws the connection list each frame. This fits a per-frame link-state tick.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F78|rfu_pollLinkHandshakeTick_8039F78'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact meaning of the 0x10, 0x20, and 0x80 status bits, and whether the battle start branch is a
+  link-up or a link-cancel path, is not confirmed by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

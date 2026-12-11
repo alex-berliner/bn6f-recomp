@@ -1,0 +1,24 @@
+name: sub_811BC00
+address: '0x0811BC00'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_setWindowStateIfInUse_811BC00. Writes three window fields (a halfword,
+  a halfword and a byte) into a window record, but only when the record selected by the index is marked
+  in use.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls getStructFrom2008450 with r2 as the index and returns early when the in-use
+    byte is zero. Otherwise it stores r0 at +0x0E, r3 at +0x18 and r1 at +0x09 of the returned record.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_loadSelectedEntry uses it to load a halfword into slot 9, and battleSetSelectedWindow
+    uses it to set or clear a window state by window ID, so it updates per-window state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BC00|battle_setWindowStateIfInUse_811BC00'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm35.s'
+open_questions:
+- The exact meaning of the record fields at +0x09, +0x0E and +0x18 is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

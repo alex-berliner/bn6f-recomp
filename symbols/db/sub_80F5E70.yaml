@@ -1,0 +1,24 @@
+name: sub_80F5E70
+address: '0x080F5E70'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_commitFuturePanelMove_80F5E70. Counts down a step timer, then moves
+  the object onto its future panel, releases the old panel reservation, and refreshes its position and
+  collision.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the StepTimer reaches zero, the code copies FuturePanelX and FuturePanelY into PanelX and
+    PanelY, which is a panel move commit.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callees release the reserved panel, recompute pixel coordinates from panels, and sync collision.
+    Together they complete a move to a new panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E70|aiAttack_commitFuturePanelMove_80F5E70'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact meaning of the HitElement value 8 set at the end is not clear from this function alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

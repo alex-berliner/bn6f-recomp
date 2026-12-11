@@ -1,0 +1,25 @@
+name: sub_80C3758
+address: '0x080C3758'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initOnAllyPanel_80C3758. Sets up a battle object''s sprite and facing,
+  places it on the ally panel, starts its timer and sound, then moves it to the update state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t1_0x4d_80C3734 runs one of three handlers chosen by CurState, described as an init-style routine,
+    and this function is the one that sets CurState to the update state at its end, which fits an init
+    step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3758|battleObject_initOnAllyPanel_80C3758'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a sprite and animation, clears the animation indices, sets the object flags,
+    calls object_teleportToAllyPanel, sets a 0x28 timer, plays sound effect 0x117, and sets the state
+    to CUR_STATE_UPDATE before running the phase handler once.
+open_questions:
+- The exact sprite (0x4c, from the sprite key) and the sound effect identity are not named in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

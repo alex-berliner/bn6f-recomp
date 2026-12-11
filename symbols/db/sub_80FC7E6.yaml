@@ -1,0 +1,25 @@
+name: sub_80FC7E6
+address: '0x080FC7E6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80FC7E6. Runs the attack step handler chosen
+  by the current hit element value, using a jump table of six handlers.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the HitElement byte from the AI attack variables, uses it as an index into a table
+    of handler pointers, and calls the selected handler with a blx-style call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callees are all attack state handlers (charge, thrust, wait timeout, step timer, and the
+    start and move handlers). Its caller sub_80FB886 is only given as a reference, so the wider dispatch
+    is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC7E6|aiAttack_dispatchHitElementHandler_80FC7E6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which attack each hit element value stands for is not stated in the context, and sub_80FC86C has no
+  description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,29 @@
+name: sub_80C4A6C
+address: '0x080C4A6C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_flashWhiteAndDespawn_80C4A6C. Plays the exit sound, removes the
+  related object, flashes the sprite white for 30 frames, then ends the object''s current action.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry (PhaseInitialized is zero) it calls battle_objectCleanup on the related object,
+    sets the timer to 0x1E, plays two sound effects, and sets PhaseInitialized to 4. Each later frame
+    it decrements the timer and calls sprite_forceWhitePalette while the timer is positive.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer runs out it sets CurAction to 4 and clears the phase field, which ends the action.
+    The white palette flash and the timed exit match a despawn effect.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateObjByCurAction dispatches on CurAction and kills the related object when the action
+    is 1, which fits this routine doing the removal and flash for that action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C4A6C|battleObject_flashWhiteAndDespawn_80C4A6C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The exact action number this routine is reached from is not confirmed by the caller alone, and the sound
+  IDs are not named.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

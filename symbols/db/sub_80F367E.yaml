@@ -1,0 +1,26 @@
+name: sub_80F367E
+address: '0x080F367E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_tickDurationOrExit_80F367E. Per-frame step of an AI attack: on first
+  entry it sets the attack element and loads the duration timer, then counts the timer down and ends the
+  attack when it runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the attack element byte is zero, the code sets it to 4, clears the animation byte and copies
+    the attack duration into the step timer. Otherwise it decrements the step timer and returns while
+    the timer is positive.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only callee with a meaning, object_exitAttackState, is described as ending the current AI
+    attack, which matches the timer-expiry branch. The caller sub_80F3428 is unnamed, so the exact attack
+    it drives is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F367E|aiAttack_tickDurationOrExit_80F367E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Which attack type calls this step through sub_80F3428, and what the element value 4 stands for.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

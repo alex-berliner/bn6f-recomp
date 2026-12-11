@@ -1,0 +1,24 @@
+name: sub_80E3D90
+address: '0x080E3D90'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_initSpriteAndUpdateState_80E3D90. Sets up a battle object''s sprite,
+  animation, palette and flip from its parameters, clears its HP and switches it to the update state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads a table entry from Param1, loads the sprite with sprite_load, sets the animation and
+    palette, applies flip from Param2, sets a flag bit, zeroes HP, and writes CUR_STATE_UPDATE to the
+    current state field before calling battle_objectRunState.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller t4_0x31_80E3D68 is a per-frame updater for a battle object. The function is
+    a one-time setup that prepares the object before that updater runs, which fits the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3D90|battleObject_initSpriteAndUpdateState_80E3D90'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The contents of the table at byte_80E3D44 and the exact trigger for this setup are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

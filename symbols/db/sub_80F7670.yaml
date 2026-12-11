@@ -1,0 +1,25 @@
+name: sub_80F7670
+address: '0x080F7670'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiSpoutMan_dispatchScriptStep_80F7670. Looks up the AI script id in a small jump
+  table and runs the matching SpoutMan AI step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads oAIState_ScriptId from the AI data, indexes a pointer table with it, and
+    calls the selected routine through a blx-style call. The only entry shown is sub_80F7690.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee sub_80F7690 is described as a SpoutMan AI step, so this function is the per-frame
+    dispatcher that selects that step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7670|aiSpoutMan_dispatchScriptStep_80F7670'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller battle_spawnBlockerIfPanelAheadSolid is about blocking panels and seems unrelated to script
+  dispatch, so the link between them is unclear. The full jump table may hold more entries than the one
+  shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_803C302
+address: '0x0803C302'
+kind: function
+status: hypothesis
+summary: 'Proposed name: submenu_orRowStyleFlagBits_803C302. Sets bits in the menu row style flag halfword
+  by OR-ing the given bit mask into it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a pointer to the menu state block eS200A290, then ORs r0 into the halfword at offset
+    0x20 and stores it back. It only sets bits and never clears them.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_setRowStyleFlag sets or clears a per-row bit in a 4-bit menu-state flag. This routine
+    is the set half of that operation, which fits the caller's use of it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C302|submenu_orRowStyleFlagBits_803C302'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The caller also clears bits, so a separate clear routine presumably exists. Whether the flag is exactly
+  the 4-bit row style field is inferred from the caller's description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

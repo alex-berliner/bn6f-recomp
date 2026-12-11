@@ -1,0 +1,28 @@
+name: sub_80D3946
+address: '0x080D3946'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickTimedLifespanStep_80D3946. Counts down an object''s lifespan,
+  switches its animation at set frames, toggles its collision region on a secondary timer, and destroys
+  it when the timer runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The Timer field counts down each frame. It sets CurAnim to 1 when Timer equals Param1 minus
+    6, and to 2 when Timer equals 8. Timer2 reloads from Param2 and sets collision region 2 when it expires.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When Timer hits zero, the code clears the collision region, clears flag 0x2 and sets CUR_STATE_DESTROY,
+    which is the same teardown pattern used by the destroy routines.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_updateBattleTick runs it as part of a per-frame battle object update, and the callee
+    names show it both toggles and clears collision regions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3946|battleObject_tickTimedLifespanStep_80D3946'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the animation frame values and the Param1 and Param2 fields represent for the specific object type.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

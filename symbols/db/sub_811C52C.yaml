@@ -1,0 +1,23 @@
+name: sub_811C52C
+address: '0x0811C52C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_tickWhenFlag2Set_811C52C. Runs the sub-handler only when bit 2 of the
+  sprite flag byte is set.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the flag byte at [r5], tests it against the mask 2, and calls sub_811C654 only if that
+    bit is set. Otherwise it returns.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_811C4E8 selects this function as the handler for state 1, so it is a state-specific step
+    that is gated by a flag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C52C|sprite_tickWhenFlag2Set_811C52C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- What sub_811C654 does and what the bit 2 flag means in game terms are not known from the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

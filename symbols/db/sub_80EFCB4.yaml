@@ -1,0 +1,24 @@
+name: sub_80EFCB4
+address: '0x080EFCB4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchElementAttackEndStep_80EFCB4. Calls an element-selected attack step,
+  either sub_80EFCD8 or the attack end timer, then marks a linked scratch object with state 2.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It uses the same HitElement table dispatch as sub_80EFC1C, with sub_80EFCD8 and ai_attackEndTimerTick
+    as the two entries. After the call it writes 2 to halfword offset 0x20 of oAIAttackVars_ScratchVar
+    when that pointer is not null.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is nullsub_105, the same empty jumptable stub that calls sub_80EFC1C, so the
+    two functions are probably paired as start and end steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFCB4|ai_dispatchElementAttackEndStep_80EFCB4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the object at ScratchVar is and what state value 2 signals to it.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

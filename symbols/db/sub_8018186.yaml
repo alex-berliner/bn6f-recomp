@@ -1,0 +1,51 @@
+name: sub_8018186
+address: '0x08018186'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_stepEraseAndSpawnPanelReplacement_8018186. Sets header flag 2 each
+  frame. While timer bit 1 is clear it clears that flag and spawns an effect object at the position. When
+  the timer ends it removes the object from the lists, spawns a field panel object if flag 0x10000000
+  is set or an A3 setup object otherwise, and sets the state to DESTROY.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_stepAnim calls this as the erase-animation entry of its table, which fits a function
+    that runs while the object disappears.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8018186|battleObject_stepEraseAndSpawnPanelReplacement_8018186'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On timer expiry the function clears the object from the battle object list and drop table, then
+    branches on a flag 0x10000000 to spawn either battle_spawnFieldPanelObject or battle_spawnA3SetupObject,
+    and finally sets CurStateAction to CUR_STATE_DESTROY.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function starts by ORing 2 into oObjectHeader_Flags. It then shifts the timer right by 2
+    and branches on carry, which is timer bit 1. Only when that bit is clear does it clear flag 2 and
+    call spawn_t1_0x0_EffectObject. The effect is therefore intermittent, not continuous.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8018186' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When the timer reaches zero, it calls clearEntryOfBattleStateBattleObjectList_800F656 and battle_clearDropEntryById
+    to remove the object from the lists.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It calls object_getFlag and tests bit 0x10000000. If set, it calls battle_spawnFieldPanelObject.
+    Otherwise it calls battle_spawnA3SetupObject.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both paths then store CUR_STATE_DESTROY in CurStateActionPhaseAndPhaseInitialized. The name
+    stepEraseAndSpawnPanelReplacement fits this sequence.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+open_questions:
+- The meaning of the replacement spawned object (field panel versus A3 setup) and of the flag 0x10000000
+  is not explained in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

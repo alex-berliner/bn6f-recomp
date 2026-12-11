@@ -1,0 +1,26 @@
+name: sub_808999C
+address: '0x0808999C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_resolveChipLockoutEffect_808999C. Waits for the chip lockout timer
+  to run out, then applies a queued scenario effect as damage to the current navi or resets the object
+  to its next state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The dispatcher battleObject_runUpdateJumpTable_80895A8 selects this handler by the object's
+    1-byte state, so it is one state of a per-object state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808999C|battleObject_resolveChipLockoutEffect_808999C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_tickChipLockout_8089CB4 and only continues when the lockout has expired. It
+    then pops a scenario effect entry and calls ow_dealDamageToCurrentNavi if one exists, otherwise it
+    clears the effect flag and sets state 0x54 with a 0x1E lockout reload.
+open_questions:
+- The exact meaning of state 0x54 and whether the 0x1E reload is a fixed post-effect delay are not shown
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

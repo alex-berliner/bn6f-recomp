@@ -1,9 +1,9 @@
 name: snakearmAI_8115074
 address: '0x08115074'
 kind: function
-status: hypothesis
-summary: When the object's SNAKEARM_EV_1 extra byte is set, clears it, claims a battle status list slot, makes the
-  object visible, and calls the blind visual routine.
+status: probable
+summary: If the object's SNAKEARM_EV_1 extra byte is set, clears it, claims a battle status list slot,
+  sets the visible flag, and calls the blind visual routine.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -16,6 +16,20 @@ evidence:
     the snake arm's update logic on each pass.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_8115074' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine loads the SNAKEARM_EV_1 byte from the object's extra vars and returns early if it
+    is zero. Otherwise it stores zero back into that byte, which clears it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_8115074' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It calls battle_statusListClaimSlot_801DC7C with arguments 0 and 0, then ORs OBJECT_FLAG_VISIBLE
+    into the object's flags byte.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It ends by calling blindVisualHandledHere_8016934 before returning. The argument values for
+    the status claim are not shown here, so their meaning is not confirmed by this code alone.
 open_questions:
 - What sets SNAKEARM_EV_1 and what the zero arguments to sub_801DC7C select are not known from the context. The
   exact game event that the visibility change represents is also unclear.
@@ -26,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

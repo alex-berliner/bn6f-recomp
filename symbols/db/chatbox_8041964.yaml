@@ -1,9 +1,10 @@
 name: chatbox_8041964
 address: '0x08041964'
 kind: function
-status: hypothesis
-summary: Checks a run of event flags and uses the result to choose one of two work-area script slots, then starts
-  that text script if it is set.
+status: probable
+summary: Tests a run of six event flags with TestEventFlagRange. It picks work-area slot offset 2 or 3
+  from the result, then starts that text script with chatbox_config_80408D0 if the slot is not 0xff. If
+  the slot is empty, it advances r4 by 4 and returns.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -16,6 +17,22 @@ evidence:
   detail: The function calls TestEventFlagRange with a count of 6. If the result is nonzero, it uses slot offset
     2. Otherwise it uses slot offset 3. If the byte at that slot is not 0xff, it calls chatbox_config_80408D0 and
     returns 1. If the byte is 0xff, it advances the pointer by 4 and returns 1.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code sets r1 and r2 to 6 and calls TestEventFlagRange, then branches on the result. A nonzero
+    result sets r2 to 2 and a zero result sets r2 to 3. This is the two-slot choice the summary describes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041964' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'It loads the byte at r4 plus r2. If that byte is not 0xff, it calls chatbox_config_80408D0
+    with that byte as the script ID and returns 1. Otherwise it runs add r4, #4 and returns 1, which matches
+    the skip behaviour in the summary.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: TestEventFlagRange and chatbox_config_80408D0 are both confirmed, and chatbox_EF_checkflag is
+    confirmed as the caller. The first argument to TestEventFlagRange is whatever r0 already holds, since
+    mov r0, r0 is a no-op, so the start flag is not shown here. The bne relies on flags left by the callee.
 open_questions:
 - The first argument to TestEventFlagRange is not set in this snippet (the instruction is a no-op move), so the
   starting flag and its meaning are unknown. The polarity of the branch is also only inferred from the bne instruction.
@@ -26,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
+  tool: tools/name_data.py promote-functions

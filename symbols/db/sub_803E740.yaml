@@ -1,0 +1,28 @@
+name: sub_803E740
+address: '0x0803E740'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_scanSlotsAndCountdown_803E740. Scans link player slots for the 0x62 ready
+  marker and counts down a wait timer when the slot timer is enabled.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loops over a count in r7, calls sub_803E78C on each slot index, and compares the halfword at
+    the slot entry against 0x62, matching the marker that e_checkLinkStateTable uses for found players.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first pass it sets a done byte at [r6,#8], and on later passes it decrements a halfword
+    counter at [r6,#0xc] toward zero, which reads as a countdown.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_803E200, and it calls sub_803E78C, which the link functions link_syncInputs
+    and e_checkLinkStateTable also use, so the link subsystem is the likely context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E740|link_scanSlotsAndCountdown_803E740'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+open_questions:
+- The exact purpose of the countdown in [r6,#0xc] and the meaning of the done byte at [r6,#8] are not
+  shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

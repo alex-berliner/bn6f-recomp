@@ -1,0 +1,23 @@
+name: sub_80A7AD4
+address: '0x080A7AD4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_beastSpStep_clearByteAndFinish_80A7AD4. Clears a state byte through r6
+  and reports the Beast-Out step as finished.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_beastSpStepper_80A7912 runs per-action Beast-Out sub-handlers, and this function is one
+    of those steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7AD4|battle_beastSpStep_clearByteAndFinish_80A7AD4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It stores zero through storeByteAt_r6_80A7B9E and then returns 1, which looks like a clear-then-done
+    result for the stepper loop.
+open_questions:
+- What the byte at r6 represents and whether the returned 1 means done or means advance to the next step.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

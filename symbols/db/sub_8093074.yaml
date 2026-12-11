@@ -2,7 +2,8 @@ name: sub_8093074
 address: '0x08093074'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: groundmanMinigame_startMotionToTileAhead_8093074. Code label at the start of
+  a routine; no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,22 @@ evidence:
   date: '2026-12-11'
   detail: 6 reference lines name it, from sub_8093054, loc_80930DC, sub_8092F64, groundman_step_ahead_of_player.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093074' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine gets the player's grid index and facing direction, steps one tile forward with grid_stepPackedTileCoordsInDirection,
+    stores the result through r7, then converts both tiles to map coordinates and passes them to sub_809323A
+    with step count 0xA.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_8093054 and the label loc_80930DC inside sub_80930A4 fall in the same GroundMan
+    minigame data region, consistent with a per-step movement helper.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093074|groundmanMinigame_startMotionToTileAhead_8093074'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
 - What sub_8093074 does; its entry would settle this label.

@@ -1,0 +1,30 @@
+name: sub_80E9164
+address: '0x080E9164'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnFrontPanelLinkedIfClear_80E9164. On its first phase, checks
+  the panel in front of the object and, if no blocking panel flags are set, spawns a linked sub-type 0x32
+  object there; otherwise or later it ends the action.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from sub_80E9140, which is a referrer with no description, so the caller gives little
+    extra context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9164|battleObject_spawnFrontPanelLinkedIfClear_80E9164'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first phase it looks up the front panel with object_getFrontDirection and object_getPanelParameters,
+    tests the flags against mask 0xF800010, and when clear calls battle_spawnLinkedSubType32Object and
+    sets PhaseInitialized to 4.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the flags are set, or on a later phase when ExtraVars+4 is zero, it sets CurAction to 0xC
+    and resets the phase word, which ends the action.
+open_questions:
+- What the 0x32 sub-type object is in game terms, and what the mask 0xF800010 panel flags mean, are not
+  shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_80F5B84
+address: '0x080F5B84'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ai_dispatchMoveAttackStep_80F5B84. Runs the current movement-to-attack substep
+  (dash, arrive, or pause then attack) chosen by the hit element index.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads oAIAttackVars_HitElement, indexes a three-entry jump table, and calls the
+    selected handler through a register branch.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The three callees are a dash to target, an arrival step and a pause before attacking, which
+    together form the approach part of an attack. ai_spawnIllusionOfSelf is the only listed caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5B84|ai_dispatchMoveAttackStep_80F5B84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- Whether this dispatcher is used only for the illusion entity or for other enemy attacks is not shown
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

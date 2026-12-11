@@ -1,0 +1,26 @@
+name: sub_811FDB8
+address: '0x0811FDB8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_takeFolderChipsMatchingCodes_811FDB8. Walks the chip folder slots of the
+  toolkit, looks up each chip''s code bytes, and takes matching chip copies from the pack, returning 1
+  when a slot fails the check.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_initChipSelectFromOverlay_8133228 calls it while building the chip pack for the chip-select
+    screen, so it works on the folder and pack data used there.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811FDB8|battle_takeFolderChipsMatchingCodes_811FDB8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: For each 9-bit chip ID taken from the folder slots, it searches the chip's code bytes for the
+    slot code, then calls TakeChips with a count of 1. The return value is 1 on a failed search and 0
+    otherwise.
+open_questions:
+- Whether this is a folder validation step or a deliberate removal, and what the caller does with the
+  return value, is not visible in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

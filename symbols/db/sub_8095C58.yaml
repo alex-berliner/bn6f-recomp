@@ -2,7 +2,8 @@ name: sub_8095C58
 address: '0x08095C58'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: cutscene_loadObjectTableEntry1C_8095C58. Code label at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,21 @@ evidence:
   date: '2026-12-11'
   detail: 5 reference lines name it, from cutscenescript_8095C0F, sub_8095B0C, set_object_table_entry.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095C58' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The routine loads index 0x1C into r0, calls getIndexed20ByteTableEntry_80355DE, stores the
+    returned pointer at [r5, #0x34], and returns zero.'
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8095C0F, a cutscene script that moves and hides the player and warps, uses this
+    routine. It is a cutscene setup helper for object data.
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095C58|cutscene_loadObjectTableEntry1C_8095C58'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 open_questions:
 - What sub_8095C58 does; its entry would settle this label.

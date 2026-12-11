@@ -1,0 +1,29 @@
+name: sub_80F3EC6
+address: '0x080F3EC6'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_runHitElementStepTable_80F3EC6. Dispatches the current hit element step
+  through a six-entry jump table, calling the matching attack step routine.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the byte HitElement from the AI attack vars, uses it as an index into a table of six
+    routine pointers, and calls the selected one.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table entries include ai_attackCheckRow, ai_tryStepTowardTargetRow, and ai_woodAttackChargeTick,
+    all of which are attack step routines, so the table is a per-hit-element step dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The listed caller is ai_highlightPanelUnderObject, which is a panel highlight routine. That
+    link is unexpected and may be a misattribution, so the attack-dispatch reading relies mainly on the
+    callees.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3EC6|aiAttack_runHitElementStepTable_80F3EC6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The caller link to ai_highlightPanelUnderObject does not fit an attack dispatcher, so the true caller
+  and the purpose of the two unnamed table entries (sub_80F3FB0, sub_80F4008, sub_80F40B4) are still unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

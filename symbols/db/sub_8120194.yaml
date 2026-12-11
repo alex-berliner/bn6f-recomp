@@ -1,0 +1,23 @@
+name: sub_8120194
+address: '0x08120194'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_renderChipPackNameRows_8120194. Writes the chip name text for each pack
+  row into the tile buffers, filling blank rows with zero tiles when a slot is empty.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_renderChipPackScreenTilemap calls it as one of the sections that fill the chip pack screen
+    tilemap buffers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120194|battle_renderChipPackNameRows_8120194'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm34.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loops over rows, and for each row either clears 0x20 bytes with WordFill when the slot is
+    empty or looks up a name string from the chip name text tables and encodes it with text_encodeStringToTileIndexPairs_81202B4.
+open_questions:
+- The exact meaning of the row argument and of the flag bits in the 0x1C field is not stated in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

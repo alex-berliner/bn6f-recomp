@@ -1,0 +1,24 @@
+name: sub_8004CAE
+address: '0x08004CAE'
+kind: function
+status: hypothesis
+summary: 'Proposed name: text_writeControlCodeFive_8004CAE. Writes a control code value of 5 into the
+  output stream and reduces a stack-held remaining count by 4.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It stores the halfword 5 at [r1] and advances r1 by 2, which is the pattern of emitting a single
+    token into an output stream. It also subtracts 4 from a counter kept at sp+0x1c and clears r4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed referrer is sub_80049FC, which also refers to the neighbouring sub_8004CBE,
+    so it is part of the same formatting path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CAE|text_writeControlCodeFive_8004CAE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+open_questions:
+- The meaning of the code 5 and the stack counter is not clear from this context alone. The name could
+  be wrong if the token is a different kind of command.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_80E8B44
+address: '0x080E8B44'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchTimeFreezePhase_80E8B44. Runs the time-freeze phase handler
+  for the object''s current phase, choosing between a phase setup, a phase step and a timer wait.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function indexes a three-entry jump table with the object's CurPhase byte and calls the
+    matching handler. The entries are sub_80E8B64, sub_80E8B70 and battle_waitTimerThenSetPhase4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80E8B20, the time-freeze action dispatcher, so it is the second level
+    of the same time-freeze state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8B44|battleObject_dispatchTimeFreezePhase_80E8B44'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The purpose of sub_80E8B70 is unknown, and the phase numbers are not described in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

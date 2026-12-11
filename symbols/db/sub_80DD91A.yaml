@@ -1,0 +1,23 @@
+name: sub_80DD91A
+address: '0x080DD91A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_spawnBaseInitialized_80DD91A. Spawns a new type 3 battle object
+  and fills in its base fields if the spawn succeeds.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function passes constant 0xC2 to object_spawnType3, then checks the result flag and calls
+    BasicBattleObjectInitialize only when the spawn succeeded.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80DD930 calls it and then edits the returned object's flag byte, so it acts as a spawn helper
+    that returns the new object pointer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD91A|battleObject_spawnBaseInitialized_80DD91A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- What the 0xC2 spawn type stands for in game terms is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

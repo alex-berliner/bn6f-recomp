@@ -1,0 +1,24 @@
+name: sub_811020E
+address: '0x0811020E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_squaredDistanceToPoint_811020E. Returns the squared distance between a
+  point and a stored target position'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function subtracts the stored X and Y from the input coordinates in r0 and r1, squares each
+    difference with mul, and adds the two results. This is a squared Euclidean distance with no square
+    root.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dead_811019C scans battle object entries and keeps the best one, which matches a nearest-object
+    search that compares squared distances.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811020E|battle_squaredDistanceToPoint_811020E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The exact units of the inputs and whether the target at r3 is always a battle object are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

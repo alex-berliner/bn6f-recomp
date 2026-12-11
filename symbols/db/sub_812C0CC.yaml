@@ -1,0 +1,24 @@
+name: sub_812C0CC
+address: '0x0812C0CC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: camera_dispatchEndStateStep_812C0CC. Runs the camera end-state handler selected
+  by the state byte at r5+3, using a small jump table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads the byte at r5+3, indexes a three-entry pointer table, and calls the chosen handler. The
+    table holds sub_812C0EC, camera_initEndFromLinkState and sub_812C140.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: e_recvQueueEntries calls it on a bit flag after setting its state to 6, so it is one step of
+    a camera state machine. camera_initEndFromLinkState is the second table entry, which fits the camera
+    prefix.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C0CC|camera_dispatchEndStateStep_812C0CC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+open_questions:
+- The exact meaning of each table index and which state values are used are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

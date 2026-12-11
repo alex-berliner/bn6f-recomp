@@ -2,7 +2,8 @@ name: sub_809323A
 address: '0x0809323A'
 kind: function
 status: hypothesis
-summary: Code label at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: motion_setupLinearVelocity_809323A. Code label at the start of a routine; no
+  meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,6 +19,21 @@ evidence:
   detail: 16 reference lines name it, from sub_8092EC4, sub_8092FD2, sub_8093074, loc_8093100, sub_809319C,
     call_ConvertGroundmanMinigameGridCoordsToMapCoords, ....
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809323A' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine subtracts start from target on each axis, divides by the step count using BIOS Div
+    (svc 6), and stores the quotients at motion+4 and motion+8 before calling sub_80931FA.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers include sub_8093074, which passes a tile-to-tile target and a step count of 0xA,
+    so the routine is used to set up a stepped movement.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809323A|motion_setupLinearVelocity_809323A'
+    bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
 - What sub_809323A does; its entry would settle this label.

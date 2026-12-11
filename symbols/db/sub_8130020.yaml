@@ -1,0 +1,26 @@
+name: sub_8130020
+address: '0x08130020'
+kind: function
+status: hypothesis
+summary: 'Proposed name: npc_resetCodePuzzleState_8130020. Resets the state of the two-part code-entry
+  puzzle: clears its counters, hides the chatbox, and sets the entry value and sprite attributes back
+  to their starting values.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_verifyCodePuzzleEntry handles each pick in the code-entry puzzle, so a routine that clears
+    puzzle fields and hides the chatbox fits a reset or setup step for that puzzle.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130020|npc_resetCodePuzzleState_8130020'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It zeroes several fields of the NPC object (offsets 0x26, 0x15, 0x03 and the 0x08 word), writes
+    0x10 to offset 0x02, hides the chatbox, and reapplies OAM attributes, which reads as returning the
+    object to an idle start state.
+open_questions:
+- The exact puzzle stage that calls this routine is not shown, so whether it runs at start, on failure,
+  or on success is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

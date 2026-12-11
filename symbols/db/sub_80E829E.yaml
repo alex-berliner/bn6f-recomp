@@ -1,0 +1,24 @@
+name: sub_80E829E
+address: '0x080E829E'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_tickPeriodicDamageUnlessStopped_80E829E. Runs the current phase
+  handler of a periodic damage object, but only when time is not stopped.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls battle_isTimeStop and returns early if it is nonzero. Otherwise it indexes
+    a table by the object's CurPhase and calls the handler found there.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The phase table holds battle_stateInitPeriodicElementDamage and battle_statePeriodicElementDamage.
+    Its caller sub_80E8288 sets the object to the update state and then calls it, so it is the per-frame
+    tick for periodic element damage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E829E|battleObject_tickPeriodicDamageUnlessStopped_80E829E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The phase numbering of the table beyond the two listed handlers is not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

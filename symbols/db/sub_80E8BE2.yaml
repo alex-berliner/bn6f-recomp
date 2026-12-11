@@ -1,0 +1,27 @@
+name: sub_80E8BE2
+address: '0x080E8BE2'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_setPanelEffectFlagForElement_80E8BE2. Marks a panel-effect target
+  with the effect flag, using the object''s element and a saved position offset.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The only callee, battle_setObjectFlag10Param24, marks an object found by lookup with flag 0x10
+    and sets its Param2 to 4. The function prepares the lookup arguments for that call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E8B70 calls this function on the odd-timer steps of the panel-effect spread. The argument
+    it passes is the timer parity, which suggests it applies the effect to one panel per step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8BE2|battleObject_setPanelEffectFlagForElement_80E8BE2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the object's element byte, the Z16Save offset and a fixed 0x780000 value, and passes
+    them along. The element argument is what makes the name specific to the element.
+open_questions:
+- The exact meaning of the 0x780000 constant and of the lookup offset is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,30 @@
+name: sub_80FB424
+address: '0x080FB424'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_chooseAndReserveTargetPanel_80FB424. On its first run, picks a target
+  panel through the panel choose callback, reserves that panel for this object, and starts the move-in
+  step, or sets a fallback timer if no panel is found.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code checks object_canMove, calls a callback from oAIAttackVars_PanelChooseCallback with
+    the target object, stores the returned panel into FuturePanelX and FuturePanelY, and calls object_reservePanel.
+    It then sets CANNOT_SLIDE, CurAnim 4, and a 4-frame step timer.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The failure path sets AttackDuration to 0x50 and HitElement to 0x14. The later non-zero AttackElement
+    path counts down the step timer, which matches a short wait before the next phase.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80FB3F8 calls this function through the HitElement table, so it is the first phase that
+    selects a panel before the commit and charge phases run.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB424|aiAttack_chooseAndReserveTargetPanel_80FB424'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+open_questions:
+- The meaning of the panel choose callback and the table at byte_80FB484 is not shown in the context,
+  so the exact panel rule is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

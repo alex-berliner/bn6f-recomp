@@ -1,0 +1,28 @@
+name: sub_80F09B8
+address: '0x080F09B8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_80F09B8. Runs the per-frame step handler for
+  the current attack, chosen from a table indexed by the attack''s hit element value.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the byte oAIAttackVars_HitElement, uses it as an offset into a four-entry pointer table,
+    and calls the selected routine through a register branch. The table entries are sub_80F09DC, sub_80F0A7A,
+    ai_commitMoveStep and battle_aiAttackChargeWaitTick.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: playerObject_update_80EA484 is the per-frame player update that runs the current attack action,
+    and it refers to this function. That fits a dispatcher for the attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F09B8|aiAttack_dispatchHitElementStep_80F09B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The naming pattern matches the existing project function ai_attackDispatchHitElementStep_81120E4,
+    which suggests the same kind of hit element dispatch.
+open_questions:
+- The two unnamed table targets sub_80F0A7A and the meaning of each hit element index are not in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,30 @@
+name: sub_811D0EC
+address: '0x0811D0EC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_tickDelayThenInitSprite_811D0EC. Counts down a delay on the object, then
+  sets up its GUI sprite with animation 0 and no shadow, and advances the object state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function decrements the byte at [r5,#0xc] and returns early while it is nonzero. When it
+    reaches zero, it runs the sprite setup calls in sequence, then reloads the countdown with 0x1E and
+    writes 8 to the state byte at [r5,#9].
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The setup calls are initGuiSprite with id 0x8a, sprite_setAnimation with 0, sprite_loadAnimationData,
+    sprite_noShadow, sprite_setPriority with 2, and sprite_setSubRecordFieldA with 3. Together they initialize
+    the sprite once the delay expires.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_811D0AC, which has no description, so the wider role of this step
+    in the object's flow is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D0EC|object_tickDelayThenInitSprite_811D0EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+open_questions:
+- The meaning of GUI sprite 0x8a and the role of sub_811D0AC are not known from this context, so the exact
+  purpose of the delay is unclear.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
