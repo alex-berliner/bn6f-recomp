@@ -1,0 +1,28 @@
+name: AI_EXTRA_DAMAGE_DEFAULT
+address: '0x14'
+kind: constant
+status: hypothesis
+summary: Resets the extra damage to its default of 20 when the attack variables are initialized or reset, in both
+  AI and non-AI attack setup. (the value 0x14 of field:AIAttackVars.ExtraDamage).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x14 into a register right before it touches AIAttackVars.ExtraDamage, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_ExtraDamage\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(20|0x14)$'
+  result: 7 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x14 for field:AIAttackVars.ExtraDamage: init_ai_attack_vars, init_attack_vars, init_attack_vars_sub_8011ED0,
+    reset_ai_attack_vars, init_ai_attack_vars_sub_8011F10. Resets the extra damage to its default of 20 when the
+    attack variables are initialized or reset, in both AI and non-AI attack setup.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant AI_EXTRA_DAMAGE_DEFAULT = 0x14 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

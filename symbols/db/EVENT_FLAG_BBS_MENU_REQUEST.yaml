@@ -1,0 +1,20 @@
+name: EVENT_FLAG_BBS_MENU_REQUEST
+address: '0x3a'
+kind: constant
+status: hypothesis
+summary: Pending request flag consumed when the BBS menu is opened, so the open request is not repeated. (the value
+  0x3a of arg:ClearEventFlagFromImmediate#1).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x3a for arg:ClearEventFlagFromImmediate#1: open_req_bbs_menu. Pending request flag
+    consumed when the BBS menu is opened, so the open request is not repeated.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant EVENT_FLAG_BBS_MENU_REQUEST = 0x3a in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

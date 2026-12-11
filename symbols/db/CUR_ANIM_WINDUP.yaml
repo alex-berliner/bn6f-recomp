@@ -1,0 +1,27 @@
+name: CUR_ANIM_WINDUP
+address: '0x9'
+kind: constant
+status: hypothesis
+summary: The object winds up before an attack or reacts with a flinch, and the game meaning differs by object (windup
+  for attacks, flinch for hit reactions). (the value 0x9 of field:BattleObject.CurAnim).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x9 into a register right before it touches BattleObject.CurAnim, so this value is
+    stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_CurAnim\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(9|0x9)$'
+  result: 8 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x9 for field:BattleObject.CurAnim: init_panel_mover, flinch_step, ai_attack_step_sub_80FD852,
+    ai_attack_windup_tick_sub_80FEFFA. The object winds up before an attack or reacts with a flinch, and the game
+    meaning differs by object (windup for attacks, flinch for hit reactions).'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant CUR_ANIM_WINDUP = 0x9 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

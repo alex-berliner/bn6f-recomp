@@ -1,0 +1,154 @@
+group: BattleObjectCurAnim
+prefix: CUR_ANIM_
+contexts:
+- field:BattleObject.CurAnim
+constants:
+- name: CUR_ANIM_SETTLE
+  value: 2
+  status: hypothesis
+  summary: The object has finished its movement or effect (arriving, recovering, vanishing, landing, or being destroyed)
+    and holds a settled pose.
+  uses:
+  - rush_forward_arrive
+  - windRecovery_tick
+  - white_flash_vanish
+  - begin_destruction_sequence
+  - jump_land_init
+- name: CUR_ANIM_ANIM_WAIT
+  value: 3
+  status: hypothesis
+  summary: The object waits for its current animation to play through before the next step runs (in the falling,
+    timed-animation, and start-then-wait paths, the role differs by object).
+  uses:
+  - start_anim_then_wait
+  - update_timed_anim_action
+  - fall_if_panel_broken_phase
+  - battle_object_clamp_cur_anim
+- name: CUR_ANIM_DESPAWN
+  value: 4
+  status: hypothesis
+  summary: The object counts down a timer and is then destroyed or removed from the battle.
+  uses:
+  - delay_then_destroy
+  - update_destroy_countdown
+  - update_timed_effect
+  - countdown_then_destroy
+  - tick_despawn_timer
+- name: CUR_ANIM_ATTACK_START
+  value: 5
+  status: hypothesis
+  summary: The object begins its attack sequence (the attack type differs by object, such as a boss, a panel attack,
+    or a dimming attack).
+  uses:
+  - advance_to_phase4_spawn_attack
+  - run_phase_timer
+  - update_panel_attack
+  - boss_attack_setup
+  - dimming_attack_init
+- name: CUR_ANIM_ATTACK_STEP_WAIT
+  value: 6
+  status: hypothesis
+  summary: The object waits on an attack step timer before the attack advances to its next step.
+  uses:
+  - advance_to_phase4_spawn_attack
+  - obj_phase4_anim6_wait15
+  - tick_attack_step_timer_sub_810A50C
+  - step_timer_countdown
+- name: CUR_ANIM_CHARGE_HOLD
+  value: 7
+  status: hypothesis
+  summary: The object holds in a charging or attack-hold state for a period before the attack continues.
+  uses:
+  - plan_open_panel_attack
+  - run_phase_timer
+  - battleObject_attackVars_tickExitTimer
+  - ai_update_attack_hold_state
+  - ai_attack_step_sub_80FD822
+- name: CUR_ANIM_READY
+  value: 8
+  status: hypothesis
+  summary: The object is set up and ready, such as after an intro, before an attack windup, or once its target is
+    ready.
+  uses:
+  - wait_anim8_then_next
+  - intro_anim_phase_handler
+  - battle_restore_base_sprite
+  - attack_element_step
+  - ai_attack_step_sub_80FEFA4
+- name: CUR_ANIM_WINDUP
+  value: 9
+  status: hypothesis
+  summary: The object winds up before an attack or reacts with a flinch, and the game meaning differs by object
+    (windup for attacks, flinch for hit reactions).
+  uses:
+  - init_panel_mover
+  - flinch_step
+  - ai_attack_step_sub_80FD852
+  - ai_attack_windup_tick_sub_80FEFFA
+- name: CUR_ANIM_DELAY
+  value: 10
+  status: hypothesis
+  summary: The object pauses for a delay before its next action, such as starting an attack phase or a dash.
+  uses:
+  - delay_step
+  - attack_panel_in_front
+  - start_attack_phase_sub_80BEEA2
+  - spawn_temp_attack_delay_phase
+  - dash_move_start
+- name: CUR_ANIM_WAIT_TIMER
+  value: 15
+  status: hypothesis
+  summary: The object waits for a timer to run out and then switches to a new action.
+  uses:
+  - wait_timer_then_set_action
+  - update_linked_panel_attack
+  - wait_then_change_action_sub_80B98C4
+  - step_ai_attack
+- name: CUR_ANIM_COUNTDOWN
+  value: 16
+  status: hypothesis
+  summary: The object counts down a timer as part of a linked panel or attack sequence.
+  uses:
+  - update_linked_panel_attack
+  - count_down_attack
+- name: CUR_ANIM_STEP_BACK
+  value: 17
+  status: hypothesis
+  summary: The object steps back away from its position, usually as part of a select or attack movement.
+  uses:
+  - step_back
+  - tick_select_panel
+- name: CUR_ANIM_PANEL_MOVE
+  value: 18
+  status: hypothesis
+  summary: The object slides or moves onto a panel, such as its own panel or a crack panel before an attack.
+  uses:
+  - slide_to_own_panel
+  - init_crack_panel_attack
+  - tick_select_panel
+- name: CUR_ANIM_DASH
+  value: 19
+  status: hypothesis
+  summary: The object starts a forward dash movement, and the same state is also used for a panel type change before
+    destruction.
+  uses:
+  - start_dash
+  - set_panel_type_then_destroy
+  - attack_ai_step
+- name: CUR_ANIM_PANEL_WAIT
+  value: 20
+  status: hypothesis
+  summary: The object finds a target panel and waits there before its attack continues.
+  uses:
+  - find_panel_and_wait
+  - attack_ai_step
+  - attack_step_wait_cur_anim_14
+- name: CUR_ANIM_COLUMN_ATTACK
+  value: 21
+  status: hypothesis
+  summary: The object runs a column attack that hits a whole column of panels.
+  uses:
+  - run_column_attack_phase
+  - start_attack_sub_80F7DBA
+model: haiku
+proposed: '2026-12-11'

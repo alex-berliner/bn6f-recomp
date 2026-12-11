@@ -744,6 +744,30 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   Pilot on a scratch copy, 50 parts (battle_objectFlinchStep first; its `if (--obj->Timer == 0)` has the same object):
   all 50 whole files that changed (26 files) compile to identical objects; farm.test: 46 pass, 4 fail the same way
   before the pass. Tests: `python3 -m pytest tools/test_cast_pass.py -q`.
+- **Constants pipeline** (2026-12-11, user: magic numbers are not idiomatic; `tools/constants.py`, `tools/constants_pass.py`,
+  `batch --constants N`; the rule is in the C level scale above). Four steps, each a command:
+  1. `python3 tools/constants.py inventory` lists every magic literal of the typed functions with its context (what it
+     is assigned to or compared with: `field:BattleObject.CurAction`, also through a local that holds the field and
+     through `ST8(p + oBattleObject_CurAction, 4)`; `arg:NAME#K`; `ret:NAME`; or var/idx/scale/add/other, which are
+     counted and not named) and, for field contexts, the numbers the assembly stores or compares
+     (`mov r0, #4; strb r0, [r5, #oBattleObject_CurAction]`). Output: `build/constants-inventory.tsv`; `top N` ranks the
+     groups, `show KEY` prints every use.
+  2. Existing names first (`map`): a `struct_const` of the same field in the same struct (OBJECT_FLAG_*), or a bn6f
+     constant that starts with the field's own words (CUR_STATE_DESTROY). A name that only shares a word (GFX_ANIM_LOOP
+     for CurAnim, MOVEMENT_FLAG_* of another struct's CurAction) is not a candidate.
+  3. New names (`propose KEY...`, Claude Haiku via name_data.ask): the reply is refused unless the prefix is UPPER_SNAKE_,
+     the name is not only the digits, is not an identifier of cport/src, cport/include or bn6f.elf, the value is used in
+     that context, and a cited function really uses it there. Result: `symbols/constants/GROUP.yaml` (hypothesis).
+     `generate` turns the group files into `bn6f/constants/enums/recomp_constants.inc` (`.equiv`, constants only),
+     `cport/include/bn6f_constants.h` and one `symbols/db/NAME.yaml` per constant (kind constant, address = value,
+     assembly count with a reproduce command). `generate --check` exits 1 when a file is stale. bn6f takes the .inc on
+     `recomp-fixes`; prove the ROM: `make -C bn6f ...` prints `bn6f.gba: OK`, sha1 0676ecd4...
+  4. `batch --constants N` (`tools/constants_pass.py`, no model, like --structs): a literal becomes the one name its
+     context has; farm.py's test runs on each part first; results in `build-claude-convert/_constants/NAME`; install
+     and take-out through `claude_convert.py install|uninstall --constants`; the commit says "Constants batch".
+     `list`, `show NAME`, `check NAME...` as in struct_pass. Needs `#include "bn6f_constants.h"` in `cport/include/game.h`
+     (commit the header and the include together: the suite rsyncs tracked files only).
+  Tests: `python3 -m pytest tools/test_constants.py -q`.
 - **Struct signatures** (2026-12-11; `tools/struct_sig.py`, `batch --struct-sig N`; no model): the struct pass keeps
   `u32 p_addr` and starts the body with `T *p = G(T, p_addr);` so that no caller changes. This step changes the
   signature: the parameter is `T *p`, the conversion line goes, and the same step updates every use site, so typed
@@ -834,6 +858,7 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   | `--unwrap N` | make N typed parts call their typed callees directly (see Unwrap); no model call |
   | `--struct-sig N` | retype about N functions' `u32 p_addr` parameters to `T *p` with every caller, prototype and wrapper (see Struct signatures); no model call |
   | `--casts N` | remove casts and conversions that change nothing from N typed parts (see Cast pass); no model, the GBA object stays identical |
+  | `--constants N` | replace the literals of N typed parts by the one constant their context has (see Constants pipeline); no model, same values |
   | `--order unlock\|address` | for `--new` and `--idiomatic`: `unlock` (default) puts the functions whose conversion frees the most callers first (see Call-graph order); `address` is the old order |
   | `--new N`, `--source A.s,B.s` or `auto`, `--max-bytes 400` | convert N executed lifted-only functions; `auto` takes the sources with the most candidates first |
   | `--stock N` | install N results that passed an earlier run and were never installed (new functions first); they get farm.test's preserves check again before install |

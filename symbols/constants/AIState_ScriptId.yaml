@@ -1,0 +1,32 @@
+group: AIStateScriptId
+prefix: AI_SCRIPT_
+contexts:
+- field:AIState.ScriptId
+constants:
+- name: AI_SCRIPT_WAIT
+  value: 4
+  status: hypothesis
+  summary: 'A timed wait or phase-end step: the object idles for a while, then the next script runs (the game meaning
+    differs by object).'
+  uses:
+  - wait_then_script4
+  - tick_phase_timer
+  - init_type41_state
+- name: AI_SCRIPT_ATTACK
+  value: 8
+  status: hypothesis
+  summary: Starts the attack sequence, choosing an AI attack and aiming at a row target (the game meaning differs
+    by object).
+  uses:
+  - choose_ai_attack
+  - aim_row_target_start_attack
+  - enemy_turn_attack_step
+- name: AI_SCRIPT_MOVE
+  value: 12
+  status: hypothesis
+  summary: Selects a movement target and advances the AI substate so the object moves to its chosen panel.
+  uses:
+  - ai_select_movement_target
+  - advance_ai_substate
+model: haiku
+proposed: '2026-12-11'

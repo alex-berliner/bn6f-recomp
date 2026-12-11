@@ -1,0 +1,27 @@
+name: BATTLE_OBJ_PHASE_RUN_WAIT
+address: '0x14'
+kind: constant
+status: hypothesis
+summary: The phase entered when the object runs its wait routine, a timed hold before continuing. (the value 0x14
+  of field:BattleObject.CurPhaseAndPhaseInitialized).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x14 into a register right before it touches BattleObject.CurPhaseAndPhaseInitialized,
+    so this value is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_CurPhaseAndPhaseInitialized\b' bn6f/asm bn6f/maps
+    | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(20|0x14)$'
+  result: 4 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x14 for field:BattleObject.CurPhaseAndPhaseInitialized: run_wait_phase. The phase
+    entered when the object runs its wait routine, a timed hold before continuing.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJ_PHASE_RUN_WAIT = 0x14 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

@@ -1,0 +1,28 @@
+name: BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT
+address: '0x3c'
+kind: constant
+status: hypothesis
+summary: A sixty-frame wait, about one second, used while a sound or sound effect plays, during a volley, or before
+  a panel destroy or self-destroy. (the value 0x3c of field:BattleObject.Timer).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x3c into a register right before it touches BattleObject.Timer, so this value is stored
+    into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_Timer\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(60|0x3c)$'
+  result: 1 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x3c for field:BattleObject.Timer: play_sound_and_wait, play_sfx_and_wait, wait_60_then_destroy,
+    update_volley, check_panel_destroy. A sixty-frame wait, about one second, used while a sound or sound effect
+    plays, during a volley, or before a panel destroy or self-destroy.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT = 0x3c in bn6f/constants/enums/recomp_constants.inc and
+    cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

@@ -1,0 +1,26 @@
+name: CUR_ANIM_STEP_BACK
+address: '0x11'
+kind: constant
+status: hypothesis
+summary: The object steps back away from its position, usually as part of a select or attack movement. (the value
+  0x11 of field:BattleObject.CurAnim).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x11 into a register right before it touches BattleObject.CurAnim, so this value is
+    stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_CurAnim\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(17|0x11)$'
+  result: 26 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x11 for field:BattleObject.CurAnim: step_back, tick_select_panel. The object steps
+    back away from its position, usually as part of a select or attack movement.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant CUR_ANIM_STEP_BACK = 0x11 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

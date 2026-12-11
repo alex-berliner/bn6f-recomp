@@ -1,0 +1,25 @@
+group: AiAttackElement
+prefix: AI_ATTACK_ELEMENT_
+contexts:
+- field:AIAttackVars.AttackElement
+constants:
+- name: AI_ATTACK_ELEMENT_TIMED
+  value: 2
+  status: hypothesis
+  summary: Marks an attack phase that the attack timer update sets and later checks before continuing the timed
+    sequence.
+  uses:
+  - ai_attack_timer_update
+- name: AI_ATTACK_ELEMENT_DEFAULT
+  value: 4
+  status: hypothesis
+  summary: Resets the attack element to its neutral default when an attack starts, ticks through wind-up, exits,
+    or runs a transformation or form change step.
+  uses:
+  - ai_attack_tick
+  - run_transformation_intro_step
+  - form_change_step3
+  - ai_attack_vars_exit_state
+  - start_attack
+model: haiku
+proposed: '2026-12-11'

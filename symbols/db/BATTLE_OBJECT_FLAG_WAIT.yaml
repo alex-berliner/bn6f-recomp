@@ -1,0 +1,29 @@
+name: BATTLE_OBJECT_FLAG_WAIT
+address: '0x2'
+kind: constant
+status: hypothesis
+summary: Bit set to mark an object as waiting, for example on an animation, a panel, or a turnaround to finish;
+  in init_mirrored_object it marks the mirrored object as pending, so the exact wait differs by object type. (the
+  value 0x2 of field:BattleObject.Flags).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x2 into a register right before it touches BattleObject.Flags, so this value is stored
+    into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_Flags\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(2|0x2)$'
+  result: 0 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x2 for field:BattleObject.Flags: start_anim_then_wait, update_panel_wait, update_timed_anim_action,
+    begin_turnaround_phase, init_mirrored_object. Bit set to mark an object as waiting, for example on an animation,
+    a panel, or a turnaround to finish; in init_mirrored_object it marks the mirrored object as pending, so the
+    exact wait differs by object type.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJECT_FLAG_WAIT = 0x2 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

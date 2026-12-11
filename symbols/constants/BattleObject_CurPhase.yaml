@@ -1,0 +1,15 @@
+group: BattleObjectPhase
+prefix: BATTLE_OBJECT_PHASE_
+contexts:
+- field:BattleObject.CurPhase
+constants:
+- name: BATTLE_OBJECT_PHASE_WAIT
+  value: 4
+  status: hypothesis
+  summary: A waiting phase in which the object pauses until a timed delay, an animation, or a fall finishes before
+    moving on; the meaning differs by object (joining an ally, playing an animation, delaying, or falling from a
+    broken panel).
+  uses:
+  - update_timed_anim_action
+model: haiku
+proposed: '2026-12-11'

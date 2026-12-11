@@ -1,0 +1,27 @@
+name: BATTLE_OBJ_EXTRA_NO_OVERRIDE
+address: '0xff'
+kind: constant
+status: hypothesis
+summary: A sentinel meaning the object has no override for its damage element or palette, so the default is used.
+  (the value 0xff of field:BattleObject.ExtraVars).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0xff into a register right before it touches BattleObject.ExtraVars, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_ExtraVars\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(255|0xff)$'
+  result: 1 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0xff for field:BattleObject.ExtraVars: battleObject_getDamageElementOrPalette. A sentinel
+    meaning the object has no override for its damage element or palette, so the default is used.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJ_EXTRA_NO_OVERRIDE = 0xff in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

@@ -1,0 +1,52 @@
+group: EventFlagClear
+prefix: EVENT_FLAG_
+contexts:
+- arg:ClearEventFlagFromImmediate#1
+constants:
+- name: EVENT_FLAG_BEAST_OUT_ACTIVE
+  value: 7
+  status: hypothesis
+  summary: Flag cleared on each tick of the beast-out routine, marking the beast-out state as active or in progress.
+  uses:
+  - beast_out_tick
+- name: EVENT_FLAG_STATE_RESET
+  value: 37
+  status: hypothesis
+  summary: Flag cleared when a state machine transitions or resets; the exact state differs by object (chip lockout
+    transition in one, beast-out clearing in the other).
+  uses:
+  - handle_chip_lockout_transition
+  - clear_beast_out_state
+- name: EVENT_FLAG_BEAST_OUT_END
+  value: 40
+  status: hypothesis
+  summary: Flag cleared at the end of the beast-out tick, marking the beast-out sequence as finished.
+  uses:
+  - beast_out_tick
+- name: EVENT_FLAG_BBS_MENU_REQUEST
+  value: 58
+  status: hypothesis
+  summary: Pending request flag consumed when the BBS menu is opened, so the open request is not repeated.
+  uses:
+  - open_req_bbs_menu
+- name: EVENT_FLAG_PRESS_START_BLINK
+  value: 123
+  status: hypothesis
+  summary: Flag cleared by the title screen's Press Start animation, marking the prompt animation as handled.
+  uses:
+  - animate_press_start
+  - update_event_flags_for_byte200AD04
+- name: EVENT_FLAG_FLAGGED_TILE
+  value: 214
+  status: hypothesis
+  summary: Flag marking map tiles that should be cleared, consumed while clearing flagged map tiles.
+  uses:
+  - clear_flagged_map_tiles
+- name: EVENT_FLAG_RENDER_INFO_PENDING
+  value: 254
+  status: hypothesis
+  summary: Pending render-info flag cleared once the chatbox has rendered its info.
+  uses:
+  - clear_render_info_flag
+model: haiku
+proposed: '2026-12-11'

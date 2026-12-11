@@ -1,0 +1,26 @@
+name: BATTLE_OBJ_ANIM_SPRITE_COLLISION
+address: '0xa'
+kind: constant
+status: hypothesis
+summary: Set when an object's sprite and collision are initialized. (the value 0xa of field:BattleObject.CurAnimCopy).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0xa into a register right before it touches BattleObject.CurAnimCopy, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_CurAnimCopy\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(10|0xa)$'
+  result: 0 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0xa for field:BattleObject.CurAnimCopy: init_sprite_and_collision_object_initSpriteAndCollision.
+    Set when an object''s sprite and collision are initialized.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJ_ANIM_SPRITE_COLLISION = 0xa in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

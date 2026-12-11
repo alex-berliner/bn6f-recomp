@@ -1,0 +1,19 @@
+name: ZERO_FILL_SAVE_STATE_BLOCK
+address: '0x1b0'
+kind: constant
+status: hypothesis
+summary: Size of the save state block that is cleared when the save state is initialized. (the value 0x1b0 of arg:ZeroFillByWord#1).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x1b0 for arg:ZeroFillByWord#1: init_save_state_block. Size of the save state block
+    that is cleared when the save state is initialized.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant ZERO_FILL_SAVE_STATE_BLOCK = 0x1b0 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

@@ -1,0 +1,43 @@
+group: BattleObjectCurState
+prefix: BATTLE_OBJECT_CUR_STATE_
+contexts:
+- field:BattleObject.CurState
+constants:
+- name: BATTLE_OBJECT_CUR_STATE_EASING_TOWARD_TARGET
+  value: 2
+  status: hypothesis
+  summary: Marks the object as easing step by step toward its target position.
+  uses:
+  - step_toward_target
+- name: BATTLE_OBJECT_CUR_STATE_COLLIDED
+  value: 12
+  status: hypothesis
+  summary: Marks the object as having been handled in the collision phase.
+  uses:
+  - handle_collision
+- name: BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET0_MAX
+  value: 19
+  status: hypothesis
+  summary: Upper HP tier bound (inclusive) for spawn-limit bucket 0.
+  uses:
+  - check_tier_limit
+- name: BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET1_MAX
+  value: 29
+  status: hypothesis
+  summary: Upper HP tier bound (inclusive) for spawn-limit bucket 1.
+  uses:
+  - check_tier_limit
+- name: BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET2_MAX
+  value: 39
+  status: hypothesis
+  summary: Upper HP tier bound (inclusive) for spawn-limit bucket 2.
+  uses:
+  - check_tier_limit
+- name: BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET3_MAX
+  value: 49
+  status: hypothesis
+  summary: Upper HP tier bound (inclusive) for spawn-limit bucket 3.
+  uses:
+  - check_tier_limit
+model: haiku
+proposed: '2026-12-11'

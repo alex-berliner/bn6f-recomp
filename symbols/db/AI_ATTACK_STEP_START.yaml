@@ -1,0 +1,28 @@
+name: AI_ATTACK_STEP_START
+address: '0x4'
+kind: constant
+status: hypothesis
+summary: The first step set when an attack begins, before any windup or movement, in the attack's own handler table
+  (game meaning differs by object). (the value 0x4 of field:AIAttackVars.HitElement).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x4 into a register right before it touches AIAttackVars.HitElement, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_HitElement\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(4|0x4)$'
+  result: 252 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x4 for field:AIAttackVars.HitElement: ai_attack_step_move_toward_target, ai_attackStep,
+    charge_then_fire_step, attack_windup_tick, beast_strike_step. The first step set when an attack begins, before
+    any windup or movement, in the attack''s own handler table (game meaning differs by object).'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant AI_ATTACK_STEP_START = 0x4 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

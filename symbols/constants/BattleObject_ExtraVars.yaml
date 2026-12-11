@@ -1,0 +1,32 @@
+group: BattleObjectExtraVars
+prefix: BATTLE_OBJ_EXTRA_
+contexts:
+- field:BattleObject.ExtraVars
+constants:
+- name: BATTLE_OBJ_EXTRA_ATTACK_STEP
+  value: 2
+  status: hypothesis
+  summary: A mid-sequence step that objects enter to start or drive their attack, with the exact meaning differing
+    by object type.
+  uses:
+  - begin_panel_attack_wait
+  - init_forward_object
+  - play_charge_sounds
+  - update_mystery_data
+- name: BATTLE_OBJ_EXTRA_TIMER_WAIT
+  value: 3
+  status: hypothesis
+  summary: A timer-driven wait step that, once its countdown finishes, advances the object's action, and it also
+    marks the end of a state phase.
+  uses:
+  - run_phase_timer
+  - wait_timer_then_advance_action
+  - finish_state_phase
+- name: BATTLE_OBJ_EXTRA_NO_OVERRIDE
+  value: 255
+  status: hypothesis
+  summary: A sentinel meaning the object has no override for its damage element or palette, so the default is used.
+  uses:
+  - battleObject_getDamageElementOrPalette
+model: haiku
+proposed: '2026-12-11'

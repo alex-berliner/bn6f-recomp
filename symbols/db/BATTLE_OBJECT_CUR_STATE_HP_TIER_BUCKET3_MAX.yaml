@@ -1,0 +1,26 @@
+name: BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET3_MAX
+address: '0x31'
+kind: constant
+status: hypothesis
+summary: Upper HP tier bound (inclusive) for spawn-limit bucket 3. (the value 0x31 of field:BattleObject.CurState).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x31 into a register right before it touches BattleObject.CurState, so this value is
+    stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_CurState\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(49|0x31)$'
+  result: 0 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x31 for field:BattleObject.CurState: check_tier_limit. Upper HP tier bound (inclusive)
+    for spawn-limit bucket 3.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET3_MAX = 0x31 in bn6f/constants/enums/recomp_constants.inc
+    and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

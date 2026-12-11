@@ -1,0 +1,124 @@
+group: AIAttackStepTimer
+prefix: AI_ATTACK_STEP_TIMER_
+contexts:
+- field:AIAttackVars.StepTimer
+constants:
+- name: AI_ATTACK_STEP_TIMER_START_STEP
+  value: 2
+  status: hypothesis
+  summary: Opening wait of a lunge or panel-target step before its movement begins.
+  uses:
+  - ai_lunge_forward
+  - ai_attack_step_reserve_panel
+  - ai_panel_target_attack_step
+- name: AI_ATTACK_STEP_TIMER_BRIEF_PAUSE
+  value: 3
+  status: hypothesis
+  summary: Short pause between sub-steps of an attack, used by many step handlers (the meaning differs by object).
+  uses:
+  - ai_attack_step_move_toward_target
+  - snake_arm_attack_part
+  - ai_attack_step_sub_80F872C
+  - ai_attackStepWindupAnim3Hit8_run
+  - ai_attack_panel_move
+- name: AI_ATTACK_STEP_TIMER_TELEGRAPH
+  value: 4
+  status: hypothesis
+  summary: Telegraph or blink phase in which the attack flickers or charges before its effect lands.
+  uses:
+  - ai_attackTelegraphStep_run
+  - tick_attack_step_sub_80FD548
+  - advance_attack_step
+  - ai_attack_step_sub_80FD7F2
+  - ai_attack_step_sub_80FD822
+- name: AI_ATTACK_STEP_TIMER_SETTLE_DELAY
+  value: 5
+  status: hypothesis
+  summary: Short delay after a panel move before the attack advances or cleans up.
+  uses:
+  - battle_aiAttack_applyPanelMove
+  - attack_windup_tick
+  - advance_attack
+  - ai_attack_step_tick
+  - attack_wait_then_cleanup
+- name: AI_ATTACK_STEP_TIMER_WINDUP_STEP
+  value: 6
+  status: hypothesis
+  summary: Windup step that flashes or selects the attack panel before the hit.
+  uses:
+  - ai_attack_tick
+  - attack_panel_step
+  - ai_choose_attack_panel
+  - ai_attack_step_sub_80F8014
+- name: AI_ATTACK_STEP_TIMER_PHASE_CHANGE
+  value: 8
+  status: hypothesis
+  summary: Step that moves the attack into its next phase or blink before a panel move.
+  uses:
+  - attack_step_sub_80EC39C
+  - attack_ai_step
+  - ai_attack_phase_tick
+  - attack_blink_step
+  - attack_step_tick
+- name: AI_ATTACK_STEP_TIMER_INTRO_WAIT
+  value: 10
+  status: hypothesis
+  summary: Wait used while an attack, transformation or spawner plays its intro.
+  uses:
+  - run_transformation_intro_step
+  - navi_attack_intro_step
+  - ai_chargedRepeatSpawner
+  - tick_attack_step
+  - ai_attack_tick_sub_80ED394
+- name: AI_ATTACK_STEP_TIMER_PERIODIC_TRIGGER
+  value: 13
+  status: hypothesis
+  summary: Step checked by the periodic tick that triggers a repeated action.
+  uses:
+  - attack_periodic_tick
+  - beast_sp_attack_step
+- name: AI_ATTACK_STEP_TIMER_PERIODIC_RESET
+  value: 15
+  status: hypothesis
+  summary: Value set after a periodic tick so the cycle starts over.
+  uses:
+  - ai_attack_timer_update
+  - attack_periodic_tick
+  - beast_sp_attack_step
+- name: AI_ATTACK_STEP_TIMER_TIMEOUT
+  value: 20
+  status: hypothesis
+  summary: Default attack timeout of 20 frames before the attack exits or holds.
+  uses:
+  - run_attack_timeout
+  - attackHoldTimeoutUpdate
+  - ai_attack_vars_exit_state
+  - update_attack_step_timer_sub_80F7FA2
+  - attack_begin
+- name: AI_ATTACK_STEP_TIMER_CHARGE_FIRE
+  value: 24
+  status: hypothesis
+  summary: Step where a charge or hop finishes and fires its attack.
+  uses:
+  - ai_attack_charge
+  - ai_attack_step
+  - hopStepUpdate
+- name: AI_ATTACK_STEP_TIMER_WAIT_STANDARD
+  value: 30
+  status: hypothesis
+  summary: Standard 30 frame countdown used to start or reset many attack steps.
+  uses:
+  - init_ai_attack_vars_sub_80121BC
+  - attack_emerge_at_panel
+  - rush_forward_arrive
+  - attack_step_countdown
+  - wood_element_step
+- name: AI_ATTACK_STEP_TIMER_WAIT_LONG
+  value: 60
+  status: hypothesis
+  summary: Long wait of 60 frames (one second) before the next move step.
+  uses:
+  - set_element4_and_wait60
+  - advance_move_step
+model: haiku
+proposed: '2026-12-11'

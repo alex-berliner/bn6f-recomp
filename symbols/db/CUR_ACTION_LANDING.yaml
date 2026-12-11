@@ -1,0 +1,26 @@
+name: CUR_ACTION_LANDING
+address: '0x18'
+kind: constant
+status: hypothesis
+summary: Object lands on a panel or runs a column attack phase after arriving. (the value 0x18 of field:BattleObject.CurAction).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x18 into a register right before it touches BattleObject.CurAction, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_CurAction\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(24|0x18)$'
+  result: 12 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x18 for field:BattleObject.CurAction: update_landing_phase, run_column_attack_phase,
+    update_panel_claim_step. Object lands on a panel or runs a column attack phase after arriving.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant CUR_ACTION_LANDING = 0x18 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

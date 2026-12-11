@@ -1,0 +1,20 @@
+name: ZERO_FILL_LARGE_SCRATCH_BUFFER
+address: '0x200'
+kind: constant
+status: hypothesis
+summary: Size of a large battle scratch buffer that is cleared with the other scratch buffers. (the value 0x200
+  of arg:ZeroFillByWord#1).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x200 for arg:ZeroFillByWord#1: clear_scratch_buffers. Size of a large battle scratch
+    buffer that is cleared with the other scratch buffers.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant ZERO_FILL_LARGE_SCRATCH_BUFFER = 0x200 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

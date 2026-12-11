@@ -1,0 +1,80 @@
+group: BattleObjectCurAnim
+prefix: BATTLE_OBJ_ANIM_
+contexts:
+- field:BattleObject.CurAnimCopy
+constants:
+- name: BATTLE_OBJ_ANIM_VARIANT_SPAWN
+  value: 2
+  status: hypothesis
+  summary: Set when a variant object or an arm attack object is spawned, marking it as a spawned variant.
+  uses:
+  - spawn_variant
+  - spawn_arm_attack_object
+- name: BATTLE_OBJ_ANIM_INVULNERABLE
+  value: 3
+  status: hypothesis
+  summary: Set when an object is initialized as invulnerable.
+  uses:
+  - battleObject_initializeInvulnerable
+- name: BATTLE_OBJ_ANIM_ATTACK
+  value: 6
+  status: hypothesis
+  summary: Set when an attack and its visual effect are spawned and started.
+  uses:
+  - phase_spawn_attack_and_effect
+  - start_attack_sub_80C2D8C
+- name: BATTLE_OBJ_ANIM_BASE_SPRITE
+  value: 8
+  status: hypothesis
+  summary: Set when the object's base sprite is restored.
+  uses:
+  - battle_restore_base_sprite
+- name: BATTLE_OBJ_ANIM_SPRITE_COLLISION
+  value: 10
+  status: hypothesis
+  summary: Set when an object's sprite and collision are initialized.
+  uses:
+  - init_sprite_and_collision_object_initSpriteAndCollision
+- name: BATTLE_OBJ_ANIM_PARENT_LINKED
+  value: 13
+  status: hypothesis
+  summary: Set when an enemy is initialized as linked to a parent object.
+  uses:
+  - init_parent_linked_enemy
+- name: BATTLE_OBJ_ANIM_RISING_SHOT
+  value: 23
+  status: hypothesis
+  summary: Set when a rising shot object is initialized.
+  uses:
+  - initRisingShot
+- name: BATTLE_OBJ_ANIM_SHADOWLESS
+  value: 42
+  status: hypothesis
+  summary: Set when an object is spawned at a panel without a shadow.
+  uses:
+  - spawn_shadowless_at_panel
+- name: BATTLE_OBJ_ANIM_STATE_UPDATE
+  value: 62
+  status: hypothesis
+  summary: Set when an object is initialized from a state update.
+  uses:
+  - battleObject_initializeFromStateUpdate
+- name: BATTLE_OBJ_ANIM_SPAWNED
+  value: 63
+  status: hypothesis
+  summary: Set when a newly spawned object is initialized.
+  uses:
+  - init_spawned_object
+- name: BATTLE_OBJ_ANIM_NONE
+  value: 255
+  status: hypothesis
+  summary: Sentinel meaning no animation copy is active; set when rush, jump, move or timer routines reset an object,
+    and when a mirrored object is initialized.
+  uses:
+  - rush_forward_arrive
+  - jump_land_init
+  - init_move_step
+  - battle_object_tick_timer
+  - init_mirrored_object
+model: haiku
+proposed: '2026-12-11'

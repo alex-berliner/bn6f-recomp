@@ -1,0 +1,21 @@
+name: EVENT_FLAG_BANK_BEAST_OUT
+address: '0x17'
+kind: constant
+status: hypothesis
+summary: Event flag bank (0x17) whose flags track battle and Beast Out state, cleared by the battle tick, NPC cutscene
+  trigger, and Beast Out tick code. (the value 0x17 of arg:ClearEventFlagFromImmediate#0).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x17 for arg:ClearEventFlagFromImmediate#0: battle_state_tick, npc_trigger_cutscenes,
+    clear_beast_out_state, beast_out_tick. Event flag bank (0x17) whose flags track battle and Beast Out state,
+    cleared by the battle tick, NPC cutscene trigger, and Beast Out tick code.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant EVENT_FLAG_BANK_BEAST_OUT = 0x17 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

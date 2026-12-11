@@ -1,0 +1,52 @@
+group: AIAttackInitFlag
+prefix: AI_ATTACK_INIT_
+contexts:
+- field:AIAttackVars.InitFlag
+constants:
+- name: AI_ATTACK_INIT_BEAST_POWER_SETUP
+  value: 2
+  status: hypothesis
+  summary: Marks the attack vars as set up for a beast power attack, and the same value is also written by the spout
+    cross beast power init, so the game meaning is the beast power setup step.
+  uses:
+  - spoutcrossBPwrAtk_init
+  - init_attack_vars_sub_8011ED0
+  - setup_beast_power_attack_vars
+- name: AI_ATTACK_INIT_RESET
+  value: 3
+  status: hypothesis
+  summary: Marks the attack vars as reset to their default state by the generic init and the reset routine.
+  uses:
+  - init_attack_vars
+  - reset_ai_attack_vars
+- name: AI_ATTACK_INIT_AI_SETUP
+  value: 4
+  status: hypothesis
+  summary: Marks the attack vars as prepared by the AI setup routines.
+  uses:
+  - init_ai_attack_vars_sub_8011F10
+  - ai_setup_attack_vars
+- name: AI_ATTACK_INIT_GENERIC_SETUP
+  value: 16
+  status: hypothesis
+  summary: Marks the attack vars as initialized by a generic setup path, which the beast power init also uses, so
+    the meaning depends on the object that writes it.
+  uses:
+  - init_attack_vars_8011d54
+  - init_attack_vars_8011D74
+  - init_beast_power_atk_vars
+- name: AI_ATTACK_INIT_BEAST_SCALED_SETUP
+  value: 32
+  status: hypothesis
+  summary: Marks the attack vars as initialized for a scaled beast power attack.
+  uses:
+  - init_beast_power_attack_vars
+  - init_beast_scaled_attack_vars
+- name: AI_ATTACK_INIT_AI_INIT
+  value: 128
+  status: hypothesis
+  summary: Marks the attack vars as initialized by the general AI attack vars init routine.
+  uses:
+  - init_ai_attack_vars
+model: haiku
+proposed: '2026-12-11'

@@ -1,0 +1,82 @@
+group: AiAttackStep
+prefix: AI_ATTACK_STEP_
+contexts:
+- field:AIAttackVars.HitElement
+constants:
+- name: AI_ATTACK_STEP_START
+  value: 4
+  status: hypothesis
+  summary: The first step set when an attack begins, before any windup or movement, in the attack's own handler
+    table (game meaning differs by object).
+  uses:
+  - ai_attack_step_move_toward_target
+  - ai_attackStep
+  - charge_then_fire_step
+  - attack_windup_tick
+  - beast_strike_step
+- name: AI_ATTACK_STEP_NEXT_STEP
+  value: 8
+  status: hypothesis
+  summary: The step that follows the start, used for windup, flash, and rise-up phases before firing (game meaning
+    differs by object).
+  uses:
+  - ai_attack_tick
+  - countdown_step_timer
+  - attack_step_rise_up
+  - update_attack
+  - white_flash_update
+- name: AI_ATTACK_STEP_INTRO
+  value: 12
+  status: hypothesis
+  summary: The introduction phase of a transformation, form change, or Navi attack before the main action runs.
+  uses:
+  - run_transformation_intro_step
+  - form_change_step3
+  - step_forward_attack_update
+  - update_form_change
+  - navi_attack_intro_step
+- name: AI_ATTACK_STEP_MOVE
+  value: 16
+  status: hypothesis
+  summary: The phase where the attack moves toward its target panel or boosts across the field.
+  uses:
+  - step_move_attack_to_target_panel
+  - tick_attack_element
+  - update_attack_step_timer_sub_80F7FA2
+  - ai_attack_charge
+  - ai_attack_step_sub_80FD7F2
+- name: AI_ATTACK_STEP_COUNTDOWN
+  value: 20
+  status: hypothesis
+  summary: A timed wait phase that counts down before the attack fires or reaches its target.
+  uses:
+  - count_down_attack
+  - ai_attack_tick
+  - ai_attack_step
+  - ai_attack_step_sub_80FD822
+  - ai_attack_step_sub_80FEFA4
+- name: AI_ATTACK_STEP_HIT
+  value: 24
+  status: hypothesis
+  summary: The timed strike phase where the attack's hit element is applied to the target panel.
+  uses:
+  - ai_choose_attack_panel
+  - count_down_attack
+  - ai_attack_step_sub_80F8014
+  - set_hit_element_if_scratch_clear
+- name: AI_ATTACK_STEP_PANEL_MOVE
+  value: 28
+  status: hypothesis
+  summary: The phase where the attack steps its movement from one panel to the next.
+  uses:
+  - ai_attack_step_sub_80F803E
+  - step_timer_countdown
+- name: AI_ATTACK_STEP_MOTION
+  value: 40
+  status: hypothesis
+  summary: A special movement phase used by sweeping and diving attacks (game meaning differs by object).
+  uses:
+  - ai_sweepAttackStep_logic
+  - ai_updateDiveAttack_impl
+model: haiku
+proposed: '2026-12-11'

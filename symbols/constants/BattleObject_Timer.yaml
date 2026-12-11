@@ -1,0 +1,183 @@
+group: BattleObjectTimer
+prefix: BATTLE_OBJECT_TIMER_
+contexts:
+- field:BattleObject.Timer
+constants:
+- name: BATTLE_OBJECT_TIMER_BRIEF_WAIT
+  value: 2
+  status: hypothesis
+  summary: A two-frame pause before the object moves on, used as a short handoff before destroying the object after
+    an animation or joining an ally.
+  uses:
+  - anim4_then_destroy
+  - brief_anim_then_destroy
+  - beast_change_leap_update
+- name: BATTLE_OBJECT_TIMER_STEP_WAIT
+  value: 3
+  status: hypothesis
+  summary: A three-frame wait between phase steps such as an illusion appearing, a backward step, a panel advance,
+    or a turnaround.
+  uses:
+  - illusion_appear_phase
+  - wait_3_frames
+  - try_backward_step
+  - advance_one_panel
+  - begin_turnaround_phase
+- name: BATTLE_OBJECT_TIMER_DESPAWN_COUNTDOWN
+  value: 4
+  status: hypothesis
+  summary: A four-frame countdown that runs before the object despawns or moves to its next spawn or wait phase.
+  uses:
+  - timed_despawn_update
+  - tick_despawn_phase
+  - update_timed_panel_phase
+  - run_object_spawn_entry
+  - run_wait_phase
+- name: BATTLE_OBJECT_TIMER_FIVE_FRAME_DELAY
+  value: 5
+  status: hypothesis
+  summary: A five-frame delay used before a buster shot, lunge, jump, intro or spawn effect continues.
+  uses:
+  - buster_shot_phase
+  - lunge_update
+  - battle_object_phase_step
+  - battleObject_jumpUpPhase
+  - update_battle_object
+- name: BATTLE_OBJECT_TIMER_ATTACK_START_WAIT
+  value: 6
+  status: hypothesis
+  summary: A six-frame wait at the start of an attack phase.
+  uses:
+  - start_attack_phase
+- name: BATTLE_OBJECT_TIMER_EIGHT_FRAME_STEP
+  value: 8
+  status: hypothesis
+  summary: An eight-frame interval used for bounce steps, ground shake, panel blinking, and moving or revealing
+    objects across panels.
+  uses:
+  - update_ground_shake
+  - bounce_step
+  - crack_panel_blink_out
+  - set_phase4_reveal_vars_or_destroy
+  - move_across_panels_then_destroy
+- name: BATTLE_OBJECT_TIMER_NINE_FRAME_WAIT
+  value: 9
+  status: hypothesis
+  summary: A nine-frame wait before an animation-three action is set.
+  uses:
+  - wait_then_set_anim3_action4
+- name: BATTLE_OBJECT_TIMER_ACTION_WAIT
+  value: 10
+  status: hypothesis
+  summary: A ten-frame wait before the object switches to its next action, or before a self-destruct or panel-find
+    step runs.
+  uses:
+  - wait_timer_then_set_action
+  - find_panel_and_wait
+  - beast_change_leap_update
+  - buster_shot_phase
+  - timed_self_destruct_phase
+- name: BATTLE_OBJECT_TIMER_TWELVE_FRAME_WAIT
+  value: 12
+  status: hypothesis
+  summary: A twelve-frame wait used for panel attack waits, spawn collision setup, pulsing attackers, and panel
+    blink-out.
+  uses:
+  - begin_panel_attack_wait
+  - crack_panel_blink_out
+  - battle_initSpawnObjectCollision_impl
+  - update_pulsing_attacker
+- name: BATTLE_OBJECT_TIMER_FOURTEEN_FRAME_WAIT
+  value: 14
+  status: hypothesis
+  summary: A fourteen-frame wait before the object advances to its next phase.
+  uses:
+  - wait_then_advance_phase
+- name: BATTLE_OBJECT_TIMER_FIFTEEN_FRAME_WAIT
+  value: 15
+  status: hypothesis
+  summary: A fifteen-frame wait used in phase handling, repeating panel effects, first-turn phases, collision highlights,
+    and panel destruction checks.
+  uses:
+  - obj_phase4_anim6_wait15
+  - update_repeating_panel_effect
+  - battleObject_runFirstTurnPhase
+  - object_tick_collision_highlight
+  - check_panel_destroy
+- name: BATTLE_OBJECT_TIMER_SIXTEEN_FRAME_WAIT
+  value: 16
+  status: hypothesis
+  summary: A sixteen-frame wait used by ground shake, action-four waits, and panel break expiry.
+  uses:
+  - update_ground_shake
+  - wait_then_set_action4
+  - update_panel_break_expire
+- name: BATTLE_OBJECT_TIMER_ATTACK_DELAY
+  value: 20
+  status: hypothesis
+  summary: A twenty-frame delay before an attack or spawned effect starts.
+  uses:
+  - delay_step
+  - update_arm_charge
+  - phase_spawn_attack_and_effect
+- name: BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT
+  value: 30
+  status: hypothesis
+  summary: A thirty-frame wait, about half a second, before an open panel attack, a panel break, a swap, or a replacement
+    enemy spawn.
+  uses:
+  - wait_then_change_action_sub_80B98C4
+  - plan_open_panel_attack
+  - break_front_panels_wait
+  - delayed_swap_related_actor
+- name: BATTLE_OBJECT_TIMER_SPAWN_DELAY
+  value: 32
+  status: hypothesis
+  summary: A thirty-two-frame delay before an object spawns or fades out in response to a parent, partner, related,
+    or linked object being defeated.
+  uses:
+  - fade_out_and_despawn
+  - spawn_on_partner_death
+  - snakearm_spawn_when_parent_dies
+  - spawn_after_related_defeated
+  - spawn_on_linked_object_defeat
+- name: BATTLE_OBJECT_TIMER_FORTY_FRAME_WAIT
+  value: 40
+  status: hypothesis
+  summary: A forty-frame wait used for arm charging, bomb panel bombs, and a general 40-frame pause.
+  uses:
+  - update_arm_charge
+  - update_bombPanelBomb
+  - start_40_frame_wait
+- name: BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT
+  value: 60
+  status: hypothesis
+  summary: A sixty-frame wait, about one second, used while a sound or sound effect plays, during a volley, or before
+    a panel destroy or self-destroy.
+  uses:
+  - play_sound_and_wait
+  - play_sfx_and_wait
+  - wait_60_then_destroy
+  - update_volley
+  - check_panel_destroy
+- name: BATTLE_OBJECT_TIMER_TIMED_DESTROY_DELAY
+  value: 90
+  status: hypothesis
+  summary: A ninety-frame lifetime after which a wind recovery effect or spawned sub-object is destroyed.
+  uses:
+  - windRecovery_tick
+  - battle_object_phase_step_sub_80C0C48
+- name: BATTLE_OBJECT_TIMER_HUNDRED_FRAME_WAIT
+  value: 100
+  status: hypothesis
+  summary: A one-hundred-frame wait before a spawn phase runs.
+  uses:
+  - tick_spawn_t3b6_phase
+- name: BATTLE_OBJECT_TIMER_TWO_SECOND_WAIT
+  value: 120
+  status: hypothesis
+  summary: A one-hundred-twenty-frame wait, about two seconds, before the object advances from its wait phase.
+  uses:
+  - battle_object_phase_tick
+model: haiku
+proposed: '2026-12-11'

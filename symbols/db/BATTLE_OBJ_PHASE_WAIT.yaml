@@ -1,0 +1,28 @@
+name: BATTLE_OBJ_PHASE_WAIT
+address: '0x10'
+kind: constant
+status: hypothesis
+summary: A delayed step in which an object waits through a countdown, a bounce delay, or a delayed appearance before
+  its next action (game meaning differs by object). (the value 0x10 of field:BattleObject.CurPhaseAndPhaseInitialized).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x10 into a register right before it touches BattleObject.CurPhaseAndPhaseInitialized,
+    so this value is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_CurPhaseAndPhaseInitialized\b' bn6f/asm bn6f/maps
+    | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(16|0x10)$'
+  result: 12 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x10 for field:BattleObject.CurPhaseAndPhaseInitialized: countdown_then_spawn_enemy,
+    update_bounce, step_appear_on_panel, delayed_element_spawn. A delayed step in which an object waits through
+    a countdown, a bounce delay, or a delayed appearance before its next action (game meaning differs by object).'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJ_PHASE_WAIT = 0x10 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

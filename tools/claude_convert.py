@@ -921,6 +921,10 @@ def cmd_install(args: argparse.Namespace) -> None:
         import cast_pass
         print("installed:", " ".join(cast_pass.apply(args.names)))
         return
+    if args.constants:
+        import constants_pass
+        print("installed:", " ".join(constants_pass.apply(args.names)))
+        return
     if args.structs:
         import struct_pass
         print("installed:", " ".join(struct_pass.apply(args.names)))
@@ -963,6 +967,10 @@ def cmd_uninstall(args: argparse.Namespace) -> None:
     if args.casts:
         import cast_pass
         print("taken out:", " ".join(cast_pass.restore(args.names)))
+        return
+    if args.constants:
+        import constants_pass
+        print("taken out:", " ".join(constants_pass.restore(args.names)))
         return
     if args.structs:
         import struct_pass
@@ -1087,6 +1095,7 @@ def main() -> None:
     p.add_argument("--structs", action="store_true", help="the parts rewritten to struct access (tools/struct_pass.py)")
     p.add_argument("--struct-sig", action="store_true", help="the parts whose parameters became struct pointers (tools/struct_sig.py)")
     p.add_argument("--casts", action="store_true", help="the parts that lost redundant casts (tools/cast_pass.py)")
+    p.add_argument("--constants", action="store_true", help="the parts whose numbers got names (tools/constants_pass.py)")
     p.set_defaults(fn=cmd_install)
     p = sub.add_parser("finish")
     p.set_defaults(fn=cmd_finish)
@@ -1097,6 +1106,7 @@ def main() -> None:
     p.add_argument("--structs", action="store_true", help="the parts rewritten to struct access (build-claude-convert/_structs)")
     p.add_argument("--struct-sig", action="store_true", help="the parts whose parameters became struct pointers (build-claude-convert/_structsig)")
     p.add_argument("--casts", action="store_true", help="the parts that lost redundant casts (build-claude-convert/_casts)")
+    p.add_argument("--constants", action="store_true", help="the parts whose numbers got names (build-claude-convert/_constants)")
     p.set_defaults(fn=cmd_uninstall)
     p = sub.add_parser("report")
     p.set_defaults(fn=cmd_report)
@@ -1113,6 +1123,8 @@ def main() -> None:
                    "with every caller, prototype and wrapper (tools/struct_sig.py; no model; each part passes farm.py's test first)")
     p.add_argument("--casts", type=int, default=0, help="remove casts and conversions that change nothing from this many typed parts "
                    "(tools/cast_pass.py; no model; the GBA object is identical per part and each part passes farm.py's test first)")
+    p.add_argument("--constants", type=int, default=0, help="name the numbers of this many typed parts "
+                   "(tools/constants_pass.py; no model; the value is the same and each part passes farm.py's test first)")
     p.add_argument("--source", default="auto", help="for --new: a bn6f .s file, a comma list, or auto (most candidates first)")
     p.add_argument("--stock", type=int, default=0, help="install up to this many results that passed earlier and were never installed")
     p.add_argument("--names", nargs="*", default=[], help="named functions (a passing result is reused, a taken-out one put back)")

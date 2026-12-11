@@ -1,0 +1,78 @@
+group: BattleObjectParam1
+prefix: BATTLE_OBJECT_PARAM1_
+contexts:
+- field:BattleObject.Param1
+constants:
+- name: BATTLE_OBJECT_PARAM1_PANEL_BREAK
+  value: 2
+  status: hypothesis
+  summary: 'A panel-destroying variant: the meaning differs by object, but the shared role is breaking or destroying
+    a panel (snake arm init, panel hit destruction, crack panel destroy, BDT init, panel trail step).'
+  uses:
+  - init_snake_arm
+  - destroy_panel_hit_object
+  - crack_panel_object_destroy
+  - init_bdt_object
+  - panel_trail_step_update
+- name: BATTLE_OBJECT_PARAM1_TRAP
+  value: 3
+  status: hypothesis
+  summary: The trap object variant, and the boundary between walk-step and trap-style behavior in other objects.
+  uses:
+  - init_trap_object
+  - walk_step_leave_panel
+  - step_accel_x_while_timer
+- name: BATTLE_OBJECT_PARAM1_MOVE
+  value: 4
+  status: hypothesis
+  summary: 'A moving variant: it is the moving flag in update_attack_object, and elsewhere the threshold that splits
+    panel table and palette groups.'
+  uses:
+  - apply_panel_state_column
+  - update_battle_object_sub_80C6E50
+  - update_attack_object_sub_80C8498
+  - update_hit_self_front_panel
+- name: BATTLE_OBJECT_PARAM1_SHOT
+  value: 5
+  status: hypothesis
+  summary: A shooting variant that the shot start routine checks for, grouped with variant 4 for the panel cracker
+    sprite.
+  uses:
+  - shot_start
+  - setup_panel_cracker_sprite
+- name: BATTLE_OBJECT_PARAM1_CHIP_POPUP
+  value: 6
+  status: hypothesis
+  summary: The chip popup sprite variant initialized by the beast special setup, and the cutoff in active object
+    ticking.
+  uses:
+  - init_chip_popup_sprite
+  - tick_active_object
+- name: BATTLE_OBJECT_PARAM1_TYPE_SPRITE
+  value: 8
+  status: hypothesis
+  summary: The type sprite object variant initialized by the type sprite setup.
+  uses:
+  - init_type_sprite_object
+- name: BATTLE_OBJECT_PARAM1_TYPE_SPRITE_ALT
+  value: 9
+  status: hypothesis
+  summary: A second type sprite object variant handled by the same type sprite setup as variant 8.
+  uses:
+  - init_type_sprite_object
+- name: BATTLE_OBJECT_PARAM1_SNAKEARM_FIRST
+  value: 12
+  status: hypothesis
+  summary: The first value of the snake arm launch range (12 to 14), also tested directly during collision handling.
+  uses:
+  - snakearm_launch
+  - handle_no_collision
+  - handle_collision
+- name: BATTLE_OBJECT_PARAM1_NONE
+  value: 255
+  status: hypothesis
+  summary: A sentinel meaning no variant was given when spawning a panel collision object.
+  uses:
+  - spawn_panel_collision_object
+model: haiku
+proposed: '2026-12-11'

@@ -1,0 +1,28 @@
+name: BATTLE_OBJECT_TIMER_FIFTEEN_FRAME_WAIT
+address: '0xf'
+kind: constant
+status: hypothesis
+summary: A fifteen-frame wait used in phase handling, repeating panel effects, first-turn phases, collision highlights,
+  and panel destruction checks. (the value 0xf of field:BattleObject.Timer).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0xf into a register right before it touches BattleObject.Timer, so this value is stored
+    into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_Timer\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(15|0xf)$'
+  result: 17 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0xf for field:BattleObject.Timer: obj_phase4_anim6_wait15, update_repeating_panel_effect,
+    battleObject_runFirstTurnPhase, object_tick_collision_highlight, check_panel_destroy. A fifteen-frame wait used
+    in phase handling, repeating panel effects, first-turn phases, collision highlights, and panel destruction checks.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJECT_TIMER_FIFTEEN_FRAME_WAIT = 0xf in bn6f/constants/enums/recomp_constants.inc and
+    cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

@@ -1,0 +1,25 @@
+group: ObjectClearFlag
+prefix: OBJ_CLEAR_FLAG_
+contexts:
+- arg:object_clearFlag#0
+constants:
+- name: OBJ_CLEAR_FLAG_COLLISION_RESET
+  value: 4
+  status: hypothesis
+  summary: Clears the collision flag on the object when the battle collision state is reset.
+  uses:
+  - battle_resetCollisionState
+- name: OBJ_CLEAR_FLAG_GLIDE_END
+  value: 64
+  status: hypothesis
+  summary: Clears the gliding flag when the glide step of the battle AI attack finishes.
+  uses:
+  - step_battle_object_motion
+- name: OBJ_CLEAR_FLAG_TIMER_EXPIRE
+  value: 1048576
+  status: hypothesis
+  summary: Clears this flag when the object's battle timer runs out.
+  uses:
+  - battle_object_tick_timer
+model: haiku
+proposed: '2026-12-11'

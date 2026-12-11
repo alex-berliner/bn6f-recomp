@@ -1,0 +1,38 @@
+group: MapGroupId
+prefix: MAP_GROUP_
+contexts:
+- field:GameState.MapGroup
+constants:
+- name: MAP_GROUP_REAL_WORLD_START
+  value: 128
+  status: hypothesis
+  summary: Lowest map group value at or above which the game treats the map as a real-world area rather than a cyberworld.
+  uses:
+  - try_jack_in_or_jack_out
+  - update_navi_stats_real_world
+  - sync_active_navi_max_hp
+  - weather_comp_status
+  - lookup_mystery_data
+- name: MAP_GROUP_BEAST_OUT
+  value: 129
+  status: hypothesis
+  summary: Map group of the Beast Out area, whose entry and cutscene transition are handled specially.
+  uses:
+  - beast_cutscene_transition
+  - beast_out_get_map_entry
+  - spawn_map_objects
+  - spawn_object_swarm
+  - lookup_map_table_value
+- name: MAP_GROUP_OVERWORLD
+  value: 133
+  status: hypothesis
+  summary: Map group of the real-world overworld, where overworld map objects spawn and area-leaving and AI-mode
+    logic apply.
+  uses:
+  - spawn_overworld_map_objects
+  - leave_area_event
+  - get_ai_mode_for_map_group
+  - beast_cutscene_transition
+  - runCyberWorldFrame
+model: haiku
+proposed: '2026-12-11'

@@ -1,0 +1,28 @@
+name: AI_ATTACK_STEP_TIMER_WAIT_STANDARD
+address: '0x1e'
+kind: constant
+status: hypothesis
+summary: Standard 30 frame countdown used to start or reset many attack steps. (the value 0x1e of field:AIAttackVars.StepTimer).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x1e into a register right before it touches AIAttackVars.StepTimer, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_StepTimer\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(30|0x1e)$'
+  result: 70 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x1e for field:AIAttackVars.StepTimer: init_ai_attack_vars_sub_80121BC, attack_emerge_at_panel,
+    rush_forward_arrive, attack_step_countdown, wood_element_step. Standard 30 frame countdown used to start or
+    reset many attack steps.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant AI_ATTACK_STEP_TIMER_WAIT_STANDARD = 0x1e in bn6f/constants/enums/recomp_constants.inc and
+    cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

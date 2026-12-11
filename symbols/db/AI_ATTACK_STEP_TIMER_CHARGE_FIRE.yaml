@@ -1,0 +1,26 @@
+name: AI_ATTACK_STEP_TIMER_CHARGE_FIRE
+address: '0x18'
+kind: constant
+status: hypothesis
+summary: Step where a charge or hop finishes and fires its attack. (the value 0x18 of field:AIAttackVars.StepTimer).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x18 into a register right before it touches AIAttackVars.StepTimer, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_StepTimer\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(24|0x18)$'
+  result: 4 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x18 for field:AIAttackVars.StepTimer: ai_attack_charge, ai_attack_step, hopStepUpdate.
+    Step where a charge or hop finishes and fires its attack.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant AI_ATTACK_STEP_TIMER_CHARGE_FIRE = 0x18 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

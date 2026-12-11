@@ -1,0 +1,20 @@
+name: EVENT_FLAG_BANK_BUS_RIDE
+address: '0xb'
+kind: constant
+status: hypothesis
+summary: Event flag bank (0xB) holding the bus ride sequence flags, cleared when the bus move sequence runs. (the
+  value 0xb of arg:ClearEventFlagFromImmediate#0).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0xb for arg:ClearEventFlagFromImmediate#0: run_bus_ride_sequence. Event flag bank
+    (0xB) holding the bus ride sequence flags, cleared when the bus move sequence runs.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant EVENT_FLAG_BANK_BUS_RIDE = 0xb in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

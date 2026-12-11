@@ -1,0 +1,29 @@
+group: BattleObjectNameId
+prefix: BATTLE_OBJECT_NAME_ID_
+contexts:
+- field:BattleObject.NameID
+constants:
+- name: BATTLE_OBJECT_NAME_ID_BLOCK_FIRST
+  value: 73
+  status: hypothesis
+  summary: First ID of the 0x49 to 0x4E block that sprite, status and virus-collision code all treat as one family,
+    with its meaning differing by object.
+  uses:
+  - update_battle_object_sprite
+  - status_list_add
+  - apply_virus_collision_reactions
+- name: BATTLE_OBJECT_NAME_ID_BLOCK_LAST
+  value: 78
+  status: hypothesis
+  summary: Last ID of the 0x49 to 0x4E block that sprite and status code use as the upper bound of the same family.
+  uses:
+  - update_battle_object_sprite
+  - status_list_add
+- name: BATTLE_OBJECT_NAME_ID_STATUS_LIST_MEMBER
+  value: 235
+  status: hypothesis
+  summary: An extra name ID that status_list_add accepts in addition to the 0x49 to 0x4E block.
+  uses:
+  - status_list_add
+model: haiku
+proposed: '2026-12-11'

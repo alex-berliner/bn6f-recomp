@@ -1,0 +1,20 @@
+name: EVENT_FLAG_PRESS_START_BLINK
+address: '0x7b'
+kind: constant
+status: hypothesis
+summary: Flag cleared by the title screen's Press Start animation, marking the prompt animation as handled. (the
+  value 0x7b of arg:ClearEventFlagFromImmediate#1).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x7b for arg:ClearEventFlagFromImmediate#1: animate_press_start, update_event_flags_for_byte200AD04.
+    Flag cleared by the title screen''s Press Start animation, marking the prompt animation as handled.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant EVENT_FLAG_PRESS_START_BLINK = 0x7b in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

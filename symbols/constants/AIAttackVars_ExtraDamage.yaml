@@ -1,0 +1,54 @@
+group: AiAttackExtraDamage
+prefix: AI_EXTRA_DAMAGE_
+contexts:
+- field:AIAttackVars.ExtraDamage
+constants:
+- name: AI_EXTRA_DAMAGE_SMALL_BONUS
+  value: 10
+  status: hypothesis
+  summary: Sets the attack's extra damage to 10, a small fixed bonus added to the attack's base damage.
+  uses:
+  - configure_ai_attack
+  - setup_attack0_ai
+  - snake_arm_tick
+- name: AI_EXTRA_DAMAGE_DEFAULT
+  value: 20
+  status: hypothesis
+  summary: Resets the extra damage to its default of 20 when the attack variables are initialized or reset, in both
+    AI and non-AI attack setup.
+  uses:
+  - init_ai_attack_vars
+  - init_attack_vars
+  - init_attack_vars_sub_8011ED0
+  - reset_ai_attack_vars
+  - init_ai_attack_vars_sub_8011F10
+- name: AI_EXTRA_DAMAGE_BEAST_POWER_BASE
+  value: 138
+  status: hypothesis
+  summary: Sets the extra damage for a beast power attack at its base setting; the game meaning differs by object,
+    as it is used for beast power setup in several attack types.
+  uses:
+  - init_beast_power_attack_vars
+  - init_attack_vars_8011d54
+  - setup_beast_power_attack_vars
+  - ai_setup_attack_vars
+- name: AI_EXTRA_DAMAGE_BEAST_SCALED
+  value: 148
+  status: hypothesis
+  summary: Sets the extra damage for a scaled beast power attack variant; the meaning differs by object, since it
+    is also used by the Charge Shot B preparation.
+  uses:
+  - spoutcrossBPwrAtk_init
+  - init_beast_scaled_attack_vars
+  - init_attack_vars_8011D74
+  - init_beast_power_atk_vars
+  - prep_charge_shot_b_attack
+- name: AI_EXTRA_DAMAGE_BEAST_SPECIAL
+  value: 158
+  status: hypothesis
+  summary: Sets the extra damage for a special beast power attack variant during its initialization.
+  uses:
+  - init_beast_pwr_attack_vars
+  - beast_sp_atk_init
+model: haiku
+proposed: '2026-12-11'

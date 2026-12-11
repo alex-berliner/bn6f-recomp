@@ -1,0 +1,28 @@
+name: AI_EXTRA_DAMAGE_BEAST_POWER_BASE
+address: '0x8a'
+kind: constant
+status: hypothesis
+summary: Sets the extra damage for a beast power attack at its base setting; the game meaning differs by object,
+  as it is used for beast power setup in several attack types. (the value 0x8a of field:AIAttackVars.ExtraDamage).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x8a into a register right before it touches AIAttackVars.ExtraDamage, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_ExtraDamage\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(138|0x8a)$'
+  result: 17 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x8a for field:AIAttackVars.ExtraDamage: init_beast_power_attack_vars, init_attack_vars_8011d54,
+    setup_beast_power_attack_vars, ai_setup_attack_vars. Sets the extra damage for a beast power attack at its base
+    setting; the game meaning differs by object, as it is used for beast power setup in several attack types.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant AI_EXTRA_DAMAGE_BEAST_POWER_BASE = 0x8a in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

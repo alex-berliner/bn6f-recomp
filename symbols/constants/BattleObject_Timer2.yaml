@@ -1,0 +1,103 @@
+group: BattleObjectTimer2
+prefix: BATTLE_OBJ_TIMER2_
+contexts:
+- field:BattleObject.Timer2
+constants:
+- name: BATTLE_OBJ_TIMER2_SHOT_WAIT
+  value: 3
+  status: hypothesis
+  summary: A wait before or between shots, where the timer counts down until the object fires again; in timed one-HP
+    objects it is the countdown before the object resolves.
+  uses:
+  - shot_start
+  - shot_countdown
+  - init_timed_1hp_object
+  - fire_3_random_offset_shots
+- name: BATTLE_OBJ_TIMER2_START_STEP
+  value: 4
+  status: hypothesis
+  summary: The initial timer value set when a charge spawn or airspin object is activated, marking the first step
+    of its sequence (the meaning differs by object).
+  uses:
+  - charge_spawn_start
+  - charge_spawn_attack
+  - init_object_from_table
+  - airspin_activate
+- name: BATTLE_OBJ_TIMER2_CHECK_STEP
+  value: 5
+  status: hypothesis
+  summary: A step in which the object checks its target panel or runs a timed attack step, with the role differing
+    by object type.
+  uses:
+  - start_dim_attack
+  - update_dim_attack
+  - dragged_object_check_target_panel
+  - risky_honey_find_target
+- name: BATTLE_OBJ_TIMER2_PANEL_EFFECT_REPEAT
+  value: 6
+  status: hypothesis
+  summary: The timer value that makes a repeating panel effect cycle again.
+  uses:
+  - update_repeating_panel_effect
+- name: BATTLE_OBJ_TIMER2_CHIP_PANEL_CHECK
+  value: 8
+  status: hypothesis
+  summary: A checkpoint value the chip panel attack logic tests the timer against to choose its next action.
+  uses:
+  - update_chip_panel_attack
+- name: BATTLE_OBJ_TIMER2_WAIT_DELAY
+  value: 10
+  status: hypothesis
+  summary: A fixed delay of ten frames before the object moves on, such as before a phase 4 transition, a dash,
+    or a collision highlight.
+  uses:
+  - phase_wait_then_goto4
+  - tick_phase4_delay
+  - dash_move_start
+  - enemy_dash_move_update
+  - object_tick_collision_highlight
+- name: BATTLE_OBJ_TIMER2_PERIODIC_TICK
+  value: 11
+  status: hypothesis
+  summary: The starting value of the timer that drives periodic elemental damage ticks.
+  uses:
+  - init_periodic_element_damage
+- name: BATTLE_OBJ_TIMER2_SPAWN_COLLISION
+  value: 12
+  status: hypothesis
+  summary: The timer value used when spawning a panel collision object.
+  uses:
+  - spawn_panel_collision_object
+- name: BATTLE_OBJ_TIMER2_CHIP_PANEL_CHECK_LATE
+  value: 20
+  status: hypothesis
+  summary: A later checkpoint value the chip panel attack logic tests the timer against to choose its next action.
+  uses:
+  - update_chip_panel_attack
+- name: BATTLE_OBJ_TIMER2_COLOR_FADE_START
+  value: 31
+  status: hypothesis
+  summary: The starting timer value for a color shader fade effect.
+  uses:
+  - color_shader_fade_phase
+- name: BATTLE_OBJ_TIMER2_ARC_FLIGHT
+  value: 64
+  status: hypothesis
+  summary: The flight duration of an arcing projectile, in frames.
+  uses:
+  - init_arcing_projectile
+- name: BATTLE_OBJ_TIMER2_TARGET_NONE
+  value: 255
+  status: hypothesis
+  summary: A sentinel meaning no target panel was chosen.
+  uses:
+  - pick_target_panel_sub_80C2C14
+- name: BATTLE_OBJ_TIMER2_ATTACK_WAIT
+  value: 300
+  status: hypothesis
+  summary: A long wait of 300 frames before or during a panel attack phase.
+  uses:
+  - start_attack_phase
+  - begin_panel_attack_wait
+model: haiku
+proposed: '2026-12-11'

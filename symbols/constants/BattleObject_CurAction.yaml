@@ -1,0 +1,130 @@
+group: BattleObjectCurAction
+prefix: CUR_ACTION_
+contexts:
+- field:BattleObject.CurAction
+constants:
+- name: CUR_ACTION_ENTER
+  value: 2
+  status: hypothesis
+  summary: Entry state an object is set to when it begins a new action, shared across object types as the first
+    step of an action.
+  uses:
+  - enter_action2
+  - update_object_state
+  - update_action
+  - run_cur_action_state
+  - snake_arm_phase
+- name: CUR_ACTION_WAIT_ANIM
+  value: 4
+  status: hypothesis
+  summary: Object is paused while an animation or timer runs, after which it advances; the waited-on event differs
+    by object type.
+  uses:
+  - battle_object_tick_timer
+  - update_timed_anim_action
+  - fall_if_panel_broken_phase
+  - start_anim_then_wait
+- name: CUR_ACTION_HIT_REACTION
+  value: 5
+  status: hypothesis
+  summary: Object reacts to a collision or hit by entering a flinch-like state.
+  uses:
+  - process_collision
+  - update_object_state
+  - update_state
+- name: CUR_ACTION_DELAY_WAIT
+  value: 8
+  status: hypothesis
+  summary: Object waits out a delay before moving on to its next step, such as after a jump, a step back, or a timed
+    phase.
+  uses:
+  - reset_object_action_state
+  - jump_land_step
+  - battle_object_tick_timer
+  - phase4_delay_wait
+  - step_back
+- name: CUR_ACTION_TIMER_WAIT_ADVANCE
+  value: 9
+  status: hypothesis
+  summary: Object waits on a timer and then advances to the next action.
+  uses:
+  - wait_timer_then_advance_action
+- name: CUR_ACTION_STEP_TOWARD
+  value: 10
+  status: hypothesis
+  summary: Object moves step by step toward a target position, and dying logic also checks for this state on a related
+    object.
+  uses:
+  - step_toward_target
+  - step_dying
+- name: CUR_ACTION_FOLLOW_OWNER
+  value: 11
+  status: hypothesis
+  summary: Dependent object that follows or lingers with its owner or leader and is checked against the owner's
+    state.
+  uses:
+  - update_battle_object_sub_80C6E50
+  - run_pending_phase
+  - battle_object_action_update
+  - object_stepDependentOnParent_step
+  - linger_during_owner_deletion
+- name: CUR_ACTION_WAIT_TIMER
+  value: 12
+  status: hypothesis
+  summary: Object pauses for a set number of frames before its next action.
+  uses:
+  - delay_step
+  - wait_timer_then_set_action
+  - wait_then_change_action_sub_80B98C4
+  - find_panel_and_wait
+  - obj_phase4_anim6_wait15
+- name: CUR_ACTION_PLAY_ANIM_WAIT
+  value: 16
+  status: hypothesis
+  summary: Object plays an animation or repeating effect and waits for it to finish.
+  uses:
+  - play_anim_and_wait_action10
+  - fall_if_panel_broken_phase
+  - find_panel_and_wait
+  - run_phase_timer
+  - tick_repeating_effect
+- name: CUR_ACTION_MOVE_FINISH
+  value: 20
+  status: hypothesis
+  summary: Object completes a movement such as a slide or dash and then ends that move.
+  uses:
+  - break_front_panels_wait
+  - hole_check_phase
+  - dash_move_finish
+  - end_slide
+  - update_linked_panel_attack
+- name: CUR_ACTION_LANDING
+  value: 24
+  status: hypothesis
+  summary: Object lands on a panel or runs a column attack phase after arriving.
+  uses:
+  - update_landing_phase
+  - run_column_attack_phase
+  - update_panel_claim_step
+- name: CUR_ACTION_ATTACK_END
+  value: 28
+  status: hypothesis
+  summary: Object finishes its attack and waits for the attack to end.
+  uses:
+  - update_panel_wait
+  - finish_dim_attack
+  - end_attack_action
+- name: CUR_ACTION_DIMMING_REGION
+  value: 32
+  status: hypothesis
+  summary: Object runs a dimming region attack update.
+  uses:
+  - dimming_region_attack_update
+- name: CUR_ACTION_PANEL_COUNT_WAIT
+  value: 36
+  status: hypothesis
+  summary: Object waits until a panel count condition is met before continuing.
+  uses:
+  - update_panel_count_wait
+model: haiku
+proposed: '2026-12-11'

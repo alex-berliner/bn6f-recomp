@@ -1,0 +1,78 @@
+group: ZeroFillSize
+prefix: ZERO_FILL_
+contexts:
+- arg:ZeroFillByWord#1
+constants:
+- name: ZERO_FILL_ONE_WORD_FIELD
+  value: 4
+  status: hypothesis
+  summary: Size of a single word-sized struct field that is cleared to zero on its own.
+  uses:
+  - clear_eStruct2038160
+- name: ZERO_FILL_PAIR_TABLE
+  value: 16
+  status: hypothesis
+  summary: Size of a small entry-pair lookup table that is cleared when it is loaded.
+  uses:
+  - load_entry_pair_table
+- name: ZERO_FILL_SMALL_BUFFER
+  value: 32
+  status: hypothesis
+  summary: Size of a small shared buffer or struct that is cleared during screen start, scratch clearing, and BBS
+    reset; the meaning differs by object (start screen struct, scratch buffer, BBS message counts, unknown buffer).
+  uses:
+  - startScreen_clear_and_reset_index
+  - clear_scratch_buffers
+  - reset_bbs_buffers
+- name: ZERO_FILL_MEDIUM_SCRATCH_BUFFER
+  value: 64
+  status: hypothesis
+  summary: Size of a 64-byte scratch buffer that is cleared with the other battle scratch buffers.
+  uses:
+  - clear_scratch_buffers
+- name: ZERO_FILL_SCENARIO_EFFECT_STATE
+  value: 72
+  status: hypothesis
+  summary: Size of the scenario effect state record that is cleared when the effect state is reset.
+  uses:
+  - clear_scenario_effect_state
+- name: ZERO_FILL_STATE_RECORD
+  value: 80
+  status: hypothesis
+  summary: Size of a per-object state record that is zeroed on initialization; the meaning differs by object (eStruct200a6a0
+    and uncompressed sprite state), so it is named by its shared role as an init-time state block.
+  uses:
+  - init_eStruct200a6a0
+  - init_uncomp_sprite_state
+- name: ZERO_FILL_NAVI_DATA
+  value: 100
+  status: hypothesis
+  summary: Size of the battle Navi data struct that is cleared when it is initialized.
+  uses:
+  - init_navi_struct
+- name: ZERO_FILL_SUBMENU_BUFFER
+  value: 128
+  status: hypothesis
+  summary: Size of the submenu buffer that is cleared when a beast-out exit or battle finish runs.
+  uses:
+  - beast_exit_or_finish_battle
+- name: ZERO_FILL_BEAST_OBJECT_BUFFER
+  value: 320
+  status: hypothesis
+  summary: Size of the buffer of beast objects that is cleared before the beast objects are spawned and set up.
+  uses:
+  - beast_spawnObjectsAndSetup
+- name: ZERO_FILL_SAVE_STATE_BLOCK
+  value: 432
+  status: hypothesis
+  summary: Size of the save state block that is cleared when the save state is initialized.
+  uses:
+  - init_save_state_block
+- name: ZERO_FILL_LARGE_SCRATCH_BUFFER
+  value: 512
+  status: hypothesis
+  summary: Size of a large battle scratch buffer that is cleared with the other scratch buffers.
+  uses:
+  - clear_scratch_buffers
+model: haiku
+proposed: '2026-12-11'

@@ -1,0 +1,22 @@
+name: ZERO_FILL_STATE_RECORD
+address: '0x50'
+kind: constant
+status: hypothesis
+summary: Size of a per-object state record that is zeroed on initialization; the meaning differs by object (eStruct200a6a0
+  and uncompressed sprite state), so it is named by its shared role as an init-time state block. (the value 0x50
+  of arg:ZeroFillByWord#1).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x50 for arg:ZeroFillByWord#1: init_eStruct200a6a0, init_uncomp_sprite_state. Size
+    of a per-object state record that is zeroed on initialization; the meaning differs by object (eStruct200a6a0
+    and uncompressed sprite state), so it is named by its shared role as an init-time state block.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant ZERO_FILL_STATE_RECORD = 0x50 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

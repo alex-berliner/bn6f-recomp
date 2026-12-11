@@ -1,0 +1,27 @@
+name: OBJECT_FLAG_SPAWN_INIT
+address: '0x3'
+kind: constant
+status: hypothesis
+summary: Sets the low two flag bits on a newly created panel, trap, or spawned object during its initialization.
+  (the value 0x3 of field:ObjectHeader.Flags).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x3 into a register right before it touches ObjectHeader.Flags, so this value is stored
+    into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?ObjectHeader_Flags\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(3|0x3)$'
+  result: 0 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x3 for field:ObjectHeader.Flags: init_panel_object_sub_80C7D98, init_trap_object,
+    init_battle_panel_object, init_spawn_on_current_panel. Sets the low two flag bits on a newly created panel,
+    trap, or spawned object during its initialization.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant OBJECT_FLAG_SPAWN_INIT = 0x3 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

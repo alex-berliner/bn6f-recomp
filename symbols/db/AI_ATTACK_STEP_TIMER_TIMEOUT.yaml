@@ -1,0 +1,27 @@
+name: AI_ATTACK_STEP_TIMER_TIMEOUT
+address: '0x14'
+kind: constant
+status: hypothesis
+summary: Default attack timeout of 20 frames before the attack exits or holds. (the value 0x14 of field:AIAttackVars.StepTimer).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x14 into a register right before it touches AIAttackVars.StepTimer, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_StepTimer\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(20|0x14)$'
+  result: 50 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x14 for field:AIAttackVars.StepTimer: run_attack_timeout, attackHoldTimeoutUpdate,
+    ai_attack_vars_exit_state, update_attack_step_timer_sub_80F7FA2, attack_begin. Default attack timeout of 20
+    frames before the attack exits or holds.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant AI_ATTACK_STEP_TIMER_TIMEOUT = 0x14 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

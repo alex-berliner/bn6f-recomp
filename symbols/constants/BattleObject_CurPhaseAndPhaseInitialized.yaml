@@ -1,0 +1,55 @@
+group: BattleObjectPhase
+prefix: BATTLE_OBJ_PHASE_
+contexts:
+- field:BattleObject.CurPhaseAndPhaseInitialized
+constants:
+- name: BATTLE_OBJ_PHASE_TEARDOWN
+  value: 4
+  status: hypothesis
+  summary: The end phase an object enters when it is torn down or destroyed, and also when it advances to its attack
+    spawn phase (game meaning differs by object).
+  uses:
+  - teardown_battle_object
+  - destroy_battle_object
+  - destroy_battle_object_battleObject_destroy_80170E4
+  - advance_to_phase4_spawn_attack
+  - start_attack_phase
+- name: BATTLE_OBJ_PHASE_VANISH
+  value: 8
+  status: hypothesis
+  summary: The phase an object enters when its vanish or destruction sequence begins, such as a white flash vanish
+    or a destruction sequence (game meaning differs by object).
+  uses:
+  - begin_destruction_sequence
+  - white_flash_vanish
+  - join_same_alliance
+  - update_timed_phase
+- name: BATTLE_OBJ_PHASE_ACTION
+  value: 12
+  status: hypothesis
+  summary: The main active phase in which an object moves, jumps, ticks its attack timer, or handles a collision
+    (game meaning differs by object).
+  uses:
+  - advance_one_panel
+  - battleObject_jumpUpPhase
+  - wait_flag_frame_then_sfx
+  - tick_attack_timer
+  - dispatch_collision_phase
+- name: BATTLE_OBJ_PHASE_WAIT
+  value: 16
+  status: hypothesis
+  summary: A delayed step in which an object waits through a countdown, a bounce delay, or a delayed appearance
+    before its next action (game meaning differs by object).
+  uses:
+  - countdown_then_spawn_enemy
+  - update_bounce
+  - step_appear_on_panel
+  - delayed_element_spawn
+- name: BATTLE_OBJ_PHASE_RUN_WAIT
+  value: 20
+  status: hypothesis
+  summary: The phase entered when the object runs its wait routine, a timed hold before continuing.
+  uses:
+  - run_wait_phase
+model: haiku
+proposed: '2026-12-11'

@@ -1,0 +1,20 @@
+name: ZERO_FILL_SUBMENU_BUFFER
+address: '0x80'
+kind: constant
+status: hypothesis
+summary: Size of the submenu buffer that is cleared when a beast-out exit or battle finish runs. (the value 0x80
+  of arg:ZeroFillByWord#1).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x80 for arg:ZeroFillByWord#1: beast_exit_or_finish_battle. Size of the submenu buffer
+    that is cleared when a beast-out exit or battle finish runs.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant ZERO_FILL_SUBMENU_BUFFER = 0x80 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

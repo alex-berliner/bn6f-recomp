@@ -1,0 +1,19 @@
+group: BattleSubPhaseInit
+prefix: BATTLE_SUBPHASE_INIT_
+contexts:
+- field:BattleState.SubPhaseInitFlag
+constants:
+- name: BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT
+  value: 4
+  status: hypothesis
+  summary: Written into the battle state's sub-phase init flag from several places to make the state machine move
+    on and run the initialization of the next sub-phase (state 4) after the current step, countdown, intro effect,
+    result decision, or fade finishes.
+  uses:
+  - battle_stepSubstateToState4
+  - battle_countdownOrAdvance
+  - battle_stateIntroEffectWait_body
+  - step_run_and_decide_result
+  - battle_initFadeToBattleResult_logic
+model: haiku
+proposed: '2026-12-11'

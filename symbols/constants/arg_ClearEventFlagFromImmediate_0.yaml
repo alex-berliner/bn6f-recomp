@@ -1,0 +1,23 @@
+group: EventFlagBank
+prefix: EVENT_FLAG_BANK_
+contexts:
+- arg:ClearEventFlagFromImmediate#0
+constants:
+- name: EVENT_FLAG_BANK_BUS_RIDE
+  value: 11
+  status: hypothesis
+  summary: Event flag bank (0xB) holding the bus ride sequence flags, cleared when the bus move sequence runs.
+  uses:
+  - run_bus_ride_sequence
+- name: EVENT_FLAG_BANK_BEAST_OUT
+  value: 23
+  status: hypothesis
+  summary: Event flag bank (0x17) whose flags track battle and Beast Out state, cleared by the battle tick, NPC
+    cutscene trigger, and Beast Out tick code.
+  uses:
+  - battle_state_tick
+  - npc_trigger_cutscenes
+  - clear_beast_out_state
+  - beast_out_tick
+model: haiku
+proposed: '2026-12-11'

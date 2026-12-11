@@ -1,0 +1,32 @@
+group: BattleObjectPhase
+prefix: BATTLE_OBJECT_PHASE_
+contexts:
+- field:BattleObject.PhaseInitialized
+constants:
+- name: BATTLE_OBJECT_PHASE_NEXT_STEP
+  value: 2
+  status: hypothesis
+  summary: The second step of a phase sequence, reached after the first step runs; the game meaning differs by object,
+    since it gates a repeat-action tick, an anim3-then-destroy sequence, and a beast-out cooldown.
+  uses:
+  - run_pending_phase
+  - play_anim3_then_destroy
+  - tickBeastOutActionCooldown
+- name: BATTLE_OBJECT_PHASE_DESPAWN
+  value: 4
+  status: hypothesis
+  summary: The final phase in which the object is removed or faded out, set by the destroy, fade-out, and white-flash
+    handlers.
+  uses:
+  - destroy_battle_object
+  - fade_out_and_despawn
+  - white_flash_vanish
+  - windRecovery_tick
+- name: BATTLE_OBJECT_PHASE_COUNTDOWN
+  value: 8
+  status: hypothesis
+  summary: The phase entered when a countdown advances, marking the object as counting down toward its next action.
+  uses:
+  - countdown_phase_advance
+model: haiku
+proposed: '2026-12-11'

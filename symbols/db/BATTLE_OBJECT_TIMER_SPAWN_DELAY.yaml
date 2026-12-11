@@ -1,0 +1,27 @@
+name: BATTLE_OBJECT_TIMER_SPAWN_DELAY
+address: '0x20'
+kind: constant
+status: hypothesis
+summary: A thirty-two-frame delay before an object spawns or fades out in response to a parent, partner, related,
+  or linked object being defeated. (the value 0x20 of field:BattleObject.Timer).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x20 into a register right before it touches BattleObject.Timer, so this value is stored
+    into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_Timer\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(32|0x20)$'
+  result: 1 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x20 for field:BattleObject.Timer: fade_out_and_despawn, spawn_on_partner_death, snakearm_spawn_when_parent_dies,
+    spawn_after_related_defeated, spawn_on_linked_object_defeat. A thirty-two-frame delay before an object spawns
+    or fades out in response to a parent, partner, related, or linked object being defeated.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJECT_TIMER_SPAWN_DELAY = 0x20 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

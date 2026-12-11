@@ -1,0 +1,20 @@
+name: EVENT_FLAG_FLAGGED_TILE
+address: '0xd6'
+kind: constant
+status: hypothesis
+summary: Flag marking map tiles that should be cleared, consumed while clearing flagged map tiles. (the value 0xd6
+  of arg:ClearEventFlagFromImmediate#1).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0xd6 for arg:ClearEventFlagFromImmediate#1: clear_flagged_map_tiles. Flag marking
+    map tiles that should be cleared, consumed while clearing flagged map tiles.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant EVENT_FLAG_FLAGGED_TILE = 0xd6 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

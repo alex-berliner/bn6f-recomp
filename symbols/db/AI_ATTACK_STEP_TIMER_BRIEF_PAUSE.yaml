@@ -1,0 +1,28 @@
+name: AI_ATTACK_STEP_TIMER_BRIEF_PAUSE
+address: '0x3'
+kind: constant
+status: hypothesis
+summary: Short pause between sub-steps of an attack, used by many step handlers (the meaning differs by object).
+  (the value 0x3 of field:AIAttackVars.StepTimer).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x3 into a register right before it touches AIAttackVars.StepTimer, so this value is
+    stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_StepTimer\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(3|0x3)$'
+  result: 118 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x3 for field:AIAttackVars.StepTimer: ai_attack_step_move_toward_target, snake_arm_attack_part,
+    ai_attack_step_sub_80F872C, ai_attackStepWindupAnim3Hit8_run, ai_attack_panel_move. Short pause between sub-steps
+    of an attack, used by many step handlers (the meaning differs by object).'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant AI_ATTACK_STEP_TIMER_BRIEF_PAUSE = 0x3 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

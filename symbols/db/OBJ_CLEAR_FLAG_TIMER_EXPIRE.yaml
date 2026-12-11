@@ -1,0 +1,19 @@
+name: OBJ_CLEAR_FLAG_TIMER_EXPIRE
+address: '0x100000'
+kind: constant
+status: hypothesis
+summary: Clears this flag when the object's battle timer runs out. (the value 0x100000 of arg:object_clearFlag#0).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x100000 for arg:object_clearFlag#0: battle_object_tick_timer. Clears this flag when
+    the object''s battle timer runs out.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant OBJ_CLEAR_FLAG_TIMER_EXPIRE = 0x100000 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

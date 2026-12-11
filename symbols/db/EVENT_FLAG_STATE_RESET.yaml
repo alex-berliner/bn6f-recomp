@@ -1,0 +1,21 @@
+name: EVENT_FLAG_STATE_RESET
+address: '0x25'
+kind: constant
+status: hypothesis
+summary: Flag cleared when a state machine transitions or resets; the exact state differs by object (chip lockout
+  transition in one, beast-out clearing in the other). (the value 0x25 of arg:ClearEventFlagFromImmediate#1).
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x25 for arg:ClearEventFlagFromImmediate#1: handle_chip_lockout_transition, clear_beast_out_state.
+    Flag cleared when a state machine transitions or resets; the exact state differs by object (chip lockout transition
+    in one, beast-out clearing in the other).'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant EVENT_FLAG_STATE_RESET = 0x25 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

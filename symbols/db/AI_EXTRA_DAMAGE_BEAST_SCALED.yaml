@@ -1,0 +1,29 @@
+name: AI_EXTRA_DAMAGE_BEAST_SCALED
+address: '0x94'
+kind: constant
+status: hypothesis
+summary: Sets the extra damage for a scaled beast power attack variant; the meaning differs by object, since it
+  is also used by the Charge Shot B preparation. (the value 0x94 of field:AIAttackVars.ExtraDamage).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x94 into a register right before it touches AIAttackVars.ExtraDamage, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_ExtraDamage\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(148|0x94)$'
+  result: 15 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x94 for field:AIAttackVars.ExtraDamage: spoutcrossBPwrAtk_init, init_beast_scaled_attack_vars,
+    init_attack_vars_8011D74, init_beast_power_atk_vars, prep_charge_shot_b_attack. Sets the extra damage for a
+    scaled beast power attack variant; the meaning differs by object, since it is also used by the Charge Shot B
+    preparation.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant AI_EXTRA_DAMAGE_BEAST_SCALED = 0x94 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

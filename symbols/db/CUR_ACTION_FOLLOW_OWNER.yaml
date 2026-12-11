@@ -1,0 +1,28 @@
+name: CUR_ACTION_FOLLOW_OWNER
+address: '0xb'
+kind: constant
+status: hypothesis
+summary: Dependent object that follows or lingers with its owner or leader and is checked against the owner's state.
+  (the value 0xb of field:BattleObject.CurAction).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0xb into a register right before it touches BattleObject.CurAction, so this value is
+    stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_CurAction\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(11|0xb)$'
+  result: 0 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0xb for field:BattleObject.CurAction: update_battle_object_sub_80C6E50, run_pending_phase,
+    battle_object_action_update, object_stepDependentOnParent_step, linger_during_owner_deletion. Dependent object
+    that follows or lingers with its owner or leader and is checked against the owner''s state.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant CUR_ACTION_FOLLOW_OWNER = 0xb in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []
