@@ -1,0 +1,81 @@
+/*
+ * asm27.c: readable functions of bn6f asm27.s, in address order.
+ *
+ * Laid out by tools/layout.py: a function converted on its own (the model farm) lives in
+ * the file of the bn6f source that defines it, a big source in parts (tools/layout.txt).
+ * Each function's part starts at its `── NAME ──` line and holds what it needs.
+ */
+#include "game.h"
+#include "runtime.h"
+
+/* ── ow_restoreTilemapFromSnapshot ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r8, r9, r12; bool c, v; } call_ow_blitTilemapBlockAndRedraw_result;
+/* register form: generated wrapper: ow_blitTilemapBlockAndRedraw has no typed C interface yet */
+static inline call_ow_blitTilemapBlockAndRedraw_result call_ow_blitTilemapBlockAndRedraw(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ow_blitTilemapBlockAndRedraw);
+    return (call_ow_blitTilemapBlockAndRedraw_result){ R1, R2, R3, R8, R9, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Restore the overworld tilemap from its saved snapshot block and redraw it.
+ * Always returns 0; callers see the Z flag set from that result. */
+static u32 restore_tilemap_from_snapshot(void) {
+    call_ow_blitTilemapBlockAndRedraw(A_unk_2025404);
+    return 0;
+}
+
+/* ow_restoreTilemapFromSnapshot() -> r0 = 0, flags NZ of r0 */
+Next ow_restoreTilemapFromSnapshot(void) {
+    R0 = restore_tilemap_from_snapshot();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_blitTilemapBlockAndRedraw ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_CopyHalfwords_result;
+/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
+static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyHalfwords);
+    return (call_CopyHalfwords_result){ R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r12; bool c, v; } call_ow_redrawTilemapAtCamera_result;
+/* register form: generated wrapper: ow_redrawTilemapAtCamera has no typed C interface yet */
+static inline call_ow_redrawTilemapAtCamera_result call_ow_redrawTilemapAtCamera(void) {
+    GUEST_CALL(ow_redrawTilemapAtCamera);
+    return (call_ow_redrawTilemapAtCamera_result){ R1, R2, R3, R8, R9, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* A 34-row block of tilemap entries. Source rows are packed, 0x64 apart. */
+#define BLOCK_ROWS        0x22
+#define BLOCK_ROW_SIZE    0x64   /* source row pitch, also the count given to CopyHalfwords */
+#define BLOCK_DEST_ROW    0x2B   /* map row where the block starts */
+#define BLOCK_DEST_X_OFF  0x42   /* byte offset of the starting column (0x21 tiles) */
+
+/* Paste a tilemap block into the current overworld map, then redraw the
+ * visible tiles at the camera position. */
+static void blit_tilemap_block_and_redraw(u32 block) {
+    u32 map_header = LD32(A_eMapTilesState200be70 + 0xC);
+    u32 tilemap = map_header + LD32(map_header + 8);
+    u32 map_row_size = LD8(A_eMapTilesState200be70) * 2;   /* map width in tiles, 2 bytes each */
+    u32 dest = tilemap + BLOCK_DEST_X_OFF + BLOCK_DEST_ROW * map_row_size;
+
+    for (s32 row = 0; row < BLOCK_ROWS; row++) {
+        call_CopyHalfwords(block + row * BLOCK_ROW_SIZE,
+                           dest + row * map_row_size,
+                           BLOCK_ROW_SIZE);
+    }
+
+    call_ow_redrawTilemapAtCamera();
+}
+
+/* ow_blitTilemapBlockAndRedraw(r0 = source block); the other outputs are left by the redraw */
+Next ow_blitTilemapBlockAndRedraw(void) {
+    blit_tilemap_block_and_redraw(R0);
+    RETURN_TO_CALLER();
+}

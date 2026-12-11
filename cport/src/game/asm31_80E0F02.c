@@ -8682,6 +8682,71 @@ Next object_chipNameScreenStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_waitTimerThenFree ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_object_waitTimerThenFree;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_object_waitTimerThenFree call_object_freeMemory_object_waitTimerThenFree(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_object_waitTimerThenFree){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Flags to leave on return: C and V come from adding cv_lhs + cv_rhs,
+ * then N and Z are taken from nz_value. */
+typedef struct {
+    u32 r0;
+    u32 cv_lhs;
+    u32 cv_rhs;
+    u32 nz_value;
+} WaitTimerResult;
+
+/* Count down the object's timer (loaded from Param1 on the first frame) and
+ * free the object once the timer runs out. */
+static WaitTimerResult wait_timer_then_free(u32 object) {
+    WaitTimerResult result;
+    u32 timer;
+
+    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+        ST16(object + oBattleObject_Timer, LD8(object + oBattleObject_Param1));
+        ST8(object + oBattleObject_PhaseInitialized, 4);
+    }
+
+    timer = LD16(object + oBattleObject_Timer);
+    ST16(object + oBattleObject_Timer, timer - 1);
+
+    if (timer >= 1) {
+        /* Still waiting: flags of `timer - 1` (carry set, no overflow). */
+        result.r0 = timer - 1;
+        result.cv_lhs = 0xFFFFFFFF;
+        result.cv_rhs = 1;
+        result.nz_value = timer - 1;
+    } else {
+        /* Time's up: pass on what object_freeMemory returned, flags included. */
+        call_object_freeMemory_result_object_waitTimerThenFree freed = call_object_freeMemory_object_waitTimerThenFree(object);
+
+        result.r0 = freed.r0;
+        if (freed.v) {
+            result.cv_lhs = freed.c ? 0x80000000 : 0x7FFFFFFF;
+            result.cv_rhs = freed.c ? 0x80000000 : 1;
+        } else {
+            result.cv_lhs = freed.c ? 0xFFFFFFFF : 0;
+            result.cv_rhs = freed.c ? 1 : 0;
+        }
+        result.nz_value = freed.z ? 0 : (freed.n ? 0x80000000 : 1);
+    }
+    return result;
+}
+
+/* object_waitTimerThenFree(r5 = object) -> r0, flags */
+Next object_waitTimerThenFree(void) {
+    WaitTimerResult result = wait_timer_then_free(R5);
+    R0 = result.r0;
+    SET_FLAGS_ADD(result.cv_lhs, result.cv_rhs);
+    SET_FLAGS_NZ(result.nz_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateTimedDespawn ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_updateTimedDespawn;

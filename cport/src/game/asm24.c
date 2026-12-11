@@ -8,6 +8,84 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── pet_awardOverflowHPStatOnce ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce call_TestEventFlagFromImmediate_pet_awardOverflowHPStatOnce(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_pet_awardOverflowHPStatOnce;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_pet_awardOverflowHPStatOnce call_PlaySoundEffect_pet_awardOverflowHPStatOnce(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_pet_awardOverflowHPStatOnce){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result;
+/* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
+static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
+    return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_pet_clampNaviStatToCap_80010EC_result;
+/* register form: generated wrapper: pet_clampNaviStatToCap_80010EC has no typed C interface yet */
+static inline call_pet_clampNaviStatToCap_80010EC_result call_pet_clampNaviStatToCap_80010EC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(pet_clampNaviStatToCap_80010EC);
+    return (call_pet_clampNaviStatToCap_80010EC_result){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce call_SetEventFlagFromImmediate_pet_awardOverflowHPStatOnce(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* EVENT_9D5, split into the two halves the event flag functions take */
+#define OVERFLOW_HP_AWARD_FLAG_HI 0x09
+#define OVERFLOW_HP_AWARD_FLAG_LO 0xD5
+#define OVERFLOW_HP_AWARD_SOUND   0x6B
+
+/* Once per save (guarded by EVENT_9D5): turn the current PET Navi's HP above
+ * the threshold into a stat bonus (at least 1). Always returns 0.
+ * r2 is only handed through to PlaySoundEffect. */
+static u32 award_overflow_hp_stat_once(u32 r2) {
+    /* Z clear means the flag is already set: the award was given before. */
+    if (call_TestEventFlagFromImmediate_pet_awardOverflowHPStatOnce(OVERFLOW_HP_AWARD_FLAG_HI, OVERFLOW_HP_AWARD_FLAG_LO).z) {
+        call_PlaySoundEffect_pet_awardOverflowHPStatOnce(OVERFLOW_HP_AWARD_SOUND, r2);
+
+        s32 naviHP = (s32)call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
+        s32 threshold = (s32)(LD16(A_unk_2000B40 + 6) * 100);
+        s32 bonus = 1;
+        if (naviHP > threshold)
+            bonus = (s32)((u32)naviHP - (u32)threshold);
+
+        call_pet_clampNaviStatToCap_80010EC(0, (u32)bonus);
+        call_SetEventFlagFromImmediate_pet_awardOverflowHPStatOnce(OVERFLOW_HP_AWARD_FLAG_HI, OVERFLOW_HP_AWARD_FLAG_LO);
+    }
+    return 0;
+}
+
+/* pet_awardOverflowHPStatOnce(r2) -> nz */
+Next pet_awardOverflowHPStatOnce(void) {
+    R0 = award_overflow_hp_stat_once(R2);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── init_beastSpScenario ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool c, v; } call_ZeroFillByWord_result_init_beastSpScenario;

@@ -710,6 +710,48 @@ Next clearScenarioEventFlag(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_setEventFlagForCurrentChapter ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result;
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline call_SetEventFlag_result call_SetEventFlag_ow_setEventFlagForCurrentChapter(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+    return (call_SetEventFlag_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Toolkit and game state fields used here */
+enum {
+    TOOLKIT_GAME_STATE_PTR_ow_setEventFlagForCurrentChapter = 0x3C,
+    GAME_STATE_MAP_GROUP_ow_setEventFlagForCurrentChapter = 0x4,
+    GAME_STATE_MAP_NUMBER_ow_setEventFlagForCurrentChapter = 0x5,
+
+    MAP_GROUP_WITH_FIXED_ENTRY = 0x85,
+    FIXED_ENTRY_INDEX = 3
+};
+
+/* Set the event flag that the table assigns to the current map.
+ * The table is indexed by map number, except in map group 0x85, which always uses entry 3. */
+static void set_event_flag_for_current_chapter(u32 toolkit) {
+    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR_ow_setEventFlagForCurrentChapter);
+    u32 index;
+
+    if (LD8(game_state + GAME_STATE_MAP_GROUP_ow_setEventFlagForCurrentChapter) == MAP_GROUP_WITH_FIXED_ENTRY)
+        index = FIXED_ENTRY_INDEX;
+    else
+        index = LD8(game_state + GAME_STATE_MAP_NUMBER_ow_setEventFlagForCurrentChapter);
+
+    /* byte_808FCD8 holds one 16-bit event flag number per entry */
+    call_SetEventFlag_ow_setEventFlagForCurrentChapter(LD16(A_byte_808FCD8 + index * 2));
+}
+
+/* ow_setEventFlagForCurrentChapter(r10 = toolkit); r1 and r3 are left as SetEventFlag leaves them */
+Next ow_setEventFlagForCurrentChapter(void) {
+    set_event_flag_for_current_chapter(R10);
+    SET_FLAGS_NZ(0); /* the original ends with mov r0, #0 */
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_startBeastOutHit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
@@ -891,6 +933,82 @@ static void request_map_params(u32 toolkit)
 /* weather_requestMapParams_808FD64(r10 = toolkit) -> r2 r3 left by req_setFourParams */
 Next weather_requestMapParams_808FD64(void) {
     request_map_params(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_initBus ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline void call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_ow_spawnMapObject1b_result_ow_initBus;
+/* register form: generated wrapper: ow_spawnMapObject1b has no typed C interface yet */
+static inline call_ow_spawnMapObject1b_result_ow_initBus call_ow_spawnMapObject1b_ow_initBus(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ow_spawnMapObject1b);
+    return (call_ow_spawnMapObject1b_result_ow_initBus){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4; } call_bbs_requestOnEventBE4_809003C_result;
+/* register form: generated wrapper: bbs_requestOnEventBE4_809003C has no typed C interface yet */
+static inline call_bbs_requestOnEventBE4_809003C_result call_bbs_requestOnEventBE4_809003C(void) {
+    GUEST_CALL(bbs_requestOnEventBE4_809003C);
+    return (call_bbs_requestOnEventBE4_809003C_result){ R3, R4 };
+}
+
+typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; } call_sub_809032C_result;
+/* register form: generated wrapper: sub_809032C has no typed C interface yet */
+static inline call_sub_809032C_result call_sub_809032C(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_809032C);
+    return (call_sub_809032C_result){ R1, R2, R3, R7, R8, R9, R10, R11, R12 };
+}
+
+#define BUS_STATE_SIZE 0x60                                   /* bytes cleared on a fresh start */
+#define oBusState_SpawnParam (A_dword_2000330 - 0x2000310)    /* word at +0x20 */
+
+/* Set up the overworld bus state and spawn its map objects.
+ * The state block is cleared first unless event flag BFB is set.
+ * r8, r9, r11 and r12 are only handed on to sub_809032C.
+ * Returns caller_r5 unchanged: the original saves and restores r5 around the work. */
+static u32 init_overworld_bus(u32 caller_r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 bus_state = LD32(A_off_808FDB8);
+
+    if (call_TestEventFlagFromImmediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF).z)    /* flag clear */
+        call_ZeroFillByWord(LD32(A_off_808FDB8), BUS_STATE_SIZE);
+
+    ST32(bus_state + oBusState_SpawnParam, 0xFF);
+
+    call_ow_spawnMapObject1b_result_ow_initBus spawned = call_ow_spawnMapObject1b_ow_initBus(bus_state);
+    call_bbs_requestOnEventBE4_809003C_result requested = call_bbs_requestOnEventBE4_809003C();
+    call_sub_809032C(spawned.r2, requested.r3, requested.r4, spawned.r6, r8, r9, r11, r12);
+
+    return caller_r5;
+}
+
+/* ow_initBus(r8, r9, r11, r12 passed through) -> r5 preserved; other outputs come from sub_809032C */
+Next ow_initBus(void) {
+    R5 = init_overworld_bus(R5, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

@@ -1647,6 +1647,142 @@ Next chatbox_initWindowReqAndEnqueue(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_updateMarkerProj ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r7; } call_sub_8006A6C_result;
+/* register form: generated wrapper: sub_8006A6C has no typed C interface yet */
+static inline call_sub_8006A6C_result call_sub_8006A6C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sub_8006A6C);
+    return (call_sub_8006A6C_result){ R5, R7 };
+}
+
+/* register form: generated wrapper: sub_8006B3A has no typed C interface yet */
+static inline u32 call_sub_8006B3A(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sub_8006B3A);
+    return R0;
+}
+
+/* State of the overworld marker projectile (unk_20096A0) */
+#define MARKER_LIMIT        A_byte_20096A3          /* upper bound for travel and size */
+#define MARKER_TRAVEL       A_dword_20096A4
+#define MARKER_TRAVEL_VEL   A_dword_20096A8         /* 16.16 */
+#define MARKER_SIZE         A_dword_20096AC         /* 16.16 */
+#define MARKER_SIZE_VEL     A_dword_20096B0         /* 16.16 */
+#define MARKER_TRAVEL_ACCEL A_dword_20096B4
+#define MARKER_SIZE_ACCEL   A_dword_20096B8
+#define MARKER_TRAVEL_VMAX  A_dword_20096BC
+#define MARKER_SIZE_VMAX    A_dword_20096C0
+#define MARKER_POSITION     (A_unk_20096A0 + 0x24)  /* world position */
+
+#define MARKER_TRAVEL_END   0xFF
+#define MARKER_MAX_SIZE     0x10
+
+typedef struct {
+    u32 finished;     /* 1 once the travel counter reaches the end */
+    u32 travel;       /* travel counter that was compared against the end */
+    u32 size_vel;     /* left in r1 */
+    u32 size_accel;   /* left in r2 */
+    u32 size_limit;   /* left in r3 (16.16) */
+} MarkerProjResult;
+
+/* The registers the original saves on the stack around its calls */
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r12;
+} SavedRegs_ow_updateMarkerProj;
+
+/* Project a world position through the camera. Returns screen x; also gives
+ * screen y and a nonzero flag if the point is to be drawn. */
+static u32 project_marker(u32 position, u32 *screen_y, u32 *on_screen) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = position;
+    GUEST_CALL_ADDR(A_cameraProjectObject_8003694 + 1);
+    *screen_y = R1;
+    *on_screen = R2;
+    return R0;
+}
+
+/* Advance the overworld marker projectile by one frame and set up its effect. */
+static MarkerProjResult update_marker_proj(u32 toolkit) {
+    MarkerProjResult result;
+
+    u32 effect = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(effect + 8, 0x3F);
+    ST8(effect + 0xA, 0x17);
+
+    /* while still travelling and on screen, update the effect from the projected position */
+    u32 screen_y, on_screen;
+    u32 screen_x = project_marker(MARKER_POSITION, &screen_y, &on_screen);
+    if (on_screen != 0) {
+        u32 travel_now = LD16(MARKER_TRAVEL);
+        if (travel_now < MARKER_TRAVEL_END) {
+            call_sub_8006A6C(screen_x, screen_y, travel_now);
+            u32 value = call_sub_8006B3A(screen_x, screen_y, travel_now);
+            effect = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+            ST16(effect, value);
+            ST16(effect + 4, 1);
+        }
+    }
+
+    u32 shape = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    ST8(shape, 0x48);
+    ST8(shape + 1, 0x37);
+    ST8(shape + 3, 0x10);
+    ST8(shape + 2, LD32(MARKER_SIZE) >> 16);
+
+    /* accelerate the travel; the velocity stops being saved once it passes its maximum */
+    u32 travel = LD32(MARKER_TRAVEL);
+    u32 travel_vel = LD32(MARKER_TRAVEL_VEL) + LD32(MARKER_TRAVEL_ACCEL);
+    if ((s32)travel_vel <= (s32)LD32(MARKER_TRAVEL_VMAX))
+        ST32(MARKER_TRAVEL_VEL, travel_vel);
+
+    travel += travel_vel >> 16;
+    u32 travel_limit = LD8(MARKER_LIMIT);
+    if ((s32)travel > (s32)travel_limit)
+        travel = travel_limit;
+    ST32(MARKER_TRAVEL, travel);
+
+    /* grow the size the same way */
+    u32 size = LD32(MARKER_SIZE);
+    u32 size_vel = LD32(MARKER_SIZE_VEL);
+    u32 size_accel = LD32(MARKER_SIZE_ACCEL);
+    size_vel += size_accel;
+    if ((s32)size_vel <= (s32)LD32(MARKER_SIZE_VMAX))
+        ST32(MARKER_SIZE_VEL, size_vel);
+
+    size += size_vel;
+    u32 size_limit = LD8(MARKER_LIMIT) << 16;
+    if ((s32)size > (s32)size_limit)
+        size = size_limit;
+    ST32(MARKER_SIZE, size);
+
+    if ((LD32(MARKER_SIZE) >> 16) >= MARKER_MAX_SIZE)
+        ST32(MARKER_SIZE, MARKER_MAX_SIZE << 16);
+
+    result.travel = LD32(MARKER_TRAVEL);
+    result.finished = (s32)result.travel >= MARKER_TRAVEL_END;
+    result.size_vel = size_vel;
+    result.size_accel = size_accel;
+    result.size_limit = size_limit;
+    return result;
+}
+
+/* ow_updateMarkerProj(r10 = toolkit) -> r0 = finished, flags */
+Next ow_updateMarkerProj(void) {
+    SavedRegs_ow_updateMarkerProj saved = { R4, R5, R6, R7, R8, R9, R12 };
+    MarkerProjResult result = update_marker_proj(R10);
+    R4 = saved.r4, R5 = saved.r5, R6 = saved.r6, R7 = saved.r7,
+        R8 = saved.r8, R9 = saved.r9, R12 = saved.r12;
+    R0 = result.finished, R1 = result.size_vel, R2 = result.size_accel, R3 = result.size_limit;
+    SET_FLAGS_CMP(result.travel, MARKER_TRAVEL_END);  /* C and V come from the compare */
+    SET_FLAGS_NZ(result.finished);                    /* N and Z from the final mov */
+    RETURN_TO_CALLER();
+}
+
 /* ── SetPrimaryToolkitPointers ── */
 /* CopyWords helper — the game's word-copy routine has no typed C interface yet. */
 /* register form: calls CopyWords outside this file, which has no typed C interface yet */

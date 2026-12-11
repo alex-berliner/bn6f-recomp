@@ -6814,18 +6814,18 @@ Next battle_aiRunTurnHandler_81353F0(void) {
  * bucketed by HP tier, then check whether the current object's tier bucket
  * would exceed the per-tier spawn limit.
  *
- * word_202A020 is an array of 30 battle objects (stride 0x20).
- *   offset 0x1C (u16): alliance ID stored in bits 7..15
- *   offset 0x18 (u32): HP stored in bits 16..31 (tier category)
- * The first argument (obj_ptr) has its own tier byte at offset 8.
+ * A_word_202A020 is an array of 30 battle objects (stride 0x20).
+ *   oBattleObject_ContactPanelOffsetX (u16): alliance ID stored in bits 7..15
+ *   oBattleObject_PreventAnim (u32): HP stored in bits 16..31 (tier category)
+ * The current object has its own tier byte at oBattleObject_CurState.
  *
  * Tier thresholds: <=0x13, <=0x1D, <=0x27, <=0x31, else (buckets 0-4)
  * Tier limits:     5, 4, 3, 2, 1
  *
- * Returns via out-param:
- *   r0: 1 if the limit is reached, 0 otherwise
- *   r1: the capped limit (exceeded) or count+1 (not exceeded)
- *   r2: bucket index 0-4 (exceeded) or unchanged from caller (not exceeded)
+ * Returns:
+ *   exceeded: 1 if the limit is reached, 0 otherwise
+ *   count:    the capped limit (exceeded), or the new count with this object added
+ *   bucket:   the overflowing bucket 0-4 (exceeded), or the caller's bucket unchanged
  */
 
 typedef struct {
@@ -6834,58 +6834,58 @@ typedef struct {
     u32 bucket;
 } TierResult;
 
-static TierResult check_tier_limit(u32 obj_ptr, u32 alliance, u32 prev_r2) {
-    /* Bucket matching battle objects by HP tier */
-    u32 counts[5] = {0, 0, 0, 0, 0};
-    const u32 limits[5] = {5, 4, 3, 2, 1};
+static TierResult check_tier_limit(u32 current_object, u32 alliance_id, u32 caller_bucket) {
+    /* Per-bucket counts of matching objects, and the spawn limit of each bucket */
+    u32 bucket_counts[5] = {0, 0, 0, 0, 0};
+    const u32 tier_limits[5] = {5, 4, 3, 2, 1};
 
-    u32 base = A_word_202A020;
-    for (u32 off = 0; off < 0x3C0; off += 0x20) {
-        u32 entry = base + off;
-        /* Extract alliance from bits 7..15 of u16 at +0x1C */
-        u32 obj_alliance = LD16(entry + 0x1C) >> 7;
-        if (obj_alliance != alliance)
+    u32 object_array = A_word_202A020;
+    for (u32 byte_offset = 0; byte_offset < 0x3C0; byte_offset += 0x20) {
+        u32 object = object_array + byte_offset;
+
+        /* Alliance ID: bits 7..15 of the u16 field at oBattleObject_ContactPanelOffsetX */
+        u32 object_alliance = LD16(object + oBattleObject_ContactPanelOffsetX) >> 7;
+        if (object_alliance != alliance_id)
             continue;
 
-        /* Extract HP tier from upper 16 bits of u32 at +0x18 */
-        u32 tier = LD32(entry + 0x18) >> 16;
+        /* HP tier: upper 16 bits of the u32 field at oBattleObject_PreventAnim */
+        u32 object_hp_tier = LD32(object + oBattleObject_PreventAnim) >> 16;
 
-        if (tier <= 0x13)       counts[0]++;
-        else if (tier <= 0x1D)  counts[1]++;
-        else if (tier <= 0x27)  counts[2]++;
-        else if (tier <= 0x31)  counts[3]++;
-        else                    counts[4]++;
+        if (object_hp_tier <= 0x13)       bucket_counts[0]++;
+        else if (object_hp_tier <= 0x1D)  bucket_counts[1]++;
+        else if (object_hp_tier <= 0x27)  bucket_counts[2]++;
+        else if (object_hp_tier <= 0x31)  bucket_counts[3]++;
+        else                              bucket_counts[4]++;
     }
 
-    /* Determine which bucket the current object belongs to */
-    u32 obj_tier = LD8(obj_ptr + 8);
-    u32 bucket;
-    if (obj_tier <= 0x13)       bucket = 0;
-    else if (obj_tier <= 0x1D)  bucket = 1;
-    else if (obj_tier <= 0x27)  bucket = 2;
-    else if (obj_tier <= 0x31)  bucket = 3;
-    else                        bucket = 4;
+    /* Tier byte of the current object, at oBattleObject_CurState */
+    u32 current_hp_tier = LD8(current_object + oBattleObject_CurState);
+    u32 current_bucket;
+    if (current_hp_tier <= 0x13)       current_bucket = 0;
+    else if (current_hp_tier <= 0x1D)  current_bucket = 1;
+    else if (current_hp_tier <= 0x27)  current_bucket = 2;
+    else if (current_hp_tier <= 0x31)  current_bucket = 3;
+    else                               current_bucket = 4;
 
-    /* Check if adding this object would exceed the per-tier limit */
-    u32 proposed = counts[bucket] + 1;
-    if (proposed > limits[bucket]) {
-        /* Limit reached – report capped count and which tier overflowed */
-        TierResult r;
-        r.exceeded = 1;
-        r.count    = limits[bucket];
-        r.bucket   = bucket;
-        return r;
+    /* Check whether adding the current object would exceed its bucket's limit */
+    u32 new_count = bucket_counts[current_bucket] + 1;
+    TierResult result;
+    if (new_count > tier_limits[current_bucket]) {
+        /* Limit reached: report the capped count and the overflowing bucket */
+        result.exceeded = 1;
+        result.count    = tier_limits[current_bucket];
+        result.bucket   = current_bucket;
     } else {
-        /* Room available – return the proposed count; r2 passes through */
-        TierResult r;
-        r.exceeded = 0;
-        r.count    = proposed;
-        r.bucket   = prev_r2;
-        return r;
+        /* Room available: report the new count; the caller's bucket passes through */
+        result.exceeded = 0;
+        result.count    = new_count;
+        result.bucket   = caller_bucket;
     }
+    return result;
 }
 
-/* battle_CheckSpawnLimit_8135500(r0 = obj_ptr, r1 = alliance) -> r0(r2) */
+/* battle_CheckSpawnLimit_8135500(current object, alliance ID, caller bucket)
+ *   -> exceeded flag, count, bucket */
 Next battle_CheckSpawnLimit_8135500(void) {
     TierResult res = check_tier_limit(R0, R1, R2);
     R0 = res.exceeded;

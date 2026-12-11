@@ -3214,6 +3214,60 @@ Next pet_processPETNaviStatSlots_813CBCC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_clearCurNaviRoundAndBattleFlags ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: pet_initCurNaviStatsRoundControl has no typed C interface yet */
+static inline void call_pet_initCurNaviStatsRoundControl(void) {
+    GUEST_CALL(pet_initCurNaviStatsRoundControl);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte19_result;
+/* register form: generated wrapper: pet_clearCurNaviStatsByte19 has no typed C interface yet */
+static inline call_pet_clearCurNaviStatsByte19_result call_pet_clearCurNaviStatsByte19(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(pet_clearCurNaviStatsByte19);
+    return (call_pet_clearCurNaviStatsByte19_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Reset the current navi's per-round control stats and its battle flags
+ * (byte 0x19 of the navi stats) for a new round. */
+static void clear_cur_navi_round_and_battle_flags(void) {
+    call_pet_initCurNaviStatsRoundControl();
+    call_pet_clearCurNaviStatsByte19(4);
+}
+
+/* pet_clearCurNaviRoundAndBattleFlags() -> r0-r3 and flags as left by the last callee */
+Next pet_clearCurNaviRoundAndBattleFlags(void) {
+    clear_cur_navi_round_and_battle_flags();
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_clearCurNaviStatsByte19 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte19;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte19 call_SetCurPETNaviStatsByte_pet_clearCurNaviStatsByte19(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_pet_clearCurNaviStatsByte19){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define NAVI_STATS_BYTE_19 0x13
+
+/* Zero byte 0x13 of the current PET Navi's stats.
+ * r2 is not set here: it is handed to SetCurPETNaviStatsByte as the caller left it.
+ * The registers and flags returned to the caller are the ones that call leaves behind. */
+static void clear_cur_navi_stats_byte19(u32 passthrough_r2) {
+    call_SetCurPETNaviStatsByte_pet_clearCurNaviStatsByte19(0, NAVI_STATS_BYTE_19, passthrough_r2);
+}
+
+Next pet_clearCurNaviStatsByte19(void) {
+    clear_cur_navi_stats_byte19(R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── clearSelectedPETNaviStats ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStats;
@@ -3278,6 +3332,75 @@ Next sub_813CDC0(void) {
     R2 = out.r2;
     R4 = out.r4;
     R6 = out.r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_incrementNaviStatsByte18By1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_addNaviStatsByte18AndMarkField16_result;
+/* register form: generated wrapper: pet_addNaviStatsByte18AndMarkField16 has no typed C interface yet */
+static inline call_pet_addNaviStatsByte18AndMarkField16_result call_pet_addNaviStatsByte18AndMarkField16(u32 r4) {
+    R4 = r4;
+    GUEST_CALL(pet_addNaviStatsByte18AndMarkField16);
+    return (call_pet_addNaviStatsByte18AndMarkField16_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Add 1 to byte 0x18 of the navi stats (the callee also marks field 0x16). */
+static void increment_navi_stats_byte18(void) {
+    call_pet_addNaviStatsByte18AndMarkField16(1);
+}
+
+/* pet_incrementNaviStatsByte18By1() -> r0-r3 and flags as left by the add routine */
+Next pet_incrementNaviStatsByte18By1(void) {
+    /* r4 carries the amount to the callee, so the caller's r4-r7 are restored afterwards */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    increment_navi_stats_byte18();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_addNaviStatsByte18AndMarkField16 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16 call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16 call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    NAVI_STATS_INDEX_CURRENT = 0, /* r0 argument of the navi stats accessors */
+    NAVI_STATS_FIELD_16 = 0x16,
+    NAVI_STATS_FIELD_18 = 0x18,
+    NAVI_STATS_FIELD_16_MARK = 3
+};
+
+/* Add `amount` to stats byte 0x18 of the current PET navi, then mark stats byte 0x16 with 3. */
+static void add_to_navi_stats_byte18_and_mark_field16(u32 amount) {
+    u32 value = call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18).r0;
+
+    call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18, value + amount);
+    call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_16, NAVI_STATS_FIELD_16_MARK);
+}
+
+/* pet_addNaviStatsByte18AndMarkField16(r4 = amount); r0-r3 and flags are left as the last setter leaves them */
+Next pet_addNaviStatsByte18AndMarkField16(void) {
+    add_to_navi_stats_byte18_and_mark_field16(R4);
     RETURN_TO_CALLER();
 }
 

@@ -213,10 +213,10 @@ enum {
 #define BLIT_ENTRY_BYTES 0x60
 
 typedef struct {
-    u32 r4_after;   /* value r4 is left with */
-    u32 last_dst;   /* destination of the last row written (r5) */
-    u32 rows_left;  /* loop counter after the loop: 0xFFFFFFFF (r6) */
-    u32 span;       /* advance * 4 + starting bit offset (r12) */
+    u32 remaining_bits; /* bits the entry reaches past the first buffer word */
+    u32 last_dst;       /* destination of the last row written */
+    u32 rows_left;      /* loop counter after the loop: 0xFFFFFFFF */
+    u32 span;           /* advance * 4 + starting bit offset */
 } BlitTileResult;
 
 /* Blits one 12-row tile entry (96 bytes) into the bit buffer at the current
@@ -247,8 +247,14 @@ static BlitTileResult blit_tile_entry(u32 entry_index) {
     u32 last_dst = dst;
     s32 rows_left = BLIT_ROWS - 1;
     do {
+        /* Named addresses for the second source word and the two following
+         * bit-buffer words of this row (plain byte offsets, no struct known) */
+        u32 src_second_word = src + 4;
+        u32 dst_next_word = dst + 4;
+        u32 dst_word_after = dst + 8;
+
         u32 w0 = LD32(src) + bias;
-        u32 w1 = LD32(src + 4) + bias;
+        u32 w1 = LD32(src_second_word) + bias;
         w1 = lsr_by_reg(lsl_by_reg(w1, trim_shift), trim_shift);
 
         /* Bits of w1 that spill into the next word */
@@ -264,9 +270,9 @@ static BlitTileResult blit_tile_entry(u32 entry_index) {
 
         /* Write the following words only if the entry reaches into them */
         if ((s32)span > 0x20) {
-            ST32(dst + 4, new_w1);
+            ST32(dst_next_word, new_w1);
             if ((s32)(span - 0x20) > 0x20)
-                ST32(dst + 8, spill);
+                ST32(dst_word_after, spill);
         }
 
         src += BLIT_ROW_BYTES;
@@ -274,19 +280,19 @@ static BlitTileResult blit_tile_entry(u32 entry_index) {
         rows_left--;
     } while (rows_left >= 0);
 
-    /* r4 ends at span - 0x20, or span - 0x40 when the second word test ran */
+    /* remaining_bits is span - 0x20, or span - 0x40 when the second word test ran */
     BlitTileResult result;
-    result.r4_after = ((s32)span > 0x20) ? span - 0x40 : span - 0x20;
+    result.remaining_bits = ((s32)span > 0x20) ? span - 0x40 : span - 0x20;
     result.last_dst = last_dst;
     result.rows_left = (u32)rows_left;
     result.span = span;
     return result;
 }
 
-/* sprite_blitTileEntryToBitBuffer(r1 = entry index) -> r4 r5 r6 r12 */
+/* Animation-opcode adapter: entry index in, the four result values out */
 Next sprite_blitTileEntryToBitBuffer(void) {
     BlitTileResult out = blit_tile_entry(R1);
-    R4 = out.r4_after;
+    R4 = out.remaining_bits;
     R5 = out.last_dst;
     R6 = out.rows_left;
     R12 = out.span;
@@ -8793,6 +8799,58 @@ static u32 sub_804C844_impl(u32 obj) {
 
 Next sub_804C844(void) {
     R5 = sub_804C844_impl(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_loadCurrentMap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: zeroFill_e2009740 has no typed C interface yet */
+static inline void call_zeroFill_e2009740_ow_loadCurrentMap(void) {
+    GUEST_CALL(zeroFill_e2009740);
+}
+
+typedef struct { u32 r3; bool c, v; } call_map_lookupMapIdByGroupAndNumber_8001708_result;
+/* register form: generated wrapper: map_lookupMapIdByGroupAndNumber_8001708 has no typed C interface yet */
+static inline call_map_lookupMapIdByGroupAndNumber_8001708_result call_map_lookupMapIdByGroupAndNumber_8001708(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(map_lookupMapIdByGroupAndNumber_8001708);
+    return (call_map_lookupMapIdByGroupAndNumber_8001708_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bits of the DISPCNT shadow (first halfword of RenderInfo) turned off for a map load. */
+#define MAP_LOAD_DISPCNT_OFF 0x2800 /* BG3 and window 0 */
+
+/* Run sub_8006A5C through its code address. The original leaves the address in r0,
+ * the RenderInfo pointer in r1 and the cleared-bits mask in r2 at the call. */
+static u32 call_map_load_routine(u32 target, u32 render_info, u32 mask) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = target;
+    R1 = render_info;
+    R2 = mask;
+    GUEST_CALL_ADDR(target);
+    return R0;
+}
+
+/* Load the overworld map named by the game state's map group and number. */
+static void load_current_map(u32 toolkit) {
+    call_zeroFill_e2009740_ow_loadCurrentMap();
+
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u8 map_group = LD8(game_state + oGameState_MapGroup);
+    u8 map_number = LD8(game_state + oGameState_MapNumber);
+    call_map_lookupMapIdByGroupAndNumber_8001708(map_group, map_number);
+
+    /* Hide BG3 and window 0 before running the load routine */
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u16 dispcnt = LD16(render_info);
+    ST16(render_info, dispcnt & ~MAP_LOAD_DISPCNT_OFF);
+
+    call_map_load_routine(A_sub_8006A5C + 1, render_info, MAP_LOAD_DISPCNT_OFF);
+}
+
+/* ow_loadCurrentMap(r10 = toolkit) */
+Next ow_loadCurrentMap(void) {
+    load_current_map(R10);
     RETURN_TO_CALLER();
 }
 

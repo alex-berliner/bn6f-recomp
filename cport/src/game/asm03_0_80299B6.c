@@ -2034,6 +2034,84 @@ Next battle_runNextPhase(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_scrollBg2LeftStepState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_ow_scrollBg2LeftWriteTiles_result;
+/* register form: generated wrapper: ow_scrollBg2LeftWriteTiles has no typed C interface yet */
+static inline call_ow_scrollBg2LeftWriteTiles_result call_ow_scrollBg2LeftWriteTiles(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(ow_scrollBg2LeftWriteTiles);
+    return (call_ow_scrollBg2LeftWriteTiles_result){ R0, R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Byte offsets in the scroll state block (r5) */
+#define SCROLL_STEP        0x01
+#define SCROLL_SUBSTEP     0x02
+#define SCROLL_PENDING     0x10    /* 0xFF = nothing further pending */
+
+enum {
+    SCROLL_STEP_AFTER_LEFT = 4,
+    SCROLL_NOTHING_PENDING = 0xFF
+};
+
+typedef struct {
+    u32 r0, r1;
+    u32 cmpA, cmpB;    /* operands that reproduce the C and V flags */
+    u32 nzValue;       /* value that reproduces the N and Z flags */
+} ScrollStepResult;
+
+/* Write the BG2 tiles for a leftward scroll. Once the writer reports Z set,
+ * advance the scroll state; the sub-step is 1 if the byte at +0x10 is not 0xFF,
+ * else 0. While Z is clear, the writer's r0, r1 and flags pass through. */
+static ScrollStepResult scroll_bg2_left_step(u32 r2, u32 state) {
+    call_ow_scrollBg2LeftWriteTiles_result tiles = call_ow_scrollBg2LeftWriteTiles(r2, state);
+    ScrollStepResult result;
+
+    if (tiles.z) {
+        u32 pending;
+        u32 substep = 0;
+
+        ST8(state + SCROLL_STEP, SCROLL_STEP_AFTER_LEFT);
+        pending = LD8(state + SCROLL_PENDING);
+        if (pending != SCROLL_NOTHING_PENDING)
+            substep = 1;
+        ST8(state + SCROLL_SUBSTEP, substep);
+
+        result.r0 = pending;
+        result.r1 = substep;
+        result.cmpA = pending;
+        result.cmpB = SCROLL_NOTHING_PENDING;
+        result.nzValue = substep;    /* Z when nothing is pending, else clear */
+    } else {
+        result.r0 = tiles.r0;
+        result.r1 = tiles.r1;
+
+        /* pick compare operands that give the writer's C and V */
+        if (tiles.v) {
+            result.cmpA = tiles.c ? 0x80000000u : 0x7FFFFFFFu;
+            result.cmpB = tiles.c ? 1u : 0xFFFFFFFFu;
+        } else {
+            result.cmpA = 0;
+            result.cmpB = tiles.c ? 0u : 1u;
+        }
+        /* Z is clear on this path, so only N has to be carried over */
+        result.nzValue = tiles.n ? 0x80000000u : 1u;
+    }
+    return result;
+}
+
+/* ow_scrollBg2LeftStepState(r2, r5 = scroll state) -> r0, r1, nz, c, v;
+ * r2..r7 are left as the tile writer leaves them */
+Next ow_scrollBg2LeftStepState(void) {
+    ScrollStepResult result = scroll_bg2_left_step(R2, R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_CMP(result.cmpA, result.cmpB);
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battlePickTwoGridItems ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r5; } call_battleObject_queueFourOamFromFixedTable_result;
@@ -2328,6 +2406,75 @@ Next battlePickTwoGridItems(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_bg2WipeTransitionStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_ow_wipeBg2Columns_result_ow_bg2WipeTransitionStep;
+/* register form: generated wrapper: ow_wipeBg2Columns has no typed C interface yet */
+static inline call_ow_wipeBg2Columns_result_ow_bg2WipeTransitionStep call_ow_wipeBg2Columns_ow_bg2WipeTransitionStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ow_wipeBg2Columns);
+    return (call_ow_wipeBg2Columns_result_ow_bg2WipeTransitionStep){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Registers and flags the transition step hands back to its caller. */
+typedef struct {
+    u32 r0, r1;
+    u32 nzValue;      /* value whose sign/zero give the N and Z flags */
+    u32 addA, addB;   /* addends whose sum gives the C and V flags */
+} WipeTransitionResult;
+
+/* Pick two addends whose addition produces the requested carry and overflow. */
+static void flag_addends(bool carry, bool overflow, u32 *a, u32 *b) {
+    if (carry) {
+        *a = overflow ? 0x80000000u : 0xFFFFFFFFu;
+        *b = overflow ? 0x80000000u : 1u;
+    } else {
+        *a = overflow ? 0x7FFFFFFFu : 0u;
+        *b = overflow ? 1u : 0u;
+    }
+}
+
+/* Run one frame of the BG2 column wipe. Once it has finished, move the transition
+ * to state 0xC and load the entry of the 0x2031000 table selected by work[0x10]. */
+static WipeTransitionResult bg2_wipe_transition_step(u32 work) {
+    call_ow_wipeBg2Columns_result_ow_bg2WipeTransitionStep wipe = call_ow_wipeBg2Columns_ow_bg2WipeTransitionStep(work);
+    WipeTransitionResult result;
+
+    if (!wipe.z) {
+        /* Still wiping: pass the wipe routine's registers and flags through. */
+        result.r0 = wipe.r0;
+        result.r1 = wipe.r1;
+        result.nzValue = wipe.n ? 0x80000000u : 1u;
+        flag_addends(wipe.c, wipe.v, &result.addA, &result.addB);
+        return result;
+    }
+
+    ST8(work + 1, 0xC);
+    ST8(work + 2, 0);
+    ST8(work + 3, 0);
+
+    u32 tableOffset = (u32)LD8(work + 0x10) * 2;
+    u32 entry = LD16(A_unk_2031000 + tableOffset);
+    ST8(work + 7, entry);
+
+    result.r0 = entry;
+    result.r1 = A_unk_2031000;
+    /* Flags come from the index doubling: N/Z of the offset, carry clear, V untouched. */
+    result.nzValue = tableOffset;
+    flag_addends(false, wipe.v, &result.addA, &result.addB);
+    return result;
+}
+
+/* ow_bg2WipeTransitionStep(r5 = transition work) -> r0, r1, flags */
+Next ow_bg2WipeTransitionStep(void) {
+    WipeTransitionResult result = bg2_wipe_transition_step(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_ADD(result.addA, result.addB);   /* C and V */
+    SET_FLAGS_NZ(result.nzValue);              /* N and Z */
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_panelTargetCursorUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_sound_playSfx66_result;
@@ -2523,6 +2670,90 @@ static u32 count_down_wait(u32 object) {
 /* object_waitCountdownStep(r5 = object) -> r0, flags (r1, r2 are left by sub_802AF0E) */
 Next object_waitCountdownStep(void) {
     R0 = count_down_wait(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_chatboxWaitStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_ow_chatboxWaitStep;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_ow_chatboxWaitStep call_chatbox_mask_eFlags2009F38_ow_chatboxWaitStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_ow_chatboxWaitStep){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result_ow_chatboxWaitStep;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result_ow_chatboxWaitStep call_chatbox_GetState_8045F4C_ow_chatboxWaitStep(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result_ow_chatboxWaitStep){ R0, R1 };
+}
+
+/* register form: generated wrapper: battle_getEnemySpriteBySlot has no typed C interface yet */
+static inline u32 call_battle_getEnemySpriteBySlot_ow_chatboxWaitStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getEnemySpriteBySlot);
+    return R0;
+}
+
+typedef struct { u32 r1, r2, r5; bool c, v; } call_object_setFlag80000_result_ow_chatboxWaitStep;
+/* register form: generated wrapper: object_setFlag80000 has no typed C interface yet */
+static inline call_object_setFlag80000_result_ow_chatboxWaitStep call_object_setFlag80000_ow_chatboxWaitStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_setFlag80000);
+    return (call_object_setFlag80000_result_ow_chatboxWaitStep){ R1, R2, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r5; bool z, n; } call_chatbox_8040818_result;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Fields of the object (r5) that is waiting on the chatbox. */
+enum {
+    WAIT_STATE_WORD = 0x0, /* whole state word: state, step and timer */
+    WAIT_STEP       = 0x1,
+    WAIT_TIMER      = 0x2,
+    WAIT_ENEMY_SLOT = 0x5,
+    WAIT_SAVED_12   = 0x8, /* saved copy of the enemy sprite's byte 0x12 */
+    WAIT_SAVED_13   = 0x9  /* saved copy of the enemy sprite's byte 0x13 */
+};
+
+/* Wait for the chatbox (flag 0x20). If the chatbox state is nonzero, step back one
+ * enemy slot, save and clear two bytes of that enemy's sprite, and set its 0x80000
+ * flag. Otherwise switch the object to state 8. */
+static void wait_for_chatbox(u32 waiter) {
+    if (call_chatbox_mask_eFlags2009F38_ow_chatboxWaitStep(0x20).z)
+        return;
+
+    if (call_chatbox_GetState_8045F4C_ow_chatboxWaitStep().r0 != 0) {
+        u32 sprite;
+
+        ST8(waiter + WAIT_STEP, 0x10);
+        ST16(waiter + WAIT_TIMER, 0);
+        ST8(waiter + WAIT_ENEMY_SLOT, LD8(waiter + WAIT_ENEMY_SLOT) - 1);
+
+        sprite = call_battle_getEnemySpriteBySlot_ow_chatboxWaitStep(waiter);
+        ST8(waiter + WAIT_SAVED_12, LD8(sprite + 0x12));
+        ST8(waiter + WAIT_SAVED_13, LD8(sprite + 0x13));
+        ST16(sprite + 0x12, 0); /* clears both saved bytes */
+        call_object_setFlag80000_ow_chatboxWaitStep(sprite);
+
+        ST8(waiter + WAIT_STEP, 0xC);
+        ST16(waiter + WAIT_TIMER, 4);
+    } else {
+        ST32(waiter + WAIT_STATE_WORD, 8);
+    }
+
+    call_chatbox_8040818();
+}
+
+/* ow_chatboxWaitStep(r5 = waiting object); r0-r2 and flags are as the last callee leaves them */
+Next ow_chatboxWaitStep(void) {
+    wait_for_chatbox(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2809,6 +3040,170 @@ static u32 get_enemy_sprite_by_slot(u32 object) {
 /* battle_getEnemySpriteBySlot(r5 = object) -> r0 = sprite for its current slot */
 Next battle_getEnemySpriteBySlot(void) {
     R0 = get_enemy_sprite_by_slot(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_scrollBg2LeftWriteTiles ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_ow_scrollBg2LeftWriteTiles;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_ow_scrollBg2LeftWriteTiles call_PlaySoundEffect_ow_scrollBg2LeftWriteTiles(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_ow_scrollBg2LeftWriteTiles){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2; } call_bgmap_WriteTileIdAtBlock_800187C_result;
+/* register form: generated wrapper: bgmap_WriteTileIdAtBlock_800187C has no typed C interface yet */
+static inline call_bgmap_WriteTileIdAtBlock_800187C_result call_bgmap_WriteTileIdAtBlock_800187C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(bgmap_WriteTileIdAtBlock_800187C);
+    return (call_bgmap_WriteTileIdAtBlock_800187C_result){ R2 };
+}
+
+enum {
+    BG2_SCROLL_START = 0x78,    /* initial BG2 X scroll; also marks the state as initialised */
+    BG2_SCROLL_STEP = 0xC,      /* pixels scrolled left per call */
+    BG2_FIRST_COLUMN = 0xF,     /* one past the first tile column to write */
+    BG2_COLUMN_HEIGHT = 0x14,   /* tiles written per column */
+    BG2_SOURCE_ROW_SIZE = 0x1E, /* bytes between rows of the tile source */
+    BG2_TILE_LAYER = 3
+};
+
+typedef struct {
+    u32 scrollX;    /* new BG2 scroll position */
+    u32 renderInfo; /* address of the render info block */
+} Bg2ScrollResult;
+
+/* Scroll BG2 one step to the left and write the tile columns that come into view.
+ * state: +2 initialised byte, +0x38 scroll X, +0x3C next tile column (counts down).
+ * soundArg is the r2 handed through to PlaySoundEffect on the first call. */
+static Bg2ScrollResult scroll_bg2_left_write_tiles(u32 state, u32 toolkit, u32 soundArg) {
+    Bg2ScrollResult result;
+    u32 columnsLeft;
+
+    /* first call: set the starting scroll position and play the sound */
+    if (LD8(state + 2) == 0) {
+        ST16(LD32(toolkit + oToolkit_RenderInfoPtr) + oRenderInfo_BG2ScrollX, BG2_SCROLL_START);
+        call_PlaySoundEffect_ow_scrollBg2LeftWriteTiles(SOUND_SELECT_79, soundArg);
+        ST32(state + 0x3C, BG2_FIRST_COLUMN);
+        ST32(state + 0x38, BG2_SCROLL_START);
+        ST8(state + 2, BG2_SCROLL_START);
+    }
+
+    result.scrollX = LD32(state + 0x38) - BG2_SCROLL_STEP;
+
+    /* one or two columns this step, depending on bit 2 of the new scroll position */
+    columnsLeft = ((result.scrollX & 4) >> 2) + 1;
+    do {
+        u32 column = LD32(state + 0x3C) - 1;
+        u32 source, blockX, row;
+
+        ST32(state + 0x3C, column);
+        source = A_unk_2035000 + (column << 1);
+        blockX = (column << 1) >> 1; /* drops the top bit, as the original does */
+
+        for (row = 0; row < BG2_COLUMN_HEIGHT; row++) {
+            call_bgmap_WriteTileIdAtBlock_800187C(blockX, row, BG2_TILE_LAYER, LD16(source));
+            source += BG2_SOURCE_ROW_SIZE;
+        }
+    } while (--columnsLeft != 0);
+
+    ST32(state + 0x38, result.scrollX);
+    result.renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(result.renderInfo + oRenderInfo_BG2ScrollX, result.scrollX);
+    return result;
+}
+
+/* ow_scrollBg2LeftWriteTiles(r5 = state, r10 = toolkit, r2) -> r0 = scroll X, r1 = render info,
+ * flags = compare of scroll X with 0 */
+Next ow_scrollBg2LeftWriteTiles(void) {
+    Bg2ScrollResult result = scroll_bg2_left_write_tiles(R5, R10, R2);
+    R0 = result.scrollX;
+    R1 = result.renderInfo;
+    SET_FLAGS_CMP(result.scrollX, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_wipeBg2Columns ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r6, r7; } call_CopyBackgroundTiles_result_ow_wipeBg2Columns;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_ow_wipeBg2Columns call_CopyBackgroundTiles_ow_wipeBg2Columns(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_ow_wipeBg2Columns){ R2, R3, R6, R7 };
+}
+
+enum {
+    WIPE_STATE = 0x02,          /* u8: 0 until the wipe has been initialised */
+    WIPE_SCROLL_X = 0x38,       /* u32: BG2 horizontal scroll, in pixels */
+    WIPE_NEXT_COLUMN = 0x3C,    /* u32: next tile column to overwrite */
+
+    WIPE_STATE_RUNNING = 4,
+    WIPE_PIXELS_PER_FRAME = 12,
+    WIPE_END_SCROLL_X = 0x78,
+
+    WIPE_TILE_BLOCK = 3,
+    WIPE_COLUMN_WIDTH = 1,      /* tiles */
+    WIPE_COLUMN_HEIGHT = 20     /* tiles: the full screen height */
+};
+
+typedef struct {
+    u32 scroll_x;
+    u32 render_info;
+} WipeBg2Result;
+
+/* Advance the BG2 column wipe by one frame: blank the next one or two tile
+ * columns and scroll BG2 along by 12 pixels. */
+static WipeBg2Result wipe_bg2_columns(u32 wipe, u32 toolkit) {
+    WipeBg2Result result;
+
+    if (LD8(wipe + WIPE_STATE) == 0) {
+        ST32(wipe + WIPE_NEXT_COLUMN, 0);
+        ST32(wipe + WIPE_SCROLL_X, 0);
+        ST8(wipe + WIPE_STATE, WIPE_STATE_RUNNING);
+    }
+
+    u32 scroll_x = LD32(wipe + WIPE_SCROLL_X) + WIPE_PIXELS_PER_FRAME;
+
+    /* 12 pixels is 1.5 tiles, so alternate between 2 and 1 columns */
+    u32 columns = (scroll_x & 4) ? 1 : 2;
+    do {
+        u32 column = LD32(wipe + WIPE_NEXT_COLUMN);
+        ST32(wipe + WIPE_NEXT_COLUMN, column + 1);
+        call_CopyBackgroundTiles_ow_wipeBg2Columns(column, 0, WIPE_TILE_BLOCK, A_byte_802B024,
+                                 WIPE_COLUMN_WIDTH, WIPE_COLUMN_HEIGHT);
+        columns--;
+    } while (columns != 0);
+
+    ST32(wipe + WIPE_SCROLL_X, scroll_x);
+    result.scroll_x = scroll_x;
+    result.render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(result.render_info + oRenderInfo_BG2ScrollX, scroll_x);
+    return result;
+}
+
+/* ow_wipeBg2Columns(r5 = wipe state, r10 = toolkit)
+ * -> r0 = BG2 scroll X, r1 = render info; flags compare the scroll with its end value.
+ * r4 and r5 are kept: the tile copy call uses them for its arguments. */
+Next ow_wipeBg2Columns(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    WipeBg2Result result = wipe_bg2_columns(saved_r5, R10);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R0 = result.scroll_x;
+    R1 = result.render_info;
+    SET_FLAGS_CMP(R0, WIPE_END_SCROLL_X);
     RETURN_TO_CALLER();
 }
 

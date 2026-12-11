@@ -2536,6 +2536,11 @@ Next battle_resolveMapTileAddr_8142CB0(void) {
 /* Row stride in u16 units of the tile template data tables. */
 #define TEMPLATE_ROW_STRIDE 8
 
+/* Byte offset of one u16 cell in a grid of rows that are row_stride cells wide. */
+static u32 cell_byte_offset(u32 row_stride, u32 row, u32 col) {
+    return (row_stride * row + col) << 1;
+}
+
 /* Stamp a tile template onto a map-tile destination buffer.
  *   dest      – address of the map tile entry to write
  *   tile_type – index (0 or 1) selecting the template table entry
@@ -2547,34 +2552,37 @@ void stamp_map_tile_template(u32 dest, u32 tile_type) {
     u32 dest_row_width = LD8(A_eMapTilesState200be70);
     u32 template = LD32(A_off_8142D44 + tile_type * 4);
 
-    /* Copy the two u16 header fields at byte offsets 6 and 8. */
-    ST16(dest + 6, LD16(template + 6));
-    ST16(dest + 8, LD16(template + 8));
+    /* Copy the two u16 header fields. They sit in row 0, columns 3 and 4
+     * of the template grid, which is byte offsets 6 and 8. */
+    u32 header_first = cell_byte_offset(TEMPLATE_ROW_STRIDE, 0, 3);
+    u32 header_second = cell_byte_offset(TEMPLATE_ROW_STRIDE, 0, 4);
+    ST16(dest + header_first, LD16(template + header_first));
+    ST16(dest + header_second, LD16(template + header_second));
 
     /* Row 1: columns 1 through 6. */
     for (u32 col = 1; col < 7; col++) {
-        u32 src_off = (TEMPLATE_ROW_STRIDE * 1 + col) << 1;
-        u32 dst_off = (dest_row_width * 1 + col) << 1;
+        u32 src_off = cell_byte_offset(TEMPLATE_ROW_STRIDE, 1, col);
+        u32 dst_off = cell_byte_offset(dest_row_width, 1, col);
         ST16(dest + dst_off, LD16(template + src_off));
     }
 
     /* Row 2: columns 1 through 6. */
     for (u32 col = 1; col < 7; col++) {
-        u32 src_off = (TEMPLATE_ROW_STRIDE * 2 + col) << 1;
-        u32 dst_off = (dest_row_width * 2 + col) << 1;
+        u32 src_off = cell_byte_offset(TEMPLATE_ROW_STRIDE, 2, col);
+        u32 dst_off = cell_byte_offset(dest_row_width, 2, col);
         ST16(dest + dst_off, LD16(template + src_off));
     }
 
     /* Row 3: columns 3 through 4. */
     for (u32 col = 3; col < 5; col++) {
-        u32 src_off = (TEMPLATE_ROW_STRIDE * 3 + col) << 1;
-        u32 dst_off = (dest_row_width * 3 + col) << 1;
+        u32 src_off = cell_byte_offset(TEMPLATE_ROW_STRIDE, 3, col);
+        u32 dst_off = cell_byte_offset(dest_row_width, 3, col);
         ST16(dest + dst_off, LD16(template + src_off));
     }
 }
 
-/* ow_stampMapTileTemplate(r0 = dest addr, r1 = tile type) – outputs r5,r6,r7
- * are caller-preserved (push/pop); only guest memory is modified. */
+/* ow_stampMapTileTemplate(dest address, tile type) – only guest memory is modified;
+ * the callee-saved registers are left as the caller set them. */
 Next ow_stampMapTileTemplate(void) {
     stamp_map_tile_template(R0, R1);
     RETURN_TO_CALLER();

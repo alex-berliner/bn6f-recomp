@@ -699,65 +699,30 @@ Next sprite_setObjWindowMode(void) {
 }
 
 /* ── sprite_setAlpha_8002c7a ── */
-/* Sprite flag bits 2-3 hold the alpha mode (sprite_setAlpha clears them before OR-ing new bits in). */
-#define SPRITE_ALPHA_MASK 0x0C
-/* Toolkit alpha block: bits 6-7 of its first byte are cleared on every call. */
-#define TOOLKIT_ALPHA_BLOCK_MASK 0xC0
-
-typedef struct {
-    u32 r0;       /* final r0 (0x3F) */
-    u32 r1;       /* alpha block flag byte after masking */
-    u32 r2;       /* always 0 at exit */
-    u32 r3;       /* alpha block pointer */
-    u32 neg_src;  /* operand of the final NEG; sets C and V */
-} SetAlphaResult;
-
-/* sprite_setAlpha(value, alpha_bits, object, toolkit): sets the object's sprite alpha
- * bits and writes the toolkit alpha block. Store order matches the original. */
-static SetAlphaResult set_sprite_alpha(u32 value, u32 alpha_bits, u32 object, u32 toolkit) {
-    SetAlphaResult res;
-    u32 sprite;
-    u32 sprite_flags;
-    u32 block;
-    u32 block_flags;
-    u32 neg_src;
-
-    /* Sprite data sits at the object plus the high nibble of its type byte. */
-    sprite = object + (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
-    sprite_flags = LD8(sprite + oObjectSprite_SpriteFlags);
-    sprite_flags = (sprite_flags & ~SPRITE_ALPHA_MASK) | alpha_bits;
-    ST8(sprite + oObjectSprite_SpriteFlags, sprite_flags);
-
-    /* Toolkit alpha block. */
-    block = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    block_flags = LD8(block) & ~TOOLKIT_ALPHA_BLOCK_MASK;
-    ST8(block, block_flags);
-    ST8(block + 2, value);
-    neg_src = value - 0x10;
-    ST8(block + 3, 0 - neg_src);
-    ST8(block, 0);
-    ST8(block + 1, 0x3F);
-
-    res.r0 = 0x3F;
-    res.r1 = block_flags;
-    res.r2 = 0;
-    res.r3 = block;
-    res.neg_src = neg_src;
-    return res;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call_sprite_setAlpha_result;
+/* register form: generated wrapper: sprite_setAlpha has no typed C interface yet */
+static inline call_sprite_setAlpha_result call_sprite_setAlpha(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_setAlpha);
+    return (call_sprite_setAlpha_result){ R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sprite_setAlpha_8002c7a(r0 = value, r5 = object, r10 = toolkit): sets alpha mode 4 (r2)
- * and falls into sprite_setAlpha.
- * Flags: the final MOVS sets N/Z from 0x3F; C/V come from the NEG of (value - 0x10),
- * which SET_FLAGS_CMP(0, neg_src) reproduces. SET_FLAGS_NZ leaves C/V alone, so it goes second. */
+/* Sprite alpha mode 4 (sprite flag bits 2-3): alpha blending. */
+#define SPRITE_ALPHA_MODE_BLEND 4
+
+/* Switch the object's sprite to alpha blending at the given alpha level.
+ * sprite_setAlpha sets the sprite's mode bits and writes the toolkit's blend block. */
+static void set_sprite_alpha_blend(u32 alpha_level, u32 object) {
+    call_sprite_setAlpha(alpha_level, SPRITE_ALPHA_MODE_BLEND, object);
+}
+
+/* sprite_setAlpha_8002c7a(r0 = alpha level, r5 = object)
+ * The result registers and flags are the ones sprite_setAlpha leaves behind. */
 Next sprite_setAlpha_8002c7a(void) {
-    SetAlphaResult res = set_sprite_alpha(R0, 4, R5, R10);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    SET_FLAGS_CMP(0, res.neg_src);
-    SET_FLAGS_NZ(res.r0);
+    set_sprite_alpha_blend(R0, R5);
     RETURN_TO_CALLER();
 }
 

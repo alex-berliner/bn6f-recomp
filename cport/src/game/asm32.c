@@ -1542,16 +1542,18 @@ Next ai_getVersionSlotIndex_810F1E6(void) {
 }
 
 /* ── get_battleObjectExtraVar1 ── */
-/* Read the second extra variable slot of a battle object.
- * battle_object: guest address of the battle object (in r5).
- * Returns the 32-bit value stored at ExtraVars+4. */
-static u32 battle_object_extra_var1(u32 battle_object) {
-    return LD32(battle_object + oBattleObject_ExtraVars + 4);
+/* Read one 32-bit extra variable slot of a battle object.
+ * battle_object: guest address of the battle object.
+ * slot: index of the 32-bit slot in the ExtraVars array.
+ * Returns the 32-bit value stored in that slot. */
+static u32 battle_object_extra_var(u32 battle_object, u32 slot) {
+    return LD32(battle_object + oBattleObject_ExtraVars + slot * 4);
 }
 
-/* get_battleObjectExtraVar1(r5 = battle object) -> r0 */
+/* get_battleObjectExtraVar1(r5 = battle object) -> r0
+ * Returns the second extra variable slot (index 1) of the battle object. */
 Next get_battleObjectExtraVar1(void) {
-    R0 = battle_object_extra_var1(R5);
+    R0 = battle_object_extra_var(R5, 1);
     RETURN_TO_CALLER();
 }
 

@@ -6401,6 +6401,51 @@ Next customScreen_confirmChipSelect(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_tryJackIn ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r10; bool c, v; } call_PlaySoundEffect_result_ow_tryJackIn;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_ow_tryJackIn call_PlaySoundEffect_ow_tryJackIn(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_ow_tryJackIn){ R1, R2, R3, R4, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    JACK_IN_RECORD_TYPE_9 = 9,      /* record type that defers to the record 12 bytes before it */
+    JACK_IN_RECORD_STRIDE = 0xC,
+    JACK_IN_BLOCKED_OFFSET = 7,     /* record byte: nonzero means jacking in is not allowed */
+    JACK_IN_STATE_OFFSET = 1,       /* byte in the r5 state block */
+    JACK_IN_STEP_OFFSET = 2,        /* halfword in the r5 state block */
+    JACK_IN_STATE_START = 0x38
+};
+
+/* Try to jack in at the spot described by `record`.
+ * On success, play the select sound, switch the state block to the jack-in state and return 0.
+ * Otherwise play the "can't jack in" sound and return 1.
+ * `sound_r2` is passed through to PlaySoundEffect. */
+static u32 try_jack_in(u32 record, u32 state, u32 sound_r2) {
+    if (LD8(record) == JACK_IN_RECORD_TYPE_9)
+        record -= JACK_IN_RECORD_STRIDE;
+
+    if (LD8(record + JACK_IN_BLOCKED_OFFSET) != 0) {
+        call_PlaySoundEffect_ow_tryJackIn(SOUND_CANT_JACK_IN, sound_r2);
+        return 1;
+    }
+
+    call_PlaySoundEffect_ow_tryJackIn(SOUND_MENU_SELECT, sound_r2);
+    ST8(state + JACK_IN_STATE_OFFSET, JACK_IN_STATE_START);
+    ST16(state + JACK_IN_STEP_OFFSET, 0);
+    return 0;
+}
+
+/* ow_tryJackIn(r4 = jack-in record, r5 = state block, r2 = sound argument) -> r0 */
+Next ow_tryJackIn(void) {
+    R0 = try_jack_in(R4, R5, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── customScreen_ExitSequence_8028E32 ── */
 /* customScreen_ExitSequence_8028E32: exit sequence for the Custom screen.
  * Runs the close-out steps (update the custom screen state after the player

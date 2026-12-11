@@ -30895,6 +30895,34 @@ Next battle_initPanelObject(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_waitTimerThenSetAction4 ── */
+/* Count down a battle object's wait timer, then switch it to action 4.
+ * On the first call (phase 0) the timer is loaded from Param1 and the phase advances to 4.
+ * Returns 4 if the timer was set up on this call, else r1 unchanged. */
+static u32 wait_timer_then_set_action4(u32 obj, u32 r1) {
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        r1 = 4;
+        ST8(obj + oBattleObject_CurPhase, r1);
+        ST16(obj + oBattleObject_Timer, LD8(obj + oBattleObject_Param1));
+    }
+
+    /* signed 32-bit result: a timer of 0 or 1 has expired */
+    s32 remaining = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, remaining);
+
+    if (remaining <= 0) {
+        ST8(obj + oBattleObject_CurAction, 4);
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    }
+    return r1;
+}
+
+/* object_waitTimerThenSetAction4(r5 = battle object) -> r1 */
+Next object_waitTimerThenSetAction4(void) {
+    R1 = wait_timer_then_set_action4(R5, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_stateBreakPanelHit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
@@ -52792,9 +52820,9 @@ Next battle_objStepWaitForRelatedAction(void) {
 #define ACTION_AFTER_WAIT_object_waitThenEndAction 4
 
 typedef struct {
-    u32 r0;      /* wait length, remaining time, or 0 once the action has ended */
-    u32 r1;      /* phase value on the first frame, else the incoming r1 */
-    u32 nzValue; /* value that the final N/Z flags reflect */
+    u32 framesLeft;        /* wait length, remaining time, or 0 once the action has ended */
+    u32 phaseOrIncoming;   /* phase value on the first frame, else the incoming value */
+    u32 nzValue;           /* value that the final N/Z flags reflect */
 } WaitResult_object_waitThenEndAction;
 
 /* register form: C and V come from the timer decrement, but the first frame must leave them
@@ -52805,18 +52833,19 @@ static void set_countdown_carry_overflow(u32 timerBeforeTick) {
 
 /* Wait for Param3 frames, then end the current action.
  * The first call only starts the timer; each later call counts it down by one. */
-static WaitResult_object_waitThenEndAction wait_then_end_action(u32 object, u32 incomingR1) {
+static WaitResult_object_waitThenEndAction wait_then_end_action(u32 object, u32 incomingValue) {
     WaitResult_object_waitThenEndAction result;
 
     if (LD8(object + oBattleObject_CurPhase) == 0) {
         u32 waitFrames;
 
+        /* first frame: mark the phase as counting and start the timer */
         ST8(object + oBattleObject_CurPhase, WAIT_PHASE_COUNTING_object_waitThenEndAction);
         waitFrames = LD8(object + oBattleObject_Param3);
         ST16(object + oBattleObject_Timer, waitFrames);
 
-        result.r0 = waitFrames;
-        result.r1 = WAIT_PHASE_COUNTING_object_waitThenEndAction;
+        result.framesLeft = waitFrames;
+        result.phaseOrIncoming = WAIT_PHASE_COUNTING_object_waitThenEndAction;
         result.nzValue = WAIT_PHASE_COUNTING_object_waitThenEndAction;
     } else {
         u32 timer = LD16(object + oBattleObject_Timer);
@@ -52832,19 +52861,19 @@ static WaitResult_object_waitThenEndAction wait_then_end_action(u32 object, u32 
             remaining = 0;
         }
 
-        result.r0 = remaining;
-        result.r1 = incomingR1;
+        result.framesLeft = remaining;
+        result.phaseOrIncoming = incomingValue;
         result.nzValue = remaining;
     }
 
     return result;
 }
 
-/* object_waitThenEndAction(r5 = battle object) -> r0, r1, flags */
+/* object_waitThenEndAction(battle object in R5, incoming value in R1) -> R0, R1, flags */
 Next object_waitThenEndAction(void) {
     WaitResult_object_waitThenEndAction result = wait_then_end_action(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.framesLeft;
+    R1 = result.phaseOrIncoming;
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }
