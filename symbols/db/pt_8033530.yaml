@@ -1,0 +1,36 @@
+name: pt_8033530
+address: '0x08033530'
+kind: data
+status: hypothesis
+summary: A table of pointers, one per real-world map group, each pointing to a per-town table of compressed
+  map data entries.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: Every entry is a .word pointing to another data table (off_8030A80-style town tables such as
+    seasideTownMapDataTable_80335F4), each annotated as an array of LZ77-compressed map entries sized
+    by a *_NUM_MAPS constant. The table itself is a list of pointers to lists of map records.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^pt_8033530::?' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: pt_8033530:: // [*const [*const ([u32; 4]?, LZ77Compressed<? /
+    .word off_80335A8 // [*const ([u32; 4]?, LZ77Compressed<?>); / .word off_80335B4 // [*const ([u32;
+    4]?, LZ77Compressed<?>); / .word off_80335C8 // [*const ([u32; 4]?, LZ77Compressed<?>); / .word seasideTownMapDataTable_80335F4
+    // [*const ([u32; 4]?,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: decompressCoordEventData_8030aa4 loads this table through off_8030B00 with a type comment of
+    REAL_WORLD_NUM_GROUPS and indexes it by map group before the internet range check, so it is the table
+    for the non-internet map groups.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'pt_8033530' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/SpritePointersList.s; referenced from decompressCoordEventData_8030aa4,
+    decompress_coord_event'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name only says pointer table. The definition shown lists 7 words but the size is about 56 bytes
+  (14 words), so the rest of the table is not visible here. The exact group-to-town mapping is not confirmed
+  from the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

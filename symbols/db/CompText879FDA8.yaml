@@ -1,0 +1,29 @@
+name: CompText879FDA8
+address: '0x0879FDA8'
+kind: data
+status: probable
+summary: A compressed text script archive (LZ77 compressed TextScriptArchive) stored as an incbin of its
+  .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is placed directly before an .incbin of data/textscript/compressed/CompText879FDA8.s.lz,
+    matching its name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879FDA8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879FDA8:: / .incbin "data/textscript/compressed/CompText879FDA8.s.lz"
+    / CompText879FDB4:: / .incbin "data/textscript/compressed/CompText879FDB4.s.lz" / CompText87A00D8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C indexes the off_8044E20 table, typed as an array of LZ77Compressed<TextScriptArchive>,
+    and this label is one of its five entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879FDA8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879FDA8.s;
+    referenced from CompText879FDA8, chatbox_8043A5C'
+open_questions:
+- The decompressed text was not inspected.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

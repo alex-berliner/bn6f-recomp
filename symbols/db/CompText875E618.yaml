@@ -1,0 +1,29 @@
+name: CompText875E618
+address: '0x0875E618'
+kind: data
+status: probable
+summary: A compressed (LZ) chatbox text script blob, stored as raw data from the textscript/compressed
+  folder.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText875E618.s.lz, consistent
+    with the name and the compressed text folder.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText875E618::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText875E618:: / .incbin "data/textscript/compressed/CompText875E618.s.lz"
+    / CompText875E624:: / .incbin "data/textscript/compressed/CompText875E624.s.lz" / CompText875E630::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C uses this label in a consecutive five-entry .word table of compressed text labels,
+    which the chatbox script handler picks from by pointer.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875E618' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875E618.s;
+    referenced from CompText875E618, chatbox_8043A5C'
+open_questions:
+- The decompressed bytes were not shown, so the text content is unconfirmed.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

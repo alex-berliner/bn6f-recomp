@@ -1,0 +1,30 @@
+name: EmptyCompText87693D4
+address: '0x087693D4'
+kind: data
+status: hypothesis
+summary: A compressed text script blob (.lz) that is one entry in a pointer table read by chatbox_8043A5C;
+  the name says empty, but its content is not shown.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of EmptyCompText87693D4.s.lz with about 0 bytes shown. The name
+    indicates an empty text script, but the decompressed content is not in the listing.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^EmptyCompText87693D4::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: EmptyCompText87693D4:: / .incbin "data/textscript/compressed/EmptyCompText87693D4.s.l
+    / CompText87693E0:: / .incbin "data/textscript/compressed/CompText87693E0.s.lz" / EmptyCompText87694B4::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label in a pointer table next to EmptyCompText87693BC, EmptyCompText87693C8
+    and CompText87693E0. This places it among selectable chatbox text entries, not proof of emptiness.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87693D4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText87693D4.s;
+    referenced from EmptyCompText87693D4, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the decompressed script is empty, and what selects this entry.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

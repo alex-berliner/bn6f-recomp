@@ -1,0 +1,30 @@
+name: EmptyCompText875E36C
+address: '0x0875E36C'
+kind: data
+status: hypothesis
+summary: Compressed text script blob whose file name says it is empty; the actual decompressed content
+  is not shown.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText875E36C.s.lz, so it
+    is a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^EmptyCompText875E36C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: EmptyCompText875E36C:: / .incbin "data/textscript/compressed/EmptyCompText875E36C.s.l
+    / CompText875E378:: / .incbin "data/textscript/compressed/CompText875E378.s.lz" / CompText875E414::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in its script target table as a regular entry.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText875E36C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText875E36C.s;
+    referenced from EmptyCompText875E36C, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the decompressed script is actually empty is not shown. The word Empty is taken from the file
+  name only.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

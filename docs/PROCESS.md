@@ -807,6 +807,24 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     renamed paths; `tools/lifter/golden.py update` and `tools/sym/export_imported_symbols.py` re-record what pins
     bn6f's build, in their own commit. The batch's full suite then runs on the renamed tree.
   - Repro: `grep -c . build-claude-convert/_names/applied.tsv` and `git log --oneline --grep='Name [0-9]* symbols'`.
+- **Data-label levels, and the two catch-up commands** (2026-12-11; `tools/name_data.py`). Why a data label is a
+  hypothesis: `fill` asked Haiku to name each placeholder label and to say probable (the uses agree) or
+  hypothesis (thin evidence); the mechanical checks (valid unused name, cited functions really reference the
+  label, evidence present) can only lower that. `promote` then raises a hypothesis entry to probable when Haiku
+  says "yes" about the meaning against the uses, at least half of the referencing functions have a probable or
+  confirmed entry, a referencing function's name or summary shares a word with the meaning, and the size agrees
+  (`promote-kept.tsv`: "partly" and "no" stay hypothesis). A named label with no entry also counts as
+  hypothesis (1/3) in `north_star.py`.
+  - `fill-rest [--limit N] [--dry]`: placeholder labels of bn6f/data that `fill` skipped (local `:` labels,
+    `loc_`/`sub_` code labels the disassembler left in data files, skipped globals) get a mechanical hypothesis
+    entry (no model; definition grep, enclosing routine, referencers). Repro: `python3 tools/name_data.py fill-rest --dry`
+    prints 0 left.
+  - `document-data [--limit N] [--skip N] [-j 8] [NAME...]`: named labels of bn6f/data with no entry (code labels
+    are left out). Haiku checks the name against the definition and uses ("yes", "partly", "no"). Probable only on
+    "yes" with cited functions that really reference the label, evidence items, no circular citation of a `// symdb:`
+    comment, and a word shared by name and meaning; everything else gets a hypothesis entry with the reason in its
+    open questions and in `build-claude-convert/_names/document-data-kept.tsv`. No rename (the names exist);
+    `document-data-tried.tsv` stops a rerun from asking again.
 - **farm.test and the preserves check** (2026-12-08): `farm.test` now also runs `tools/abi/preserves.py` on the
   candidate (`farm.preserves_problems`, the section "leaves a register or flag changed"): a result that may leave
   r4-r7, a register the original never writes, or the v flag changed fails with the register, the line and the

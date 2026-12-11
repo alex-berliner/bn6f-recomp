@@ -1,0 +1,30 @@
+name: cutscenescript_8091C8B
+address: '0x08091C8A'
+kind: data
+status: hypothesis
+summary: A cutscene script that disables the skip, fades the screen out, clears and spawns map objects
+  and NPCs, sets event flags, and moves the player before ending.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a sequence of cs_ commands (screen fade, map object and NPC handling, event flags,
+    player movement), which is the expected form of a cutscene script.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8091C8B::?' bn6f/data/dat25.s
+  result: 'definition and first lines: cutscenescript_8091C8B: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutsceneSkipFadeScript_8091CD3 jumps to this label with cs_jump after its own fade, so this
+    label is the main body that the skip script hands control to.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8091C8B' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutsceneSkipFadeScript_8091CD3'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The body continues past the 13 lines shown, so the full sequence is not seen.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

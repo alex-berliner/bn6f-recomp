@@ -1,0 +1,29 @@
+name: CutsceneScriptObjectInteract_8098358
+address: '0x08098358'
+kind: data
+status: probable
+summary: The object-interaction cutscene that locks the player, runs the object text script, waits for
+  the chatbox, and unlocks the player.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body locks the player for non-NPC dialogue, sets EVENT_1731, calls cutscene_runObjectTextScript_8098370
+    natively, waits for the chatbox, and unlocks the player. This matches an object interaction.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^CutsceneScriptObjectInteract_8098358::?' bn6f/data/dat27.s
+  result: 'definition and first lines: CutsceneScriptObjectInteract_8098358:: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_pause byte1=0xFF byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: HandleCoordinateInteractionCutscene passes this script to StartCutscene when the coordinate
+    interaction is not 0xFF. The C version describes it as the object-interaction cutscene for the tile
+    the player stands on.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptObjectInteract_8098358' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat27.s; referenced from HandleCoordinateInteractionCutscene,
+    handle_coordinate_interaction_cutscene'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

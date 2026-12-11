@@ -1,0 +1,29 @@
+name: CompText8798978
+address: '0x08798978'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as an incbin of its own .s.lz file from the textscript/compressed
+  folder.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8798978.s.lz, so the
+    body is compressed text data, as the name says.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8798978::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8798978:: / .incbin "data/textscript/compressed/CompText8798978.s.lz"
+    / CompText8798984:: / .incbin "data/textscript/compressed/CompText8798984.s.lz" / CompText8798990::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label as a .word entry in a table of CompText pointers, which matches
+    text script data being indexed by the chatbox handler.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8798978' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8798978.s;
+    referenced from CompText8798978, chatbox_8043A5C'
+open_questions:
+- The decompressed text content and the exact compressed size are not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: CompText879BF6C
+address: '0x0879BF6C'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive, included from its own .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is defined as an .incbin of data/textscript/compressed/CompText879BF6C.s.lz, matching
+    the compressed text script name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879BF6C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879BF6C:: / .incbin "data/textscript/compressed/CompText879BF6C.s.lz"
+    / CompText879C700:: / .incbin "data/textscript/compressed/CompText879C700.s.lz" / CompText879C70C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label from a sub-type indexed pointer table (off_8044CD8), consistent
+    with text script data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879BF6C' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879BF6C.s;
+    referenced from CompText879BF6C, chatbox_8043A5C'
+open_questions:
+- The reported size is 0 bytes, so the compressed size and decompressed contents are not confirmed here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

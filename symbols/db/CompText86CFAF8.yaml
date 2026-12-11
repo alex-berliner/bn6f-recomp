@@ -1,0 +1,31 @@
+name: CompText86CFAF8
+address: '0x086CFAF8'
+kind: data
+status: hypothesis
+summary: A compressed data blob from the textscript/compressed folder, used as a source in a decompression
+  init table for the SubChip screen.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an incbin of data/textscript/compressed/CompText86CFAF8.s.lz, so the blob
+    is compressed and lives in the text script folder.
+  refs:
+  - bn6f/data/dat38_72.s
+  reproduce: grep -n -A8 -E '^CompText86CFAF8::?' bn6f/data/dat38_72.s
+  result: 'definition and first lines: CompText86CFAF8:: / .incbin "data/textscript/compressed/CompText86CFAF8.s.lz"
+    / /*For debugging purposes, connect comment at any range!*/'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: subchip_initGfx_81243B0 lists this label in its decompression init table next to CompText86CF994.
+    The caller says that table decompresses the screen tiles, palettes and fonts, and prepares the text
+    script separately. The blob itself may be graphics rather than text.
+  refs:
+  - bn6f/data/dat38_72.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86CFAF8' bn6f | grep -v '// symdb:'
+  result: '14 lines in 3 files: bn6f/asm/asm33.s, bn6f/data/dat38_72.s, bn6f/data/textscript/compressed/CompText86CFAF8.s;
+    referenced from CompText86CFAF8, subchip_initGfx_81243B0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether this blob holds text script or screen graphics. The decompressed contents are not shown.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

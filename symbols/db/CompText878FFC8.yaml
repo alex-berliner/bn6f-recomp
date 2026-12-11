@@ -1,0 +1,28 @@
+name: CompText878FFC8
+address: '0x0878FFC8'
+kind: data
+status: probable
+summary: A compressed text script blob, included from its .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText878FFC8.s.lz, so the
+    data is a compressed text script stored in a text script folder.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText878FFC8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText878FFC8:: / .incbin "data/textscript/compressed/CompText878FFC8.s.lz"
+    / CompText8790508:: / .incbin "data/textscript/compressed/CompText8790508.s.lz" / CompText879073C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C, a chatbox script opcode handler, refers to this label as a .word entry in its
+    pointer table next to other CompText labels. The handler passes these pointers as chatbox text.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878FFC8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText878FFC8.s;
+    referenced from CompText878FFC8, chatbox_8043A5C'
+open_questions:
+- The decompressed text and the exact NaviCust action that shows each string are not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

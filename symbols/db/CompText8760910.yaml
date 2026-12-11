@@ -1,0 +1,31 @@
+name: CompText8760910
+address: '0x08760910'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as a raw .lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8760910.s.lz, so the
+    block is compressed text script data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8760910::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8760910:: / .incbin "data/textscript/compressed/CompText8760910.s.lz"
+    /  / // symdb: Proposed name: chatboxNaviCustProgramText_8760D38. / // symdb: hypothesis; evidence
+    and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this address in the offset table off_804526C, between other text
+    pointers, which fits chatbox text data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8760910' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8760910.s;
+    referenced from CompText8760910, chatbox_8043A5C'
+open_questions:
+- The attached symdb comment proposes the name chatboxNaviCustProgramText_8760D38, but it refers to dword_8760D38,
+  a different label. The NaviCust meaning is therefore not confirmed for this label. The decompressed
+  content and exact size are also not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

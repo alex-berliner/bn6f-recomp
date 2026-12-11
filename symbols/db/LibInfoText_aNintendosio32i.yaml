@@ -1,0 +1,32 @@
+name: LibInfoText_aNintendosio32i
+address: '0x081C03E4'
+kind: data
+status: hypothesis
+summary: Named LibInfoText_aNintendosio32i; the check found no support for the name. A single zero byte,
+  but the callers read it as a table of 16-bit values indexed by phase, not as text.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is one .byte 0x0. The name suggests an information string, but the label holds
+    no text.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^LibInfoText_aNintendosio32i::?' bn6f/data/dat37.s
+  result: 'definition and first lines: LibInfoText_aNintendosio32i:: .asciz "NINTENDOSio32ID_030820 /
+    .byte 0x0 / LibInfoText_SRAM_V113:: .asciz "SRAM_V113" / .balign 4, 0x00 / .word copyBytes+1'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sio32_id_handshake reads LD16(A_LibInfoText_aNintendosio32i + phase * 2), and Sio32IDIntr loads
+    the label address, adds an index scaled by 2, and reads with ldrh. Both show halfword table access,
+    which contradicts a text name.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LibInfoText_aNintendosio32i' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from Sio32IDIntr, sio32_id_handshake'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- The table probably continues past the one-byte label into the neighbouring data. The real start and
+  extent of the table, and why it sits under a text-style name, are not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

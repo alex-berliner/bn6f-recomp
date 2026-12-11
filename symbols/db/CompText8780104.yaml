@@ -1,0 +1,30 @@
+name: CompText8780104
+address: '0x08780104'
+kind: data
+status: hypothesis
+summary: A compressed text script entry, stored as an LZ-compressed chunk and selected by address.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText8780104.s.lz, so the
+    data is a compressed text script. This matches the Comp and Text parts of the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8780104::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8780104:: / .incbin "data/textscript/compressed/CompText8780104.s.lz"
+    / CompText8780724:: / .incbin "data/textscript/compressed/CompText8780724.s.lz" / CompText87808D0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label as a word in a four-entry pointer table (off_804495C), so it
+    is one of several text entries the NaviCust-side handler can pick by sub-type.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8780104' bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8780104.s;
+    referenced from CompText8780104, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The decompressed text is not shown, so the actual content is unknown. The name only encodes the address,
+  so it does not say what the text is about.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

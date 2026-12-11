@@ -1,0 +1,26 @@
+name: CapcomLogoLicenseTilemap_86C41B4
+address: '0x086C41B4'
+kind: data
+status: probable
+summary: A tilemap of halfword tile entries for the Capcom logo and license screen.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a sequence of halfwords 0x1080 to 0x108d that count up by one, which matches tilemap
+    entries that point to consecutive tiles.
+  refs:
+  - bn6f/data/dat38_62.s
+  reproduce: grep -n -A8 -E '^CapcomLogoLicenseTilemap_86C41B4::?' bn6f/data/dat38_62.s
+  result: 'definition and first lines: CapcomLogoLicenseTilemap_86C41B4:: / .hword 0x1080 / .hword 0x1081
+    / .hword 0x1082 / .hword 0x1083'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: logoScreen_loadLogoTiles_803D2B8 loads the address of this label through off_803D330 and uses
+    it as the tilemap for the Capcom logo and license-message screen.
+  refs:
+  - bn6f/data/dat38_62.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CapcomLogoLicenseTilemap_86C41B4' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_62.s; referenced from logoScreen_loadLogoTiles_803D2B8'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

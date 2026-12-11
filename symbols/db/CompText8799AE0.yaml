@@ -1,0 +1,34 @@
+name: CompText8799AE0
+address: '0x08799AE0'
+kind: data
+status: hypothesis
+summary: A single compressed text-script blob (.incbin of an LZ-compressed file) in a run of similar blobs,
+  referenced by the chatbox NaviCust opcode handler.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only a .incbin of data/textscript/compressed/CompText8799AE0.s.lz, so the
+    body is compressed binary text data, not readable script macros. The name's 'CompText' part fits that
+    the data is compressed text.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8799AE0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8799AE0:: / .incbin "data/textscript/compressed/CompText8799AE0.s.lz"
+    / CompText8799E5C:: / .incbin "data/textscript/compressed/CompText8799E5C.s.lz" / CompText8799E68::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C uses the label as a word in pointer tables (off_8044C0C and others) that are
+    indexed by sub-type. This shows it is a text script entry chosen by the NaviCust opcode, but the pointer
+    table itself is not shown as a text-script table in the context.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8799AE0' bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8799AE0.s;
+    referenced from CompText8799AE0, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the decompressed data is a text script (chatbox script) or another compressed text resource.
+  The name says text script, but the uses only show it is a pointer target in a chatbox NaviCust handler
+  table.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: CompText87643E4
+address: '0x087643E4'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as an LZ-compressed file from the textscript directory.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is only an .incbin of data/textscript/compressed/CompText87643E4.s.lz, so the data
+    is a compressed file from the text script folder. The name's CompText prefix matches that.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87643E4::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87643E4:: / .incbin "data/textscript/compressed/CompText87643E4.s.lz"
+    / CompText8764FAC:: / .incbin "data/textscript/compressed/CompText8764FAC.s.lz" / CompText87658F0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reaches this label through a .word pointer table (off_8044634), which is the
+    kind of table a chatbox script handler uses to pick a text block.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87643E4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87643E4.s;
+    referenced from CompText87643E4, chatbox_8043A5C'
+open_questions:
+- The decompressed content is not in the context, so the exact text shown is unknown. The reported size
+  of about 0 bytes is also unverified.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

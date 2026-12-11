@@ -1,0 +1,39 @@
+name: EmptyCompText87A3174
+address: '0x087A3174'
+kind: data
+status: hypothesis
+summary: Named EmptyCompText87A3174; the check found no support for the name. LZ-compressed NPC text archive
+  for the Oxygen Tank Comp, which per the symdb note holds text (Virus Battle Machine related), not an
+  empty archive.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is an .incbin of data/textscript/compressed/EmptyCompText87A3174.s.lz, so it is a
+    compressed archive, not a zero-length blob.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^EmptyCompText87A3174::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: EmptyCompText87A3174:: / .incbin "data/textscript/compressed/EmptyCompText87A3174.s.l
+    / // symdb: LZ-compressed NPC text archive of the Oxygen Tank  / // symdb: probable; evidence and
+    how to reproduce it: recomp / CompText87A3180::'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The symdb comment describes it as a text archive of the Oxygen Tank Comp with Virus Battle Machine
+    content, which conflicts with the name Empty. The comment is marked probable.
+  refs:
+  - bn6f/data/dat38_87.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references it in the script pointer table (off_8045018) as a chatbox text target,
+    which is consistent with real text content.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87A3174' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText87A3174.s;
+    referenced from EmptyCompText87A3174, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- The symdb note is only probable and was cut off. The decompressed archive should be checked to confirm
+  whether it contains any text at all.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

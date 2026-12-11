@@ -1,0 +1,29 @@
+name: CompText8761234
+address: '0x08761234'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as a raw .lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8761234.s.lz, so the
+    block is compressed text script data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8761234::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8761234:: / .incbin "data/textscript/compressed/CompText8761234.s.lz"
+    / CompText8761698:: / .incbin "data/textscript/compressed/CompText8761698.s.lz" / CompText87618C0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this address in the offset table off_8045278 next to other text pointers,
+    which fits chatbox text data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8761234' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8761234.s;
+    referenced from CompText8761234, chatbox_8043A5C'
+open_questions:
+- The decompressed content and the exact size are not shown. The reported size of 0 bytes is not reliable
+  for an incbin.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

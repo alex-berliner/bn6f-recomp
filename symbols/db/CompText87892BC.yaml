@@ -1,0 +1,31 @@
+name: CompText87892BC
+address: '0x087892BC'
+kind: data
+status: hypothesis
+summary: Named CompText87892BC; the check found no support for the name. Compressed text script blob (LZ-compressed
+  .incbin) in a run of text scripts used through a pointer table in chatbox_8043A5C.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is one .incbin of an LZ-compressed text file with no NaviCust-specific content
+    visible. The size is 0 bytes in the listing, so no further content is shown.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87892BC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87892BC:: / .incbin "data/textscript/compressed/CompText87892BC.s.lz"
+    / CompText8789780:: / .incbin "data/textscript/compressed/CompText8789780.s.lz" / CompText8789A10::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label among several text pointers, with neighbours CompText8788390
+    and CompText8788F78. The table shows it is a chatbox text pointer, but the NaviCust link is only in
+    the handler's general description, not in this label's data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87892BC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87892BC.s;
+    referenced from CompText87892BC, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether this text relates to NaviCust programs, and what the table index selects.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,37 @@
+name: CompText86D55C8
+address: '0x086D55C8'
+kind: data
+status: hypothesis
+summary: Compressed binary blob that battle_loadNaviCustomizerGfx decompresses into a text-script buffer,
+  though the same caller describes its output as tile and asset data.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an incbin of a compressed .lz file. The uncompressed content is not shown,
+    so it cannot be confirmed as text from the definition alone.
+  refs:
+  - bn6f/data/dat38_74.s
+  reproduce: grep -n -A8 -E '^CompText86D55C8::?' bn6f/data/dat38_74.s
+  result: 'definition and first lines: CompText86D55C8:: / .incbin "data/textscript/compressed/CompText86D55C8.s.lz"
+    /  / TextScriptNaviCustDialog_inc: / .include "data/textscript/TextScriptNaviCustDialog.s"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_loadNaviCustomizerGfx passes CompText86D55C8 with COMPRESSED_PTR_FLAG and the destination
+    eTextScript201D280, which is a text-script buffer. This supports the compressed text name.
+  refs:
+  - bn6f/data/dat38_74.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86D55C8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm36.s, bn6f/data/dat38_74.s, bn6f/data/textscript/compressed/CompText86D55C8.s;
+    referenced from CompText86D55C8, battle_loadNaviCustomizerGfx'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The same function's meaning describes decompressing tile and asset data and drawing background
+    layers. That conflicts with a text label, so the name is only partly right.
+  refs:
+  - bn6f/data/dat38_74.s
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the decompressed data is dialog text or tile data. The next label TextScriptNaviCustDialog_inc
+  suggests dialog text, but the caller's meaning says tile data.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

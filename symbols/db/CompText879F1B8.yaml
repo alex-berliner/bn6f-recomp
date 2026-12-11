@@ -1,0 +1,28 @@
+name: CompText879F1B8
+address: '0x0879F1B8'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive, included from its own .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText879F1B8.s.lz, so the data
+    is a compressed text file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879F1B8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879F1B8:: / .incbin "data/textscript/compressed/CompText879F1B8.s.lz"
+    / EmptyCompText879F5CC:: / .incbin "data/textscript/compressed/EmptyCompText879F5CC.s.l / EmptyCompText879F5D8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label through the pointer table commented as LZ77Compressed<TextScriptArchive>
+    entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879F1B8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879F1B8.s;
+    referenced from CompText879F1B8, chatbox_8043A5C'
+open_questions:
+- The archive content is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

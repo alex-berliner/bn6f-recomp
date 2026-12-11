@@ -1,0 +1,32 @@
+name: CutsceneScriptJackIn_8098824
+address: '0x08098824'
+kind: data
+status: probable
+summary: The jack-in cutscene that shows the jack-in text, clears EVENT_171E, disables NPC objects, plays
+  the player animation and a sound, then jumps to a later step.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscene_tryJackInOrJackOut_8034CB6 starts it with StartCutscene when L is pressed on a jack-in
+    spot, and the C version passes it as the jack-in case of try_jack_in_or_jack_out.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptJackIn_8098824' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat27.s; referenced from cutscene_tryJackInOrJackOut_8034CB6,
+    try_jack_in_or_jack_out'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body decompresses a text archive, runs a text script, and sets EVENT_NPC_OBJECTS_DISABLED.
+    It also branches on EVENT_171E, which the paired jack-out script also clears, so the flag is shared
+    between the two actions.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^CutsceneScriptJackIn_8098824::?' bn6f/data/dat27.s
+  result: 'definition and first lines: CutsceneScriptJackIn_8098824:: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87385CC + COMPRESSED_PTR / cs_clear_event_flag
+    byte1=0xFF event16_2=EVENT_171E'
+open_questions:
+- Which step follows at cutscenescript_8098859 and cutscenescript_8098856 after the jump.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

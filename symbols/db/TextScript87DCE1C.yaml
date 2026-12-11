@@ -1,0 +1,28 @@
+name: TextScript87DCE1C
+address: '0x087DCE1C'
+kind: data
+status: probable
+summary: A text archive of cutscene text scripts, made of def_text_script blocks with mugshot, message
+  and jump opcodes.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition starts with text_archive_start and contains several def_text_script blocks using
+    ts_mugshot_show, ts_msg_open, .string and ts_jump. This is a text script archive, matching the name.
+  refs:
+  - bn6f/data/textscript/TextScript87DCE1C.s
+  reproduce: grep -n -A8 -E '^TextScript87DCE1C::?' bn6f/data/textscript/TextScript87DCE1C.s
+  result: 'definition and first lines: TextScript87DCE1C:: / text_archive_start /  / def_text_script TextScript87DCE1C_unk0
+    / ts_mugshot_show mugshot=0x48'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cs_decomp_text_archive ptr1=TextScript87DCE1C is called in cutscene scripts beastRoomOneOffCutscene_8089DF4
+    and beastSpEvolveCutscene_808A128, so the archive is used to show text in cutscenes.
+  refs:
+  - bn6f/data/textscript/TextScript87DCE1C.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript87DCE1C' bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/data/dat23.s, bn6f/data/dat38_87.s, bn6f/data/textscript/TextScript87DCE1C.s;
+    referenced from beastRoomOneOffCutscene_8089DF4, beastSpEvolveCutscene_808A128, cutscenescript_8089D84,
+    text_87DCE1C, unk_8089D58'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

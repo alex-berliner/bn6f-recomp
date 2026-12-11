@@ -1,0 +1,28 @@
+name: CompText875E5DC
+address: '0x0875E5DC'
+kind: data
+status: probable
+summary: Compressed text script data, included from a .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is defined as an incbin of data/textscript/compressed/CompText875E5DC.s.lz, so the
+    body is a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText875E5DC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText875E5DC:: / .incbin "data/textscript/compressed/CompText875E5DC.s.lz"
+    / CompText875E5E8:: / .incbin "data/textscript/compressed/CompText875E5E8.s.lz" / CompText875E5F4::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label is listed as an entry in the off_804507C pointer table, which chatbox_8043A5C references.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875E5DC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875E5DC.s;
+    referenced from CompText875E5DC, chatbox_8043A5C'
+open_questions:
+- The type comment sits on the off_8044EAC line, so it is not confirmed that off_804507C has the same
+  type. The decompressed contents were not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

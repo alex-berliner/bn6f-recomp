@@ -1,0 +1,29 @@
+name: CompText874041C
+address: '0x0874041C'
+kind: data
+status: hypothesis
+summary: A compressed text script blob (.lz) that is one entry of the shared chatbox text table used by
+  the NaviCust side handler.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a bare .incbin of CompText874041C.s.lz. No script macros are visible in the definition.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText874041C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText874041C:: / .incbin "data/textscript/compressed/CompText874041C.s.lz"
+    / CompText8740974:: / .incbin "data/textscript/compressed/CompText8740974.s.lz" / CompText8740E90::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references it in the table off_80446AC and in the nearby table entries, which
+    suggests the same kind of indexed text data as its neighbours.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText874041C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText874041C.s;
+    referenced from CompText874041C, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The decompressed content and whether the table index comes from the sub-type.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

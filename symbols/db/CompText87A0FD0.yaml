@@ -1,0 +1,29 @@
+name: CompText87A0FD0
+address: '0x087A0FD0'
+kind: data
+status: probable
+summary: Compressed text-script blob, stored as an LZ-compressed file from the textscript directory.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a zero-size marker. Its body is an .incbin of data/textscript/compressed/CompText87A0FD0.s.lz,
+    so the data is a compressed text script.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A0FD0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A0FD0:: / .incbin "data/textscript/compressed/CompText87A0FD0.s.lz"
+    / CompText87A1078:: / .incbin "data/textscript/compressed/CompText87A1078.s.lz" / CompText87A1084::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label's address as a .word in an offset table (off_8044F50), so the
+    chatbox code selects compressed text entries by index.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A0FD0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A0FD0.s;
+    referenced from CompText87A0FD0, chatbox_8043A5C'
+open_questions:
+- The handler's meaning is about NaviCust programs, so it is not confirmed here whether every entry in
+  that table is shown as dialogue text.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

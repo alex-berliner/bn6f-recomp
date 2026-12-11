@@ -1,0 +1,33 @@
+name: CompText873F908
+address: '0x0873F908'
+kind: data
+status: hypothesis
+summary: A compressed text script blob (.lz, about 0 bytes in the listing) that is one entry of a 4-entry
+  table of chatbox text scripts used by the NaviCust side handler.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a bare .incbin of a compressed file named CompText873F908.s.lz. The data is not
+    macro-based script text, so its contents cannot be confirmed from the definition alone.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText873F908::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText873F908:: / .incbin "data/textscript/compressed/CompText873F908.s.lz"
+    / CompText873FD64:: / .incbin "data/textscript/compressed/CompText873FD64.s.lz" / CompText874041C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references it in the table off_80446AC, next to CompText873FD64, CompText874041C
+    and CompText8740974, which suggests these are indexed entries. The context does not show the sub-type
+    index used to pick an entry.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText873F908' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText873F908.s;
+    referenced from CompText873F908, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the entries are text scripts or something else, and whether the handler indexes the table by
+  sub-type. The name says 'CompText', which is about right for compressed text, but the specific content
+  is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

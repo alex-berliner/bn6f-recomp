@@ -1,0 +1,30 @@
+name: cutscenescript_808885D
+address: '0x0808885C'
+kind: data
+status: hypothesis
+summary: 'The common tail of the Home Pages cutscene: a cs_ script that fades the screen, sets and clears
+  event flags, runs a pet effect and a warp, then re-enables collision and unlocks the player.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_ cutscene-script macros, including cs_disable_cutscene_skip_script, a screen
+    fade, event flag changes, a pet effect, a warp, and cs_end_for_map_reload_maybe_8037c64.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^cutscenescript_808885D::?' bn6f/data/dat22.s
+  result: 'definition and first lines: cutscenescript_808885D: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x04 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_623'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two skip scripts and cutscenescript_80888A9 all jump to this label with cs_jump, so it is the
+    shared continuation of the Home Pages cutscene.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808885D' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_80888A9, homePagesCutsceneSkipScript_8088887,
+    homePagesFirstVisitSkipScript_808888F'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

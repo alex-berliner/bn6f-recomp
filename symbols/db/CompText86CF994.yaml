@@ -1,0 +1,31 @@
+name: CompText86CF994
+address: '0x086CF994'
+kind: data
+status: hypothesis
+summary: Compressed (LZ) blob used as one of two init-ref entries for the SubChip menu screen.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of a compressed .s.lz file with no macros, so its content
+    type cannot be read from the bytes.
+  refs:
+  - bn6f/data/dat38_72.s
+  reproduce: grep -n -A8 -E '^CompText86CF994::?' bn6f/data/dat38_72.s
+  result: 'definition and first lines: CompText86CF994:: / .incbin "data/textscript/compressed/CompText86CF994.s.lz"
+    / CompText86CFAF8:: / .incbin "data/textscript/compressed/CompText86CFAF8.s.lz" / /*For debugging
+    purposes, connect comment at any range!*/'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: subchip_initGfx_81243B0 uses it in an init-ref table (off_8124410) with CompText86CFAF8, in
+    the same pattern as the other screen init tables. The caller shows it is a compressed screen asset,
+    not which kind.
+  refs:
+  - bn6f/data/dat38_72.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86CF994' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm33.s, bn6f/data/dat38_72.s, bn6f/data/textscript/compressed/CompText86CF994.s;
+    referenced from CompText86CF994, subchip_initGfx_81243B0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the blob is text, tiles or palettes. The caller does not separate these.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

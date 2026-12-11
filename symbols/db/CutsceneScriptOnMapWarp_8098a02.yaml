@@ -1,0 +1,32 @@
+name: CutsceneScriptOnMapWarp_8098a02
+address: '0x08098A02'
+kind: data
+status: probable
+summary: A cutscene script run for an on-map warp. It locks the player, plays a warp animation and sound,
+  fades the screen, runs the warp command, frees map objects, and unlocks the player.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'The body contains warp-specific commands: cs_warp_cmd_8038040_0, a screen fade, a player animation,
+    and freeing all overworld map objects. The name matches this content.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^CutsceneScriptOnMapWarp_8098a02::?' bn6f/data/dat27.s
+  result: 'definition and first lines: CutsceneScriptOnMapWarp_8098a02:: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_spawn_ow_map_object_rel_to_ow_player
+    nybble1=0x00 byte2=0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_map_warp_cutscene and the gameState_fadeToOverworldAfterEvent code load this address as
+    the script passed to StartCutscene. The use matches the name.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptOnMapWarp_8098a02' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/data/dat27.s; referenced from gameState_fadeToOverworldAfterEvent,
+    start_map_warp_cutscene'
+open_questions:
+- The comment about Lan's HP and RoboDogComp suggests the warp can be disabled by the flag setup, but
+  the exact conditions are not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

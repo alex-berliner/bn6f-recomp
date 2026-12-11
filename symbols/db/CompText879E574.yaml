@@ -1,0 +1,29 @@
+name: CompText879E574
+address: '0x0879E574'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive, stored as a raw blob with no size of its own in the label.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a zero-size marker whose content is an .incbin of CompText879E574.s.lz, a compressed
+    file. This matches the 'Comp' and 'Text' parts of the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879E574::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879E574:: / .incbin "data/textscript/compressed/CompText879E574.s.lz"
+    / CompText879E580:: / .incbin "data/textscript/compressed/CompText879E580.s.lz" / CompText879E58C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label appears in the off_8044D94 table, typed as an array of LZ77Compressed<TextScriptArchive>
+    pointers. chatbox_8043A5C indexes that table, so the data is compressed text script data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879E574' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879E574.s;
+    referenced from CompText879E574, chatbox_8043A5C'
+open_questions:
+- The decompressed text is not shown, so its exact content is unknown. The name does not say which NaviCust
+  action uses it.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: CompText87ED240
+address: '0x087ED240'
+kind: data
+status: probable
+summary: Compressed text blob (LZ-compressed text file) that sits in a table of text pointers.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87ED240.s.lz, so the
+    body is compressed text data.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^CompText87ED240::?' bn6f/data/dat38_92.s
+  result: 'definition and first lines: CompText87ED240:: / .incbin "data/textscript/compressed/CompText87ED240.s.lz"
+    / CompText87EE1AC:: / .incbin "data/textscript/compressed/CompText87EE1AC.s.lz" / CompText87EE2F0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_813DBC0 lists this label among .word entries in a pointer table. The shown context does
+    not show it being decompressed or read as text there.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87ED240' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm37_0.s, bn6f/data/dat38_92.s, bn6f/data/textscript/compressed/CompText87ED240.s;
+    referenced from CompText87ED240, sub_813DBC0'
+open_questions:
+- The shown use in sub_813DBC0 is a plain .word table, and the context does not show how the table is
+  read. It is not confirmed that these entries are used as text by that routine.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: CompText87A29C0
+address: '0x087A29C0'
+kind: data
+status: probable
+summary: Start of a compressed text script blob, loaded from its own .s.lz file under data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label sits at the start of an .incbin of data/textscript/compressed/CompText87A29C0.s.lz,
+    so the bytes are a compressed text file with the same name as the label.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A29C0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A29C0:: / .incbin "data/textscript/compressed/CompText87A29C0.s.lz"
+    / CompText87A29CC:: / .incbin "data/textscript/compressed/CompText87A29CC.s.lz" / CompText87A29D8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this address as one entry of a .word pointer table in the chatbox script
+    code. That shows it is a script-side pointer, which matches text used by the chatbox.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A29C0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A29C0.s;
+    referenced from CompText87A29C0, chatbox_8043A5C'
+open_questions:
+- The decompressed content was not checked, so it is not confirmed that the text is readable dialogue
+  rather than another script-side payload.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

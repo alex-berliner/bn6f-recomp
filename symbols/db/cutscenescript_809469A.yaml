@@ -1,0 +1,30 @@
+name: cutscenescript_809469A
+address: '0x0809469A'
+kind: data
+status: hypothesis
+summary: A looping cutscene script that restores the overworld tilemap, plays a sound, refreshes the map
+  tilemap, and jumps back to itself.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is only cutscene macros (cs_call_native_with_return_value, cs_pause, cs_play_sound,
+    cs_jump, cs_end_for_map_reload_maybe_8037c64), which matches the cutscenescript name.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^cutscenescript_809469A::?' bn6f/data/dat26.s
+  result: 'definition and first lines: cutscenescript_809469A: / cs_call_native_with_return_value ptr1=ow_restoreTilemapFromS
+    / cs_pause byte1=0xFF byte2=0x05 / cs_play_sound hword1=0x01CE / cs_call_native_with_return_value
+    ptr1=ow_refreshMapTilemap+1'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_80943B8 starts it with cs_spawn_cutscene_process, so it runs as a cutscene process.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_809469A' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_80943B8, cutscenescript_809469A'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- Why it loops on itself and what the sound 0x01CE is for are not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

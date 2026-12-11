@@ -1,0 +1,29 @@
+name: CompText87982D0
+address: '0x087982D0'
+kind: data
+status: probable
+summary: A compressed text script archive (LZ77 TextScriptArchive) used as one entry of a chatbox script
+  table.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is an incbin of CompText87982D0.s.lz, a compressed text archive file, placed between
+    other compressed archive entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87982D0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87982D0:: / .incbin "data/textscript/compressed/CompText87982D0.s.lz"
+    / CompText87982DC:: / .incbin "data/textscript/compressed/CompText87982DC.s.lz" / EmptyCompText8798474::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: off_8044AEC is typed as an array of LZ77Compressed<TextScriptArchive> and includes this label.
+    chatbox_8043A5C reads from these tables, consistent with compressed text scripts.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87982D0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87982D0.s;
+    referenced from CompText87982D0, chatbox_8043A5C'
+open_questions:
+- The context does not show the exact index the handler uses, or the decompressed script text.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

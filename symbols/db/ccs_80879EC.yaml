@@ -1,0 +1,27 @@
+name: ccs_80879EC
+address: '0x080879EC'
+kind: data
+status: hypothesis
+summary: A cutscene camera script that sets the camera position and ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is ccs_set_camera_pos followed by ccs_end, which matches the ccs prefix for camera
+    scripts.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^ccs_80879EC::?' bn6f/data/dat22.s
+  result: 'definition and first lines: ccs_80879EC: / ccs_set_camera_pos hword1=0xF4A0 hword3=0x0080 hword5=0x0000
+    / ccs_end /  / ccs_80879F4:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8087A08 runs it with cs_run_cutscene_camera_script and then waits with cs_wait_camera_script,
+    so it is used as a camera script.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80879EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8087A08'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

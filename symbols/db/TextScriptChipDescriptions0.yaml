@@ -1,0 +1,38 @@
+name: TextScriptChipDescriptions0
+address: '0x086EB8B8'
+kind: data
+status: probable
+summary: The text-script archive holding the regular (chip ids 0x00 to 0xFF) chip description texts.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chip_getScript_8027D34 selects this table for standard chip ids 0x00 to 0xFF and switches to
+    TextScriptChipDesc1 for ids above 0xFF. That matches the name's chip description meaning and the '0'
+    index.
+  refs:
+  - bn6f/data/textscript/TextScriptChipDescriptions0.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptChipDescriptions0' bn6f | grep -v
+    '// symdb:'
+  result: '7 lines in 4 files: bn6f/asm/asm03_0.s, bn6f/asm/asm32.s, bn6f/data/dat38_85.s, bn6f/data/textscript/TextScriptChipDescriptions0.s;
+    referenced from chip_getScript_8027D34, clearObjectTileBlocks_81195E4, draw_chip_description, render_chip_gfx_and_text,
+    sub_8119F88'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: draw_chip_description and render_chip_gfx_and_text load A_TextScriptChipDescriptions0 as the
+    text script for the chip-info menu, confirming it holds chip descriptions.
+  refs:
+  - bn6f/data/textscript/TextScriptChipDescriptions0.s
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition starts with text_archive_start and def_text_script entries using ts_msg_open_quick
+    and ts_key_wait, which is text script content, not graphics.
+  refs:
+  - bn6f/data/textscript/TextScriptChipDescriptions0.s
+  reproduce: grep -n -A8 -E '^TextScriptChipDescriptions0::?' bn6f/data/textscript/TextScriptChipDescriptions0.s
+  result: 'definition and first lines: TextScriptChipDescriptions0:: / text_archive_start /  / def_text_script
+    TextScriptChipDescriptions0_unk0 / ts_msg_open_quick_ext ['
+open_questions:
+- Nothing significant. The label is a text archive, so its size is shown as zero bytes only because the
+  body is macro-based and was not measured.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

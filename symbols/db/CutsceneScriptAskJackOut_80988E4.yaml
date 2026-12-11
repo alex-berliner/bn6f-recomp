@@ -1,0 +1,33 @@
+name: CutsceneScriptAskJackOut_80988E4
+address: '0x080988E4'
+kind: data
+status: probable
+summary: 'The cutscene script that asks the player whether to jack out: it shows text, waits for the chatbox,
+  and branches on the answer.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body shows a text archive, a wait for the chatbox, and a cs_switch_case_from_chatbox_flags
+    branch with separate destinations. That matches a yes or no question followed by a choice.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^CutsceneScriptAskJackOut_80988E4::?' bn6f/data/dat27.s
+  result: 'definition and first lines: CutsceneScriptAskJackOut_80988E4:: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_decomp_text_archive ptr1=CompText87388A8
+    + COMPRESSED_PTR'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscene_tryJackInOrJackOut_8034CB6 starts it on the jack-out path. cutscene_checkOriginalCutsceneScriptPos_8036F58
+    compares the saved script pointer against it, which confirms it is the ask-jack-out script.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptAskJackOut_80988E4' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s, bn6f/data/dat27.s;
+    referenced from cutscene_checkOriginalCutsceneScriptPos, cutscene_checkOriginalCutsceneScriptPos_8036F58,
+    cutscene_tryJackInOrJackOut_8034CB6, try_jack_in_or_jack_out'
+open_questions:
+- The exact question text and the meaning of the flags EVENT_171E and EVENT_1731 are not shown in the
+  context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

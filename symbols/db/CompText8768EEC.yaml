@@ -1,0 +1,29 @@
+name: CompText8768EEC
+address: '0x08768EEC'
+kind: data
+status: probable
+summary: Compressed text script data, stored as an incbin of data/textscript/compressed/CompText8768EEC.s.lz.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of a compressed text script file (.s.lz) under data/textscript/compressed/,
+    so the name's compressed text meaning matches the file it loads.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8768EEC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8768EEC:: / .incbin "data/textscript/compressed/CompText8768EEC.s.lz"
+    / CompText8769148:: / .incbin "data/textscript/compressed/CompText8769148.s.lz" / CompText87691D8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label as a .word entry in the table at off_804465C, which the chatbox
+    script handler uses as script pointers. That fits text scripts being read through a pointer table.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8768EEC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8768EEC.s;
+    referenced from CompText8768EEC, chatbox_8043A5C'
+open_questions:
+- The label has about 0 bytes of its own because the data belongs to the included .lz file. The decompressed
+  text was not checked here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

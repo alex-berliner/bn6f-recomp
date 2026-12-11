@@ -1,0 +1,30 @@
+name: CompText878D544
+address: '0x0878D544'
+kind: data
+status: probable
+summary: Compressed text script data, included unchanged from a .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText878D544.s.lz, so the
+    label holds a compressed text script file. The reported size of about 0 bytes is not reliable for
+    incbin data and shows nothing either way.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText878D544::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText878D544:: / .incbin "data/textscript/compressed/CompText878D544.s.lz"
+    / CompText878DAD4:: / .incbin "data/textscript/compressed/CompText878DAD4.s.lz" / CompText878DE08::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in a .word table of CompText entries, which marks it as
+    a chatbox text entry. The context does not show the index the handler uses to pick it.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878D544' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText878D544.s;
+    referenced from CompText878D544, chatbox_8043A5C'
+open_questions:
+- The decompressed text is not shown, so the exact content and which NaviCust case uses this entry are
+  not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,32 @@
+name: npcSpriteDad
+address: '0x083D91C0'
+kind: data
+status: hypothesis
+summary: An NPC sprite data block for a character slot in npcSpritePtrs, here the slot between Chaud and
+  Mom.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is listed in npcSpritePtrs at index 0x5 between npcSpriteChaud and npcSpriteMom, and again
+    at index 0x15, so it is an NPC sprite entry.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npcSpriteDad' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from npcSpritePtrs'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body has the same sprite-data layout as the other NPC sprite labels, with a header and repeated
+    entries.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -n -A8 -E '^npcSpriteDad::?' bn6f/data/dat38_33.s
+  result: 'definition and first lines: npcSpriteDad:: / .byte 0x16, 0x0, 0x1, 0x19, 0x64, 0x0, 0x0, 0x0,
+    0x78, 0x0,  / .byte 0x0, 0x0, 0x0, 0xA0, 0x0, 0x0, 0x0, 0xB4, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xDC,
+    0x0, 0x0, 0x0, 0xF0, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x7C, 0x1, 0x0, 0x0, 0xF4, 0x1, 0x0, 0x0, 0x6C,
+    0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name Dad is only suggested by the neighbouring name Mom. The context does not show the character
+  identity itself.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

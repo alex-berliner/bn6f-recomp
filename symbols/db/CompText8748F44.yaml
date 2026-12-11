@@ -1,0 +1,28 @@
+name: CompText8748F44
+address: '0x08748F44'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive (TextScriptArchive) stored as a raw .s.lz blob.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText8748F44.s.lz, a compressed
+    text blob, which matches the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8748F44::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8748F44:: / .incbin "data/textscript/compressed/CompText8748F44.s.lz"
+    / CompText8749514:: / .incbin "data/textscript/compressed/CompText8749514.s.lz" / CompText8749C38::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C uses this label in the same off_8044D2C table, which is typed as LZ77Compressed<TextScriptArchive>
+    entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8748F44' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8748F44.s;
+    referenced from CompText8748F44, chatbox_8043A5C'
+open_questions:
+- The decompressed contents are not shown, so the exact text is unknown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

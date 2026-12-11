@@ -1787,6 +1787,31 @@ def write_named_entry(l, addr, where, p, funcs, run_id, status) -> None:
     (DB / f"{l}.yaml").write_text(yaml.safe_dump(entry, sort_keys=False, width=100, allow_unicode=True))
 
 
+MNEMONIC = re.compile(r"^(push|pop|ldr[bh]?|ldrs[bh]|str[bh]?|mov[s]?|add[s]?|sub[s]?|cmp|cmn|bl|bx|b|b[a-z]{2}|lsl[s]?|lsr[s]?|asr[s]?|mul[s]?|"
+                      r"and[s]?|orr[s]?|eor[s]?|bic[s]?|tst|neg[s]?|mvn[s]?|ldmia|stmia|nop|svc|swi|ror[s]?|adc[s]?|sbc[s]?)\b")
+
+
+def code_labels() -> set[str]:
+    """Labels of bn6f/data whose definition starts with an instruction (or follows thumb_func_start/thumb_local_start):
+    routines and labels inside them, not data. (nm marks the whole ROM as text, so the ELF type cannot tell.)"""
+    out = set()
+    for p in sorted((BN6F / "data").rglob("*.s")):
+        lines = p.read_text(errors="replace").splitlines()
+        for i, line in enumerate(lines):
+            m = LABEL_DEF.match(line)
+            if not m:
+                continue
+            if i and (FUNC_START.match(lines[i - 1]) or LOCAL_START.match(lines[i - 1])):
+                out.add(m[1])
+                continue
+            j = i + 1
+            while j < len(lines) and (not lines[j].strip() or lines[j].lstrip().startswith("//")):
+                j += 1
+            if j < len(lines) and MNEMONIC.match(lines[j].strip()):
+                out.add(m[1])
+    return out
+
+
 def cmd_document_data(a) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -1794,7 +1819,8 @@ def cmd_document_data(a) -> None:
     elf = elf_symbols()
     names, addrs, summ = db_index()
     done = load_set(OUT / "document-data-tried.tsv")
-    cand = [l for l in labels if not DATA_PH.match(l) and l not in names and l in elf and l not in done]
+    code = code_labels()
+    cand = [l for l in labels if not DATA_PH.match(l) and l not in names and l in elf and l not in done and l not in code]
     if a.names:
         cand = [l for l in a.names if l in labels]
     print(f"{len(cand)} named data labels with no entry")
@@ -1836,6 +1862,8 @@ def cmd_document_data(a) -> None:
                     reason = "cited functions are not referencers"
                 elif not ev:
                     reason = "no evidence"
+                elif any("symdb" in clean(e.get("detail")).lower() for e in ev):
+                    reason = "evidence cites a symdb comment (circular)"
                 elif not (words_of(l) & words_of(clean(p["meaning"])) or l.split("_")[0].lower() in clean(p["meaning"]).lower()):
                     reason = "meaning shares no word with the name"
                 status = "probable" if reason is None else "hypothesis"

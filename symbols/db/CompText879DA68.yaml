@@ -1,0 +1,29 @@
+name: CompText879DA68
+address: '0x0879DA68'
+kind: data
+status: probable
+summary: Start of an LZ77-compressed text script archive (TextScriptArchive), stored as a .lz blob.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label sits directly before .incbin of CompText879DA68.s.lz, so it marks the start of a compressed
+    blob. Its name says compressed text, which matches.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879DA68::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879DA68:: / .incbin "data/textscript/compressed/CompText879DA68.s.lz"
+    / CompText879DA74:: / .incbin "data/textscript/compressed/CompText879DA74.s.lz" / CompText879E3D0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C refers to it in a word table typed as *const LZ77Compressed<TextScriptArchive>
+    (off_8044D80), so the handler reads it as compressed text script data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879DA68' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879DA68.s;
+    referenced from CompText879DA68, chatbox_8043A5C'
+open_questions:
+- The name is address-based, so it does not say which text it holds. The handler's NaviCust role is only
+  given in a summary.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

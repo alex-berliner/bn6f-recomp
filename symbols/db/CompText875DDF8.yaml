@@ -1,0 +1,28 @@
+name: CompText875DDF8
+address: '0x0875DDF8'
+kind: data
+status: probable
+summary: A compressed text script blob, included from its .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText875DDF8.s.lz, so the data
+    is a compressed text script as the name says.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText875DDF8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText875DDF8:: / .incbin "data/textscript/compressed/CompText875DDF8.s.lz"
+    / CompText875DE80:: / .incbin "data/textscript/compressed/CompText875DE80.s.lz" / EmptyCompText875DF20::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its address appears as a .word entry in a pointer list at chatbox.s:10007, next to other text
+    script pointers. The list is read by the chatbox script code, which fits text data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875DDF8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875DDF8.s;
+    referenced from CompText875DDF8, chatbox_8043A5C'
+open_questions:
+- The decompressed content is not shown, and the handler's exact use of the list entry is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

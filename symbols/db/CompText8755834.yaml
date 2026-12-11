@@ -1,0 +1,30 @@
+name: CompText8755834
+address: '0x08755834'
+kind: data
+status: probable
+summary: A compressed text script archive (LZ77 data from a .s.lz file) stored as a pointer target in
+  the chatbox script data.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText8755834.s.lz, so the
+    body is compressed text script data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8755834::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8755834:: / .incbin "data/textscript/compressed/CompText8755834.s.lz"
+    / CompText87558D8:: / .incbin "data/textscript/compressed/CompText87558D8.s.lz" / EmptyCompText8755C0C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C's script data lists this label as a .word pointer beside other CompText labels,
+    which matches a table of text archive pointers.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8755834' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8755834.s;
+    referenced from CompText8755834, chatbox_8043A5C'
+open_questions:
+- The decompressed content is not shown, so the text nature is inferred from the file name and the pointer
+  list. The reported size of about 0 bytes is not usable.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

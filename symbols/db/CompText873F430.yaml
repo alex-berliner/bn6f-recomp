@@ -1,0 +1,30 @@
+name: CompText873F430
+address: '0x0873F430'
+kind: data
+status: probable
+summary: Compressed text script blob, included from a .s.lz file, used as one entry of a chatbox NaviCust
+  pointer table.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText873F430.s.lz, so the
+    data is a compressed text script as the name says.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText873F430::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText873F430:: / .incbin "data/textscript/compressed/CompText873F430.s.lz"
+    / CompText873F908:: / .incbin "data/textscript/compressed/CompText873F908.s.lz" / CompText873FD64::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in a word table next to CompText873F028 and CompText873F048,
+    followed by off_8044634. The table groups chatbox text scripts.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText873F430' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText873F430.s;
+    referenced from CompText873F430, chatbox_8043A5C'
+open_questions:
+- The reported size is about 0 bytes, so the real size is unknown. It is also not shown whether the sub-type
+  is the direct table index.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

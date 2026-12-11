@@ -1,0 +1,26 @@
+name: CompText8779F28
+address: '0x08779F28'
+kind: data
+status: probable
+summary: A compressed (LZ) text script blob, selected by a chatbox script pointer table.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of CompText8779F28.s.lz, so the data is a compressed text script,
+    which matches the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8779F28::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8779F28:: / .incbin "data/textscript/compressed/CompText8779F28.s.lz"
+    / CompText877A4A8:: / .incbin "data/textscript/compressed/CompText877A4A8.s.lz" / CompText877A7FC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C has a .word entry for CompText8779F28 in its pointer table, so the chatbox script
+    opcode uses it as a text script entry.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8779F28' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8779F28.s;
+    referenced from CompText8779F28, chatbox_8043A5C'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

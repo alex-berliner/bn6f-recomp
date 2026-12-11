@@ -1,0 +1,31 @@
+name: EmptyCompText87643D8
+address: '0x087643D8'
+kind: data
+status: hypothesis
+summary: Named EmptyCompText87643D8; the check found no support for the name. Compressed text script data,
+  included from a .s.lz file in the textscript/compressed folder.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText87643D8.s.lz, which
+    is a compressed text file, but the context does not show that the text is empty.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^EmptyCompText87643D8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: EmptyCompText87643D8:: / .incbin "data/textscript/compressed/EmptyCompText87643D8.s.l
+    / CompText87643E4:: / .incbin "data/textscript/compressed/CompText87643E4.s.lz" / CompText8764FAC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C's pointer table lists this label as an entry, and the handler's use does not
+    show that the entry is empty.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87643D8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText87643D8.s;
+    referenced from EmptyCompText87643D8, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether the decompressed script is empty is not shown. The reported size is the incbin size, not the
+  decompressed size.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

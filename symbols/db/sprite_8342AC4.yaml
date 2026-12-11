@@ -1,0 +1,31 @@
+name: sprite_8342AC4
+address: '0x08342AC4'
+kind: data
+status: probable
+summary: Battle sprite data block made of a header and a table of 4-byte records, referenced from sprite
+  pointer tables.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is listed as entry 0x54 in the battle sprite pointer table off_8031E00 and as entry 0x4f
+    in guiSpritePtrs. Both tables index sprites by id, which matches the name.
+  refs:
+  - bn6f/data/dat38_31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8342AC4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_31.s; referenced from guiSpritePtrs,
+    off_8031E00'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body starts with a small header followed by repeated 4-byte offset-like words, a layout
+    typical of sprite or graphics descriptors rather than code or text.
+  refs:
+  - bn6f/data/dat38_31.s
+  reproduce: grep -n -A8 -E '^sprite_8342AC4::?' bn6f/data/dat38_31.s
+  result: 'definition and first lines: sprite_8342AC4:: / .byte 0x24, 0x0, 0x1, 0x12, 0x48, 0x0, 0x0,
+    0x0, 0x70, 0x0,  / .byte 0x1, 0x0, 0x0, 0x24, 0x1, 0x0, 0x0, 0x74, 0x1, 0x0, 0x / .byte 0x0, 0x0,
+    0x14, 0x2, 0x0, 0x0, 0xA0, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0x90, 0x3, 0x0, 0x0, 0xE0, 0x3, 0x0, 0x0,
+    0xF4, 0'
+open_questions:
+- The exact record format and whether the body is compressed are not shown by this context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: CompText875B30C
+address: '0x0875B30C'
+kind: data
+status: hypothesis
+summary: A compressed text blob (.s.lz) between CompText875B064 and CompText875B4B0, used as a chatbox
+  text entry.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is defined only as an incbin of data/textscript/compressed/CompText875B30C.s.lz, a
+    compressed text file that matches the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText875B30C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText875B30C:: / .incbin "data/textscript/compressed/CompText875B30C.s.lz"
+    / CompText875B4B0:: / .incbin "data/textscript/compressed/CompText875B4B0.s.lz" / CompText875B934::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in a pointer table with the other CompText entries, followed
+    by off_804488C. This fits a chatbox text source, but the indexing is not shown.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875B30C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875B30C.s;
+    referenced from CompText875B30C, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The decompressed text is not shown. It is unknown what the text says or whether it is tied to a specific
+  sub-type.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

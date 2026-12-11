@@ -1,0 +1,33 @@
+name: TextScript86F0374
+address: '0x086F0374'
+kind: data
+status: hypothesis
+summary: A text-script archive of battle HUD and message strings (DOUBLE DELETE, TRIPLE DELETE, VS, TIME
+  UP and about 50 more entries).
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a text_archive_start block of def_text_script entries with .string messages such
+    as DOUBLE DELETE, TRIPLE DELETE, VS and TIME UP. It is a text archive, so the name fits the data type.
+  refs:
+  - bn6f/data/textscript/TextScript86F0374.s
+  reproduce: grep -n -A8 -E '^TextScript86F0374::?' bn6f/data/textscript/TextScript86F0374.s
+  result: 'definition and first lines: TextScript86F0374:: / text_archive_start /  / def_text_script TextScript86F0374_unk0
+    / .string " DOUBLE DELETE!  @"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_hudDrawTextScript and handle_window_panel pass it to the text renderer (call_renderTextGfx_8045F8C)
+    for HUD and window panel text. The use is HUD and battle message text, which the name does not say.
+  refs:
+  - bn6f/data/textscript/TextScript86F0374.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript86F0374' bn6f | grep -v '// symdb:'
+  result: '11 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s, bn6f/data/textscript/TextScript86F0374.s;
+    referenced from battle_hudDrawTextScript, eBgCounterBuildHexTileIds, handle_window_panel, sub_801E228_logic,
+    text_archives_86ea94c'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name TextScript86F0374 is a generic address-style name. The contents suggest battle HUD and message
+  text, so a more specific name could describe that. The archive also has about 51 more entries not shown
+  here.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

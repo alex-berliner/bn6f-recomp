@@ -1,0 +1,28 @@
+name: CompText8796940
+address: '0x08796940'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as an LZ-compressed file under data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8796940.s.lz, so the
+    bytes are compressed text data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8796940::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8796940:: / .incbin "data/textscript/compressed/CompText8796940.s.lz"
+    / CompText879694C:: / .incbin "data/textscript/compressed/CompText879694C.s.lz" / CompText87969DC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label from the pointer tables off_80452C0 and off_8045298, which
+    are selected by sub-type. These are text pointers used by the chatbox script handler.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8796940' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8796940.s;
+    referenced from CompText8796940, chatbox_8043A5C'
+open_questions:
+- The context does not show how the text is decompressed or drawn. The 0-byte size is likely a tool artifact.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

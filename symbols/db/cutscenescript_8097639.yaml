@@ -1,0 +1,31 @@
+name: cutscenescript_8097639
+address: '0x08097638'
+kind: data
+status: hypothesis
+summary: A cutscene script that sets chatbox flags, loads graphics animations, runs screen fades, then
+  jumps to another cutscene script and ends the map reload.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is made only of cs_ cutscene macros (cs_set_chatbox_flags, cs_load_gfx_anims, cs_set_screen_fade,
+    cs_wait_screen_fade, cs_pause, cs_jump) and ends with cs_end_for_map_reload_maybe_8037c64.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8097639::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8097639: / cs_set_chatbox_flags byte2=0x40 / cs_load_gfx_anims
+    ptr1=off_80348FC / cs_set_screen_fade byte1=0xFF byte2=0x18 byte3=0xFF / cs_wait_screen_fade'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8097594 passes this label as the ptr1 of cs_set_cutscene_skip_script twice, so
+    it runs as the skip target of a cutscene.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097639' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097594'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The name is generic. It is not clear from the context what this specific cutscene shows beyond the fades
+  and graphics load.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

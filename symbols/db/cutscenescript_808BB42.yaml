@@ -1,0 +1,30 @@
+name: cutscenescript_808BB42
+address: '0x0808BB42'
+kind: data
+status: hypothesis
+summary: A cutscene script that disables skip, sets event flag EVENT_82D, starts fixed battle 0x51, restores
+  player control and ends the cutscene for a map reload.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a full sequence of cutscene macros including cs_start_fixed_battle and cs_end_for_map_reload_maybe_8037c64,
+    so it is a complete cutscene script.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^cutscenescript_808BB42::?' bn6f/data/dat23.s
+  result: 'definition and first lines: cutscenescript_808BB42: / cs_disable_cutscene_skip_script / cs_set_event_flag
+    byte1=0xFF event16_2=EVENT_82D / cs_pause byte1=0xFF byte2=0x14 / cs_start_fixed_battle hword1=0x0051'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutsceneSkipChatboxScript_808BB59 and cutscenescript_808BB61 both cs_jump to it, so it is the
+    main body that the cutscene continues into, not only a skip target.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808BB42' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from cutsceneSkipChatboxScript_808BB59, cutscenescript_808BB61'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- What the fixed battle 0x51 is.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

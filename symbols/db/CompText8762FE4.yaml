@@ -1,0 +1,29 @@
+name: CompText8762FE4
+address: '0x08762FE4'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive, included from data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8762FE4.s.lz, so the
+    label names a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8762FE4::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8762FE4:: / .incbin "data/textscript/compressed/CompText8762FE4.s.lz"
+    / CompText8762FF0:: / .incbin "data/textscript/compressed/CompText8762FF0.s.lz" / CompText876381C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label as a word entry in the pointer table off_80445E0, next to the
+    other CompText entries. The table has no type annotation in the context, so only the label and file
+    path support the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8762FE4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8762FE4.s;
+    referenced from CompText8762FE4, chatbox_8043A5C'
+open_questions:
+- The table off_80445E0 has no type shown here, and the decompressed contents were not inspected.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

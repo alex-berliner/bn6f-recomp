@@ -1,0 +1,30 @@
+name: CompText8745DEC
+address: '0x08745DEC'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as an LZ77 compressed file under data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText8745DEC.s.lz, a compressed
+    text script file. The name's CompText prefix matches this.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8745DEC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8745DEC:: / .incbin "data/textscript/compressed/CompText8745DEC.s.lz"
+    / CompText87461A0:: / .incbin "data/textscript/compressed/CompText87461A0.s.lz" / CompText87462D0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references CompText8745DEC in the pointer table at off_8044A60, which is a table
+    of LZ77 compressed text script pointers. The same label fills several entries of that table, so it
+    is used as chatbox text.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8745DEC' bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8745DEC.s;
+    referenced from CompText8745DEC, chatbox_8043A5C'
+open_questions:
+- The name is only a prefix plus an address, so it says nothing about the content beyond being text. The
+  size shown as about 0 bytes is not reliable for an incbin, and the exact text is not checked.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

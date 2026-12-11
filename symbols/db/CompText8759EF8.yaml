@@ -1,0 +1,29 @@
+name: CompText8759EF8
+address: '0x08759EF8'
+kind: data
+status: probable
+summary: LZ-compressed text script blob, included from data/textscript/compressed/CompText8759EF8.s.lz.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of a compressed text script file, which matches the name's
+    compressed text meaning.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8759EF8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8759EF8:: / .incbin "data/textscript/compressed/CompText8759EF8.s.lz"
+    / CompText875A2C4:: / .incbin "data/textscript/compressed/CompText875A2C4.s.lz" / CompText875A918::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label from a word table of pointers to script blobs, so it is used
+    as chatbox script text.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8759EF8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8759EF8.s;
+    referenced from CompText8759EF8, chatbox_8043A5C'
+open_questions:
+- The decompressed contents were not inspected, and the listed size of about 0 bytes was not measured.
+  The handler's use is described as NaviCust actions, which is a narrower use than plain text.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

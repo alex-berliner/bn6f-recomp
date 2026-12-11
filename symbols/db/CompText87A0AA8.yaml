@@ -1,0 +1,30 @@
+name: CompText87A0AA8
+address: '0x087A0AA8'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive (TextScriptArchive), included from its own .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87A0AA8.s.lz, so the data
+    is a compressed text script file, which matches the CompText prefix. The label sits in a run of similar
+    CompText labels, each including the file of the same name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A0AA8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A0AA8:: / .incbin "data/textscript/compressed/CompText87A0AA8.s.lz"
+    / CompText87A0B14:: / .incbin "data/textscript/compressed/CompText87A0B14.s.lz" / CompText87A0B20::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label is listed in pointer tables typed as LZ77Compressed<TextScriptArchive> (off_8044E70
+    and off_8044E84 area), and chatbox_8043A5C reads these entries as chatbox script data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A0AA8' bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A0AA8.s;
+    referenced from CompText87A0AA8, chatbox_8043A5C'
+open_questions:
+- The address in the name (0x87A0AA8) and the true byte size (shown as 0 here) are not verified by this
+  context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

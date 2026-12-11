@@ -1,0 +1,32 @@
+name: CompText87F195C
+address: '0x087F195C'
+kind: data
+status: hypothesis
+summary: A compressed blob used as a pointer in the hitbox panel-overlap lookup, like CompText87F1714,
+  and not a text blob.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of CompText87F195C.s.lz, placed between CompText87F1714 and CompText87F1BA8
+    in the same compressed run.
+  refs:
+  - bn6f/data/dat38_95.s
+  reproduce: grep -n -A8 -E '^CompText87F195C::?' bn6f/data/dat38_95.s
+  result: 'definition and first lines: CompText87F195C:: / .incbin "data/textscript/compressed/CompText87F195C.s.lz"
+    / CompText87F1BA8:: / .incbin "data/textscript/compressed/CompText87F1BA8.s.lz" / CompText87F1E10::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_updateHitboxPanelOverlap_804692C uses this label as a .word pointer in two data
+    records with sizes 0x200 and 0x400 and a byte count of 8. The function works on hitbox panel points,
+    so the data is not text.
+  refs:
+  - bn6f/data/dat38_95.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87F195C' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_95.s, bn6f/data/textscript/compressed/CompText87F195C.s;
+    referenced from CompText87F195C, battleObject_updateHitboxPanelOverlap_804692C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name says CompText, but the use is in hitbox overlap data. The format and meaning of the compressed
+  contents are not shown here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

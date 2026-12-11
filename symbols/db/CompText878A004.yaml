@@ -1,0 +1,29 @@
+name: CompText878A004
+address: '0x0878A004'
+kind: data
+status: probable
+summary: A compressed (LZ) text script blob for the chatbox, pulled in from data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is defined as the start of an .incbin of data/textscript/compressed/CompText878A004.s.lz,
+    so the name matches the file it loads.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText878A004::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText878A004:: / .incbin "data/textscript/compressed/CompText878A004.s.lz"
+    / CompText878A4E0:: / .incbin "data/textscript/compressed/CompText878A4E0.s.lz" / CompText878A898::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads it from a word table of CompText pointers, which fits chatbox script text
+    stored in compressed form.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878A004' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText878A004.s;
+    referenced from CompText878A004, chatbox_8043A5C'
+open_questions:
+- The decompressed contents were not inspected, so the text itself is not confirmed. The label is also
+  reported as 0 bytes, so its data comes from the preceding .incbin.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: sprite_839B9C0
+address: '0x0839B9C0'
+kind: data
+status: probable
+summary: Sprite data block, a word-aligned table of small values and offsets, referenced as a sprite pointer.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the entry at index 0x2 of the sprite pointer sub-table off_8032114 and entry 0x98 of guiSpritePtrs,
+    both sprite pointer lists.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_839B9C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from guiSpritePtrs,
+    off_8032114'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a run of 4-byte words with a regular repeating layout, consistent with sprite frame
+    or GUI sprite data, but the exact record format is not shown.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -n -A8 -E '^sprite_839B9C0::?' bn6f/data/dat38_33.s
+  result: 'definition and first lines: sprite_839B9C0:: / .byte 0x10, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0,
+    0xA8, 0x0, 0x / .byte 0x0, 0x0, 0x68, 0x10, 0x0, 0x0, 0x4C, 0x11, 0x0, 0x0,  / .byte 0x2, 0x0, 0x0,
+    0x0, 0x6C, 0x1, 0x0, 0x0, 0x68, 0x10, 0 / .byte 0x0, 0x0, 0x1C, 0x12, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x'
+open_questions:
+- The exact record format (OAM, frame, or animation) is not established by the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

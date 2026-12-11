@@ -1,0 +1,28 @@
+name: CompText875DFB0
+address: '0x0875DFB0'
+kind: data
+status: probable
+summary: A compressed (LZ77) text script archive, stored as an .incbin of its .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText875DFB0.s.lz, which matches
+    the compressed text name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText875DFB0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText875DFB0:: / .incbin "data/textscript/compressed/CompText875DFB0.s.lz"
+    / CompText875DFBC:: / .incbin "data/textscript/compressed/CompText875DFBC.s.lz" / CompText875DFC8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label appears as the second entry in off_8044EAC, a table typed as LZ77Compressed<TextScriptArchive>
+    entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875DFB0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875DFB0.s;
+    referenced from CompText875DFB0, chatbox_8043A5C'
+open_questions:
+- The context does not show how chatbox_8043A5C selects this entry or what the decompressed text contains.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

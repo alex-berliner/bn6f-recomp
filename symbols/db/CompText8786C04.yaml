@@ -1,0 +1,28 @@
+name: CompText8786C04
+address: '0x08786C04'
+kind: data
+status: probable
+summary: A compressed (LZ) text script blob, included from its own .s.lz file under data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of data/textscript/compressed/CompText8786C04.s.lz, a compressed
+    text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8786C04::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8786C04:: / .incbin "data/textscript/compressed/CompText8786C04.s.lz"
+    / CompText8786EA0:: / .incbin "data/textscript/compressed/CompText8786EA0.s.lz" / CompText87876E4::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in a pointer table with other CompText entries, which
+    matches a chatbox handler choosing text scripts by index.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8786C04' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8786C04.s;
+    referenced from CompText8786C04, chatbox_8043A5C'
+open_questions:
+- The compressed text is not decoded here. How the handler selects this entry is not fully visible.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

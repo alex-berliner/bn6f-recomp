@@ -1,0 +1,34 @@
+name: TextScript87E36F8
+address: '0x087E36F8'
+kind: data
+status: probable
+summary: A chatbox text script archive of halfword script indexes and records, used for tutorial and network
+  scripts.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The block is about 3592 bytes of halfword entries in a text script layout, with values that
+    look like script indexes or offsets.
+  refs:
+  - bn6f/data/textscript/TextScript87E36F8.s
+  reproduce: grep -n -A8 -E '^TextScript87E36F8::?' bn6f/data/textscript/TextScript87E36F8.s
+  result: 'definition and first lines: TextScript87E36F8:: / .byte 0xC0, 0x0, 0xEC, 0x0, 0xC, 0x1, 0x33,
+    0x1, 0x33, 0x1,  / .byte 0x33, 0x1, 0x33, 0x1, 0x33, 0x1, 0x33, 0x1, 0x33, 0x1, / .byte 0x64, 0x1,
+    0x9F, 0x1, 0xC3, 0x1, 0xE7, 0x1, 0xD, 0x2,  / .byte 0x5B, 0x2, 0x5B, 0x2, 0x83, 0x2, 0x9C, 0x2, 0xB6,
+    0x2,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_dispatchNetworkScript_803BB2C passes this archive and a script index to chatbox_runScriptAndSetWhiteDot803FE74,
+    which shows it is a TextScriptArchive. sub_803B522 uses it for tutorial steps, and chatbox_buildTextRecordTable_803BEC0
+    reads its halfwords.
+  refs:
+  - bn6f/data/textscript/TextScript87E36F8.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript87E36F8' bn6f | grep -v '// symdb:'
+  result: '12 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_87.s, bn6f/data/textscript/TextScript87E36F8.s;
+    referenced from build_text_records, chatbox_buildTextRecordTable_803BEC0, chatbox_dispatchNetworkScript_803BB2C,
+    run_chatbox_script_for_state, run_script_entry'
+open_questions:
+- Whether the tutorial and network scripts are separate groups inside the archive, and what the halfword
+  values encode.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

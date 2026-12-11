@@ -1,0 +1,31 @@
+name: CompText87A2B50
+address: '0x087A2B50'
+kind: data
+status: hypothesis
+summary: A compressed text script blob (LZ-compressed .s.lz), one entry in a run of consecutive compressed
+  text scripts used by the chatbox NaviCust handler.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a bare .incbin of a compressed text script file. The name CompText matches the
+    file path under data/textscript/compressed.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A2B50::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A2B50:: / .incbin "data/textscript/compressed/CompText87A2B50.s.lz"
+    / CompText87A2BEC:: / .incbin "data/textscript/compressed/CompText87A2BEC.s.lz" / CompText87A2BF8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references CompText87A2B50 in its .word tables next to CompText87A2B38, CompText87A2B44
+    and off_8044FF0. The handler indexes these entries by sub-type.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A2B50' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A2B50.s;
+    referenced from CompText87A2B50, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name is about right but does not say what the text is. The decompressed content and the exact NaviCust
+  action it belongs to are not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

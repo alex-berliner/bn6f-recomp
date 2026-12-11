@@ -1,0 +1,26 @@
+name: CompText86CE77C
+address: '0x086CE77C'
+kind: data
+status: probable
+summary: A compressed text archive whose decompressed form is a text_archive_start block of text scripts,
+  used for the chip-folder page labels.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The source file is a text_archive_start block of def_text_script entries, and the data.s entry
+    is an incbin of the compressed/CompText86CE77C.s.lz file.
+  refs:
+  - bn6f/data/textscript/compressed/CompText86CE77C.s
+  reproduce: grep -n -A8 -E '^CompText86CE77C::?' bn6f/data/textscript/compressed/CompText86CE77C.s
+  result: 'definition and first lines: CompText86CE77C:: / .word 0x7A00 /  / text_archive_start / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chipFolder_initGfx_812386C lists this label in a pointer table next to other text archives and
+    its comment says it loads folder-page label text scripts.
+  refs:
+  - bn6f/data/textscript/compressed/CompText86CE77C.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86CE77C' bn6f | grep -v '// symdb:'
+  result: '14 lines in 3 files: bn6f/asm/asm33.s, bn6f/data.s, bn6f/data/textscript/compressed/CompText86CE77C.s;
+    referenced from chipFolder_initGfx_812386C'
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

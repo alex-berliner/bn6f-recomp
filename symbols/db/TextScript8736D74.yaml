@@ -1,0 +1,28 @@
+name: TextScript8736D74
+address: '0x08736D74'
+kind: data
+status: probable
+summary: A text archive (text_archive_start) of def_text_script entries and strings, used by the battle
+  and chip-select code to show dialog and labels.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition opens with text_archive_start and lists def_text_script entries, with a string
+    such as "BugFrags" among them.
+  refs:
+  - bn6f/data/textscript/TextScript8736D74.s
+  reproduce: grep -n -A8 -E '^TextScript8736D74::?' bn6f/data/textscript/TextScript8736D74.s
+  result: 'definition and first lines: TextScript8736D74:: / text_archive_start /  / def_text_script TextScript8736D74_unk0
+    / ts_end'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objPhaseRunChatboxScript loads this archive and indexes it by Param2+0x1E, and the other
+    callers pass it to chatbox_runScript or renderTextGfx_8045F8C with a script index.
+  refs:
+  - bn6f/data/textscript/TextScript8736D74.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript8736D74' bn6f | grep -v '// symdb:'
+  result: '14 lines in 4 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/data/dat38_86.s, bn6f/data/textscript/TextScript8736D74.s;
+    referenced from battle_objPhaseRunChatboxScript, battle_panelTargetCursorUpdate, battle_renderChipSelectNames,
+    draw_counter_panel, draw_number_panel'
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

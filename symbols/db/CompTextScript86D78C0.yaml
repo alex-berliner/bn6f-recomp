@@ -1,0 +1,31 @@
+name: CompTextScript86D78C0
+address: '0x086D78C0'
+kind: data
+status: probable
+summary: Compressed text-script blob that sits in the table of text-script pointers used by the title-screen
+  setup.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: initTitleScreens_81270D0 lists CompTextScript86D78C0 as one of five .word entries alongside
+    other CompTextScript labels. Its meaning says it initialises the text-script and decompression tables
+    for the title screens, so the label is used as a text-script table entry.
+  refs:
+  - bn6f/data/dat38_75.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompTextScript86D78C0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm33.s, bn6f/data/dat38_75.s, bn6f/data/textscript/compressed/CompTextScript86D78C0.s;
+    referenced from CompTextScript86D78C0, initTitleScreens_81270D0'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an incbin of a compressed .lz file with padding, so the content is not
+    visible and the name is supported only by its placement and table use.
+  refs:
+  - bn6f/data/dat38_75.s
+  reproduce: grep -n -A8 -E '^CompTextScript86D78C0::?' bn6f/data/dat38_75.s
+  result: 'definition and first lines: CompTextScript86D78C0:: / .incbin "data/textscript/compressed/CompTextScript86D78C0.s.
+    / .balign 4, 0x00 / CompTextScript86D7C24:: / .incbin "data/textscript/compressed/CompTextScript86D7C24.s.'
+open_questions:
+- The uncompressed content is not shown, so it is not confirmed that the blob is a text script rather
+  than another compressed table.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: CompText87825CC
+address: '0x087825CC'
+kind: data
+status: hypothesis
+summary: An LZ-compressed data blob, included from its .s.lz file, that is one entry in a pointer table
+  used by the chatbox code.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87825CC.s.lz, so the
+    data is stored compressed and sits in the text script folder.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87825CC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87825CC:: / .incbin "data/textscript/compressed/CompText87825CC.s.lz"
+    / CompText8782FEC:: / .incbin "data/textscript/compressed/CompText8782FEC.s.lz" / CompText8783ED0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C's table (off_80450D8) lists this label next to other CompText labels, so it
+    is one of a set of script text entries the chatbox code reads from.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87825CC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87825CC.s;
+    referenced from CompText87825CC, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The decompressed content is not shown, so it is not confirmed that this entry holds text rather than
+  another script type. The chatbox code that picks an entry from the table is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

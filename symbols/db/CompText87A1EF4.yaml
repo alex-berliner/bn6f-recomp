@@ -1,0 +1,28 @@
+name: CompText87A1EF4
+address: '0x087A1EF4'
+kind: data
+status: probable
+summary: A compressed text script blob, included from a .s.lz file in the textscript folder.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87A1EF4.s.lz, so the label
+    holds a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A1EF4::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A1EF4:: / .incbin "data/textscript/compressed/CompText87A1EF4.s.lz"
+    / CompText87A1F00:: / .incbin "data/textscript/compressed/CompText87A1F00.s.lz" / CompText87A1F0C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references it through the off_8044FA0 pointer table, so the chatbox script opcode
+    uses it as text data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A1EF4' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A1EF4.s;
+    referenced from CompText87A1EF4, chatbox_8043A5C'
+open_questions:
+- The decompressed contents were not inspected, and the reported size of about 0 bytes was not checked.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

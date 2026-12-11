@@ -1,0 +1,34 @@
+name: CutsceneScriptNaviAffectedByMapAction_8083D04
+address: '0x08083D04'
+kind: data
+status: hypothesis
+summary: A cutscene script of cs_ macros that locks the player, plays a sound, calls native routines including
+  a pet navi HP drain, sets and clears event flags, then unlocks the player; it is started by two map
+  scripts.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_ macros that lock and unlock the player, call battle_drainPetNaviHp_808429C,
+    and set or clear EVENT_4EA and EVENT_4EB. The pet navi HP drain is the main visible effect.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^CutsceneScriptNaviAffectedByMapAction_8083D04::?' bn6f/data/dat21.s
+  result: 'definition and first lines: CutsceneScriptNaviAffectedByMapAction_8083D04: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_write_ow_player_fixed_anim_select_8037dac
+    byte2=0xFF byte'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two map scripts start it with ms_start_cutscene, and each checks EVENT_4EA before doing so.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptNaviAffectedByMapAction_8083D04'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s;
+    line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name says the navi is affected by a map action, but the context does not show what that map action
+  is. The name is wider than the drain effect it shows, and the exact event meaning of EVENT_4EA and EVENT_4EB
+  is unknown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

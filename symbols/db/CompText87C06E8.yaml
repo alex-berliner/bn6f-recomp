@@ -1,0 +1,29 @@
+name: CompText87C06E8
+address: '0x087C06E8'
+kind: data
+status: probable
+summary: A compressed (LZ) text archive that a cutscene script decompresses and shows as dialogue.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is an .incbin of data/textscript/compressed/CompText87C06E8.s.lz, in a run of similar
+    compressed text files between CompText87C0500 and CompText87C0764.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87C06E8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87C06E8:: / .incbin "data/textscript/compressed/CompText87C06E8.s.lz"
+    / CompText87C0764:: / .incbin "data/textscript/compressed/CompText87C0764.s.lz" / CompText87C0E14::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808EB60 uses cs_decomp_text_archive with COMPRESSED_PTR_FLAG on this label at
+    two points, each followed by a camera script and pauses, which matches a dialogue step.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87C06E8' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/data/dat24.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87C06E8.s;
+    referenced from CompText87C06E8, cutscenescript_808EB60'
+open_questions:
+- The reported size is 0 bytes, which the context does not explain. The decompressed text layout is not
+  shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

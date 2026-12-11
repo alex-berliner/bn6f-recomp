@@ -1,0 +1,29 @@
+name: CompText879694C
+address: '0x0879694C'
+kind: data
+status: probable
+summary: A blob of LZ-compressed text script data, included from a compressed textscript file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a .incbin of data/textscript/compressed/CompText879694C.s.lz, so the data
+    is a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879694C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879694C:: / .incbin "data/textscript/compressed/CompText879694C.s.lz"
+    / CompText87969DC:: / .incbin "data/textscript/compressed/CompText87969DC.s.lz" / CompText8796AE4::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label from a word table of script pointers, which fits text handed
+    to the chatbox.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879694C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879694C.s;
+    referenced from CompText879694C, chatbox_8043A5C'
+open_questions:
+- The reported size of about 0 bytes is not confirmed by the context. The decompressed contents and how
+  the handler uses the pointer are not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

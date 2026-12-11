@@ -1,0 +1,29 @@
+name: CompText87989E4
+address: '0x087989E4'
+kind: data
+status: probable
+summary: Compressed chatbox text script data, included from a .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87989E4.s.lz, so the
+    label marks compressed text script data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87989E4::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87989E4:: / .incbin "data/textscript/compressed/CompText87989E4.s.lz"
+    / CompText8798B28:: / .incbin "data/textscript/compressed/CompText8798B28.s.lz" / CompText8798ED8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C refers to this label as a .word entry in the pointer table off_8044B64, next
+    to other text script pointers.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87989E4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87989E4.s;
+    referenced from CompText87989E4, chatbox_8043A5C'
+open_questions:
+- The reported size is about 0 bytes, so the compressed length is not confirmed. The text content itself
+  is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

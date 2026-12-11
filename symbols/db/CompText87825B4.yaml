@@ -1,0 +1,28 @@
+name: CompText87825B4
+address: '0x087825B4'
+kind: data
+status: probable
+summary: An LZ-compressed text script block, referenced as a chatbox text pointer.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an incbin of data/textscript/compressed/CompText87825B4.s.lz, so the block
+    is a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87825B4::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87825B4:: / .incbin "data/textscript/compressed/CompText87825B4.s.lz"
+    / EmptyCompText87825C0:: / .incbin "data/textscript/compressed/EmptyCompText87825C0.s.l / CompText87825CC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads a table of .word pointers (off_8044A34 and neighbours) that point to this
+    label, so the chatbox loads it as a text entry.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87825B4' bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87825B4.s;
+    referenced from CompText87825B4, chatbox_8043A5C'
+open_questions:
+- The decompressed text and the exact size are not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

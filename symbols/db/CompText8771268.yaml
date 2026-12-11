@@ -1,0 +1,28 @@
+name: CompText8771268
+address: '0x08771268'
+kind: data
+status: probable
+summary: LZ-compressed text script blob, loaded by file path from the textscript/compressed data.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText8771268.s.lz, so the data
+    is a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8771268::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8771268:: / .incbin "data/textscript/compressed/CompText8771268.s.lz"
+    / CompText877129C:: / .incbin "data/textscript/compressed/CompText877129C.s.lz" / EmptyCompText87712BC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in its .word table of script pointers, so the chatbox
+    handler reads it as a text entry.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8771268' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8771268.s;
+    referenced from CompText8771268, chatbox_8043A5C'
+open_questions:
+- The decompressed text itself is not shown, and the size reads as 0 bytes in the listing.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

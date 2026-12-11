@@ -1,0 +1,27 @@
+name: ccs_80918B1
+address: '0x080918B0'
+kind: data
+status: hypothesis
+summary: A camera script that runs a simple scroll and then ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is ccs_simple_scroll followed by ccs_end, so it is a camera-script sequence that scrolls.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^ccs_80918B1::?' bn6f/data/dat25.s
+  result: 'definition and first lines: ccs_80918B1: / ccs_simple_scroll hword1=0x00C2 hword3=0xFF00 hword5=0x0000  /
+    ccs_end /  / ccs_80918BB:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_80918EC runs it with cs_run_cutscene_camera_script ptr1=ccs_80918B1 and waits
+    with cs_wait_camera_script at both use sites.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80918B1' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_80918EC'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The meaning of the scroll parameters (0x00C2, 0xFF00) is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,33 @@
+name: CompText86D0460
+address: '0x086D0460'
+kind: data
+status: hypothesis
+summary: Named CompText86D0460; the check found no support for the name. A 168-byte block of raw words
+  used as a compressed scene-graphics pointer in battle background setup, not as text.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is plain .word data, not a .incbin of a compressed text file, and the symdb note
+    calls it an unidentified data block that no code names.
+  refs:
+  - bn6f/data/dat38_73.s
+  reproduce: grep -n -A8 -E '^CompText86D0460::?' bn6f/data/dat38_73.s
+  result: 'definition and first lines: CompText86D0460:: / .word 0x00012810, 0x01280000, 0x51002800, 0x00820400,
+    0xA0B8 / .word 0x06FC000A, 0xF13700F5, 0x16000000, 0x38303434, 0x002E / .word 0x32003934, 0x312E0126,
+    0x00FFEEA2, 0x04287000, 0x282E / .word 0x00393326, 0x00343900, 0x29262A37, 0x2616A404, 0x30B0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_setupSceneTiles_8127CB8 lists CompText86D0460 in byte_8127D38 among compressed pointers
+    without flags, next to other scene pointers. The use is battle scene graphics, which contradicts the
+    Text part of the name.
+  refs:
+  - bn6f/data/dat38_73.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86D0460' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm33.s, bn6f/data/dat38_73.s, bn6f/data/textscript/compressed/CompText86D0460.s;
+    referenced from battle_setupSceneTiles_8127CB8'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether the raw words are a compressed stream or some other table is unclear. The symdb hypothesis about
+  byte_86D0508 is not verified here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

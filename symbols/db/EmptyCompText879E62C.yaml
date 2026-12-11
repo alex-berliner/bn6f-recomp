@@ -1,0 +1,31 @@
+name: EmptyCompText879E62C
+address: '0x0879E62C'
+kind: data
+status: hypothesis
+summary: Named EmptyCompText879E62C; the check found no support for the name. A compressed (LZ77) text
+  script archive slot, included from EmptyCompText879E62C.s.lz, shared by several text script tables.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/EmptyCompText879E62C.s.lz. The
+    file name says empty, but the contents are not shown.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^EmptyCompText879E62C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: EmptyCompText879E62C:: / .incbin "data/textscript/compressed/EmptyCompText879E62C.s.l
+    / CompText879E638:: / .incbin "data/textscript/compressed/CompText879E638.s.lz" / CompText879E644::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reaches it through off_8044DA8, and the same label also appears in several other
+    tables (off_8044D80 to off_8044DD0) typed as LZ77Compressed<TextScriptArchive>. The context does not
+    show that the archive is empty.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText879E62C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText879E62C.s;
+    referenced from EmptyCompText879E62C, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether the decompressed archive really has no text, and whether it is a placeholder slot, is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

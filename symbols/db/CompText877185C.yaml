@@ -1,0 +1,29 @@
+name: CompText877185C
+address: '0x0877185C'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as an LZ-compressed file from the textscript directory.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText877185C.s.lz, matching
+    the label name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText877185C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText877185C:: / .incbin "data/textscript/compressed/CompText877185C.s.lz"
+    / CompText8771FAC:: / .incbin "data/textscript/compressed/CompText8771FAC.s.lz" / CompText8771FB8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label as a .word entry in its script pointer table, next to
+    the other compressed text labels.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText877185C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText877185C.s;
+    referenced from CompText877185C, chatbox_8043A5C'
+open_questions:
+- The decompressed contents are not visible, so the text nature rests on the file path and the handler
+  table. The reported size of 0 bytes was not measured from the incbin.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

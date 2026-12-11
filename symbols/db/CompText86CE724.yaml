@@ -1,0 +1,35 @@
+name: CompText86CE724
+address: '0x086CE724'
+kind: data
+status: probable
+summary: A compressed text script archive, a word header followed by def_text_script entries, stored as
+  an LZ77 file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body opens with a .word 0x8000 header and then text_archive_start and def_text_script macros,
+    which is text script archive data.
+  refs:
+  - bn6f/data/textscript/compressed/CompText86CE724.s
+  reproduce: grep -n -A8 -E '^CompText86CE724::?' bn6f/data/textscript/compressed/CompText86CE724.s
+  result: 'definition and first lines: CompText86CE724:: / .word 0x8000 /  / text_archive_start / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chipFolder_initGfx_812386C loads it as a folder-page label text script, matching the compressed
+    text name.
+  refs:
+  - bn6f/data/textscript/compressed/CompText86CE724.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86CE724' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm33.s, bn6f/data.s, bn6f/data/textscript/compressed/CompText86CE724.s;
+    referenced from chipFolder_initGfx_812386C'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The top-level data.s includes it with .incbin from data/textscript/compressed/CompText86CE724.s.lz,
+    which confirms it is a compressed text script file.
+  refs:
+  - bn6f/data/textscript/compressed/CompText86CE724.s
+open_questions:
+- The name says compressed text, which matches the macros and the .lz file. The exact contents of each
+  text script entry are not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

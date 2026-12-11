@@ -1,0 +1,28 @@
+name: CompText87A0F00
+address: '0x087A0F00'
+kind: data
+status: probable
+summary: A compressed (LZ77) text script archive stored as a raw .incbin blob.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87A0F00.s.lz, so the
+    body is a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A0F00::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A0F00:: / .incbin "data/textscript/compressed/CompText87A0F00.s.lz"
+    / CompText87A0F0C:: / .incbin "data/textscript/compressed/CompText87A0F0C.s.lz" / CompText87A0FB8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C uses it through off_8044EAC, typed as [*const LZ77Compressed<TextScriptArchive>;
+    16]. That table type matches a compressed text script archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A0F00' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A0F00.s;
+    referenced from CompText87A0F00, chatbox_8043A5C'
+open_questions:
+- The 87A0F00 suffix is only the address. The decoded text content is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

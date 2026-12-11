@@ -1,0 +1,31 @@
+name: npcSpriteGreenNavi
+address: '0x08445E00'
+kind: data
+status: hypothesis
+summary: An NPC sprite data block (header plus a table of 4-byte offsets) used at sprite ids 0x3e to 0x41
+  in npcSpritePtrs.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is referenced from npcSpritePtrs at ids 0x3e through 0x41, which places it in the NPC sprite
+    table. Only the table shows its use, so the character is not confirmed by any function.
+  refs:
+  - bn6f/data/dat38_37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npcSpriteGreenNavi' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_37.s; referenced from npcSpritePtrs'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body opens with a header (0x21, 0x0, 0x1, 0x2E) followed by a long run of 4-byte offsets
+    in ascending order, matching the layout of the other NPC sprite blocks.
+  refs:
+  - bn6f/data/dat38_37.s
+  reproduce: grep -n -A8 -E '^npcSpriteGreenNavi::?' bn6f/data/dat38_37.s
+  result: 'definition and first lines: npcSpriteGreenNavi:: / .byte 0x21, 0x0, 0x1, 0x2E, 0xB8, 0x0, 0x0,
+    0x0, 0xCC, 0x0,  / .byte 0x0, 0x0, 0x0, 0xF4, 0x0, 0x0, 0x0, 0x8, 0x1, 0x0, 0x0 / .byte 0x0, 0x0,
+    0x30, 0x1, 0x0, 0x0, 0x44, 0x1, 0x0, 0x0, 0x / .byte 0x0, 0xD0, 0x1, 0x0, 0x0, 0x48, 0x2, 0x0, 0x0,
+    0xC0, 0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the sprite depicts a Green Navi. The context shows an NPC sprite but not the character.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

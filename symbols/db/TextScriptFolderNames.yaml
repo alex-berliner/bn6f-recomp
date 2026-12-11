@@ -1,0 +1,27 @@
+name: TextScriptFolderNames
+address: '0x086CF4AC'
+kind: data
+status: probable
+summary: The folder-name text table, a list of text script strings such as LanFldr and ExpoFldr.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a text_archive_start block with def_text_script entries and .string values
+    such as LanFldr@ and ExpoFldr@.
+  refs:
+  - bn6f/data/textscript/TextScriptFolderNames.s
+  reproduce: grep -n -A8 -E '^TextScriptFolderNames::?' bn6f/data/textscript/TextScriptFolderNames.s
+  result: 'definition and first lines: TextScriptFolderNames:: / text_archive_start /  / def_text_script
+    TextScriptFolderNames_unk0 / .string "LanFldr@"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: textScript_copyFolderNameToWide_804A1FC copies a folder name from this table by index, and the
+    folder display functions use it the same way. The use matches the name.
+  refs:
+  - bn6f/data/textscript/TextScriptFolderNames.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptFolderNames' bn6f | grep -v '// symdb:'
+  result: '12 lines in 6 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm36.s, bn6f/asm/chatbox.s,
+    and 2 more; referenced from TextScriptFolderNames_inc, battle_dispatchEventScript_8119018, chatbox_8041FB4,
+    chatbox_initFolderNameDisplayBuffer_81202FC, init_folder_name_display_buffer'
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

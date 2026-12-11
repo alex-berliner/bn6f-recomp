@@ -1,0 +1,29 @@
+name: CompText875F838
+address: '0x0875F838'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as an LZ-compressed file included with .incbin.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText875F838.s.lz, so the
+    label holds compressed text script data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText875F838::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText875F838:: / .incbin "data/textscript/compressed/CompText875F838.s.lz"
+    / CompText875FAB8:: / .incbin "data/textscript/compressed/CompText875FAB8.s.lz" / CompText875FF70::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in the pointer table off_8045178, alongside other CompText
+    labels read by the chatbox script handler.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875F838' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875F838.s;
+    referenced from CompText875F838, chatbox_8043A5C'
+open_questions:
+- The listed size is 0 bytes, so the exact compressed length is not shown. The decompressed text content
+  is not shown either.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

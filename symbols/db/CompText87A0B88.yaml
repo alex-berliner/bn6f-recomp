@@ -1,0 +1,28 @@
+name: CompText87A0B88
+address: '0x087A0B88'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive (TextScriptArchive), included from its own .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87A0B88.s.lz, matching the
+    CompText name. It sits between CompText87A0B14/B20 and CompText87A0C18/C24, all compressed text includes.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A0B88::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A0B88:: / .incbin "data/textscript/compressed/CompText87A0B88.s.lz"
+    / CompText87A0C18:: / .incbin "data/textscript/compressed/CompText87A0C18.s.lz" / CompText87A0C24::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label appears in the LZ77Compressed<TextScriptArchive> pointer tables (off_8044E84 and nearby)
+    that chatbox_8043A5C uses for its NaviCust-side script handling.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A0B88' bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A0B88.s;
+    referenced from CompText87A0B88, chatbox_8043A5C'
+open_questions:
+- The address in the name and the true byte size (shown as 0 here) are not verified by this context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

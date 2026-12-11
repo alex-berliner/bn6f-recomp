@@ -1,0 +1,32 @@
+name: sprite_8355D50
+address: '0x08355D50'
+kind: data
+status: probable
+summary: A sprite data block with a small header followed by offset-like words and long byte runs, used
+  as an entry in the enemy and GUI sprite pointer tables.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is listed in off_8031FA4 (enemySpritePtrs_8031FA4) at index 0x8 and in guiSpritePtrs at index
+    0x95. Both are sprite pointer tables, so the label is used as sprite data.
+  refs:
+  - bn6f/data/dat38_32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8355D50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_32.s; referenced from guiSpritePtrs,
+    off_8031FA4'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is raw .byte data with no macros. It opens with a short header of small values
+    (0x1C, 0x0, 0x1, 0x1, 0x4) and then word-sized values, which looks like a sprite header rather than
+    code or text.
+  refs:
+  - bn6f/data/dat38_32.s
+  reproduce: grep -n -A8 -E '^sprite_8355D50::?' bn6f/data/dat38_32.s
+  result: 'definition and first lines: sprite_8355D50:: / .byte 0x1C, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x18, 0x0, 0x / .byte 0x0, 0x0, 0xC0, 0x3, 0x0, 0x0, 0xCC, 0x3, 0x0, 0x0, 0x / .byte 0x80, 0x3, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x11, 0x0, 0x10, 0x11, 0x11, 0x0, 0x11, 0x11,
+    0x1'
+open_questions:
+- The exact internal format of the 0x11 and 0x0 byte runs is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

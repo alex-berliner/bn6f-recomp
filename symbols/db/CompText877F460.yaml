@@ -1,0 +1,29 @@
+name: CompText877F460
+address: '0x0877F460'
+kind: data
+status: probable
+summary: Compressed text script blob, stored as an .lz file and included as raw data.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText877F460.s.lz, so the
+    data is a compressed text script file as the name says.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText877F460::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText877F460:: / .incbin "data/textscript/compressed/CompText877F460.s.lz"
+    / CompText877F594:: / .incbin "data/textscript/compressed/CompText877F594.s.lz" / CompText8780104::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label appears in the pointer table used by chatbox_8043A5C, the chatbox script opcode handler,
+    between other CompText labels.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText877F460' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText877F460.s;
+    referenced from CompText877F460, chatbox_8043A5C'
+open_questions:
+- The decompressed contents were not inspected, and the reported size of 0 bytes is not a real length.
+  The handler's use of these pointers as text is inferred from the table placement.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

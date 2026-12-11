@@ -1,0 +1,30 @@
+name: CompText878460C
+address: '0x0878460C'
+kind: data
+status: probable
+summary: An LZ-compressed NPC text archive for Central Area 1, included from its .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a .incbin of data/textscript/compressed/CompText878460C.s.lz, and the comment
+    above it describes it as an LZ-compressed NPC text archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText878460C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText878460C:: / .incbin "data/textscript/compressed/CompText878460C.s.lz"
+    / // symdb: LZ-compressed NPC text archive of Central Area 1 ( / // symdb: probable; evidence and
+    how to reproduce it: recomp / CompText8784908::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C's table lists this label among other CompText entries, consistent with a set
+    of text archives read by the chatbox code.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878460C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText878460C.s;
+    referenced from CompText878460C, chatbox_8043A5C'
+open_questions:
+- The comment's source is a symbol database entry marked as probable, so the NPC text identification is
+  not fully confirmed. The handler code that selects an entry is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

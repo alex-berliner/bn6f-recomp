@@ -1,0 +1,28 @@
+name: CompText878FA4C
+address: '0x0878FA4C'
+kind: data
+status: probable
+summary: Compressed chatbox text script blob, included from data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label incbins CompText878FA4C.s.lz from the textscript/compressed folder. The 0 byte size
+    is only spacing to the next label.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText878FA4C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText878FA4C:: / .incbin "data/textscript/compressed/CompText878FA4C.s.lz"
+    / CompText878FFC8:: / .incbin "data/textscript/compressed/CompText878FFC8.s.lz" / CompText8790508::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label from its pointer table off_80451B0, in the NaviCust branch.
+    It is used in two slots next to other text script entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878FA4C' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText878FA4C.s;
+    referenced from CompText878FA4C, chatbox_8043A5C'
+open_questions:
+- The decompressed content is not shown, so the text itself is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

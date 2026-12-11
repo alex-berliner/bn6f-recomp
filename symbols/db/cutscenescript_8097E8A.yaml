@@ -1,0 +1,28 @@
+name: cutscenescript_8097E8A
+address: '0x08097E8A'
+kind: data
+status: probable
+summary: A short cutscene script that sets chatbox flags to 0x40 and then jumps to cutscenescript_8097E6F.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is two cutscene macros, cs_set_chatbox_flags and cs_jump, so it is cutscene script
+    data.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8097E8A::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8097E8A: / cs_set_chatbox_flags byte2=0x40 / cs_jump
+    destination1=cutscenescript_8097E6F /  / cutscenescript_8097E92:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8097DDC passes this label to cs_set_cutscene_skip_script at two places, so it
+    is run as the skip script of that cutscene.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097E8A' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097DDC'
+open_questions:
+- What the chatbox flag 0x40 does, and what cutscenescript_8097E6F contains, are not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

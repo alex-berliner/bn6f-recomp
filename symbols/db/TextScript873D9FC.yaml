@@ -1,0 +1,32 @@
+name: TextScript873D9FC
+address: '0x0873D9FC'
+kind: data
+status: probable
+summary: A text script archive of UI strings such as PET, StudntID, Bucket and TeachrID, used for the
+  chip and library description and name text.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body starts with text_archive_start and def_text_script entries whose strings are short
+    UI labels such as PET, StudntID, Bucket and TeachrID.
+  refs:
+  - bn6f/data/textscript/TextScript873D9FC.s
+  reproduce: grep -n -A8 -E '^TextScript873D9FC::?' bn6f/data/textscript/TextScript873D9FC.s
+  result: 'definition and first lines: TextScript873D9FC:: / text_archive_start /  / def_text_script TextScript873D9FC_unk0
+    / .string "PET@"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: drawPlainChipRow_804760E and chatbox_renderTextRowToVram_8128A44 pass TextScript873D9FC to the
+    text renderer. submenu_subchip_drawDescriptionLines_81247EC uses it to draw six description rows by
+    text id 0x80 to 0x85, which fits a script of fixed UI strings.
+  refs:
+  - bn6f/data/textscript/TextScript873D9FC.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript873D9FC' bn6f | grep -v '// symdb:'
+  result: '9 lines in 5 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/chatbox.s, bn6f/data/dat38_87.s,
+    and 1 more; referenced from chatbox_8041FB4, chatbox_renderTextRowToVram_8128A44, drawPlainChipRow_804760E,
+    draw_text_rows, render_text_row'
+open_questions:
+- The name carries no hint of content, and the full set of strings is not shown in the context. The numeric
+  suffix in the name is not confirmed by the entries shown.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

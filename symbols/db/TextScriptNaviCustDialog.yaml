@@ -1,0 +1,34 @@
+name: TextScriptNaviCustDialog
+address: '0x086D5708'
+kind: data
+status: probable
+summary: A text archive of NaviCust dialog strings, made of 16-bit words that index the script's encoded
+  text.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a table of .word values that look like script offsets followed by encoded text bytes,
+    which matches a text archive. The file defines it as a text script archive.
+  refs:
+  - bn6f/data/textscript/TextScriptNaviCustDialog.s
+  reproduce: grep -n -A8 -E '^TextScriptNaviCustDialog::?' bn6f/data/textscript/TextScriptNaviCustDialog.s
+  result: 'definition and first lines: TextScriptNaviCustDialog:: / .word 0x01600050, 0x02A40192, 0x034C034C,
+    0x034C034C, 0x034C / .word 0x04780448, 0x04CF04A2, 0x051304CF, 0x061505C2, 0x0670 / .word 0x0891085E,
+    0x08FE08D1, 0x09F509C8, 0x0DE50D11, 0xE810 / .word 0x3B261800, 0x3A0DE92E, 0x32343938, 0x372A3F2E,
+    0x3728'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: RunTextScriptNaviCustDialog passes this label as the archive to chatbox_runScript with a script
+    index from r0. run_navicust_dialog loads it as A_TextScriptNaviCustDialog. The name matches the NaviCust
+    dialog use.
+  refs:
+  - bn6f/data/textscript/TextScriptNaviCustDialog.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNaviCustDialog' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm36.s, bn6f/data/dat38_74.s, bn6f/data/textscript/TextScriptNaviCustDialog.s;
+    referenced from RunTextScriptNaviCustDialog, TextScriptNaviCustDialog_inc, call_chatbox_runScript,
+    run_navicust_dialog'
+open_questions:
+- Nothing big is missing. The exact contents of each script are not checked here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

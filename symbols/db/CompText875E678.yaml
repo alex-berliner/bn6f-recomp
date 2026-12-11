@@ -1,0 +1,29 @@
+name: CompText875E678
+address: '0x0875E678'
+kind: data
+status: probable
+summary: LZ-compressed text script data, stored as an .incbin of its own .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is the start of an .incbin of data/textscript/compressed/CompText875E678.s.lz, so
+    the name matches the file path and the compressed text format.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText875E678::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText875E678:: / .incbin "data/textscript/compressed/CompText875E678.s.lz"
+    / CompText875E684:: / .incbin "data/textscript/compressed/CompText875E684.s.lz" / CompText875E690::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads it as one entry in a word table of CompText pointers, which fits a set
+    of compressed text scripts selected by index.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875E678' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875E678.s;
+    referenced from CompText875E678, chatbox_8043A5C'
+open_questions:
+- The decompressed bytes were not inspected, so the text content is inferred from the file path and the
+  table use.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

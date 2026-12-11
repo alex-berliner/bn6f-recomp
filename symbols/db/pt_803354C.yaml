@@ -1,0 +1,35 @@
+name: pt_803354C
+address: '0x0803354C'
+kind: data
+status: hypothesis
+summary: A table of pointers for the internet map groups, each pointing to a per-component map data table,
+  with NULL entries for unused groups.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The entries are .word pointers to component map data tables (robotControlCompMapDataTable, aquariumCompMapDataTable,
+    compsMapCompTable and so on), each annotated as an array of LZ77-compressed map entries. Several entries
+    are NULL, so the table is nullable.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^pt_803354C::?' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: pt_803354C:: // Nullable<[*const [*const ([u32; 4]?, LZ77Com /
+    .word robotControlCompMapDataTable_8033644 // [*const ([u32; / .word aquariumCompMapDataTable_803364C
+    // [*const ([u32; 4]? / .word judgeTreeMapCompTable_8033658 // [*const ([u32; 4]?, L / .word mrWeatherMapCompTable_8033664
+    // [*const ([u32; 4]?, L'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller loads this table through off_8030B04 with a type comment of Nullable of INTERNET_NUM_GROUPS.
+    It subtracts INTERNET_MAP_GROUP_START from the map group before indexing, and decompress_coord_event
+    branches on map_group >= INTERNET_MAP_GROUP_START, so this is the internet-group counterpart of pt_8033530.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'pt_803354C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/SpritePointersList.s; referenced from decompressCoordEventData_8030aa4,
+    decompress_coord_event'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name only says pointer table. The exact meaning of the NULL slots (groups with no coordinate data)
+  is not confirmed from the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

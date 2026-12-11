@@ -1,0 +1,29 @@
+name: CompText879E3D0
+address: '0x0879E3D0'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive, included from its own .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is defined as an .incbin of data/textscript/compressed/CompText879E3D0.s.lz, matching
+    the compressed text script name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879E3D0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879E3D0:: / .incbin "data/textscript/compressed/CompText879E3D0.s.lz"
+    / CompText879E3DC:: / .incbin "data/textscript/compressed/CompText879E3DC.s.lz" / CompText879E3E8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The pointer table off_8044D80 is annotated as LZ77Compressed<TextScriptArchive> entries, and
+    it sits inside a larger table of such tables (off_8044D2C), which confirms the data is a compressed
+    text script archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879E3D0' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879E3D0.s;
+    referenced from CompText879E3D0, chatbox_8043A5C'
+open_questions:
+- The reported size is 0 bytes, so the compressed size and decompressed contents are not confirmed here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

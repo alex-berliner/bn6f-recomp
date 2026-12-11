@@ -1,0 +1,34 @@
+name: cutscenescript_808A9E4
+address: '0x0808A9E4'
+kind: data
+status: hypothesis
+summary: A shared follow-up cutscene script that disables skip, fades the screen, moves and shows the
+  overworld player, sets an event flag, and continues with more steps. It is the common tail reached from
+  the skip scripts.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'The visible body is a long run of overworld setup commands: screen fade, player sprite and
+    animation, player visibility, event flag EVENT_80D, warp, and wall collision. It is a full cutscene
+    tail, longer than a skip stub.'
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^cutscenescript_808A9E4::?' bn6f/data/dat23.s
+  result: 'definition and first lines: cutscenescript_808A9E4: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x3C'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two skip scripts (cutsceneSkipChatboxScript_808AA19 and cutscenescript_808AA21) and byte_808AA3B
+    all end with cs_jump to cutscenescript_808A9E4. This makes it the shared continuation the name describes.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808A9E4' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808AA3B, cutsceneSkipChatboxScript_808AA19,
+    cutscenescript_808AA21'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name is generic. It does not say what the cutscene does beyond placing the player. Only the first
+  16 lines of the body are shown, so the full purpose is unclear.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

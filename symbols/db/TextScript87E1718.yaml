@@ -1,0 +1,30 @@
+name: TextScript87E1718
+address: '0x087E1718'
+kind: data
+status: probable
+summary: A generic text script archive of short message scripts (for example Aah!! and Oof.) used by Mr.
+  Weather comp cutscenes.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a text_archive_start block of def_text_script entries with mugshot and message
+    commands, which is the form of a text script archive. The name only says TextScript and an address,
+    so it is a generic name.
+  refs:
+  - bn6f/data/textscript/TextScript87E1718.s
+  reproduce: grep -n -A8 -E '^TextScript87E1718::?' bn6f/data/textscript/TextScript87E1718.s
+  result: 'definition and first lines: TextScript87E1718:: / text_archive_start /  / def_text_script TextScript87E1718_unk0
+    / ts_mugshot_show mugshot=0x37'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Five Mr. Weather comp cutscene scripts call cs_decomp_text_archive with this label and then
+    run its text, so it is used as a text archive.
+  refs:
+  - bn6f/data/textscript/TextScript87E1718.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript87E1718' bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/data/dat24.s, bn6f/data/dat38_87.s, bn6f/data/textscript/TextScript87E1718.s;
+    referenced from byte_808F690, byte_808F728, byte_808F748, byte_808F788, text_87E1718'
+open_questions:
+- The other 58 lines were not shown, so the full range of the archive's content is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

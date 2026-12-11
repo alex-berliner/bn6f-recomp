@@ -1,0 +1,32 @@
+name: CompText87F1BA8
+address: '0x087F1BA8'
+kind: data
+status: hypothesis
+summary: Named CompText87F1BA8; the check found no support for the name. A compressed data blob that sits
+  in a battle object hitbox table, not in text decompression.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_updateHitboxPanelOverlap_804692C uses this label as a word in a table entry that
+    sits next to offset words 0x280 and 0x2C0 and a byte count, which fits a hitbox panel list rather
+    than text.
+  refs:
+  - bn6f/data/dat38_95.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87F1BA8' bn6f | grep -v '// symdb:'
+  result: '8 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_95.s, bn6f/data/textscript/compressed/CompText87F1BA8.s;
+    referenced from CompText87F1BA8, battleObject_updateHitboxPanelOverlap_804692C'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of a compressed file, and the file path is under data/textscript/compressed,
+    which fits the name, but no use in the context shows text decompression.
+  refs:
+  - bn6f/data/dat38_95.s
+  reproduce: grep -n -A8 -E '^CompText87F1BA8::?' bn6f/data/dat38_95.s
+  result: 'definition and first lines: CompText87F1BA8:: / .incbin "data/textscript/compressed/CompText87F1BA8.s.lz"
+    / CompText87F1E10:: / .incbin "data/textscript/compressed/CompText87F1E10.s.lz" / CompText87F2094::'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- What the decompressed data holds. The only use found is in the hitbox code, so the CompText name may
+  be a naming convention from the folder and not a description of the content.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

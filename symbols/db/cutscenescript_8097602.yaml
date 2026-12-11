@@ -1,0 +1,30 @@
+name: cutscenescript_8097602
+address: '0x08097602'
+kind: data
+status: hypothesis
+summary: A cutscene script made of cs_ macros that plays a sound, fades, moves the overworld player, calls
+  a native routine, and unlocks the player.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a run of cs_ cutscene macros including sound, fade, overworld player control, a
+    native call and a map-reload end, which is the cutscene script format.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8097602::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8097602: / cs_disable_cutscene_skip_script / cs_sound_cmd_803810e
+    byte1=0x08 byte2=0x1F / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x02 / cs_wait_screen_fade'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8097631 sets chatbox flags and jumps here, and cutscenescript_8097639 fades and
+    jumps here, so it is the follow-up script after a skip.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097602' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097631, cutscenescript_8097639'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The native routine sub_8097654 and the specific cutscene are not described in the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

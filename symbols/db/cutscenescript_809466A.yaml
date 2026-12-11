@@ -1,0 +1,31 @@
+name: cutscenescript_809466A
+address: '0x0809466A'
+kind: data
+status: hypothesis
+summary: A looping cutscene script that restores the tilemap from a snapshot, plays sound 0x01CE, refreshes
+  the map tilemap, and repeats forever.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'The body is cutscene macros: two cs_call_native_with_return_value calls to ow_restoreTilemapFromSnapshot
+    and ow_refreshMapTilemap, a cs_play_sound, cs_pause steps, and a cs_jump back to its own start.'
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^cutscenescript_809466A::?' bn6f/data/dat26.s
+  result: 'definition and first lines: cutscenescript_809466A: / cs_call_native_with_return_value ptr1=ow_restoreTilemapFromS
+    / cs_pause byte1=0xFF byte2=0x14 / cs_play_sound hword1=0x01CE / cs_call_native_with_return_value
+    ptr1=ow_refreshMapTilemap+1'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_80943B8 starts it with cs_spawn_cutscene_process, so it runs as a separate cutscene
+    process.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_809466A' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_80943B8, cutscenescript_809466A'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- What the native functions do is not shown. The sound 0x01CE is only a number here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: TextScriptDustManUndernetTut
+address: '0x087F2F68'
+kind: data
+status: probable
+summary: A text script archive for Dust Man's Undernet tutorial dialogue, with scripts that check and
+  set event flags and jump between dialogue nodes.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body uses ts_check_flag, ts_flag_set and ts_jump commands, which are dialogue control commands
+    for a tutorial conversation.
+  refs:
+  - bn6f/data/textscript/TextScriptDustManUndernetTut.s
+  reproduce: grep -n -A8 -E '^TextScriptDustManUndernetTut::?' bn6f/data/textscript/TextScriptDustManUndernetTut.s
+  result: 'definition and first lines: TextScriptDustManUndernetTut:: / text_archive_start /  / def_text_script
+    TextScriptDustManUndernetTut_unk0 / ts_check_flag ['
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: run_dust_man_undernet_tutorial_text starts the Dust Man Undernet tutorial dialogue by passing
+    this archive to chatbox_runScript, and sub_8009F8A loads it as the archive pointer.
+  refs:
+  - bn6f/data/textscript/TextScriptDustManUndernetTut.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptDustManUndernetTut' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/data/dat38_96.s, bn6f/data/textscript/TextScriptDustManUndernetTut.s;
+    referenced from TextScriptDustManUndernetTut_inc, run_dust_man_undernet_tutorial_text, sub_8009F8A'
+open_questions:
+- The context does not show the full list of script indices or the exact text of each entry.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: cutscenescript_8082DB0
+address: '0x08082DB0'
+kind: data
+status: hypothesis
+summary: A cutscene script block made of cs_ macros that runs a text, camera, and graphics sequence.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'The body is only cs_ cutscene-script macros: a flag-range jump, text archive decompression,
+    text script run, camera scripts, graphics animation loads, and pauses.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8082DB0::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_8082DB0: / cs_jump_if_flag_range_clear byte1=0x03
+    event16_2=EVENT_4E0 d / cs_decomp_text_archive ptr1=CompText87A817C + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x1E / cs_run_text_script_not_from_mem byte2=0x00'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Three cutscene scripts each set a different event flag, then start this block with cs_spawn_cutscene_process
+    and wait for it with cs_wait_cutscene_process.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082DB0' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80838F8, cutscenescript_80839C8,
+    cutscenescript_8083A98'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

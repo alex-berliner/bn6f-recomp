@@ -1,0 +1,29 @@
+name: CompText879C70C
+address: '0x0879C70C'
+kind: data
+status: probable
+summary: Compressed text script blob, included from data/textscript/compressed/CompText879C70C.s.lz.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of a file in the textscript/compressed directory, so the data
+    is a compressed text script blob, which matches the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879C70C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879C70C:: / .incbin "data/textscript/compressed/CompText879C70C.s.lz"
+    / CompText879C728:: / .incbin "data/textscript/compressed/CompText879C728.s.lz" / CompText879D130::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C uses this label in a table of .word script pointers together with other text
+    blobs, which fits text scripts read by the chatbox handler.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879C70C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879C70C.s;
+    referenced from CompText879C70C, chatbox_8043A5C'
+open_questions:
+- The decompressed bytes are not shown, so the text content itself is not confirmed. The size reported
+  as about 0 bytes does not tell the real length.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

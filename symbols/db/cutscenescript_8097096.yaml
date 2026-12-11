@@ -1,0 +1,30 @@
+name: cutscenescript_8097096
+address: '0x08097096'
+kind: data
+status: hypothesis
+summary: A cutscene script made of cs_ macros that disables skip, fades the screen, stops effects, sets
+  event flags, shakes the camera and pauses.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a sequence of cs_ cutscene macros (screen fade, event flags, camera shake, pause,
+    warp). This is the cutscene script format the generic name describes.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8097096::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8097096: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: byte_80970C7 sets chatbox flags and jumps here, and cutscenescript_80970CF fades and jumps back
+    here, so it is the main body reached from skip-handling scripts.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097096' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from byte_80970C7, cutscenescript_80970CF'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- Which cutscene this script belongs to is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

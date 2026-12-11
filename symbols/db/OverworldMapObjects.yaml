@@ -1,0 +1,33 @@
+name: OverworldMapObjects
+address: '0x080A3A44'
+kind: data
+status: probable
+summary: A table of overworld map object data structs, one entry per object, indexed by ObjectID.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a long list of map_object_data_struct entries, which is the layout of per-object
+    overworld data.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^OverworldMapObjects::?' bn6f/data/dat28.s
+  result: 'definition and first lines: OverworldMapObjects:: / map_object_data_struct 0x1c, 0x00, 0x00,
+    0xff, 0x00000000, 0 / map_object_data_struct 0x1c, 0x00, 0x01, 0xff, 0x00000000, 0 / map_object_data_struct
+    0x1c, 0x04, 0x00, 0xff, 0x00000000, 0 / map_object_data_struct 0x1c, 0x07, 0x00, 0xff, 0x00000000,
+    0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ho_80A4984 loads this table and computes the entry as base plus ObjectID times the entry size,
+    then passes the entry to the handler selected by byte 8. The table is indexed by object ID as the
+    name says.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'OverworldMapObjects' bn6f | grep -v '// symdb:'
+  result: '5 lines in 4 files: bn6f/asm/asm29.s, bn6f/data/dat28.s, bn6f/include/rom_structs/MapObjectSpawnData.inc,
+    bn6f/include/structs/OverworldMapObject.inc; referenced from ho_80A4984'
+open_questions:
+- 'Every entry has an inline comment ''Object ID: 0'', which does not match a per-object index. The table
+  size is also reported as about 0 bytes, so the entry count and the ObjectID-to-entry mapping are not
+  confirmed.'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: CompText87A00D8
+address: '0x087A00D8'
+kind: data
+status: probable
+summary: A compressed text script archive (LZ77Compressed TextScriptArchive) used by the chatbox NaviCust
+  handler.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is an .incbin of a .s.lz file placed between two other compressed text script entries
+    in the same block.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A00D8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A00D8:: / .incbin "data/textscript/compressed/CompText87A00D8.s.lz"
+    / CompText87A0434:: / .incbin "data/textscript/compressed/CompText87A0434.s.lz" / CompText87A0440::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The pointer table off_8044E20, referenced from chatbox_8043A5C, types this entry as an LZ77Compressed
+    TextScriptArchive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A00D8' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A00D8.s;
+    referenced from CompText87A00D8, chatbox_8043A5C'
+open_questions:
+- The exact decompressed content and which NaviCust sub-type selects this text.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

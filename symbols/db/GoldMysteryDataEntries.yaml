@@ -1,0 +1,42 @@
+name: GoldMysteryDataEntries
+address: '0x080A3428'
+kind: data
+status: probable
+summary: Table of Gold Mystery Data entries, 12 bytes each (ID/data pointer/weight style fields), about
+  8 bytes shown in the definition, used as an array indexed by idx * 12.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a pair of .word values, 0x290 and a pointer to byte_80A357C, which fits a
+    small header-like entry rather than a full array of the stated size. The label is placed among the
+    Mystery Data map group tables in dat28.s.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^GoldMysteryDataEntries::?' bn6f/data/dat28.s
+  result: 'definition and first lines: GoldMysteryDataEntries:: / .word 0x290 / .word byte_80A357C / //
+    symdb: Unidentified 320-byte data block (27 x .byte, 26 x / // symdb: hypothesis; evidence and how
+    to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: pick_gold_mystery_data computes chosen = A_GoldMysteryDataEntries + index * MYSTERY_ENTRY_SIZE,
+    and goldMysteryData_GetEntryDataIfIdMatches_809FE44 reads LD32(A_GoldMysteryDataEntries + idx * 12
+    + 4), so the label is used as the base of a 12-byte-stride entry array with a data pointer at offset
+    4.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GoldMysteryDataEntries' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm28_1.s, bn6f/data/dat28.s; referenced from goldMysteryData_GetEntryDataIfIdMatches_809FE44,
+    pick_gold_mystery_data, sub_809FE36, sub_809FE7A'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_809FE7A loads GoldMysteryDataEntries_p and steps through entries with mul by 0xc, then reads
+    [r1], which matches the same 12-byte entry layout.
+  refs:
+  - bn6f/data/dat28.s
+open_questions:
+- The definition shows only about 8 bytes, while the callers index up to a larger table, so the full extent
+  of the array is unclear. The symdb note calls it an unidentified 320-byte block, which the name does
+  not clearly match.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

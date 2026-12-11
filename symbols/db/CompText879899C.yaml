@@ -1,0 +1,30 @@
+name: CompText879899C
+address: '0x0879899C'
+kind: data
+status: probable
+summary: LZ-compressed text script data, included from its own .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is only an .incbin of data/textscript/compressed/CompText879899C.s.lz, so the data
+    is a compressed text script blob, which matches the CompText name and the compressed path.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879899C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879899C:: / .incbin "data/textscript/compressed/CompText879899C.s.lz"
+    / CompText87989A8:: / .incbin "data/textscript/compressed/CompText87989A8.s.lz" / CompText87989B4::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label from a word table of pointers to text scripts, indexed by the
+    sub-type. This fits a chatbox text lookup, but the context does not show the decompression or display
+    step.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879899C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879899C.s;
+    referenced from CompText879899C, chatbox_8043A5C'
+open_questions:
+- Whether the handler decompresses this blob and prints it in the chatbox, since that step is not in the
+  shown context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

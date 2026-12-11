@@ -1,0 +1,30 @@
+name: CompText87A2B20
+address: '0x087A2B20'
+kind: data
+status: probable
+summary: Start of a compressed text script blob, loaded from its own .s.lz file under data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label sits at the start of an .incbin of data/textscript/compressed/CompText87A2B20.s.lz,
+    so the bytes are a compressed text file with the same name as the label.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A2B20::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A2B20:: / .incbin "data/textscript/compressed/CompText87A2B20.s.lz"
+    / CompText87A2B2C:: / .incbin "data/textscript/compressed/CompText87A2B2C.s.lz" / CompText87A2B38::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this address in a .word pointer table, and the same label also appears
+    in a separate pointer table (off_8044FB4 to off_8045004) that is used at several places. This fits
+    script text pointers.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A2B20' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A2B20.s;
+    referenced from CompText87A2B20, chatbox_8043A5C'
+open_questions:
+- The decompressed content was not checked, and the context does not show what the separate off_ tables
+  index, so the exact text type is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

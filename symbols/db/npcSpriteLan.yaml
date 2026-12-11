@@ -1,0 +1,38 @@
+name: npcSpriteLan
+address: '0x083BFD0C'
+kind: data
+status: hypothesis
+summary: An NPC sprite table of about 2564 bytes, referenced from the NPC sprite pointer list.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npcSpritePtrs lists this label as entry 0x0, next to npcSpriteMayl at 0x1 and npcSpriteDex at
+    0x2. These are NPC sprite entries, so the NPC sprite part of the name is supported.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npcSpriteLan' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s;
+    referenced from guiSpritePtrs, npcSpritePtrs, sub_811C554'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_811C554 uses this label in a table alternating with npcSpriteMegaMan, which suggests a set
+    of NPC sprite data blocks.
+  refs:
+  - bn6f/data/dat38_33.s
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The shown bytes are a table of small little-endian values with a repeating layout, not clearly
+    a sprite header. The context does not show that it belongs to the character Lan.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -n -A8 -E '^npcSpriteLan::?' bn6f/data/dat38_33.s
+  result: 'definition and first lines: npcSpriteLan:: / .byte 0x2B, 0x0, 0x1, 0x2D, 0xB4, 0x0, 0x0, 0x0,
+    0xC8, 0x0,  / .byte 0x0, 0x0, 0x0, 0xF0, 0x0, 0x0, 0x0, 0x4, 0x1, 0x0, 0x0 / .byte 0x0, 0x0, 0x2C,
+    0x1, 0x0, 0x0, 0x40, 0x1, 0x0, 0x0, 0x / .byte 0x0, 0xCC, 0x1, 0x0, 0x0, 0x44, 0x2, 0x0, 0x0, 0xBC,
+    0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The link to Lan comes only from the name. Nothing in the shown data or uses confirms the character,
+  and the internal layout of the table is not clear.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: CompText87B2FD8
+address: '0x087B2FD8'
+kind: data
+status: probable
+summary: Compressed text archive, stored as an .lz file and decompressed at runtime.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87B2FD8.s.lz, placed among
+    other CompText compressed blobs.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87B2FD8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87B2FD8:: / .incbin "data/textscript/compressed/CompText87B2FD8.s.lz"
+    / CompText87B330C:: / .incbin "data/textscript/compressed/CompText87B330C.s.lz" / CompText87B36EC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8088B40 uses this label with COMPRESSED_PTR_FLAG in cs_decomp_text_archive, once
+    in the opening dialogue and once in the later fade sequence.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87B2FD8' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/data/dat22.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87B2FD8.s;
+    referenced from CompText87B2FD8, cutscenescript_8088B40'
+open_questions:
+- The reported size is about 0 bytes, so the blob length was not checked. The address in the name is not
+  confirmed against the real offset.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

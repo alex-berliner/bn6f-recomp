@@ -1,0 +1,31 @@
+name: TextScriptCommError87370C0
+address: '0x087370C0'
+kind: data
+status: probable
+summary: The text script archive for the communication error message shown by the battle when a navi link
+  fails.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The first entry shows a mugshot, a message that says "Communication error!", and a choice prompt,
+    which matches a communication error dialogue.
+  refs:
+  - bn6f/data/textscript/TextScriptCommError87370C0.s
+  reproduce: grep -n -A8 -E '^TextScriptCommError87370C0::?' bn6f/data/textscript/TextScriptCommError87370C0.s
+  result: 'definition and first lines: TextScriptCommError87370C0:: / text_archive_start /  / def_text_script
+    TextScriptCommError87370C0_unk0 / ts_mugshot_show mugshot=0x37'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callers add the navi index to script index 0x73 and call chatbox_runScript with this archive,
+    so the same error text is shown for each navi.
+  refs:
+  - bn6f/data/textscript/TextScriptCommError87370C0.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptCommError87370C0' bn6f | grep -v
+    '// symdb:'
+  result: '11 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/data.s, bn6f/data/textscript/TextScriptCommError87370C0.s;
+    referenced from battle_stateNaviCommErrorMsg, removed_8007FEA, rfu_stepShowNaviCommError, sub_8009966,
+    sub_8009F8A'
+open_questions:
+- The label has the address only, and the choice that follows the message is not explained by the context.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

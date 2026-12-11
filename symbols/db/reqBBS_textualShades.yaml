@@ -1,0 +1,32 @@
+name: reqBBS_textualShades
+address: '0x087EFBC8'
+kind: data
+status: hypothesis
+summary: Three groups of eight 16-bit words that serve as the shade set passed to the chatbox when the
+  request BBS draws text.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is 96 bytes of 16-bit words in three rows of eight. The values look like 15-bit colour
+    entries, but the data itself does not say so.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^reqBBS_textualShades::?' bn6f/data/dat38_92.s
+  result: 'definition and first lines: reqBBS_textualShades:: / .word 0x2ce60000, 0x63146313, 0x6f772d18,
+    0x1d5f5ed3, 0x3d89 / .word 0x2ce60000, 0x63145ef2, 0x6b562d18, 0x1d5f5ed3, 0x3d89 / .word 0x77fd0000,
+    0x66ef566b, 0x66ef2d18, 0x1d5f41a6, 0x3d89 / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Each BBS request routine loads this table into r2 and passes it to chatbox_reqBBS_80404C0 together
+    with a text script archive and a text index. It is used as the text shading for the chatbox.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_textualShades' bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_813F5EC,
+    reqBBS_813F65C, reqBBS_813FAB0, reqBBS_813FB24, reqBBS_813FDA8'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The exact format of the entries (colour palette or shading index) is inferred from the values and the
+  calls, not stated in the context.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

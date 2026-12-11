@@ -1,0 +1,28 @@
+name: CompText877A7FC
+address: '0x0877A7FC'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as an LZ-compressed .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of data/textscript/compressed/CompText877A7FC.s.lz, matching its
+    name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText877A7FC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText877A7FC:: / .incbin "data/textscript/compressed/CompText877A7FC.s.lz"
+    / CompText877C0FC:: / .incbin "data/textscript/compressed/CompText877C0FC.s.lz" / CompText877C534::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in its .word table next to other CompText labels, which
+    fits a chatbox selecting text by index.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText877A7FC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText877A7FC.s;
+    referenced from CompText877A7FC, chatbox_8043A5C'
+open_questions:
+- The decompressed contents are not shown. The reported size of about 0 bytes is a tooling artifact.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

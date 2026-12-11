@@ -1,0 +1,29 @@
+name: cutscenescript_808820A
+address: '0x0808820A'
+kind: data
+status: hypothesis
+summary: A cutscene script that disables the skip script, fades the screen, sets event flags, warps the
+  player and ends the map reload path.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a list of cs_ commands (cs_disable_cutscene_skip_script, cs_set_screen_fade, cs_set_event_flag,
+    cs_warp_cmd_8038040_2) ending in cs_end_for_map_reload_maybe_8037c64, which is a cutscene script.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^cutscenescript_808820A::?' bn6f/data/dat22.s
+  result: 'definition and first lines: cutscenescript_808820A: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_617'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutsceneSkipScript_808822B and cutscenescript_8088233 both reach this label with cs_jump, so
+    it is the shared tail of the skip path.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808820A' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from cutsceneSkipScript_808822B, cutscenescript_8088233'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

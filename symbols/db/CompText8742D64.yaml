@@ -1,0 +1,30 @@
+name: CompText8742D64
+address: '0x08742D64'
+kind: data
+status: hypothesis
+summary: A compressed text script blob (LZ), stored as raw data. Its decompressed contents are not shown.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText8742D64.s.lz, so the
+    blob is a compressed text file. The contents are not visible here.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8742D64::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8742D64:: / .incbin "data/textscript/compressed/CompText8742D64.s.lz"
+    / TextScriptLevBus87433BC:: / .incbin "data/textscript/compressed/TextScriptLevBus87433BC. / CompText87439D8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label from the off_804488C pointer table, between other CompText
+    and TextScriptLevBus entries. This fits chatbox text data, but the table alone does not show what
+    the text is.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8742D64' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8742D64.s;
+    referenced from CompText8742D64, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The number in the name is just the address. What the decompressed text says or controls is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

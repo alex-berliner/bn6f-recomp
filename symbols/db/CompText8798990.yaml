@@ -1,0 +1,28 @@
+name: CompText8798990
+address: '0x08798990'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive, included from its own .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is defined as an .incbin of data/textscript/compressed/CompText8798990.s.lz, so the
+    data is a compressed text script file as the name says.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8798990::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8798990:: / .incbin "data/textscript/compressed/CompText8798990.s.lz"
+    / CompText879899C:: / .incbin "data/textscript/compressed/CompText879899C.s.lz" / CompText87989A8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label from a pointer table (off_8044B3C) that is chosen by the handler's
+    sub-type, which fits a set of text scripts for chatbox messages.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8798990' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8798990.s;
+    referenced from CompText8798990, chatbox_8043A5C'
+open_questions:
+- The reported size is 0 bytes, so the compressed size and decompressed contents are not confirmed here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

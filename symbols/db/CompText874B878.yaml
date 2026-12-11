@@ -1,0 +1,28 @@
+name: CompText874B878
+address: '0x0874B878'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive, stored as a raw .incbin of a file under data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText874B878.s.lz, so the
+    data is a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText874B878::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText874B878:: / .incbin "data/textscript/compressed/CompText874B878.s.lz"
+    / CompText874BC34:: / .incbin "data/textscript/compressed/CompText874BC34.s.lz" / CompText874C5D0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: A pointer table near off_80450BC, used from chatbox_8043A5C, has a comment that types it as
+    LZ77Compressed<TextScriptArchive>, and this label is one of its entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText874B878' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText874B878.s;
+    referenced from CompText874B878, chatbox_8043A5C'
+open_questions:
+- The context does not show the decompressed contents of the archive.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: CompText87692AC
+address: '0x087692AC'
+kind: data
+status: probable
+summary: A compressed text script blob, included from a .s.lz file in the textscript folder.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a single .incbin of data/textscript/compressed/CompText87692AC.s.lz, so the data
+    is compressed text as the name says.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87692AC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87692AC:: / .incbin "data/textscript/compressed/CompText87692AC.s.lz"
+    / EmptyCompText87693BC:: / .incbin "data/textscript/compressed/EmptyCompText87693BC.s.l / EmptyCompText87693C8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label in its word table, followed by EmptyCompText labels, which
+    fits a table of compressed text pointers.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87692AC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87692AC.s;
+    referenced from CompText87692AC, chatbox_8043A5C'
+open_questions:
+- Which text this blob holds, and whether the table entry after it is an empty placeholder.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

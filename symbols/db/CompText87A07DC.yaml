@@ -1,0 +1,29 @@
+name: CompText87A07DC
+address: '0x087A07DC'
+kind: data
+status: probable
+summary: Start of an LZ77-compressed text script archive, stored as an incbin of CompText87A07DC.s.lz.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87A07DC.s.lz, so the
+    label marks a compressed text file, not code or plain text.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A07DC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A07DC:: / .incbin "data/textscript/compressed/CompText87A07DC.s.lz"
+    / CompText87A0AA8:: / .incbin "data/textscript/compressed/CompText87A0AA8.s.lz" / CompText87A0B14::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the five words in the table off_8044E70, which is typed as *const LZ77Compressed<TextScriptArchive>
+    in chatbox_8043A5C's reference lines, so each entry is a compressed text script archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A07DC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A07DC.s;
+    referenced from CompText87A07DC, chatbox_8043A5C'
+open_questions:
+- The decompressed contents are not shown, so the exact text in the archive is unverified. chatbox_8043A5C's
+  NaviCust role does not show how it selects an entry from this table.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

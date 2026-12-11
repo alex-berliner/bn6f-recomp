@@ -1,0 +1,31 @@
+name: EmptyCompText87712BC
+address: '0x087712BC'
+kind: data
+status: hypothesis
+summary: Named EmptyCompText87712BC; the check found no support for the name. LZ-compressed text script
+  blob under the same naming pattern; nothing shown here proves its content is empty.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText87712BC.s.lz, so it
+    is a compressed text file, but the file's contents are not shown.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^EmptyCompText87712BC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: EmptyCompText87712BC:: / .incbin "data/textscript/compressed/EmptyCompText87712BC.s.l
+    / CompText87712C8:: / .incbin "data/textscript/compressed/CompText87712C8.s.lz" / CompText8771844::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in its .word table of script pointers, next to the other
+    CompText entries, so it is used as a normal text entry.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87712BC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText87712BC.s;
+    referenced from EmptyCompText87712BC, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether the decompressed text is actually empty (zero-length or blank) is not shown. The size reads
+  as 0 bytes in the listing, which may be a tool artifact.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

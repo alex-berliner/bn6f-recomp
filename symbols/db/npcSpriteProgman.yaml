@@ -1,0 +1,34 @@
+name: npcSpriteProgman
+address: '0x08442164'
+kind: data
+status: hypothesis
+summary: An NPC sprite data block (header plus a table of 4-byte offsets) that is indexed by sprite id
+  in npcSpritePtrs.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is referenced only from the npcSpritePtrs table at ids 0x3c and 0x3d, next to other NPC sprites
+    (npcSpriteProtoMan, npcSpriteGreenNavi). This shows it is an NPC sprite, but no using function shows
+    which character it depicts.
+  refs:
+  - bn6f/data/dat38_37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npcSpriteProgman' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_37.s; referenced from npcSpritePtrs'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body starts with a small header (0x16, 0x0, 0x1, 0x31) followed by repeated 4-byte little-endian
+    offsets that step through the block. This looks like a sprite frame table, but the bytes do not name
+    a character.
+  refs:
+  - bn6f/data/dat38_37.s
+  reproduce: grep -n -A8 -E '^npcSpriteProgman::?' bn6f/data/dat38_37.s
+  result: 'definition and first lines: npcSpriteProgman:: / .byte 0x16, 0x0, 0x1, 0x31, 0xC4, 0x0, 0x0,
+    0x0, 0x14, 0x1,  / .byte 0x1, 0x0, 0x0, 0xB4, 0x1, 0x0, 0x0, 0x4, 0x2, 0x0, 0x0 / .byte 0x0, 0x0,
+    0xA4, 0x2, 0x0, 0x0, 0xF4, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0x94, 0x3, 0x0, 0x0, 0xE4, 0x3, 0x0, 0x0,
+    0x34, 0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the sprite actually depicts Progman. Nothing in the context confirms the character identity
+  behind the name.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

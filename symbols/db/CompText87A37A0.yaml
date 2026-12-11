@@ -1,0 +1,29 @@
+name: CompText87A37A0
+address: '0x087A37A0'
+kind: data
+status: probable
+summary: A compressed text script blob, included from a .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87A37A0.s.lz, which is a
+    compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A37A0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A37A0:: / .incbin "data/textscript/compressed/CompText87A37A0.s.lz"
+    / CompText87A37AC:: / .incbin "data/textscript/compressed/CompText87A37AC.s.lz" / CompText87A39FC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label as a word in a consecutive run of text script pointers, consistent
+    with a table of text scripts read by the chatbox handler.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A37A0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A37A0.s;
+    referenced from CompText87A37A0, chatbox_8043A5C'
+open_questions:
+- The context does not show how the handler decompresses or displays the text. It is also unclear what
+  content the NaviCust-side branch gives to this entry.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

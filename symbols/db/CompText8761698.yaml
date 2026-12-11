@@ -1,0 +1,30 @@
+name: CompText8761698
+address: '0x08761698'
+kind: data
+status: probable
+summary: An LZ77-compressed text script archive, included from data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8761698.s.lz, so the
+    label names a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8761698::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8761698:: / .incbin "data/textscript/compressed/CompText8761698.s.lz"
+    / CompText87618C0:: / .incbin "data/textscript/compressed/CompText87618C0.s.lz" / // symdb: Undernet
+    2''s text scripts; script 1 is the sealed '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C has this label as a word entry in a pointer table. The table off_internet_804457C
+    is typed as Nullable of an array of pointers to LZ77Compressed<TextScriptArchive>, which matches a
+    text script archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8761698' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8761698.s;
+    referenced from CompText8761698, chatbox_8043A5C'
+open_questions:
+- The decompressed contents were not inspected, and the exact script meaning of this entry is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,37 @@
+name: CompText873A528
+address: '0x0873A528'
+kind: data
+status: probable
+summary: A compressed text archive of PET Navi chatbox lines (jokes or poems) played during overworld
+  cutscenes and RunLMessageTextScript.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: RunLMessageTextScript passes CompText873A528 with the compressed pointer flag to DecompressTextArchiveForCutscene2
+    when the PET Navi line is valid, which means the data is decompressed as a text archive and played
+    as a spoken line.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText873A528' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm28_0.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText873A528.s;
+    referenced from CompText873A528, RunLMessageTextScript, ow_cutsceneLoadEntry'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_cutsceneLoadEntry decompresses its text archive, and the define COMP_NAVI_POEMS names this
+    label as the poems asset, which matches the Navi poem and joke content in the name.
+  refs:
+  - bn6f/data/dat38_87.s
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'Definition read: 1 x .incbin.'
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText873A528::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText873A528:: / .incbin "data/textscript/compressed/CompText873A528.s.lz"
+    / text_873B9E0: / .include "data/textscript/TextScriptCommError873B9E0.s" / CompText873C0D8::'
+open_questions:
+- The name says Comp Text, but the define calls it poems and RunLMessageTextScript describes jokes or
+  poems. The label name is a generic compressed text prefix, so it does not say that the content is specifically
+  navi poems.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

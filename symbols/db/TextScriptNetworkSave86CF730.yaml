@@ -1,0 +1,28 @@
+name: TextScriptNetworkSave86CF730
+address: '0x086CF730'
+kind: data
+status: probable
+summary: A compressed network save text script, incbin'd from the textscript/compressed folder, used by
+  the save menu.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The entry is an incbin of data/textscript/compressed/TextScriptNetworkSave86CF730.s.lz, placed
+    after CompTextScriptNetworkPlyTmSave86CF618, which has a similar network save name.
+  refs:
+  - bn6f/data/dat38_71.s
+  reproduce: grep -n -A8 -E '^TextScriptNetworkSave86CF730::?' bn6f/data/dat38_71.s
+  result: 'definition and first lines: TextScriptNetworkSave86CF730:: / .incbin "data/textscript/compressed/TextScriptNetworkSave86C
+    / /*For debugging purposes, connect comment at any range!*/'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: saveMenu_config_textscript_8132CB8 lists this label in TextScriptNetworkPtrs and its comment
+    describes it as the save menu's network script.
+  refs:
+  - bn6f/data/dat38_71.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNetworkSave86CF730' bn6f | grep -v
+    '// symdb:'
+  result: '14 lines in 3 files: bn6f/asm/asm36.s, bn6f/data/dat38_71.s, bn6f/data/textscript/compressed/TextScriptNetworkSave86CF730.s;
+    referenced from TextScriptNetworkSave86CF730, saveMenu_config_textscript_8132CB8'
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

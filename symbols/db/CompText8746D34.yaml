@@ -1,0 +1,28 @@
+name: CompText8746D34
+address: '0x08746D34'
+kind: data
+status: probable
+summary: A compressed text blob (.lz) that is selected from a chatbox pointer table for NaviCust actions.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a raw .incbin of compressed/CompText8746D34.s.lz, so it is stored compressed as
+    the name says.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8746D34::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8746D34:: / .incbin "data/textscript/compressed/CompText8746D34.s.lz"
+    / CompText8746E38:: / .incbin "data/textscript/compressed/CompText8746E38.s.lz" / CompText8746EF0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label is used twice in a chatbox pointer table, where chatbox_8043A5C selects it by sub-type
+    for the NaviCust side. This fits chatbox text data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8746D34' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8746D34.s;
+    referenced from CompText8746D34, chatbox_8043A5C'
+open_questions:
+- The decompressed contents are not shown, so the text claim rests on the .lz name and the chatbox table.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: EmptyCompText879F5D8
+address: '0x0879F5D8'
+kind: data
+status: hypothesis
+summary: A compressed (LZ77) text script archive, stored as entry 1 of a five-entry chatbox text table.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is an incbin of data/textscript/compressed/EmptyCompText879F5D8.s.lz. The table off_8044DE4
+    is typed as [*const LZ77Compressed<TextScriptArchive>; 5], so the entry is a compressed text script
+    archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^EmptyCompText879F5D8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: EmptyCompText879F5D8:: / .incbin "data/textscript/compressed/EmptyCompText879F5D8.s.l
+    / CompText879F5E4:: / .incbin "data/textscript/compressed/CompText879F5E4.s.lz" / CompText879F5F0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this entry in its table at chatbox.s:10121. The handler works on
+    NaviCust text, so the entry is used as script text.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText879F5D8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText879F5D8.s;
+    referenced from EmptyCompText879F5D8, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The context does not show the decompressed content. Nothing confirms that the archive is empty, so the
+  Empty part of the name is unverified.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

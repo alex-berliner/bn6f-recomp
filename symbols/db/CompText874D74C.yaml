@@ -1,0 +1,29 @@
+name: CompText874D74C
+address: '0x0874D74C'
+kind: data
+status: probable
+summary: Compressed text script data, included as a raw .s.lz blob.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText874D74C.s.lz, so the
+    data is a compressed text script blob.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText874D74C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText874D74C:: / .incbin "data/textscript/compressed/CompText874D74C.s.lz"
+    / CompText874DCF0:: / .incbin "data/textscript/compressed/CompText874DCF0.s.lz" / CompText874E6E0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label in a pointer table at chatbox.s:10363, beside NULL entries
+    and other CompText labels, which fits a table of script pointers.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText874D74C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText874D74C.s;
+    referenced from CompText874D74C, chatbox_8043A5C'
+open_questions:
+- The compressed contents were not decoded, so the text itself is unverified. The reported size of about
+  0 bytes looks wrong for an incbin.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

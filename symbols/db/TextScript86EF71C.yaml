@@ -1,0 +1,38 @@
+name: TextScript86EF71C
+address: '0x086EF71C'
+kind: data
+status: hypothesis
+summary: A text script table of very short single-letter strings such as "A@", "B@", "C@", used as coded
+  chip code letters and as glyph text for chip name rows.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: Each entry is a def_text_script holding one letter followed by an @ terminator, so the data
+    is a set of one-letter strings, not chip descriptions.
+  refs:
+  - bn6f/data/textscript/TextScript86EF71C.s
+  reproduce: grep -n -A8 -E '^TextScript86EF71C::?' bn6f/data/textscript/TextScript86EF71C.s
+  result: 'definition and first lines: TextScript86EF71C:: / text_archive_start /  / def_text_script TextScript86EF71C_unk0
+    / .string "A@"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: drawCodedChipRow_8047664 loads this table to draw a chip's code letter after its name, and the
+    C port defines it as CODE_SCRIPT for the code letters.
+  refs:
+  - bn6f/data/textscript/TextScript86EF71C.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript86EF71C' bn6f | grep -v '// symdb:'
+  result: '7 lines in 5 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_2.s, bn6f/asm/chatbox.s, bn6f/data/dat38_85.s,
+    and 1 more; referenced from chatbox_8041FB4, drawChipNameTileRow, drawCodedChipRow_8047664, draw_chip_name_tile_row,
+    text_archives_86ea94c'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: drawChipNameTileRow and draw_chip_name_tile_row pass it to the text draw with a name table index
+    and a glyph, so it is also used as a glyph source for chip name rows.
+  refs:
+  - bn6f/data/textscript/TextScript86EF71C.s
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name only gives the address, and the table is also used for chip name glyphs, so a name tied to
+  code letters would be more specific. The full table was not read to confirm all entries are single letters.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

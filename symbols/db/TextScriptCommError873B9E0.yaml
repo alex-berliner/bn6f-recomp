@@ -1,0 +1,40 @@
+name: TextScriptCommError873B9E0
+address: '0x0873B9E0'
+kind: data
+status: hypothesis
+summary: A text script archive that holds comm error scripts, and that overworld cutscenes also load and
+  run for other events.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition opens with text_archive_start and def_text_script entries, and it has ts_check_navi_all
+    checks that branch on the navi type. It is a text script archive.
+  refs:
+  - bn6f/data/textscript/TextScriptCommError873B9E0.s
+  reproduce: grep -n -A8 -E '^TextScriptCommError873B9E0::?' bn6f/data/textscript/TextScriptCommError873B9E0.s
+  result: 'definition and first lines: TextScriptCommError873B9E0:: / text_archive_start /  / def_text_script
+    TextScriptCommError873B9E0_unk0 / ts_check_navi_all ['
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two comm error functions run scripts from this archive by index, and battle_renderCommErrorTextGfx
+    loads its glyph graphics.
+  refs:
+  - bn6f/data/textscript/TextScriptCommError873B9E0.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptCommError873B9E0' bn6f | grep -v
+    '// symdb:'
+  result: '15 lines in 5 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm28_0.s, bn6f/data/dat27.s, bn6f/data/dat38_87.s,
+    and 1 more; referenced from CutsceneScriptNotification_8098BB8, RunTextScriptCommError_803CCB0, RunTextScriptCommError_803CD64,
+    battle_renderCommErrorTextGfx, camera_followOverworldPlayer'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several overworld cutscene functions (camera_followOverworldPlayer, clearBeastOutState, start_resetProgressAndPetNavi,
+    sub_809C09C) decompress this same archive and run its scripts. That is not clearly comm error use,
+    so the archive holds more than comm error text.
+  refs:
+  - bn6f/data/textscript/TextScriptCommError873B9E0.s
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Which scripts in the archive are comm errors and which belong to the cutscene events, and whether a
+  more general name fits the whole archive.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: TextScriptLevBus87433BC
+address: '0x087433BC'
+kind: data
+status: hypothesis
+summary: Named TextScriptLevBus87433BC; the check found no support for the name. A compressed text script
+  blob (LZ) of unknown purpose. Nothing shows a level or bus link.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/TextScriptLevBus87433BC.s.lz.
+    The file name has the LevBus part, but nothing in the definition explains it.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^TextScriptLevBus87433BC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: TextScriptLevBus87433BC:: / .incbin "data/textscript/compressed/TextScriptLevBus87433BC.
+    / CompText87439D8:: / .incbin "data/textscript/compressed/CompText87439D8.s.lz" / CompText8743F6C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in a pointer table beside CompText entries. No use shows
+    a level, bus, or any other meaning for the LevBus part of the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptLevBus87433BC' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/TextScriptLevBus87433BC.s;
+    referenced from TextScriptLevBus87433BC, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- What LevBus refers to, and whether this blob is a level-related or bus-related text script, is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

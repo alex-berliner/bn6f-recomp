@@ -1,0 +1,32 @@
+name: CutsceneScriptOnMapEnterAfterJackIn_809895C
+address: '0x0809895C'
+kind: data
+status: probable
+summary: A cutscene script run on map enter after a jack-in. It locks the player, spawns a child cutscene
+  process, waits for it, then frees the map object and unlocks the player.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is made only of cutscene-script commands (lock, set event flag, pause, spawn and wait
+    cutscene process, free map object, unlock, end). It is a sequence of script commands, not raw data.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^CutsceneScriptOnMapEnterAfterJackIn_809895C::?' bn6f/data/dat27.s
+  result: 'definition and first lines: CutsceneScriptOnMapEnterAfterJackIn_809895C:: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_pause byte1=0xFF byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 loads its address into r4 as the script to start
+    when the map-enter conditions hold, and the C version passes it as the script to start. The name matches
+    the use.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptOnMapEnterAfterJackIn_809895C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat27.s; referenced from cutscene_TryStartOnMapEnterAfterJackIn_8034FB8,
+    try_start_cutscene_on_map_enter_after_jack_in'
+open_questions:
+- Whether the EVENT_127 variant path is the only other trigger, and what the spawned child process at
+  8098976 does, is not shown here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

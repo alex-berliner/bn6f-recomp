@@ -1,0 +1,31 @@
+name: TextScriptNaviChipNames
+address: '0x086F0D7C'
+kind: data
+status: probable
+summary: A text archive of navi chip name strings such as MegaMan, HeatMan, HeatMan[EX] and HeatMan[SP].
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The strings are navi chip names such as "MegaMan@", "HeatMan@", "HeatMan[EX]@" and "HeatMan[SP]@".
+    The label says navi chip names, which matches the content.
+  refs:
+  - bn6f/data/textscript/TextScriptNaviChipNames.s
+  reproduce: grep -n -A8 -E '^TextScriptNaviChipNames::?' bn6f/data/textscript/TextScriptNaviChipNames.s
+  result: 'definition and first lines: TextScriptNaviChipNames:: / text_archive_start /  / def_text_script
+    TextScriptNaviChipNames_unk0 / .string "MegaMan@"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: selectVirusOrNaviNamesAndWhich_800EC56 chooses this archive for chip IDs above 0xFF, which are
+    navi chips. t4_drawNaviChipNameTiles renders up to 7 navi chip name strings from it. The name fits
+    both uses.
+  refs:
+  - bn6f/data/textscript/TextScriptNaviChipNames.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNaviChipNames' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 4 files: bn6f/asm/asm36.s, bn6f/asm/object.s, bn6f/data/dat38_85.s, bn6f/data/textscript/TextScriptNaviChipNames.s;
+    referenced from battle_computeEnemyEncounterRarity_800EC80, selectVirusOrNaviNamesAndWhich_800EC56,
+    t4_drawNaviChipNameTiles, text_archives_86ea94c'
+open_questions:
+- Nothing significant. The full list of entries is not checked.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

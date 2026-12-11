@@ -1,0 +1,31 @@
+name: CompText87558D8
+address: '0x087558D8'
+kind: data
+status: hypothesis
+summary: A compressed text script archive (LZ77 data from a .s.lz file) used as an entry in a text archive
+  table.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText87558D8.s.lz, so the
+    body is compressed text script data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87558D8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87558D8:: / .incbin "data/textscript/compressed/CompText87558D8.s.lz"
+    / EmptyCompText8755C0C:: / .incbin "data/textscript/compressed/EmptyCompText8755C0C.s.l / CompText8755C18::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label is a .word entry in off_8044608, which inRealWorld_8044520 lists with the type *const
+    LZ77Compressed<TextScriptArchive>.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87558D8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87558D8.s;
+    referenced from CompText87558D8, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The decompressed content is not shown, so the text nature rests on the file name and the typed table.
+  The reported size of about 0 bytes is not usable.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: cutscenescript_808E5EC
+address: '0x0808E5EC'
+kind: data
+status: hypothesis
+summary: A looping cutscene script that plays a sound, waits, and jumps back to itself, then ends for
+  a map reload.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_play_sound, cs_pause, cs_jump to its own label, and cs_end_for_map_reload_maybe_8037c64,
+    all cutscene-script macros.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^cutscenescript_808E5EC::?' bn6f/data/dat24.s
+  result: 'definition and first lines: cutscenescript_808E5EC: / cs_play_sound hword1=0x00E3 / cs_pause
+    byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_808E5EC / cs_end_for_map_reload_maybe_8037c64'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808E4F8 starts it with cs_spawn_cutscene_process, so it runs as a separate cutscene
+    process.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E5EC' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808E4F8, cutscenescript_808E5EC'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- Whether the end macro is a real map reload or only a guess, as the macro name suggests.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

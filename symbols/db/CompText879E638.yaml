@@ -1,0 +1,29 @@
+name: CompText879E638
+address: '0x0879E638'
+kind: data
+status: probable
+summary: A compressed (LZ77) text script archive, included from its .s.lz file, used as one entry of a
+  text script table.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText879E638.s.lz, so the
+    file path points to a compressed text script.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879E638::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879E638:: / .incbin "data/textscript/compressed/CompText879E638.s.lz"
+    / CompText879E644:: / .incbin "data/textscript/compressed/CompText879E644.s.lz" / CompText879E650::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references it from off_8044DA8, a table typed as [*const LZ77Compressed<TextScriptArchive>;
+    5], which marks the entries as compressed text script archives.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879E638' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879E638.s;
+    referenced from CompText879E638, chatbox_8043A5C'
+open_questions:
+- The decompressed contents are not shown, so the exact text or script content is unknown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

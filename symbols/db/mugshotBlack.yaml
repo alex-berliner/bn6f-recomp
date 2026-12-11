@@ -1,0 +1,33 @@
+name: mugshotBlack
+address: '0x084FAB88'
+kind: data
+status: hypothesis
+summary: A mugshot sprite block (a small header followed by mostly 0x11 bytes, a solid fill of one palette
+  index). It is used as a shared placeholder mugshot in several unrelated slots.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The data starts with a short header (0x1E, 0x00, 0x01, ...) and then about 1000 bytes of 0x11.
+    Repeated 0x11 means both pixel nibbles use the same palette index, which fits a plain fill.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^mugshotBlack::?' bn6f/data/dat38_59.s
+  result: 'definition and first lines: mugshotBlack:: / .byte 0x1E, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x18, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0x20, 0x4, 0x0, 0x0, 0x1 / .byte 0xC0, 0x3, 0x0,
+    0x0, 0x10, 0x11, 0x11, 0x11, 0x11, 0x1 / .byte 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: mugshotSpritePtrs uses mugshotBlack at indices 0x7, 0x1E and 0x20, next to mugshotDad, mugshotMom,
+    mugshotMrFamous, mugshotDrWily and mugshotShuko. So it is a shared filler for different characters,
+    and the name only says mugshot.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'mugshotBlack' bn6f | grep -v '// symdb:'
+  result: '21 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from
+    mugshotSpritePtrs'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The palette is not in the context, so it is unknown whether index 1 is black. The name Black may be
+  a guess from the fill.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

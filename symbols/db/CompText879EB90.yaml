@@ -1,0 +1,26 @@
+name: CompText879EB90
+address: '0x0879EB90'
+kind: data
+status: probable
+summary: A compressed (LZ77) text script archive.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The pointer table off_8044DBC is typed as LZ77Compressed<TextScriptArchive> and includes this
+    label. chatbox_8043A5C references the table, which matches the compressed text meaning of the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879EB90' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879EB90.s;
+    referenced from CompText879EB90, chatbox_8043A5C'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of CompText879EB90.s.lz, a compressed file, which matches the Comp
+    prefix.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879EB90::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879EB90:: / .incbin "data/textscript/compressed/CompText879EB90.s.lz"
+    / CompText879EB9C:: / .incbin "data/textscript/compressed/CompText879EB9C.s.lz" / CompText879EBA8::'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: CompTextScript86D7C24
+address: '0x086D7C24'
+kind: data
+status: probable
+summary: An LZ-compressed text script blob for the title screens, stored as a raw incbin.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a plain .incbin of data/textscript/compressed/CompTextScript86D7C24.s.lz,
+    so the body is compressed binary and its contents are not visible here. The path itself says text
+    script.
+  refs:
+  - bn6f/data/dat38_75.s
+  reproduce: grep -n -A8 -E '^CompTextScript86D7C24::?' bn6f/data/dat38_75.s
+  result: 'definition and first lines: CompTextScript86D7C24:: / .incbin "data/textscript/compressed/CompTextScript86D7C24.s.
+    / .balign 4, 0x00 / CompTextScript86D7F74:: / .incbin "data/textscript/compressed/CompTextScript86D7F74.s.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: initTitleScreens_81270D0 lists this label as one of its .word entries in the text-script/decompression
+    tables, next to other CompTextScript labels. That places it in a text-script table.
+  refs:
+  - bn6f/data/dat38_75.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompTextScript86D7C24' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm33.s, bn6f/data/dat38_75.s, bn6f/data/textscript/compressed/CompTextScript86D7C24.s;
+    referenced from CompTextScript86D7C24, initTitleScreens_81270D0'
+open_questions:
+- The decompressed contents are not shown, so the script format itself is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: cutscenescript_8095357
+address: '0x08095356'
+kind: data
+status: hypothesis
+summary: A cutscene script that fades the screen, changes events, moves the player, and ends with a jump
+  back to itself. It is the target of jumps from neighbouring scripts.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The visible body is cutscene macros such as cs_set_screen_fade, cs_clear_event_flag, cs_ow_player_coord_special
+    and cs_make_ow_player_visible, which matches the cutscenescript name. The last 10 lines are cut off.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8095357::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8095357: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_809539D and cutscenescript_80953A5 both end with cs_jump to cutscenescript_8095357,
+    so it is a shared continuation target.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8095357' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_809539D, cutscenescript_80953A5'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The 10 truncated lines are not shown, so the full content is unverified. It is not known what starts
+  the first entry point.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

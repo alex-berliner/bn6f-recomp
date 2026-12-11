@@ -1,0 +1,30 @@
+name: CompText873FD64
+address: '0x0873FD64'
+kind: data
+status: hypothesis
+summary: A compressed text script blob (.lz) that is one entry of the same 4-entry table off_80446AC used
+  by the NaviCust side handler.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a bare .incbin of CompText873FD64.s.lz with no macros shown, so the decompressed
+    content is not visible here.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText873FD64::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText873FD64:: / .incbin "data/textscript/compressed/CompText873FD64.s.lz"
+    / CompText874041C:: / .incbin "data/textscript/compressed/CompText874041C.s.lz" / CompText8740974::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references it as the second word of off_80446AC, between CompText873F908 and
+    CompText874041C, which fits a table of text entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText873FD64' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText873FD64.s;
+    referenced from CompText873FD64, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The actual decompressed content and how the handler selects this entry.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

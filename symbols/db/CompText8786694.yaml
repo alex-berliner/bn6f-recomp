@@ -1,0 +1,28 @@
+name: CompText8786694
+address: '0x08786694'
+kind: data
+status: probable
+summary: A compressed (LZ) text script blob, included from its own .s.lz file under data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of data/textscript/compressed/CompText8786694.s.lz, a compressed
+    text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8786694::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8786694:: / .incbin "data/textscript/compressed/CompText8786694.s.lz"
+    / CompText8786C04:: / .incbin "data/textscript/compressed/CompText8786C04.s.lz" / CompText8786EA0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references this label in a pointer table with other CompText entries, consistent
+    with chatbox text scripts being chosen by index.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8786694' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8786694.s;
+    referenced from CompText8786694, chatbox_8043A5C'
+open_questions:
+- The decompressed content is unknown. The exact indexing rule in chatbox_8043A5C is not fully shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: CompText874B154
+address: '0x0874B154'
+kind: data
+status: probable
+summary: An LZ77-compressed text script blob, stored as a raw .incbin of a file under data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText874B154.s.lz, so the
+    data is a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText874B154::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText874B154:: / .incbin "data/textscript/compressed/CompText874B154.s.lz"
+    / CompText874B878:: / .incbin "data/textscript/compressed/CompText874B878.s.lz" / CompText874BC34::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C references it in the same word table as the other CompText labels, and the table
+    is followed by off_8044F3C, which fits a set of chatbox text pointers.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText874B154' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText874B154.s;
+    referenced from CompText874B154, chatbox_8043A5C'
+open_questions:
+- The element type of the pointer table is not stated in the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

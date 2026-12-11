@@ -1,0 +1,29 @@
+name: CompText8777078
+address: '0x08777078'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as an LZ-compressed file of the same name.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is defined by an .incbin of data/textscript/compressed/CompText8777078.s.lz, so the
+    data is a compressed text script file under the same name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8777078::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8777078:: / .incbin "data/textscript/compressed/CompText8777078.s.lz"
+    / CompText8777428:: / .incbin "data/textscript/compressed/CompText8777428.s.lz" / CompText877767C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label appears as a .word entry in a pointer table referenced from chatbox_8043A5C, which
+    shows it is stored as a script pointer for the chatbox code.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8777078' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8777078.s;
+    referenced from CompText8777078, chatbox_8043A5C'
+open_questions:
+- The excerpt does not show the chatbox_8043A5C code that indexes this table, and the decompressed script
+  text was not inspected.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

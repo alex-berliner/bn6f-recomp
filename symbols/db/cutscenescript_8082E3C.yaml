@@ -1,0 +1,34 @@
+name: cutscenescript_8082E3C
+address: '0x08082E3C'
+kind: data
+status: hypothesis
+summary: A cutscene script body that checks an event flag range, sets and clears event flags, and ends
+  with cs_cutscene_end.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'The body uses cs_ macros: cs_jump_if_flag_range_clear, cs_set_event_flag, cs_clear_event_flag,
+    cs_set_event_flag_range, and a final cs_cutscene_end. This is cutscene script bytecode.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8082E3C::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_8082E3C: / cs_jump_if_flag_range_clear byte1=0x04
+    event16_2=EVENT_4E3 d / cs_set_event_flag byte1=0xFF event16_2=EVENT_454 / cs_clear_event_flag byte1=0xFF
+    event16_2=EVENT_4E8 / cs_set_event_flag_range byte1=0x09 event16_2=EVENT_4F2'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Four functions (cutscenescript_8083635, cutscenescript_8083705, cutscenescript_80837D5, cutscenescript_80838A5)
+    each fade the screen, then run this label with cs_spawn_cutscene_process and wait for it with cs_wait_cutscene_process
+    before making the player visible again.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082E3C' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8083635, cutscenescript_8083705,
+    cutscenescript_80837D5, cutscenescript_80838A5'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The early-exit target byte_8082E51 is a separate label that the symdb note proposes to rename. This
+  label's own name does not depend on that.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

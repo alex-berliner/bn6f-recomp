@@ -1,0 +1,31 @@
+name: CompText879FB18
+address: '0x0879FB18'
+kind: data
+status: probable
+summary: One LZ77-compressed text script archive, included from data/textscript/compressed/ and used as
+  an entry in several LZ77Compressed<TextScriptArchive> pointer tables.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of CompText879FB18.s.lz from the compressed textscript folder,
+    so the data is a compressed text script archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879FB18::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879FB18:: / .incbin "data/textscript/compressed/CompText879FB18.s.lz"
+    / CompText879FB24:: / .incbin "data/textscript/compressed/CompText879FB24.s.lz" / CompText879FD9C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: This label is an entry of off_8044E0C in chatbox_8043A5C, and also appears in off_8044DE4, off_8044DF8,
+    off_8044E20 and off_8044E34, all typed as LZ77Compressed<TextScriptArchive> pointer arrays, so it
+    is compressed text used across several chatbox script tables.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879FB18' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879FB18.s;
+    referenced from CompText879FB18, chatbox_8043A5C'
+open_questions:
+- The label is named only by its address, so the name does not say what the text is. The decompressed
+  script contents are not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

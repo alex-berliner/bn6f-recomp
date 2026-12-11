@@ -1,0 +1,32 @@
+name: CompText87618C0
+address: '0x087618C0'
+kind: data
+status: hypothesis
+summary: An LZ77-compressed text script archive, included from data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87618C0.s.lz, so the
+    label names a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87618C0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87618C0:: / .incbin "data/textscript/compressed/CompText87618C0.s.lz"
+    / // symdb: Undernet 2''s text scripts; script 1 is the sealed  / // symdb: confirmed; evidence and
+    how to reproduce it: recom / CompText876210C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label as a word entry in the same pointer table as CompText8761698,
+    and that table is typed as pointers to LZ77Compressed<TextScriptArchive>. An attached symdb comment
+    says these are Undernet 2 text scripts, which I have not verified.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87618C0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87618C0.s;
+    referenced from CompText87618C0, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The symdb note about Undernet 2 and the sealed road script is not checked against the data here, and
+  the decompressed contents were not inspected.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

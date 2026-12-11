@@ -1,0 +1,29 @@
+name: CompText8781B18
+address: '0x08781B18'
+kind: data
+status: probable
+summary: An LZ-compressed chatbox text script blob, loaded with .incbin from textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8781B18.s.lz, so the
+    data is a compressed text script file as the name says.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8781B18::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8781B18:: / .incbin "data/textscript/compressed/CompText8781B18.s.lz"
+    / CompText8781CB4:: / .incbin "data/textscript/compressed/CompText8781CB4.s.lz" / CompText8781ED4::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C refers to this label as a .word pointer in a table next to other CompText entries,
+    which fits a chatbox script choosing one text block by index.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8781B18' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8781B18.s;
+    referenced from CompText8781B18, chatbox_8043A5C'
+open_questions:
+- The reported size of about 0 bytes is not a real size, so the decompressed content was not checked.
+  It is not confirmed that the text is player-facing dialogue and not some other compressed script.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

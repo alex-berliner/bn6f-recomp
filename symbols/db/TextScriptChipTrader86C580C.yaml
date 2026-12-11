@@ -1,0 +1,38 @@
+name: TextScriptChipTrader86C580C
+address: '0x086C580C'
+kind: data
+status: probable
+summary: A text script archive for the Chip Trader, with dialogue such as "It's a Chip Trader. Insert
+  3 BtlChips?".
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition begins with text_archive_start and the first script has the message "It's a Chip
+    Trader." and "Insert 3 BtlChips?", which matches the name.
+  refs:
+  - bn6f/data/textscript/TextScriptChipTrader86C580C.s
+  reproduce: grep -n -A8 -E '^TextScriptChipTrader86C580C::?' bn6f/data/textscript/TextScriptChipTrader86C580C.s
+  result: 'definition and first lines: TextScriptChipTrader86C580C:: / text_archive_start /  / def_text_script
+    TextScriptChipTrader86C580C_unk0 / ts_msg_open'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_chipTraderRunResultScript and sub_809A3EC pass this archive to chatbox_runScript to
+    show the chip-trader result dialogue, which fits the name.
+  refs:
+  - bn6f/data/textscript/TextScriptChipTrader86C580C.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptChipTrader86C580C' bn6f | grep -v
+    '// symdb:'
+  result: '25 lines in 4 files: bn6f/asm/asm03_2.s, bn6f/asm/asm28_0.s, bn6f/data/dat38_65.s, bn6f/data/textscript/TextScriptChipTrader86C580C.s;
+    referenced from TextScriptChipTrader86C580C_inc, call_ow_bugfragTraderDrawScreen, draw_bugfrag_trader_screen,
+    get_bugfragTraderCost, mysteryData_gatherForNavi'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_bugfragTraderExchange opens this archive after the BugFrag exchange, so the name covers a
+    shared trader script used by a related bugfrag trader.
+  refs:
+  - bn6f/data/textscript/TextScriptChipTrader86C580C.s
+open_questions:
+- The same archive is also opened by the BugFrag trader and by a cutscene path, so the name covers more
+  than the chip trader menu alone.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

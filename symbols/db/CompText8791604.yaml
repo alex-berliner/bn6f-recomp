@@ -1,0 +1,28 @@
+name: CompText8791604
+address: '0x08791604'
+kind: data
+status: probable
+summary: A compressed text script blob, included from its .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText8791604.s.lz, so the
+    data is a compressed text script stored in a text script folder.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8791604::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8791604:: / .incbin "data/textscript/compressed/CompText8791604.s.lz"
+    / CompText87917D4:: / .incbin "data/textscript/compressed/CompText87917D4.s.lz" / CompText8791878::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C uses this label as a .word entry in its pointer table of CompText labels, which
+    the chatbox handler reads as text.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8791604' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8791604.s;
+    referenced from CompText8791604, chatbox_8043A5C'
+open_questions:
+- The decompressed text and the exact NaviCust action that shows each string are not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

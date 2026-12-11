@@ -1,0 +1,30 @@
+name: CompText875D974
+address: '0x0875D974'
+kind: data
+status: hypothesis
+summary: An LZ77-compressed text script archive, included from its .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText875D974.s.lz, following
+    the same pattern as the neighbouring compressed text labels.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText875D974::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText875D974:: / .incbin "data/textscript/compressed/CompText875D974.s.lz"
+    / CompText875D9C0:: / .incbin "data/textscript/compressed/CompText875D9C0.s.lz" / CompText875DA0C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label appears in off_8044B00, which inInternet_8044520 uses. That function's type is typed
+    as a list of LZ77Compressed<TextScriptArchive> pointers, so the entries are compressed text script
+    archives.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875D974' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875D974.s;
+    referenced from CompText875D974, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The decompressed contents were not inspected, so the exact script content is unknown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: CompText8754674
+address: '0x08754674'
+kind: data
+status: probable
+summary: Compressed text script blob, included from data/textscript/compressed/CompText8754674.s.lz.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of a .s.lz file under the compressed textscript folder, so
+    the data is a compressed text script.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8754674::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8754674:: / .incbin "data/textscript/compressed/CompText8754674.s.lz"
+    / CompText87550BC:: / .incbin "data/textscript/compressed/CompText87550BC.s.lz" / CompText87557A8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reaches this label through a word table of script addresses next to off_8045308.
+    The table use fits a text script target, but the caller's meaning does not name text directly.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8754674' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8754674.s;
+    referenced from CompText8754674, chatbox_8043A5C'
+open_questions:
+- The blob is not inspected, so its size and decompressed contents are unknown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

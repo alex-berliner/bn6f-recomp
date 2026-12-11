@@ -1,0 +1,39 @@
+name: battleSettingsList0
+address: '0x080AEE70'
+kind: data
+status: hypothesis
+summary: A table of 16-byte battle settings entries, indexed by a small integer, holding per-battle parameters
+  with pointers to further byte data.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a run of .byte and .word values in repeating 16-byte-like groups, with word pointers
+    to other byte_ labels. It is not macro-based script data, so 'list of settings' is a fair description.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^battleSettingsList0::?' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: battleSettingsList0:: / .byte 0x0 / .byte 0x64, 0x22, 0x1, 0x8,
+    0x0, 0x38, 0x0, 0x86, 0x0, 0x0,  / .word byte_80AFF44 / .byte 0x0, 0x64, 0x16, 0x0, 0xFF, 0x0, 0x38,
+    0x0, 0xD7, 0x89'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'getBattleSettingsFromList0 returns a pointer to entry index, with each entry 16 bytes (mov
+    r1, #0x10; mul r1, r0; add r0, r0, r1). This confirms the table is indexed and entry-based.'
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battleSettingsList0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/data/BattleSettings.s; referenced from battle_getStateUnk40_800A704,
+    clearBattleStateCounter_800A908, getBattleSettingsFromList0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_getStateUnk40_800A704 and clearBattleStateCounter_800A908 reference the label only as
+    a neighbouring table base, so they show it is used as a battle table but not what the fields mean.
+  refs:
+  - bn6f/data/BattleSettings.s
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name says 'settings' but the meaning of the fields is not shown. The label is also used as a table
+  base next to BattleSettingsList1, so the name is probably right but the exact content is unclear. The
+  'battle_getStateUnk40' comment attaches it to a state field, which the context does not confirm.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,32 @@
+name: TextScriptBattleRunDialog
+address: '0x086EF78C'
+kind: data
+status: probable
+summary: Text script archive for the battle run dialog, holding the tutorial and run-away messages chosen
+  by Navi type through ts_check_navi_all.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a text archive made of def_text_script entries and a ts_check_navi_all branch table
+    keyed by Navi type. That is dialog script data for the battle run feature.
+  refs:
+  - bn6f/data/textscript/TextScriptBattleRunDialog.s
+  reproduce: grep -n -A8 -E '^TextScriptBattleRunDialog::?' bn6f/data/textscript/TextScriptBattleRunDialog.s
+  result: 'definition and first lines: TextScriptBattleRunDialog:: / text_archive_start /  / def_text_script
+    TextScriptBattleRunDialog_unk0 / ts_check_navi_all ['
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several battle functions pass this archive to chatbox_runScript or chatbox_run_script with a
+    script index. run_battle_run_tutorial drives the run-away tutorial and run_battle_run_dialog_script
+    plays one run dialog entry.
+  refs:
+  - bn6f/data/textscript/TextScriptBattleRunDialog.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptBattleRunDialog' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s, bn6f/data/textscript/TextScriptBattleRunDialog.s;
+    referenced from RunTextScriptBattleRunDialog, battle_runTutorialDialog_8026FC0, run_battle_dialog,
+    run_battle_run_dialog_script, run_battle_run_tutorial'
+open_questions:
+- The archive also holds the tutorial entries. The name covers both, which is acceptable but not exact.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

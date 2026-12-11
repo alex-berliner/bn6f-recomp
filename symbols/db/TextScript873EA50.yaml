@@ -1,0 +1,38 @@
+name: TextScript873EA50
+address: '0x0873EA50'
+kind: data
+status: hypothesis
+summary: A text script archive of short item and part names (None, SuprArmr, Custom1, Custom2) read by
+  index.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a list of short labelled strings such as None, SuprArmr, Custom1 and Custom2,
+    which looks like a table of names.
+  refs:
+  - bn6f/data/textscript/TextScript873EA50.s
+  reproduce: grep -n -A8 -E '^TextScript873EA50::?' bn6f/data/textscript/TextScript873EA50.s
+  result: 'definition and first lines: TextScript873EA50:: / text_archive_start /  / def_text_script TextScript873EA50_unk0
+    / .string "None@"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: drawChipListRowGfx takes a name index, shifts it right by 2 and uses it with this table to draw
+    a chip-list row, so the data is indexed by name.
+  refs:
+  - bn6f/data/textscript/TextScript873EA50.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript873EA50' bn6f | grep -v '// symdb:'
+  result: '22 lines in 7 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s,
+    and 3 more; referenced from battle_loadQueuedTextGlyph, chatbox_8041FB4, chatbox_printPendingChars_8127718,
+    chatbox_processGlyphQueue, drawChipListRowGfx'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_renderIndexedText picks a text script from this table by index and then expands it, which
+    matches a name table.
+  refs:
+  - bn6f/data/textscript/TextScript873EA50.s
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name only gives the address. Its strings look like part or item names, but the exact category is
+  not confirmed by the context.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

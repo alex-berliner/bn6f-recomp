@@ -1,0 +1,31 @@
+name: TextScriptMapNames
+address: '0x086CB360'
+kind: data
+status: probable
+summary: A text script archive of map name strings (for example ACDC Town, Central Town, Lan's House),
+  used as the source for map-name banners.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body starts with text_archive_start and uses def_text_script entries whose .string values
+    are map names such as Central Town and Lan's House.
+  refs:
+  - bn6f/data/textscript/TextScriptMapNames.s
+  reproduce: grep -n -A8 -E '^TextScriptMapNames::?' bn6f/data/textscript/TextScriptMapNames.s
+  result: 'definition and first lines: TextScriptMapNames:: / text_archive_start /  / def_text_script
+    TextScriptMapNames_unk0 / .string "___ACDC Town@"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Every caller passes TextScriptMapNames as the text script to call_renderTextGfx_8045F8C, with
+    the map name draw routines. RenderMapName_8033EE8 and drawCurrentMapName_811F08C show it is used to
+    draw the current map name banner.
+  refs:
+  - bn6f/data/textscript/TextScriptMapNames.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptMapNames' bn6f | grep -v '// symdb:'
+  result: '9 lines in 4 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm32.s, bn6f/data/dat38_70.s, bn6f/data/textscript/TextScriptMapNames.s;
+    referenced from RenderMapName_8033EE8, drawCurrentMapName_811F08C, draw_current_map_name, draw_map_name,
+    draw_map_names_screen'
+open_questions:
+- Whether the map name entries are indexed by map id is not shown, since the callers pass only the archive.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

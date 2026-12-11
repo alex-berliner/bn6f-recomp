@@ -1,0 +1,31 @@
+name: end_cutscenescript_8097BA0
+address: '0x08097BA0'
+kind: data
+status: hypothesis
+summary: Named end_cutscenescript_8097BA0; the check found no support for the name. A short camera script
+  that sets the camera position, scrolls it, and ends. It is not the end of a cutscene script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is made of ccs_ camera macros (ccs_set_camera_pos, ccs_simple_scroll, ccs_end), not
+    cs_ cutscene macros, so it is a camera script.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_8097BA0::?' bn6f/data/dat27.s
+  result: 'definition and first lines: end_cutscenescript_8097BA0: / ccs_set_camera_pos hword1=0x0C00
+    hword3=0xECE0 hword5=0x0000 / ccs_simple_scroll hword1=0x0020 hword3=0x0000 hword5=0xFF00  / ccs_end
+    / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8097BC0 runs it with cs_run_cutscene_camera_script in two places, so it is used
+    as a separate camera script, not as an end label that a cutscene falls into.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8097BA0' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097BC0'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether any code falls through into this label as a real end of a cutscene is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: CompText876D580
+address: '0x0876D580'
+kind: data
+status: probable
+summary: A compressed (LZ) chatbox text script blob, stored as an incbin of its own .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText876D580.s.lz, so the data
+    is a compressed text script file named after the label.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText876D580::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText876D580:: / .incbin "data/textscript/compressed/CompText876D580.s.lz"
+    / CompText876D618:: / .incbin "data/textscript/compressed/CompText876D618.s.lz" / CompText876D7E0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C reads this label as one entry of the pointer table, so the label is used as
+    a chatbox script.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText876D580' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText876D580.s;
+    referenced from CompText876D580, chatbox_8043A5C'
+open_questions:
+- The blob is compressed, so its decoded text is not shown. The reported size of about 0 bytes is not
+  reliable, and the handler does not show how the entry is decoded.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

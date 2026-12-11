@@ -1,0 +1,25 @@
+name: ccs_808279C
+address: '0x0808279C'
+kind: data
+status: probable
+summary: 'A short camera script: one ccs_set_camera_pos command that sets the camera position, then ccs_end.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is only ccs_set_camera_pos with fixed coordinates and ccs_end, so it is a camera script
+    in the ccs format the name implies.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^ccs_808279C::?' bn6f/data/dat21.s
+  result: 'definition and first lines: ccs_808279C: / ccs_set_camera_pos hword1=0x0200 hword3=0x0400 hword5=0x0000
+    / ccs_end /  / ccs_80827A4:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CutsceneScriptStory18AfterMegaManExploresClass_80827D4 passes it to cs_run_cutscene_camera_script
+    at lines 1887 and 1942, which is how the cutscene runs a camera script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808279C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory18AfterMegaManExploresClass_80827D4'
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

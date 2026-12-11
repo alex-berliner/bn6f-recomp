@@ -1,0 +1,30 @@
+name: npcSpriteEvilNavi
+address: '0x0844BF80'
+kind: data
+status: hypothesis
+summary: An NPC sprite data block for a navi character slot in npcSpritePtrs, among other navi NPC sprites.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is listed in npcSpritePtrs at indices 0x43 and 0x44, between npcSpriteGreenNavi and npcSpriteGirlNavi,
+    so it is used as a navi NPC sprite.
+  refs:
+  - bn6f/data/dat38_37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npcSpriteEvilNavi' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_37.s; referenced from npcSpritePtrs'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body has the same sprite-data header and entry layout as the other NPC sprite labels in
+    this file.
+  refs:
+  - bn6f/data/dat38_37.s
+  reproduce: grep -n -A8 -E '^npcSpriteEvilNavi::?' bn6f/data/dat38_37.s
+  result: 'definition and first lines: npcSpriteEvilNavi:: / .byte 0x16, 0x0, 0x1, 0x30, 0xC0, 0x0, 0x0,
+    0x0, 0xD4, 0x0,  / .byte 0x0, 0x0, 0x0, 0xFC, 0x0, 0x0, 0x0, 0x10, 0x1, 0x0, 0x / .byte 0x0, 0x0,
+    0x38, 0x1, 0x0, 0x0, 0x4C, 0x1, 0x0, 0x0, 0x / .byte 0x0, 0xD8, 0x1, 0x0, 0x0, 0x50, 0x2, 0x0, 0x0,
+    0xC8, 0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The evil identity is not shown by the sprite data or the context. It is only suggested by the name.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

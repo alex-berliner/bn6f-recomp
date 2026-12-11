@@ -1,0 +1,31 @@
+name: sprite_838E194
+address: '0x0838E194'
+kind: data
+status: probable
+summary: Sprite graphics data (a header byte followed by fixed-size records), referenced as a sprite pointer
+  in two tables.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is plain .byte rows with a leading count-like byte (0x15) and repeated short records,
+    the shape of sprite or OAM-style data.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -n -A8 -E '^sprite_838E194::?' bn6f/data/dat38_33.s
+  result: 'definition and first lines: sprite_838E194:: / .byte 0x15, 0x0, 0x1, 0x3, 0xC, 0x0, 0x0, 0x0,
+    0x34, 0x0, 0x / .byte 0x0, 0x0, 0x84, 0x0, 0x0, 0x0, 0x10, 0x4, 0x0, 0x0, 0x / .byte 0x9C, 0x4, 0x0,
+    0x0, 0x3, 0x0, 0x0, 0x0, 0xA8, 0x0, 0x / .byte 0x0, 0x0, 0x60, 0x4, 0x0, 0x0, 0xAC, 0x4, 0x0, 0x0,
+    0x'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: off_8031FA4 lists it as entry 0x4c of the enemy sprite pointer table, and guiSpritePtrs lists
+    it as entry 0xa1.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_838E194' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from guiSpritePtrs,
+    off_8031FA4'
+open_questions:
+- The exact record format and the meaning of the trailing zero and 0x11 padding are not decoded here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

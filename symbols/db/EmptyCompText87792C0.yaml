@@ -1,0 +1,33 @@
+name: EmptyCompText87792C0
+address: '0x087792C0'
+kind: data
+status: hypothesis
+summary: Named EmptyCompText87792C0; the check found no support for the name. A compressed (LZ) text script
+  blob, referenced by a chatbox pointer table. Whether it is empty is not shown.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of EmptyCompText87792C0.s.lz. The compressed file is not decompressed
+    in the context, so its contents, and whether it holds any text, are not visible. The name's claim
+    of empty content rests only on the file name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^EmptyCompText87792C0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: EmptyCompText87792C0:: / .incbin "data/textscript/compressed/EmptyCompText87792C0.s.l
+    / CompText87792CC:: / .incbin "data/textscript/compressed/CompText87792CC.s.lz" / CompText87792DC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label as one of five pointers in a table (EmptyCompText87792A8, EmptyCompText87792B4,
+    EmptyCompText87792C0, CompText87792CC, CompText87792DC). Nothing in the handler shows it is treated
+    as a special empty case.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87792C0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText87792C0.s;
+    referenced from EmptyCompText87792C0, chatbox_8043A5C'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Decompress EmptyCompText87792C0.s.lz and check whether it holds any text. The reported size of about
+  0 bytes comes from label spacing and does not show the blob's length.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

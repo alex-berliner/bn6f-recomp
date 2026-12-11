@@ -1,0 +1,30 @@
+name: CompText8796AE4
+address: '0x08796AE4'
+kind: data
+status: probable
+summary: LZ-compressed text script blob from data/textscript/compressed, referenced as a pointer in a
+  chatbox script table.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a bare .incbin of data/textscript/compressed/CompText8796AE4.s.lz, so the data
+    is a compressed text script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText8796AE4::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText8796AE4:: / .incbin "data/textscript/compressed/CompText8796AE4.s.lz"
+    / CompText8797208:: / .incbin "data/textscript/compressed/CompText8797208.s.lz" / CompText8797214::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C uses this label as a .word entry in its pointer table alongside other CompText
+    labels, which fits a chatbox script that selects text by index.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8796AE4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8796AE4.s;
+    referenced from CompText8796AE4, chatbox_8043A5C'
+open_questions:
+- The decompressed contents were not shown, so it is not confirmed that they are plain text rather than
+  script commands.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

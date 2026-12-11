@@ -1,0 +1,33 @@
+name: CutsceneScript_8098b1c
+address: '0x08098B1C'
+kind: data
+status: probable
+summary: A cutscene script that sets story event flags, spawns camera shake and sound processes, and then
+  ends the scene. The name is a generic cutscene-script name.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_* macros. It sets EVENT_1731 and EVENT_127, pauses, makes the player invisible,
+    spawns an object, plays sounds, and spawns the processes cutscenescript_8098B6B and cutsceneShakeSoundLoop_8098B7A.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^CutsceneScript_8098b1c::?' bn6f/data/dat27.s
+  result: 'definition and first lines: CutsceneScript_8098b1c:: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_set_event_flag byte1=0xFF
+    event16_2=EVENT_127'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_cutscene_with_flag_swap starts it after swapping story flags, with a comment saying it
+    starts the cutscene for the new state. gameState_fadeToOverworldAfterEvent also starts it through
+    StartCutscene.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScript_8098b1c' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/data/dat27.s; referenced from gameState_fadeToOverworldAfterEvent,
+    start_cutscene_with_flag_swap'
+open_questions:
+- The caller comment says the swap clears 0x1703 and sets 0x1738, but the body sets EVENT_1731 and EVENT_127.
+  The name does not say which story state it belongs to.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

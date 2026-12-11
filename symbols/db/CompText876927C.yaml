@@ -1,0 +1,28 @@
+name: CompText876927C
+address: '0x0876927C'
+kind: data
+status: probable
+summary: A compressed text script blob, included from a .s.lz file in the textscript folder.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a single .incbin of data/textscript/compressed/CompText876927C.s.lz, so the data
+    is compressed text as the name says.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText876927C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText876927C:: / .incbin "data/textscript/compressed/CompText876927C.s.lz"
+    / CompText87692AC:: / .incbin "data/textscript/compressed/CompText87692AC.s.lz" / EmptyCompText87693BC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label in its word table of CompText entries next to a jump-table
+    entry, which fits text pointers chosen by the handler.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText876927C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText876927C.s;
+    referenced from CompText876927C, chatbox_8043A5C'
+open_questions:
+- Which text this blob holds, and which NaviCust action selects it.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: sprite_8345C50
+address: '0x08345C50'
+kind: data
+status: probable
+summary: Battle sprite data block with the same header and offset-table layout as its neighbours, referenced
+  from sprite pointer tables.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is entry 0x55 in off_8031E00 and entry 0x90 in guiSpritePtrs. Both are sprite pointer tables
+    indexed by sprite id.
+  refs:
+  - bn6f/data/dat38_31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8345C50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_31.s; referenced from guiSpritePtrs,
+    off_8031E00'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a run of 4-byte words with small header values at the start, consistent with
+    a sprite descriptor.
+  refs:
+  - bn6f/data/dat38_31.s
+  reproduce: grep -n -A8 -E '^sprite_8345C50::?' bn6f/data/dat38_31.s
+  result: 'definition and first lines: sprite_8345C50:: / .byte 0x21, 0x0, 0x1, 0x16, 0x58, 0x0, 0x0,
+    0x0, 0x6C, 0x0,  / .byte 0x1, 0x0, 0x0, 0x20, 0x1, 0x0, 0x0, 0x70, 0x1, 0x0, 0x / .byte 0x0, 0x0,
+    0x10, 0x2, 0x0, 0x0, 0x9C, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0x8C, 0x3, 0x0, 0x0, 0xDC, 0x3, 0x0, 0x0,
+    0xF0, 0'
+open_questions:
+- Whether the table entry is used as a battle sprite or a GUI sprite is not shown here.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

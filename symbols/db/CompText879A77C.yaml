@@ -1,0 +1,29 @@
+name: CompText879A77C
+address: '0x0879A77C'
+kind: data
+status: probable
+summary: Compressed text script data, included from a .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a .incbin of data/textscript/compressed/CompText879A77C.s.lz, so the body
+    is an LZ-compressed text file. The neighbouring labels follow the same pattern.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText879A77C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText879A77C:: / .incbin "data/textscript/compressed/CompText879A77C.s.lz"
+    / CompText879AAB0:: / .incbin "data/textscript/compressed/CompText879AAB0.s.lz" / CompText879AACC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8043A5C lists this label in a word table of chatbox script pointers, next to the other
+    CompText labels. That fits text data used by the chatbox script handler.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879A77C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879A77C.s;
+    referenced from CompText879A77C, chatbox_8043A5C'
+open_questions:
+- The decompressed text is not shown, so the exact content of the text is unconfirmed. The reported size
+  of 0 bytes is a tool artifact, not the real size.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
