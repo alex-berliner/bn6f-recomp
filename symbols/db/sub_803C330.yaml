@@ -2,40 +2,44 @@ name: sub_803C330
 address: '0x0803C330'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_checkLinkCancelPressed_803C330. Returns 1 when status flag bit 2 is clear
-  and the B button (bit 2 of the joypad pressed word) was pressed. Otherwise it returns 0. It is used
-  to detect a cancel request during link steps.'
+summary: 'Proposed name: rfu_checkLinkCancelPressed_803C330. Returns 1 when status flag bit 2 is clear and the B
+  button (bit 2 of the joypad pressed word) was pressed. Otherwise it returns 0. It is used to detect a cancel request
+  during link steps.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls rfu_testStatusFlags with mask 2, and if that bit is clear it reads the joypad pressed
-    word and tests bit 2 (the B button), returning 1 only when that bit is set.
+  detail: It calls rfu_testStatusFlags with mask 2, and if that bit is clear it reads the joypad pressed word and
+    tests bit 2 (the B button), returning 1 only when that bit is set.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_wirelessConnectStep sets phase 0x3C on its cancel paths, and rfu_initOrRestartSession checks
-    this function's result to decide whether to bail, which matches a cancel check.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C330|rfu_checkLinkCancelPressed_803C330'
-    bn6f | grep -v '// symdb:'
+  detail: rfu_wirelessConnectStep sets phase 0x3C on its cancel paths, and rfu_initOrRestartSession checks this
+    function's result to decide whether to bail, which matches a cancel check.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C330|rfu_checkLinkCancelPressed_803C330' bn6f
+    | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It calls rfu_testStatusFlags with mask 2. The bne branches to the return-0 path when the flag
-    is set, so the function only returns 1 when that flag is clear.
+  detail: It calls rfu_testStatusFlags with mask 2. The bne branches to the return-0 path when the flag is set,
+    so the function only returns 1 when that flag is clear.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C330' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It reads oJoypad_Pressed through the toolkit joypad pointer and tests it with mask 2, which
-    is the B button bit. The beq falls through to return 1 only when that bit is set.
+  detail: It reads oJoypad_Pressed through the toolkit joypad pointer and tests it with mask 2, which is the B button
+    bit. The beq falls through to return 1 only when that bit is set.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The name says the press is a new press. The code only reads the Pressed word, so the edge-only
-    behaviour is implied by the name and not shown directly.
+  detail: The name says the press is a new press. The code only reads the Pressed word, so the edge-only behaviour
+    is implied by the name and not shown directly.
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
 open_questions:
 - The meaning of status flag bit 2 and the exact button mapping are not confirmed here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -2,29 +2,33 @@ name: sub_8130C98
 address: '0x08130C98'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_syncStateTickMatchRecord_8130C98. Per-frame link state tick that dispatches
-  the link mode, scans the link record table for a matching entry, and advances the sync counters when
-  it matches.'
+summary: 'Proposed name: link_syncStateTickMatchRecord_8130C98. Per-frame link state tick that dispatches the link
+  mode, scans the link record table for a matching entry, and advances the sync counters when it matches.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateFrame calls this as one entry of its 13-entry per-frame sub-state table, so it
-    is a battle-frame link state handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130C98|link_syncStateTickMatchRecord_8130C98'
-    bn6f | grep -v '// symdb:'
+  detail: battle_updateFrame calls this as one entry of its 13-entry per-frame sub-state table, so it is a battle-frame
+    link state handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130C98|link_syncStateTickMatchRecord_8130C98' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls link_dispatchModeHandler_803EAE4, then walks a 0x10-byte record table from sub_81323B0
-    comparing against eLinkState fields (offsets 0x1C and 0x0A). On a full match it adds 2 to [r5,#0x40],
-    adds 1 to [r5,#0x2e], and calls sub_8131824.
+  detail: It calls link_dispatchModeHandler_803EAE4, then walks a 0x10-byte record table from sub_81323B0 comparing
+    against eLinkState fields (offsets 0x1C and 0x0A). On a full match it adds 2 to [r5,#0x40], adds 1 to [r5,#0x2e],
+    and calls sub_8131824.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It also calls camera_copyLinkStateToEnd when the dispatch result has bit 0x10 clear, which fits
-    copying link state for a comparison or handshake step.
+  detail: It also calls camera_copyLinkStateToEnd when the dispatch result has bit 0x10 clear, which fits copying
+    link state for a comparison or handshake step.
 open_questions:
-- The exact meaning of the sync counters at [r5,#0x40] and [r5,#0x2e] and of sub_8131824 is not known
-  from this context.
+- The exact meaning of the sync counters at [r5,#0x40] and [r5,#0x2e] and of sub_8131824 is not known from this
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

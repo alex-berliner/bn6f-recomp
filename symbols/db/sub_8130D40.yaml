@@ -2,27 +2,31 @@ name: sub_8130D40
 address: '0x08130D40'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_stateTickWaitFadeThenMessage_8130D40. Per-frame link state tick that matches
-  a link record with value 0xDB, waits for the screen fade to finish, then starts a message box and moves
-  to the next state.'
+summary: 'Proposed name: link_stateTickWaitFadeThenMessage_8130D40. Per-frame link state tick that matches a link
+  record with value 0xDB, waits for the screen fade to finish, then starts a message box and moves to the next state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateFrame dispatches to this handler from its per-frame sub-state table, the same way
-    as the sibling link handlers.
+  detail: battle_updateFrame dispatches to this handler from its per-frame sub-state table, the same way as the
+    sibling link handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130D40|link_stateTickWaitFadeThenMessage_8130D40'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After the record scan finds a 0xDB entry, it calls IsScreenFadeActive and only proceeds when
-    a fade is running. It then calls chatbox_initMessageState and sets [r5,#2] to 0x18.
+  detail: After the record scan finds a 0xDB entry, it calls IsScreenFadeActive and only proceeds when a fade is
+    running. It then calls chatbox_initMessageState and sets [r5,#2] to 0x18.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Its sibling sub_8130DD0 uses the same 0xDB record check, so this is the variant that shows a
-    message while a fade plays.
+  detail: Its sibling sub_8130DD0 uses the same 0xDB record check, so this is the variant that shows a message while
+    a fade plays.
 open_questions:
 - The meaning of the 0xDB record value and the state 0x18 is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

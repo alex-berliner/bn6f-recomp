@@ -2,23 +2,21 @@ name: sub_81307BC
 address: '0x081307BC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_validateFolderChipLimitsStep_81307BC. Checks the active folder for flagged
-  chips and element chip limits, shows the matching message, then moves the state machine to its next
-  step.'
+summary: 'Proposed name: battle_validateFolderChipLimitsStep_81307BC. Checks the active folder for flagged chips
+  and element chip limits, shows the matching message, then moves the state machine to its next step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls folderHasFlaggedChip. If that returns nothing, it calls petNaviCheckElementChipLimits.
-    Either branch then runs a chatbox script, index 0x3e for the flagged case and 0x3f for the limit case,
-    through chatbox_runScript_803FD9C_on_eTextScript201BA20.
+  detail: It calls folderHasFlaggedChip. If that returns nothing, it calls petNaviCheckElementChipLimits. Either
+    branch then runs a chatbox script, index 0x3e for the flagged case and 0x3f for the limit case, through chatbox_runScript_803FD9C_on_eTextScript201BA20.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On return it saves the byte at [r5,#2] to offset 0x49, sets [r5,#2] to 0x1c, clears [r5,#0xc]
-    and [r5,#3], and returns 1. This is a state transition after the check.
+  detail: On return it saves the byte at [r5,#2] to offset 0x49, sets [r5,#2] to 0x1c, clears [r5,#0xc] and [r5,#3],
+    and returns 1. This is a state transition after the check.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only referrer is a code label inside sub_812FAE4, which fits a step in a sequence that validates
-    folder contents before continuing.
+  detail: The only referrer is a code label inside sub_812FAE4, which fits a step in a sequence that validates folder
+    contents before continuing.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81307BC|battle_validateFolderChipLimitsStep_81307BC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
@@ -27,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

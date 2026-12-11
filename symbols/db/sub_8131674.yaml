@@ -2,22 +2,27 @@ name: sub_8131674
 address: '0x08131674'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_resetCurNaviStatByte0A_8131674. Writes the value 6 to byte offset 0x0A in
-  the current PET navi''s stat block.'
+summary: 'Proposed name: pet_resetCurNaviStatByte0A_8131674. Writes the value 6 to byte offset 0x0A in the current
+  PET navi''s stat block.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls GetCurPETNavi, then SetNaviStats203CCE0Byte with offset 0x0A and value 6.
-    It writes one fixed default-like byte and does nothing else.
+  detail: The function calls GetCurPETNavi, then SetNaviStats203CCE0Byte with offset 0x0A and value 6. It writes
+    one fixed default-like byte and does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: pet_applyStatModsToCurNavi re-initializes the current navi's stat block and then applies overrides.
-    This function is one of two similar fixed-value writes, so it is likely part of that reset.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131674|pet_resetCurNaviStatByte0A_8131674'
-    bn6f | grep -v '// symdb:'
+  detail: pet_applyStatModsToCurNavi re-initializes the current navi's stat block and then applies overrides. This
+    function is one of two similar fixed-value writes, so it is likely part of that reset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131674|pet_resetCurNaviStatByte0A_8131674' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
 - The game meaning of stat byte 0x0A and the value 6 is not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

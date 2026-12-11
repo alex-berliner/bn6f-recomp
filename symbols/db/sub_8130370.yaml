@@ -2,29 +2,33 @@ name: sub_8130370
 address: '0x08130370'
 kind: function
 status: hypothesis
-summary: 'Proposed name: t4_chipFolderTickCursorInput_8130370. Each frame, moves the folder cursor on
-  the chip-select screen from d-pad input, redraws the folder panel, and handles the A and B buttons with
-  a sound effect.'
+summary: 'Proposed name: t4_chipFolderTickCursorInput_8130370. Each frame, moves the folder cursor on the chip-select
+  screen from d-pad input, redraws the folder panel, and handles the A and B buttons with a sound effect.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the held d-pad state and calls a 2D grid cursor mover when the cursor index at offset
-    0xc is nonzero, otherwise a left/right cursor mover. It refreshes the chip-pack buffer when the index
-    changes and then calls battle_drawFolderScreen every frame.
+  detail: Reads the held d-pad state and calls a 2D grid cursor mover when the cursor index at offset 0xc is nonzero,
+    otherwise a left/right cursor mover. It refreshes the chip-pack buffer when the index changes and then calls
+    battle_drawFolderScreen every frame.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Checks B and A with IsButtonPressed. B sets a bit in the state byte at offset 0x1b. A stores
-    a result code in offset 0x26 and plays sound 0x81 or 0x83 through PlaySoundEffect.
+  detail: Checks B and A with IsButtonPressed. B sets a bit in the state byte at offset 0x1b. A stores a result
+    code in offset 0x26 and plays sound 0x81 or 0x83 through PlaySoundEffect.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from the code label loc_812F284 inside sub_812F190, the same routine that runs the folder
-    screen, so the function is part of that screen's input loop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130370|t4_chipFolderTickCursorInput_8130370'
-    bn6f | grep -v '// symdb:'
+  detail: Called from the code label loc_812F284 inside sub_812F190, the same routine that runs the folder screen,
+    so the function is part of that screen's input loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130370|t4_chipFolderTickCursorInput_8130370' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
 open_questions:
-- The meaning of the result codes 4 and 8 written to offset 0x26, and the exact role of the state byte
-  at 0x1b, are not clear from this function alone.
+- The meaning of the result codes 4 and 8 written to offset 0x26, and the exact role of the state byte at 0x1b,
+  are not clear from this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

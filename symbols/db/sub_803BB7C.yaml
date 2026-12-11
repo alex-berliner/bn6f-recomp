@@ -2,8 +2,8 @@ name: sub_803BB7C
 address: '0x0803BB7C'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_setUseCounter_803BB7C. Stores r0 as a 32-bit word at object+0x28
-  (object in r5) and returns. Neighbouring callers describe that field as a use counter.'
+summary: 'Proposed name: battleObject_setUseCounter_803BB7C. Stores r0 as a 32-bit word at object+0x28 (object in
+  r5) and returns. Neighbouring callers describe that field as a use counter.'
 interface: void sub_803BB7C(uint32_t value, void *object);
 details: 'Thin setter wrapper: writes R0 into the 32-bit field at object+0x28 and returns to caller (R5 holds the
   object pointer across the call).
@@ -60,8 +60,8 @@ evidence:
   result: '12 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly is a single str r0, [r5,#0x28] followed by mov pc, lr. The C writes only ST32(object
-    + 0x28, value) and changes nothing else, so the function is a plain field setter.
+  detail: The assembly is a single str r0, [r5,#0x28] followed by mov pc, lr. The C writes only ST32(object + 0x28,
+    value) and changes nothing else, so the function is a plain field setter.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB7C' bn6f | grep -v '// symdb:'
@@ -69,8 +69,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_stepEventScript is described as gating its passes on a use counter at +0x28, which sub_803BB80
-    reads. This function is the writer, so the set in the name fits. The 'use counter' label rests on
-    that probable neighbour description, not on this function's own code.
+    reads. This function is the writer, so the set in the name fits. The 'use counter' label rests on that probable
+    neighbour description, not on this function's own code.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
@@ -96,6 +96,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battles2

@@ -2,28 +2,32 @@ name: sub_8131150
 address: '0x08131150'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_tickChatboxDialogState_8131150. Per-frame tick for the link dialog state:
-  runs the mode handler, counts down a delay, shows or closes the chatbox, and plays a text script when
-  the mode is 4.'
+summary: 'Proposed name: link_tickChatboxDialogState_8131150. Per-frame tick for the link dialog state: runs the
+  mode handler, counts down a delay, shows or closes the chatbox, and plays a text script when the mode is 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateFrame calls this once per frame as one of its sub-state handlers, so it is a frame
-    tick for a substate.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131150|link_tickChatboxDialogState_8131150'
-    bn6f | grep -v '// symdb:'
+  detail: battle_updateFrame calls this once per frame as one of its sub-state handlers, so it is a frame tick for
+    a substate.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131150|link_tickChatboxDialogState_8131150' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls link_dispatchModeHandler_803EAE4 first and branches on the result. It opens a dialog
-    through npc_eventShowDialogState24 in one path and hides the chatbox through chatbox_8040818 in another.
-    The mode byte at [r5,#0x1f] equal to 4 selects a chatbox text script (0x68) in the chatbox path.
+  detail: It calls link_dispatchModeHandler_803EAE4 first and branches on the result. It opens a dialog through
+    npc_eventShowDialogState24 in one path and hides the chatbox through chatbox_8040818 in another. The mode byte
+    at [r5,#0x1f] equal to 4 selects a chatbox text script (0x68) in the chatbox path.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements a 16-bit delay counter at [r5,#0x28] and returns early while it is non-zero, which
-    fits a timed dialog step.
+  detail: It decrements a 16-bit delay counter at [r5,#0x28] and returns early while it is non-zero, which fits
+    a timed dialog step.
 open_questions:
 - The exact meaning of the mode values and the 0x68 script index is not established by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

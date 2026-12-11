@@ -2,18 +2,18 @@ name: sub_8131480
 address: '0x08131480'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_stepAnimAndQueueOam_8131480. Queues one sprite OAM entry for a battle
-  object from its animation table row, and advances the animation table when the frame counter runs out.'
+summary: 'Proposed name: battleObject_stepAnimAndQueueOam_8131480. Queues one sprite OAM entry for a battle object
+  from its animation table row, and advances the animation table when the frame counter runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls battleObject_queueOamFromTableRow_811FAF4 to queue a sprite entry, then reads
-    the high nibble of a state byte. When that nibble reaches zero, it calls battleObject_advanceAnimTableBy0xFF_8120CC8
+  detail: The function calls battleObject_queueOamFromTableRow_811FAF4 to queue a sprite entry, then reads the high
+    nibble of a state byte. When that nibble reaches zero, it calls battleObject_advanceAnimTableBy0xFF_8120CC8
     on dword_8129180 and writes the next index back.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8131458, which is unnamed, so the calling context is only partly
-    known. The callees still agree on an animation step that queues OAM.
+  detail: Its only listed caller is sub_8131458, which is unnamed, so the calling context is only partly known.
+    The callees still agree on an animation step that queues OAM.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131480|battleObject_stepAnimAndQueueOam_8131480'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

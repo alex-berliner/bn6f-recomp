@@ -2,9 +2,8 @@ name: sub_8130864
 address: '0x08130864'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_resetOrStartWaitTimer_8130864. Picks a link step by a jump offset: resets
-  the link hardware or starts a 50-frame wait timer, then sets the link sub-state to 0x1C and clears two
-  state bytes.'
+summary: 'Proposed name: link_resetOrStartWaitTimer_8130864. Picks a link step by a jump offset: resets the link
+  hardware or starts a 50-frame wait timer, then sets the link sub-state to 0x1C and clears two state bytes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,13 +11,18 @@ evidence:
     and a nonzero result calls battle_initWaitTimer.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is loc_812F1E2 inside sub_812F190, a link-related routine, and the callees
-    are all link or timer helpers. The name fits a link-side state transition that either resets or waits.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130864|link_resetOrStartWaitTimer_8130864'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is loc_812F1E2 inside sub_812F190, a link-related routine, and the callees are
+    all link or timer helpers. The name fits a link-side state transition that either resets or waits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130864|link_resetOrStartWaitTimer_8130864' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
 open_questions:
 - The exact meaning of the jump offset value and of state 0x1C is not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_81316D4
 address: '0x081316D4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_setNaviStatByte1Value_81316D4. Sets stat byte 1 of navi slot 0 to 1 or 2,
-  depending on which entry point is used.'
+summary: 'Proposed name: pet_setNaviStatByte1Value_81316D4. Sets stat byte 1 of navi slot 0 to 1 or 2, depending
+  on which entry point is used.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The entry at sub_81316D4 sets r2 to 1 and falls into loc_81316E0. The loc_81316DA entry sets
-    r2 to 2. Both then call SetNaviStats203CCE0Byte with r0 set to 0 and r1 set to 1.
+  detail: The entry at sub_81316D4 sets r2 to 1 and falls into loc_81316E0. The loc_81316DA entry sets r2 to 2.
+    Both then call SetNaviStats203CCE0Byte with r0 set to 0 and r1 set to 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: pet_applyStatModsToCurNavi calls this function as part of its stat setup, which fits a small
-    fixed stat write.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81316D4|pet_setNaviStatByte1Value_81316D4'
-    bn6f | grep -v '// symdb:'
+  detail: pet_applyStatModsToCurNavi calls this function as part of its stat setup, which fits a small fixed stat
+    write.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81316D4|pet_setNaviStatByte1Value_81316D4' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
 - It is unclear what byte 1 means, and what the 1 and 2 values represent in the game.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

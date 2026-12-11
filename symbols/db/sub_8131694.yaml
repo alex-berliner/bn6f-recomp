@@ -2,22 +2,27 @@ name: sub_8131694
 address: '0x08131694'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_resetCurNaviStatByte07_8131694. Writes the value 0x3B to byte offset 0x07
-  in the current PET navi''s stat block.'
+summary: 'Proposed name: pet_resetCurNaviStatByte07_8131694. Writes the value 0x3B to byte offset 0x07 in the current
+  PET navi''s stat block.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls GetCurPETNavi, then SetNaviStats203CCE0Byte with offset 0x07 and value 0x3B.
-    It has the same shape as sub_8131674 but uses a different offset and value.
+  detail: The function calls GetCurPETNavi, then SetNaviStats203CCE0Byte with offset 0x07 and value 0x3B. It has
+    the same shape as sub_8131674 but uses a different offset and value.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: pet_applyStatModsToCurNavi re-initializes the navi stat block, and this function is one of the
-    fixed writes made in that same caller.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131694|pet_resetCurNaviStatByte07_8131694'
-    bn6f | grep -v '// symdb:'
+  detail: pet_applyStatModsToCurNavi re-initializes the navi stat block, and this function is one of the fixed writes
+    made in that same caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131694|pet_resetCurNaviStatByte07_8131694' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
 - The game meaning of stat byte 0x07 and the value 0x3B is not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
