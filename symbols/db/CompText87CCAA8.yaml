@@ -1,0 +1,29 @@
+name: CompText87CCAA8
+address: '0x087CCAA8'
+kind: data
+status: probable
+summary: A compressed text script, stored as an incbin of a .s.lz file under data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an incbin of data/textscript/compressed/CompText87CCAA8.s.lz, so the name's
+    CompText prefix matches the file path. The label itself is about 0 bytes because the content lives
+    in the external compressed file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87CCAA8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87CCAA8:: / .incbin "data/textscript/compressed/CompText87CCAA8.s.lz"
+    / CompText87CCC70:: / .incbin "data/textscript/compressed/CompText87CCC70.s.lz" / CompText87CCE34::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only reference is in the surrounding block of incbins of other compressed text scripts (CompText87CC9B0,
+    CompText87CCC70), which supports that this is one entry in a sequence of text scripts.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CCAA8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CCAA8.s;
+    referenced from CompText87CCAA8'
+open_questions:
+- The decompressed content was not shown, so the actual text is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

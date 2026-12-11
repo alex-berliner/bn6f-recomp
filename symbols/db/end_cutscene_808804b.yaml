@@ -1,0 +1,29 @@
+name: end_cutscene_808804b
+address: '0x0808804A'
+kind: data
+status: hypothesis
+summary: A single zero byte, probably a terminator or padding byte right after the cutscene script block
+  ending at cutscenescript_8087FF0 or cutscenescript_8088043.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is one .byte 0x00. It sits between two cutscenescript labels, which fits a script terminator,
+    but the byte alone does not show that it ends a cutscene script.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^end_cutscene_808804b::?' bn6f/data/dat22.s
+  result: 'definition and first lines: end_cutscene_808804b: / .byte 0x00 /  / ccs_808804C: / ccs_simple_scroll
+    hword1=0x0078 hword3=0x0100 hword5=0x0000 '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_cutscene_808804b: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscene_808804b' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- No references exist, so it is unknown whether the zero byte is a real end marker read by a script engine
+  or just padding.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

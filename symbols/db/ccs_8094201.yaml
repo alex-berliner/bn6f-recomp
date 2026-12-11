@@ -1,0 +1,27 @@
+name: ccs_8094201
+address: '0x08094200'
+kind: data
+status: probable
+summary: A cutscene camera script with two simple scroll steps.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is two ccs_simple_scroll entries followed by ccs_end, so it is a short camera scroll
+    script.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^ccs_8094201::?' bn6f/data/dat26.s
+  result: 'definition and first lines: ccs_8094201: / ccs_simple_scroll hword1=0x004A hword3=0x0000 hword5=0x0100  /
+    ccs_simple_scroll hword1=0x00DC hword3=0xFF00 hword5=0x0100  / ccs_end / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8094214 runs it with cs_run_cutscene_camera_script after a cs_wait_chatbox, then
+    waits on cs_wait_camera_script, so it is used as a camera script in a dialogue part of the cutscene.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8094201' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8094214'
+open_questions:
+- The reported size is about 0 bytes, so the size figure does not confirm the body length.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: CompText87AB96C
+address: '0x087AB96C'
+kind: data
+status: probable
+summary: A compressed (.lz) text archive that a Seaside Town cutscene decompresses and shows.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText87AB96C.s.lz, so the
+    data is a compressed file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87AB96C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87AB96C:: / .incbin "data/textscript/compressed/CompText87AB96C.s.lz"
+    / CompText87ABEAC:: / .incbin "data/textscript/compressed/CompText87ABEAC.s.lz" / CompText87ABF88::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: byte_8084F10 calls cs_decomp_text_archive with ptr1=CompText87AB96C + COMPRESSED_PTR_FLAG, so
+    the game decompresses this label as a text archive. The 'cutscene script bytecode' note in the reference
+    belongs to byte_8084F10 itself, not to this label.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87AB96C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat21.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87AB96C.s;
+    referenced from CompText87AB96C, byte_8084F10'
+open_questions:
+- The decompressed text itself was not inspected. The reported size of about 0 bytes looks like a tool
+  artifact, not the real file size.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: comp_86D6618
+address: '0x086D6618'
+kind: data
+status: probable
+summary: LZ77-compressed background data blob (header byte 0x10, about 324 bytes) decompressed for the
+  eReader scene background layers.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The first word 0x00014410 has low byte 0x10 and a 24-bit size of 0x0144, matching the LZ77 header.
+    The rest is a compressed stream.
+  refs:
+  - bn6f/data/dat38_74.s
+  reproduce: grep -n -A8 -E '^comp_86D6618::?' bn6f/data/dat38_74.s
+  result: 'definition and first lines: comp_86D6618:: / .word 0x00014410, 0x01440000, 0x22222200, 0x33320022,
+    0x2232 / .word 0x32550155, 0x32777753, 0x0003C052, 0x22777751, 0x5599 / .word 0x1F109999, 0x57777722,
+    0x0300A223, 0x9903D021, 0x5F00 / .word 0x1B10FD99, 0x01F04310, 0x43000180, 0x00230300, 0x4F10'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: e_renderBgTilemapLayers references comp_86D6618 with COMPRESSED_PTR_FLAG and the decompression
+    buffer, so the data is decompressed before the background layers are built.
+  refs:
+  - bn6f/data/dat38_74.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D6618' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_74.s; referenced from e_renderBgTilemapLayers'
+open_questions:
+- Whether the decompressed result is tile graphics or tilemap entries is not fully shown; the use mentions
+  tilemap entries.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

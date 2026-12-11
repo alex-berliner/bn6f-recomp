@@ -1,0 +1,29 @@
+name: cutscenescript_808D3B5
+address: '0x0808D3B4'
+kind: data
+status: probable
+summary: The second part of a cutscene, reached by the skip path. It restores the player, sets flags and
+  ends the cutscene.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_ cutscene macros, including cs_set_screen_fade, cs_make_ow_player_visible and
+    cs_set_event_flag, so it is a cutscene script.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^cutscenescript_808D3B5::?' bn6f/data/dat24.s
+  result: 'definition and first lines: cutscenescript_808D3B5: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_write_gamestate_byte byte1=0x06 byte2=0x41'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808D3F3 jumps to this label with cs_jump, so it is a cutscene script branch that
+    the skip script enters.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808D3B5' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808D3F3'
+open_questions:
+- About 7 definition lines were truncated, so the tail of the body is not checked.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

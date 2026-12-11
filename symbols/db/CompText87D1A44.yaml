@@ -1,0 +1,30 @@
+name: CompText87D1A44
+address: '0x087D1A44'
+kind: data
+status: probable
+summary: A compressed text archive, stored as an included .s.lz file and decompressed at run time by a
+  cutscene command.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of data/textscript/compressed/CompText87D1A44.s.lz, so the bytes
+    are a compressed text file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87D1A44::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87D1A44:: / .incbin "data/textscript/compressed/CompText87D1A44.s.lz"
+    / CompText87D1CFC:: / .incbin "data/textscript/compressed/CompText87D1CFC.s.lz" / CompText87D1D40::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8094EBC passes this label to cs_decomp_text_archive with COMPRESSED_PTR_FLAG,
+    followed by a pause and a camera script, which fits showing text in a cutscene.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D1A44' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat27.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87D1A44.s;
+    referenced from CompText87D1A44, cutscenescript_8094EBC'
+open_questions:
+- The decompressed text itself was not inspected, and the .lz format is inferred from the file suffix
+  and the cs_decomp_text_archive argument.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

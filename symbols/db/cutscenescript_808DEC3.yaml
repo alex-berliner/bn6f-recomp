@@ -2,13 +2,14 @@ name: cutscenescript_808DEC3
 address: '0x0808DEC2'
 kind: data
 status: hypothesis
-summary: A looping cutscene script that repeatedly plays a camera shake and a sound, then pauses and jumps
-  back to itself.
+summary: A looping cutscene process that plays sound effect 0xE3, camera-shakes, pauses, and jumps back
+  to itself, with end macros after the jump.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made of cs_do_camera_shake, cs_play_sound, cs_pause and a cs_jump back to its own
-    start, followed by map-reload end macros, which is cutscene script data.
+  detail: The body is cs_do_camera_shake, cs_play_sound, cs_pause, and a cs_jump to its own start, so
+    it is a repeating cutscene script. The name fits as a cutscene script, but the body is a loop rather
+    than a plain script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808DEC3::?' bn6f/data/dat24.s
@@ -16,14 +17,18 @@ evidence:
     byte3=0x00 / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_808DEC3'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The cutscene block byte_808DD60 passes this label as ptr2 of cs_spawn_cutscene_process, so it
-    runs as a spawned cutscene process.
+  detail: byte_808DD60 spawns it as a cutscene process with cs_spawn_cutscene_process and kills it later
+    with cs_kill_cutscene_process. This shows it runs as a separate process that is started and stopped,
+    which fits a cutscene process rather than a one-shot script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808DEC3' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 1 files: bn6f/data/dat24.s; referenced from byte_808DD60, cutscenescript_808DEC3'
 open_questions:
-- 'Whether the name fits: the check said yes.'
+- 'Whether the name fits: the check said partly.'
+- The name does not show that it is a shake or sound loop process. The other sibling, cutsceneQuakeLoopProcess_808DEB4,
+  suggests that this one is part of a quake effect, but the context does not show the sound's identity
+  or the purpose of the shake.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

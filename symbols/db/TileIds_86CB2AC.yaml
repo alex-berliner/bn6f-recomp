@@ -1,0 +1,30 @@
+name: TileIds_86CB2AC
+address: '0x086CB2AC'
+kind: data
+status: hypothesis
+summary: One 36-byte row of 16-bit GBA tilemap entries for the navi-select background, with a tile number
+  in each low byte and a constant 0xF2 high byte.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The bytes form 18 little-endian halfwords such as 0xF29A and 0xF2CA. The constant 0xF2 high
+    byte points to tilemap entries with attribute bits, not bare tile IDs.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -n -A8 -E '^TileIds_86CB2AC::?' bn6f/data/dat38_70.s
+  result: 'definition and first lines: TileIds_86CB2AC:: / .byte 0x9A, 0xF2, 0xCA, 0xF2, 0xCB, 0xF2, 0xCC,
+    0xF2, 0xCD / .byte 0xF2, 0xA1, 0xF2, 0xA1, 0xF2, 0xA1, 0xF2, 0xA2, 0xF2 / .byte 0xA3, 0xF2, 0xCE,
+    0xF2, 0xCF, 0xF2, 0xD0, 0xF2, 0xD1 / .byte 0xF2, 0xAA, 0xF2, 0xAA, 0xF2, 0xAA, 0xF2, 0xAB, 0xF2'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CopyBackgroundTiles_onNaviSelect_811F54C includes this label in its row-pointer table and draws
+    it as one of the rows that scroll through the view.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TileIds_86CB2AC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_70.s; referenced from CopyBackgroundTiles_onNaviSelect_811F54C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- What the 0xF2 high byte encodes, and the real row width of the tilemap.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

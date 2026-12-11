@@ -1,0 +1,29 @@
+name: comp_86DC418
+address: '0x086DC418'
+kind: data
+status: probable
+summary: A 256-byte GBA LZ77-compressed block, decompressed as background tile data for a screens3 menu.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'The first word is 0x0004B410, so its bytes are 10 B4 04 00. That is a GBA LZ77 header: type
+    byte 0x10 with a size of 0x04B4.'
+  refs:
+  - bn6f/data/dat38_80.s
+  reproduce: grep -n -A8 -E '^comp_86DC418::?' bn6f/data/dat38_80.s
+  result: 'definition and first lines: comp_86DC418:: / .word 0x0004B410, 0x04B40004, 0x01000200, 0x07040006,
+    0x0900 / .word 0x308C1720, 0x0B000A01, 0x016001F0, 0x12040011, 0x1400 / .word 0x1600151D, 0xF0170037,
+    0x1C010001, 0x01F001F0, 0x4099 / .word 0x3BF03BF0, 0xF00D0026, 0xF03BF039, 0x7B011001, 0xF039'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: screens3_loadBackgroundTiles references it as comp_86DC418 + COMPRESSED_PTR_FLAG and decompresses
+    it through eDecompBuffer2013A00 before copying a 30x20 background tilemap into BG tile block 1.
+  refs:
+  - bn6f/data/dat38_80.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86DC418' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_80.s; referenced from screens3_loadBackgroundTiles'
+open_questions:
+- The block ends with the word 0x00000033, which does not look like LZ77 stream data. It is unclear whether
+  it is padding or part of a following structure.
+sources:
+- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)

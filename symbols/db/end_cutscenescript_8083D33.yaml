@@ -1,0 +1,38 @@
+name: end_cutscenescript_8083D33
+address: '0x08083D32'
+kind: data
+status: hypothesis
+summary: Zero-size end marker after a cutscene-script-style block, placed before a proposed Thumb local
+  subroutine.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only '.balign 4, 0' with no bytes and no references. The next line is 'thumb_local_start',
+    so the label sits at the boundary between data and code rather than inside a script body.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_8083D33::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_cutscenescript_8083D33: / .balign 4, 0 /  / // symdb: Proposed
+    name: cutsceneNavi_setScenarioState5A_808 / // symdb: hypothesis; evidence and how to reproduce it:
+    reco'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The neighbours are byte_8083CF2 and CutsceneScriptNaviAffectedByMapAction_8083D04 before it,
+    and sub_8083D34 and sub_8083D44 after it. The symdb note proposes a Navi state function at 8083D34,
+    which suggests the 'end' of a cutscene-script-like table, but the note is only a hypothesis.
+  refs:
+  - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_cutscenescript_8083D33: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8083D33' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the preceding CutsceneScriptNaviAffectedByMapAction data really ends here, and whether the proposed
+  function at 8083D34 is correct.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

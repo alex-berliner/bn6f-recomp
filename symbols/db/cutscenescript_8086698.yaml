@@ -1,0 +1,30 @@
+name: cutscenescript_8086698
+address: '0x08086698'
+kind: data
+status: probable
+summary: 'A cutscene script made of cs_ macros: player lock, pause, screen fade, text decompression, a
+  native call and a chain of cs_jump_if_var_equal branches.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a list of cs_lock_player_for_non_npc_dialogue_809e0b0, cs_pause, cs_set_screen_fade,
+    cs_decomp_text_archive and cs_jump_if_var_equal macros. These are cutscene script commands, which
+    matches the name.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8086698::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_8086698: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x01 / cs_disable_cutscene_skip_script'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of cutscenescript_8086698: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8086698' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- No using function is shown, so how the script is entered is unknown. The jump targets are cutscenescript_
+  labels and byte_ labels, which fits a script with several branches.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

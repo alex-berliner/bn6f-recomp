@@ -1,0 +1,27 @@
+name: end_ccs_8090F31
+address: '0x08090F30'
+kind: data
+status: hypothesis
+summary: Named end_ccs_8090F31; the check found no support for the name. Three zero bytes between cutsceneCamScrollScriptTwoStep_8090F1E
+  and cutscenescript_8090F34, with no macros or references in the context.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only three 0x00 bytes. Nothing in it shows a cutscene script end rather than
+    padding.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^end_ccs_8090F31::?' bn6f/data/dat25.s
+  result: 'definition and first lines: end_ccs_8090F31: / .byte 0x00 / .byte 0x00 / .byte 0x00 / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: There are no reference lines, so no using function shows how this location is read.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8090F31' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Does cutsceneCamScrollScriptTwoStep_8090F1E end here, or are these three bytes padding before cutscenescript_8090F34?
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

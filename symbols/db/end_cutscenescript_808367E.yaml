@@ -1,0 +1,29 @@
+name: end_cutscenescript_808367E
+address: '0x0808367E'
+kind: data
+status: hypothesis
+summary: Named end_cutscenescript_808367E; the check found no support for the name. Zero-byte alignment
+  label with no data, placed between cutscene script labels.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only a 4-byte alignment directive, the size is 0 bytes, and there are no references.
+    Nothing in the label or its uses shows it ends a cutscene script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_808367E::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_cutscenescript_808367E: / .balign 4, 0 /  / ccs_8083680: /
+    ccs_set_camera_pos hword1=0xEB20 hword3=0xFB00 hword5=0x0000'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_cutscenescript_808367E: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808367E' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether this label marks the end of the preceding cutscene script or is only an address marker.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

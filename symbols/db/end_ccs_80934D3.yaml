@@ -1,0 +1,29 @@
+name: end_ccs_80934D3
+address: '0x080934D2'
+kind: data
+status: hypothesis
+summary: A single zero byte, most likely the terminator or padding after the preceding script data.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is one 0x00 byte. It holds no script macros, so the cutscene-script part of the name
+    cannot be checked from the body.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^end_ccs_80934D3::?' bn6f/data/dat26.s
+  result: 'definition and first lines: end_ccs_80934D3: / .byte 0x00 / cutscenescript_80934D4: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No references are listed. The following label cutscenescript_80934D4 is named as a script, which
+    supports an end marker here, but the preceding bytes are only labelled byte_80934C1 and byte_80934CB.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_80934D3' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat26.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the bytes before this label really are a cutscene script, since the neighbours before it are
+  generic byte labels.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

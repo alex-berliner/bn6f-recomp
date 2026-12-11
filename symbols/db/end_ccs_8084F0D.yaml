@@ -1,0 +1,35 @@
+name: end_ccs_8084F0D
+address: '0x08084F0C'
+kind: data
+status: hypothesis
+summary: Three zero bytes that close a block following cutsceneCameraSetPosScript_8084EFD, probably the
+  end of a cutscene script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is three 0x00 bytes, consistent with a terminator. The preceding label cutsceneCameraSetPosScript_8084EFD
+    suggests a cutscene context.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_8084F0D::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_8084F0D: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb:
+    Unidentified data: Cutscene script bytecode for a '
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The symdb note calling it Seaside Town cutscene bytecode is marked as a hypothesis and is not
+    shown by the definition itself.
+  refs:
+  - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8084F0D: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8084F0D' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The Seaside Town attribution is unverified, and no reference confirms the block is read as a script
+  end.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

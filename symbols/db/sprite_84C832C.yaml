@@ -1,0 +1,31 @@
+name: sprite_84C832C
+address: '0x084C832C'
+kind: data
+status: probable
+summary: Raw sprite data block for an obj sprite, reached by a plain (uncompressed) pointer in the obj
+  sprite pointer table.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: objSpritePtrs lists it as a plain word pointer at index 0x55, not with COMPRESSED_PTR_FLAG,
+    so it is stored directly as sprite data and not as a compressed block.
+  refs:
+  - bn6f/data/dat38_54.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84C832C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_54.s; referenced from objSpritePtrs'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a list of raw .byte values, not macros. It starts with a small header value and
+    then repeats 4-byte little-endian words, which fits a sprite table layout.
+  refs:
+  - bn6f/data/dat38_54.s
+  reproduce: grep -n -A8 -E '^sprite_84C832C::?' bn6f/data/dat38_54.s
+  result: 'definition and first lines: sprite_84C832C:: / .byte 0x16, 0x0, 0x1, 0x8, 0x20, 0x0, 0x0, 0x0,
+    0x70, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0x10, 0x1, 0x0, 0x0, 0x60, 0x1, 0x0, 0x / .byte 0x0, 0x0, 0x88,
+    0x1, 0x0, 0x0, 0x9C, 0x1, 0x0, 0x0, 0x / .byte 0x0, 0x38, 0x7, 0x0, 0x0, 0x9C, 0x7, 0x0, 0x0, 0x8C,
+    0'
+open_questions:
+- The exact sprite format is not shown. The body does not reveal the frame or part layout, so the name
+  is right only at the category level.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

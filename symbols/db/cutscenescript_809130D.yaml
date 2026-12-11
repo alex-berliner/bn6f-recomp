@@ -1,0 +1,29 @@
+name: cutscenescript_809130D
+address: '0x0809130C'
+kind: data
+status: probable
+summary: A cutscene script of cs_ commands that fades the screen, sets event flags, moves and shows the
+  overworld player, and adds mail entries.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a sequence of cs_ cutscene commands such as cs_set_screen_fade, cs_set_event_flag,
+    cs_ow_player_coord_special, and cs_add_mail_range, which matches the cutscenescript_ name.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^cutscenescript_809130D::?' bn6f/data/dat25.s
+  result: 'definition and first lines: cutscenescript_809130D: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_128'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8091353 uses cs_jump with destination1=cutscenescript_809130D, so this label
+    is the jump target of the skip script and is run as a cutscene script.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_809130D' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8091353'
+open_questions:
+- The body is cut off after 6 more lines, so it is not confirmed where the script ends.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

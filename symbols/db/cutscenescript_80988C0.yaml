@@ -1,0 +1,28 @@
+name: cutscenescript_80988C0
+address: '0x080988C0'
+kind: data
+status: probable
+summary: A short cutscene script that clears EVENT_171E, used as the jump target from the jack-in cutscene.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a single cs_clear_event_flag macro, which is cutscene script content.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_80988C0::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_80988C0: / cs_clear_event_flag byte1=0xFF event16_2=EVENT_171E
+    /  / // symdb: Proposed name: cutsceneRestoreNpcsAndUnlock_80988C / // symdb: probable; evidence and
+    how to reproduce it: recomp'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8098859 jumps here with cs_jump_if_flag_set on EVENT_171E, so this label is run
+    as a script step of the cutscene.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80988C0' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8098859'
+open_questions:
+- The reported size is 0 bytes, so the body length is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

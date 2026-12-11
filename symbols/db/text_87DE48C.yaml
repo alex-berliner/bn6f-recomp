@@ -1,0 +1,26 @@
+name: text_87DE48C
+address: '0x087DE48C'
+kind: data
+status: probable
+summary: A text script, taken from its single include TextScript87DE48C.s.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .include of data/textscript/TextScript87DE48C.s, which is a text
+    script file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^text_87DE48C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: text_87DE48C: / .include "data/textscript/TextScript87DE48C.s"
+    /  / sprite_87E069C:: / .byte 0xA, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of text_87DE48C: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_87DE48C' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_87.s; line 1 is the definition'
+open_questions:
+- The included file contents and any readers are not shown. There are no references in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

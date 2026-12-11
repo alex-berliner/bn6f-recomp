@@ -1,0 +1,29 @@
+name: CompText87C6028
+address: '0x087C6028'
+kind: data
+status: probable
+summary: A compressed (LZ) text archive, included from a .lz file and decompressed as text by a cutscene
+  script.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8091470 calls cs_decomp_text_archive with CompText87C6028 as ptr1 plus COMPRESSED_PTR_FLAG,
+    after a screen fade and before spawning NPC objects.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87C6028' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat25.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87C6028.s;
+    referenced from CompText87C6028, cutscenescript_8091470'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87C6028.s.lz, so the
+    body is compressed data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87C6028::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87C6028:: / .incbin "data/textscript/compressed/CompText87C6028.s.lz"
+    / CompText87C6940:: / .incbin "data/textscript/compressed/CompText87C6940.s.lz" / CompText87C6DDC::'
+open_questions:
+- The decompressed text itself was not inspected.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,32 @@
+name: CompText87EE5B0
+address: '0x087EE5B0'
+kind: data
+status: hypothesis
+summary: Named CompText87EE5B0; the check found no support for the name. Compressed 4bpp tile graphics
+  for the Request BBS board, not text.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of a compressed blob, and the symdb note proposes reqBBSBoardTiles_87EF5A4
+    with 640 bytes of 4bpp tile data. The name's CompText prefix does not match that note.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^CompText87EE5B0::?' bn6f/data/dat38_92.s
+  result: 'definition and first lines: CompText87EE5B0:: / .incbin "data/textscript/compressed/CompText87EE5B0.s.lz"
+    / // symdb: Proposed name: reqBBSBoardTiles_87EF5A4. Tile grap / // symdb: probable; evidence and
+    how to reproduce it: recomp / reqBBSBoardTiles_87EF5A4::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reqBBS_drawRequestBBS copies a 12 by 2 block of background tiles from a tile list that includes
+    this label. The data is used as a tile source, not as a text script.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87EE5B0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s, bn6f/data/textscript/compressed/CompText87EE5B0.s;
+    referenced from CompText87EE5B0, reqBBS_drawRequestBBS'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether the decompressed bytes are tile data, as the symdb note says. The compressed blob itself is
+  not shown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

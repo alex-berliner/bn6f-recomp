@@ -1,0 +1,28 @@
+name: CompText87BA81C
+address: '0x087BA81C'
+kind: data
+status: probable
+summary: An LZ-compressed text archive, included verbatim from its .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87BA81C.s.lz, so the
+    data is a compressed file under the textscript path.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87BA81C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87BA81C:: / .incbin "data/textscript/compressed/CompText87BA81C.s.lz"
+    / CompText87BAD5C:: / .incbin "data/textscript/compressed/CompText87BAD5C.s.lz" / CompText87BB08C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808B8B0 runs cs_decomp_text_archive with ptr1 set to this label plus COMPRESSED_PTR_FLAG,
+    so the cutscene decompresses it as a text archive before showing dialogue.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87BA81C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat23.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87BA81C.s;
+    referenced from CompText87BA81C, cutscenescript_808B8B0'
+open_questions:
+- The decompressed contents are not shown, so the exact archive format is not confirmed here.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

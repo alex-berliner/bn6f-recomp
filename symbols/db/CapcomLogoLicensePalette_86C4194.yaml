@@ -1,0 +1,27 @@
+name: CapcomLogoLicensePalette_86C4194
+address: '0x086C4194'
+kind: data
+status: probable
+summary: A 16-colour BGR555 palette (32 bytes) for the Capcom logo and license message.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: logoScreen_loadLogoTiles_803D2B8 copies this label to palette_3001980 with a size of 0x20. The
+    caller's comment notes that changing the size to 0x05 gives the license message a red shadow, which
+    fits palette colour entries.
+  refs:
+  - bn6f/data/dat38_62.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CapcomLogoLicensePalette_86C4194' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_62.s; referenced from logoScreen_loadLogoTiles_803D2B8'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is 16 halfwords, with 0x0000 entries and a few non-zero 15-bit colour values such as
+    0x77bd and 0x294a. That is the layout of a BGR555 palette.
+  refs:
+  - bn6f/data/dat38_62.s
+  reproduce: grep -n -A8 -E '^CapcomLogoLicensePalette_86C4194::?' bn6f/data/dat38_62.s
+  result: 'definition and first lines: CapcomLogoLicensePalette_86C4194:: / .hword 0x0000 / .hword 0x77bd
+    / .hword 0x4631 / .hword 0x294a'
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

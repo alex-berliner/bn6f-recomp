@@ -1,0 +1,25 @@
+name: ccs_8091750
+address: '0x08091750'
+kind: data
+status: probable
+summary: 'A camera cutscene script: a short list of ccs_simple_scroll steps ending in ccs_end.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is two ccs_simple_scroll entries with camera offsets and scroll values, followed by
+    ccs_end. That is the camera-script format, which matches the ccs prefix.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^ccs_8091750::?' bn6f/data/dat25.s
+  result: 'definition and first lines: ccs_8091750: / ccs_simple_scroll hword1=0x0030 hword3=0x0000 hword5=0xFF80  /
+    ccs_simple_scroll hword1=0x0050 hword3=0xFFC0 hword5=0xFFC0  / ccs_end / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8091778 passes it to cs_run_cutscene_camera_script, then waits with cs_wait_camera_script.
+    So the data is run as a camera script.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8091750' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8091778'
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

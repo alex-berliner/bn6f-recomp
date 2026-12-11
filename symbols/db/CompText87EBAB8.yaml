@@ -1,0 +1,29 @@
+name: CompText87EBAB8
+address: '0x087EBAB8'
+kind: data
+status: hypothesis
+summary: An LZ-compressed blob from the textscript folder, stored in a run of five sibling blobs.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a plain .incbin of data/textscript/compressed/CompText87EBAB8.s.lz, so the
+    data is compressed. The folder name suggests text, but the decompressed content is not shown.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^CompText87EBAB8::?' bn6f/data/dat38_92.s
+  result: 'definition and first lines: CompText87EBAB8:: / .incbin "data/textscript/compressed/CompText87EBAB8.s.lz"
+    / CompText87EBDDC:: / .incbin "data/textscript/compressed/CompText87EBDDC.s.lz" / CompText87ECF34::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_813DBC0 only has this label as one .word in a five-entry pointer list. Its stated role is
+    to write a BRE5 tag block, so it does not show that the data is text.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87EBAB8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm37_0.s, bn6f/data/dat38_92.s, bn6f/data/textscript/compressed/CompText87EBAB8.s;
+    referenced from CompText87EBAB8, sub_813DBC0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- What the decompressed data contains, and which code reads it as text.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

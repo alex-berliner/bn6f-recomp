@@ -1,15 +1,14 @@
 name: cutscenescript_808E25E
 address: '0x0808E25E'
 kind: data
-status: hypothesis
-summary: Cutscene script of cs_ commands that spawns objects, places and shows the overworld player, plays
-  music, fades and unlocks control. Other code jumps to it when a flag check fails.
+status: probable
+summary: A cutscene script that spawns map objects, moves the overworld player, plays music and fades
+  the screen, and is the fallback target when an event flag check fails.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made only of cutscene-script macros (cs_spawn_ow_npc_objects_from_map, cs_ow_player_coord_special,
-    cs_play_music, cs_set_screen_fade, cs_unlock_player_after_non_npc_dialogue_809e122 and others), which
-    is what a cutscene script contains.
+  detail: The body is a run of cutscene macros (cs_spawn_ow_npc_objects_from_map, cs_set_screen_fade,
+    cs_play_music, cs_ow_player_coord_special and others), so it is a cutscene script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808E25E::?' bn6f/data/dat24.s
@@ -17,15 +16,14 @@ evidence:
     / cs_chatbox_cmd_8037a70 / cs_ow_player_sprite_special_with_arg byte1=0x04 byte2=0xFF b'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: byte_808E22D uses cs_jump_if_flag_clear with destination4=cutscenescript_808E25E after checks
-    on EVENT_A1C, A1E and A20, so this script is a jump target from the cutscene flow.
+  detail: byte_808E22D uses it as the destination4 of several cs_jump_if_flag_clear commands on EVENT_A1C,
+    A1E and A20, so it is a branch target inside a cutscene script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E25E' bn6f | grep -v '//
     symdb:'
   result: '5 lines in 1 files: bn6f/data/dat24.s; referenced from byte_808E22D'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- The exact story beat that this script plays out is not shown in the context.
+- The reported size is 0 bytes and the listing is truncated, so the full command list is not visible.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

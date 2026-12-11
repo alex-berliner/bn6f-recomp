@@ -1,0 +1,31 @@
+name: TextScriptNetworkEnterFolderName0
+address: '0x087F2808'
+kind: data
+status: probable
+summary: A text archive of network-related text scripts, the sibling of Name1, with text_archive_start
+  and def_text_script entries.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body uses text_archive_start and def_text_script macros, the same archive layout as the
+    Name1 label. The name matches that layout.
+  refs:
+  - bn6f/data/textscript/TextScriptNetworkEnterFolderName0.s
+  reproduce: grep -n -A8 -E '^TextScriptNetworkEnterFolderName0::?' bn6f/data/textscript/TextScriptNetworkEnterFolderName0.s
+  result: 'definition and first lines: TextScriptNetworkEnterFolderName0:: / text_archive_start /  / def_text_script
+    TextScriptNetworkEnterFolderName0_unk0 / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_dispatchNetworkScript_803BB2C selects this label from TextScriptNetworkEnterFolderNamePtrs
+    as the first entry, so it is run as a network chatbox script.
+  refs:
+  - bn6f/data/textscript/TextScriptNetworkEnterFolderName0.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNetworkEnterFolderName0' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_96.s, bn6f/data/textscript/TextScriptNetworkEnterFolderName0.s;
+    referenced from TextScriptNetworkEnterFolderName0_inc, chatbox_dispatchNetworkScript_803BB2C'
+open_questions:
+- Entries are placeholder unk names, so the exact text content is not shown. The meaning of the folder
+  name part comes from the label name.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

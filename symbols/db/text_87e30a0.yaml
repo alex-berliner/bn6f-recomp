@@ -1,0 +1,27 @@
+name: text_87e30a0
+address: '0x087E30A0'
+kind: data
+status: hypothesis
+summary: A text script for the Groundman minigame, included from TextScriptGroundmanMinigame.s.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The include path names a Groundman minigame text script. The label name says only text, which
+    is more general than the file name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^text_87e30a0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: text_87e30a0: / .include "data/textscript/TextScriptGroundmanMinigame.s"
+    /  / text_87E36F8: / .include "data/textscript/TextScript87E36F8.s"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: There are no reference lines, so no using function confirms the minigame use.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_87e30a0' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_87.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the data is used only by the Groundman minigame, and what the included file contains.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

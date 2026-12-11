@@ -1,0 +1,29 @@
+name: CompText87C1150
+address: '0x087C1150'
+kind: data
+status: probable
+summary: A compressed text archive, stored as an LZ-compressed .incbin blob and decompressed at runtime
+  for cutscene dialogue.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87C1150.s.lz, so the
+    body is compressed text data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87C1150::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87C1150:: / .incbin "data/textscript/compressed/CompText87C1150.s.lz"
+    / CompText87C13B4:: / .incbin "data/textscript/compressed/CompText87C13B4.s.lz" / CompText87C15A8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808F1A4 calls cs_decomp_text_archive with ptr1=CompText87C1150 and COMPRESSED_PTR_FLAG,
+    followed by a pause, which fits dialogue display.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87C1150' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat24.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87C1150.s;
+    referenced from CompText87C1150, cutscenescript_808F1A4'
+open_questions:
+- The decompressed text content is not shown, so the exact lines are unknown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

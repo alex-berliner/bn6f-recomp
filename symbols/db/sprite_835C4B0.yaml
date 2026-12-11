@@ -1,0 +1,28 @@
+name: sprite_835C4B0
+address: '0x0835C4B0'
+kind: data
+status: probable
+summary: Smaller sprite data block, mostly zero bytes with some small nibble-pattern values.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is listed in off_8031FA4 in SpritePointersList.s as a sprite pointer, so it is used as sprite
+    data.
+  refs:
+  - bn6f/data/dat38_32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_835C4B0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_32.s; referenced from off_8031FA4'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The header is a short run of word fields, and the body is mostly zeros with a few values such
+    as 0x05, 0x50 and 0x55, which look like packed graphics or layout data.
+  refs:
+  - bn6f/data/dat38_32.s
+  reproduce: grep -n -A8 -E '^sprite_835C4B0::?' bn6f/data/dat38_32.s
+  result: 'definition and first lines: sprite_835C4B0:: / .byte 0x14, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x18, 0x0, 0x / .byte 0x0, 0x0, 0xC0, 0x2, 0x0, 0x0, 0xCC, 0x2, 0x0, 0x0, 0x / .byte 0x80, 0x2, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
+open_questions:
+- The exact layout and whether the zero regions are padding or empty frames is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

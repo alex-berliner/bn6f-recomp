@@ -1,0 +1,32 @@
+name: sprite_8376364
+address: '0x08376364'
+kind: data
+status: probable
+summary: 'Sprite data block: a header of little-endian offset-like words followed by graphics-like byte
+  data.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The block starts with a small header of 32-bit words in the 0x600 to 0x6AC range that step like
+    offsets into the block, and the body is packed nibble-style graphics bytes. This fits sprite graphics
+    data.
+  refs:
+  - bn6f/data/dat38_32.s
+  reproduce: grep -n -A8 -E '^sprite_8376364::?' bn6f/data/dat38_32.s
+  result: 'definition and first lines: sprite_8376364:: / .byte 0x10, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x54, 0x0, 0x / .byte 0x0, 0x24, 0x6, 0x0, 0x0, 0x54, 0x6, 0x0, 0x0, 0x2, 0x / .byte 0x0, 0x0, 0x0,
+    0x6, 0x0, 0x0, 0x30, 0x6, 0x0, 0x0, 0x7 / .byte 0x0, 0x0, 0x0, 0x54, 0x0, 0x0, 0x0, 0x0, 0x6, 0x0,
+    0x0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is listed in the table off_8031FA4 in SpritePointersList.s, which holds sprite pointers indexed
+    from 0x0. That table is a sprite pointer table, so the block is a sprite entry.
+  refs:
+  - bn6f/data/dat38_32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8376364' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_32.s; referenced from off_8031FA4'
+open_questions:
+- The exact sprite format (frame, palette, or OAM parts) is not confirmed, and no function reading this
+  block is shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

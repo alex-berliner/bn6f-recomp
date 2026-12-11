@@ -1,0 +1,28 @@
+name: CompText87BEFD4
+address: '0x087BEFD4'
+kind: data
+status: probable
+summary: A compressed text archive, stored as an LZ-compressed file included with .incbin.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87BEFD4.s.lz, matching
+    the naming of its neighbouring CompText entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87BEFD4::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87BEFD4:: / .incbin "data/textscript/compressed/CompText87BEFD4.s.lz"
+    / CompText87BF09C:: / .incbin "data/textscript/compressed/CompText87BF09C.s.lz" / CompText87BF28C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808DF94 passes CompText87BEFD4 with COMPRESSED_PTR_FLAG to cs_decomp_text_archive,
+    so the block is decompressed as a text archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87BEFD4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat24.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87BEFD4.s;
+    referenced from CompText87BEFD4, cutscenescript_808DF94'
+open_questions:
+- The decompressed contents of the .s.lz file are not shown, so the text content itself is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

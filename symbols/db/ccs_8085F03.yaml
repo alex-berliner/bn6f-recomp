@@ -1,0 +1,26 @@
+name: ccs_8085F03
+address: '0x08085F02'
+kind: data
+status: probable
+summary: A cutscene camera script that sets the camera position and ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a ccs_set_camera_pos macro then ccs_end, both camera script commands.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^ccs_8085F03::?' bn6f/data/dat21.s
+  result: 'definition and first lines: ccs_8085F03: / ccs_set_camera_pos hword1=0x0280 hword3=0xFF60 hword5=0x0000
+    / ccs_end /  / end_ccs_8085F0B:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8085F0C runs this label with cs_run_cutscene_camera_script, after which it pauses
+    and disables the cutscene skip script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8085F03' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8085F0C'
+open_questions:
+- The camera position values are not explained by the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

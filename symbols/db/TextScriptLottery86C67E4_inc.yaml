@@ -1,0 +1,28 @@
+name: TextScriptLottery86C67E4_inc
+address: '0x086C67E4'
+kind: data
+status: probable
+summary: An include wrapper that pulls in the lottery text script file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .include of data/textscript/TextScriptLottery86C67E4.s, so the included
+    text script is the lottery script that the name describes.
+  refs:
+  - bn6f/data/dat38_65.s
+  reproduce: grep -n -A8 -E '^TextScriptLottery86C67E4_inc::?' bn6f/data/dat38_65.s
+  result: 'definition and first lines: TextScriptLottery86C67E4_inc: / .include "data/textscript/TextScriptLottery86C67E4.s"
+    /  / /*For debugging purposes, connect comment at any range!*/'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of TextScriptLottery86C67E4_inc: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat38_65.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptLottery86C67E4_inc' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_65.s; line 1 is the definition'
+open_questions:
+- The contents of the included file are not shown, and the label has no references in the context, so
+  the use of the lottery text is unconfirmed.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

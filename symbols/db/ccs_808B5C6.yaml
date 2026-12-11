@@ -1,0 +1,26 @@
+name: ccs_808B5C6
+address: '0x0808B5C6'
+kind: data
+status: probable
+summary: A camera script made of a simple scroll macro and ccs_end, run during a cutscene.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is ccs_simple_scroll followed by ccs_end, so it is a camera-script macro sequence.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^ccs_808B5C6::?' bn6f/data/dat23.s
+  result: 'definition and first lines: ccs_808B5C6: / ccs_simple_scroll hword1=0x0090 hword3=0x0080 hword5=0x0080  /
+    ccs_end /  / // symdb: Proposed name: cutsceneCameraScrollB_808B5D0. Seco'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808B5DC passes this label as ptr1 to cs_run_cutscene_camera_script and waits
+    with cs_wait_camera_script, so it runs as a cutscene camera script.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808B5C6' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808B5DC'
+open_questions:
+- The symdb comment proposes a different name (cutsceneCameraScrollB_808B5D0) for a different label.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

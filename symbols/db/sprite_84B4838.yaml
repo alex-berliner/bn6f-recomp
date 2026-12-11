@@ -1,0 +1,30 @@
+name: sprite_84B4838
+address: '0x084B4838'
+kind: data
+status: probable
+summary: Raw sprite data of about 2560 bytes with a header and repeating word-sized records, referenced
+  as an obj sprite entry.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is entry 0x33 in the objSpritePtrs table, placed between other obj sprite pointers, so it
+    is used as sprite data.
+  refs:
+  - bn6f/data/dat38_46.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84B4838' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_46.s; referenced from objSpritePtrs'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The start has a header-like run (0x20, 0x0, 0x1, 0x8) and then regular word records, which matches
+    the sprite data layout seen in neighbouring entries.
+  refs:
+  - bn6f/data/dat38_46.s
+  reproduce: grep -n -A8 -E '^sprite_84B4838::?' bn6f/data/dat38_46.s
+  result: 'definition and first lines: sprite_84B4838:: / .byte 0x20, 0x0, 0x1, 0x8, 0x20, 0x0, 0x0, 0x0,
+    0x34, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0x5C, 0x0, 0x0, 0x0, 0x70, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0x98,
+    0x0, 0x0, 0x0, 0xAC, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x68, 0x8, 0x0, 0x0, 0xAC, 0x8, 0x0, 0x0, 0xC,
+    0x'
+open_questions:
+- The meaning of individual record fields is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

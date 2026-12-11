@@ -1,0 +1,29 @@
+name: end_ccs_8082632
+address: '0x08082632'
+kind: data
+status: hypothesis
+summary: Two zero bytes that terminate the cutscene script before it, directly before the CopyBotClass
+  script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is two 0x00 bytes placed between cutsceneCopyBotCameraPos_808262A and CutsceneScriptStory17CopyBotClass_8082634,
+    so it closes the preceding block. The trailing comment about Story16 describes the event flow and
+    does not bear on this label's bytes.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_8082632::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_8082632: / .byte 0x00 / .byte 0x00 /  / // Happens right
+    after Story16, no player interaction beside'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8082632: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8082632' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- No using function is given, so the role is inferred from the byte pattern and layout only.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

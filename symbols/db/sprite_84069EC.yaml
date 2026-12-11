@@ -1,0 +1,32 @@
+name: sprite_84069EC
+address: '0x084069EC'
+kind: data
+status: hypothesis
+summary: Raw byte data for an NPC sprite. Its header matches sprite_8402FA0, so it may be a variant of
+  that block.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npcSpritePtrs lists sprite_84069EC as an NPC sprite pointer at index 0x18, after sprite_8406044.
+  refs:
+  - bn6f/data/dat38_34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84069EC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_34.s; referenced from npcSpritePtrs'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body starts 0x0D, 0x00, 0x01, 0x19, 0x64 and continues with the same increasing word run
+    as sprite_8402FA0 for the first several dozen bytes. Later values differ, which suggests a related
+    but separate block.
+  refs:
+  - bn6f/data/dat38_34.s
+  reproduce: grep -n -A8 -E '^sprite_84069EC::?' bn6f/data/dat38_34.s
+  result: 'definition and first lines: sprite_84069EC:: / .byte 0xD, 0x0, 0x1, 0x19, 0x64, 0x0, 0x0, 0x0,
+    0x78, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0xA0, 0x0, 0x0, 0x0, 0xB4, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xDC,
+    0x0, 0x0, 0x0, 0xF0, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x7C, 0x1, 0x0, 0x0, 0xF4, 0x1, 0x0, 0x0, 0x6C,
+    0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The record format is not identified. It is unclear whether this block is a variant of sprite_8402FA0
+  or a separate sprite.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

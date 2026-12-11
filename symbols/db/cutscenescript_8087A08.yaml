@@ -1,0 +1,31 @@
+name: cutscenescript_8087A08
+address: '0x08087A08'
+kind: data
+status: probable
+summary: A full cutscene script made of cs_ commands that runs when the map loads, starting with the lock,
+  text, camera, NPC spawn and fade steps.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a long list of cs_ cutscene macros (cs_lock_player_for_non_npc_dialogue, cs_decomp_text_archive,
+    cs_run_cutscene_camera_script, cs_spawn_ow_npc_objects_from_list, cs_set_cutscene_skip_script), which
+    matches the cutscene script name.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8087A08::?' bn6f/data/dat22.s
+  result: 'definition and first lines: cutscenescript_8087A08: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87AFF2C + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only reference is ms_start_cutscene in the CentralArea map data (bn6f/maps/CentralArea/data.s:701),
+    so the map starts this label as a cutscene.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8087A08' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat22.s, bn6f/maps/CentralArea/data.s; line 1 is the definition'
+open_questions:
+- Which map event triggers it and what story moment it covers is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

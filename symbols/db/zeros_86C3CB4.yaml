@@ -1,0 +1,29 @@
+name: zeros_86C3CB4
+address: '0x086C3CB4'
+kind: data
+status: hypothesis
+summary: A run of zero bytes, about 480 bytes long.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: Every byte in the shown definition lines is 0x00, in rows of eight bytes, which matches the
+    name zeros.
+  refs:
+  - bn6f/data/dat38_61.s
+  reproduce: grep -n -A8 -E '^zeros_86C3CB4::?' bn6f/data/dat38_61.s
+  result: 'definition and first lines: zeros_86C3CB4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
+    / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of zeros_86C3CB4: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat38_61.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'zeros_86C3CB4' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_61.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The definition is truncated (48 more lines are not shown), so the zero fill of the whole block is only
+  partly visible. The label has no references in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

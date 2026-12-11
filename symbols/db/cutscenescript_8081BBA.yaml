@@ -1,0 +1,28 @@
+name: cutscenescript_8081BBA
+address: '0x08081BBA'
+kind: data
+status: probable
+summary: A cutscene script that starts a fixed battle unless a flag is already set, then jumps to another
+  script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_jump_if_flag_set, cs_start_fixed_battle and cs_jump, all cutscene script commands.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8081BBA::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_8081BBA: / cs_jump_if_flag_set byte1=0xFF event16_2=EVENT_F9
+    destinatio / cs_start_fixed_battle hword1=0x003D / cs_jump destination1=cutscenescript_8081C42 / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8081C56 is a skip script that does cs_jump destination1=cutscenescript_8081BBA,
+    so this script is a jump target used on skip.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081BBA' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081C56'
+open_questions:
+- Only the skip script jumps here in the shown context, so the full set of callers is not known.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

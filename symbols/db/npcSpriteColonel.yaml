@@ -1,0 +1,32 @@
+name: npcSpriteColonel
+address: '0x08485F74'
+kind: data
+status: hypothesis
+summary: Named npcSpriteColonel; the check found no support for the name. NPC sprite data with the same
+  offset-table layout as the neighbouring entries. Nothing in the context shows it is the Colonel.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is an offset-table style sprite entry (header 0x22, then word offsets stepping regularly).
+    It has no content that identifies a character.
+  refs:
+  - bn6f/data/dat38_37.s
+  reproduce: grep -n -A8 -E '^npcSpriteColonel::?' bn6f/data/dat38_37.s
+  result: 'definition and first lines: npcSpriteColonel:: / .byte 0x22, 0x0, 0x1, 0x42, 0x8, 0x1, 0x0,
+    0x0, 0x1C, 0x1, 0 / .byte 0x1, 0x0, 0x0, 0x44, 0x1, 0x0, 0x0, 0x58, 0x1, 0x0, 0x / .byte 0x0, 0x0,
+    0x80, 0x1, 0x0, 0x0, 0x94, 0x1, 0x0, 0x0, 0x / .byte 0x0, 0x20, 0x2, 0x0, 0x0, 0x98, 0x2, 0x0, 0x0,
+    0x10, 0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npcSpritePtrs uses it at index 0x53 as an NPC sprite pointer. The table comment only names family
+    characters and does not mention the Colonel.
+  refs:
+  - bn6f/data/dat38_37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npcSpriteColonel' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_37.s; referenced from npcSpritePtrs'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Which character this sprite shows is not in the context. The name is not confirmed by the definition
+  or by any use.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

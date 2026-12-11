@@ -1,0 +1,29 @@
+name: end_ccs_808D342
+address: '0x0808D342'
+kind: data
+status: hypothesis
+summary: Named end_ccs_808D342; the check found no support for the name. Two zero bytes between cutscene
+  script blocks, which could be a terminator or padding.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two 0x00 bytes. That pattern fits a terminator, but it also fits padding,
+    so the bytes alone do not show a cutscene script end.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^end_ccs_808D342::?' bn6f/data/dat24.s
+  result: 'definition and first lines: end_ccs_808D342: / .byte 0x00 / .byte 0x00 /  / cutscenescript_808D344:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No reference lines exist, so no function shows how this label is read. The neighbours (ccs_808D337
+    before, cutscenescript_808D344 after) only show its position.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808D342' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Nothing shows that the preceding script is read up to this point. Whether this is a ccs terminator or
+  just padding is unknown.
+sources:
+- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)

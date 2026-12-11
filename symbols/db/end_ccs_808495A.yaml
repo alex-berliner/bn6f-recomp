@@ -1,0 +1,28 @@
+name: end_ccs_808495A
+address: '0x0808495A'
+kind: data
+status: hypothesis
+summary: Two zero bytes between a cutscene rumble loop script and another cutscene script label, plausibly
+  a terminator.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two 0x00 bytes. The label sits between cutsceneRumbleLoopScriptTwo_8084943
+    and ccs_8084954 before it, and cutscenescript_808495C after it, all cutscene-related names.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_808495A::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_808495A: / .byte 0x00 / .byte 0x00 /  / cutscenescript_808495C:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_808495A: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808495A' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- There are no references and no macro bodies in the context. It is unknown whether the zeros end the
+  rumble loop script or are only padding.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

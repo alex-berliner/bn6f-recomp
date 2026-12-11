@@ -1,0 +1,36 @@
+name: CutsceneScriptStory14VirusBustingClassStart_80822E4
+address: '0x080822E4'
+kind: data
+status: probable
+summary: A cutscene script made of cs_ commands that runs on the Comps1 map when event 424 is set.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a sequence of cs_ commands for locking the player, decompressing text, running camera
+    scripts, spawning NPCs, fading the screen and running text, which matches a cutscene script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^CutsceneScriptStory14VirusBustingClassStart_80822E4::?' bn6f/data/dat21.s
+  result: 'definition and first lines: CutsceneScriptStory14VirusBustingClassStart_80822E4: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87A61BC + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The top-level Comps1 map data calls ms_start_cutscene on this label, so it is started as a cutscene
+    from the map script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptStory14VirusBustingClassStart_80822E4'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/Comps1/data.s; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The skip script it sets is cutsceneSkipVirusBustingStart_8082382, which supports the virus busting
+    part of the name.
+  refs:
+  - bn6f/data/dat21.s
+open_questions:
+- The context does not show what story 14 means or confirm the class start meaning beyond the skip script
+  name.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

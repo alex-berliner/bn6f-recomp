@@ -1,0 +1,29 @@
+name: CompText87B1B8C
+address: '0x087B1B8C'
+kind: data
+status: probable
+summary: A compressed (LZ) text archive, decompressed at runtime by a cutscene script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87B1B8C.s.lz, so the
+    data is a compressed text file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87B1B8C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87B1B8C:: / .incbin "data/textscript/compressed/CompText87B1B8C.s.lz"
+    / CompText87B1EA8:: / .incbin "data/textscript/compressed/CompText87B1EA8.s.lz" / CompText87B1F6C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_80885D0 uses cs_decomp_text_archive with ptr1=CompText87B1B8C + COMPRESSED_PTR_FLAG,
+    so the label is decompressed as a text archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87B1B8C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat22.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87B1B8C.s;
+    referenced from CompText87B1B8C, cutscenescript_80885D0'
+open_questions:
+- The size shows about 0 bytes, so the real length is not confirmed. It is not shown whether the archive
+  holds one text block or several.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

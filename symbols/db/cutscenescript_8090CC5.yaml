@@ -1,14 +1,14 @@
 name: cutscenescript_8090CC5
 address: '0x08090CC4'
 kind: data
-status: hypothesis
-summary: 'A cutscene script: cs_ macros that fade the screen, clear an event flag, spawn NPCs, stop the
-  camera, move the player, and set an event flag.'
+status: probable
+summary: A cutscene script body made of cs_ macros that fades the screen, clears an event flag, respawns
+  NPCs, moves the player and sets an event flag.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a run of cs_ cutscene macros, including screen fade, event flag, NPC spawn, camera
-    stop, and player coordinate commands.
+  detail: The definition is a run of cs_ macros including cs_set_screen_fade, cs_clear_event_flag, cs_spawn_ow_npc_objects_from_map,
+    cs_ow_player_coord_special and cs_set_event_flag.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^cutscenescript_8090CC5::?' bn6f/data/dat25.s
@@ -16,15 +16,14 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8090D07 and cutsceneSkipFadeScript_8090D0F both jump to this label with cs_jump
-    destination1=cutscenescript_8090CC5, so it is a script target used by the skip path.
+  detail: cutscenescript_8090D07 and cutsceneSkipFadeScript_8090D0F both cs_jump to cutscenescript_8090CC5,
+    so this label is the main body that the skip hooks lead into.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8090CC5' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutsceneSkipFadeScript_8090D0F, cutscenescript_8090D07'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- The 9 more lines were not shown, so the full macro list is not confirmed.
+- The 9 omitted definition lines were not shown, so the exact cutscene it belongs to is not confirmed.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

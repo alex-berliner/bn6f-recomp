@@ -1,0 +1,29 @@
+name: cutscenescript_8081955
+address: '0x08081954'
+kind: data
+status: probable
+summary: A cutscene script fragment that only starts fixed battle 0x003B, reached when flag F9 is already
+  set.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a single cs_start_fixed_battle command, which is a cutscene-script command, so the
+    name matches the form of the data.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8081955::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_8081955: / cs_start_fixed_battle hword1=0x003B /  /
+    cutscenescript_8081958: / cs_unlock_player_after_non_npc_dialogue_809e122'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8081941 reaches this label through cs_jump_if_flag_set on EVENT_F9, so it is
+    a branch target inside a cutscene script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081955' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081941'
+open_questions:
+- The context does not show whether this branch is used by other scripts besides cutscenescript_8081941.
+sources:
+- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)

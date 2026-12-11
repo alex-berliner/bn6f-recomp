@@ -1,0 +1,27 @@
+name: text_873B9E0
+address: '0x0873B9E0'
+kind: data
+status: hypothesis
+summary: A comm error text script, included from data/textscript/TextScriptCommError873B9E0.s.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The include file name says CommError, but the label name only says text. The name is too general
+    for what the file name indicates.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^text_873B9E0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: text_873B9E0: / .include "data/textscript/TextScriptCommError873B9E0.s"
+    / CompText873C0D8:: / .incbin "data/textscript/compressed/CompText873C0D8.s.lz" / CompText873C5A4::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of text_873B9E0: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_873B9E0' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_87.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether any code uses this label, since there are no references.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: ccs_808BCA8
+address: '0x0808BCA8'
+kind: data
+status: hypothesis
+summary: A camera script that writes the camera field from the coordinates of overworld NPC object 3,
+  then ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is one ccs_write_camera_field_03_14 call with ptr1 set to eOverworldNPCObject3_Coords,
+    followed by ccs_end. This is camera-script content, which the ccs prefix matches.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^ccs_808BCA8::?' bn6f/data/dat23.s
+  result: 'definition and first lines: ccs_808BCA8: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject3_Coord
+    / ccs_end /  / // symdb: Proposed name: cutsceneCameraPanToNpc_808BCAE. Cam'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808BCD8 runs it with cs_run_cutscene_camera_script ptr1=ccs_808BCA8 after a chatbox
+    wait and a pause, which fits a camera move during a cutscene.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808BCA8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808BCD8'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The symdb note proposes the name cutsceneCameraPanToNpc_808BCAE, but that note is for byte_808BCAE,
+  a neighbouring label, and is only a hypothesis. It does not apply to this label.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

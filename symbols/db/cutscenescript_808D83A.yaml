@@ -1,28 +1,28 @@
 name: cutscenescript_808D83A
 address: '0x0808D83A'
 kind: data
-status: hypothesis
-summary: A short cutscene script that sets a chatbox flag and then jumps to another cutscene script.
+status: probable
+summary: A short cutscene script that sets chatbox flags and then jumps to cutscenescript_808D812, used
+  as a skip script.
 evidence:
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: cutscenescript_808D704 uses this label as ptr1 of cs_set_cutscene_skip_script in two places,
-    so it is a skip script for that cutscene.
-  refs:
-  - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808D83A' bn6f | grep -v '//
-    symdb:'
-  result: '5 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808D704'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is two cutscene macros, cs_set_chatbox_flags and cs_jump, which is cutscene bytecode.
+  detail: The body is cs_set_chatbox_flags and cs_jump, which are cutscene bytecode macros.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808D83A::?' bn6f/data/dat24.s
   result: 'definition and first lines: cutscenescript_808D83A: / cs_set_chatbox_flags byte2=0x40 / cs_jump
     destination1=cutscenescript_808D812 /  / cutscenescript_808D842:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808D704 passes it as ptr1 to cs_set_cutscene_skip_script in two places, so it
+    is run as a cutscene script on skip.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808D83A' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808D704'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- What the chatbox flag value 0x40 does is not shown in the context.
+- What cutscenescript_808D812 does when reached is not shown here.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: end_ccs_808DC85
+address: '0x0808DC84'
+kind: data
+status: hypothesis
+summary: A 3-byte zero block, probably padding or an end marker for the block that starts at ccs_808DC66.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is three 0x00 bytes, which fits an end marker or alignment padding. The preceding
+    label ccs_808DC66 is the block it would close, if the ccs naming there is right.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^end_ccs_808DC85::?' bn6f/data/dat24.s
+  result: 'definition and first lines: end_ccs_808DC85: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb:
+    Unidentified 86-byte data block (6 x macro cs_paus'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: There are no reference lines, so no using function confirms this block or its end. The symdb
+    note about the 86-byte block at byte_808DC88 describes data after this label and does not describe
+    this label's bytes.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808DC85' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Is this a real end marker or just alignment padding? Does ccs_808DC66 hold camera scroll data? The following
+  86-byte block is described as cutscene macros, which points away from ccs and needs its own check.
+sources:
+- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)

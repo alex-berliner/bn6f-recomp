@@ -1,0 +1,30 @@
+name: cutscenescript_808F7E0
+address: '0x0808F7E0'
+kind: data
+status: probable
+summary: The main cutscene macro script of the Mr. Weather comp cutscene, which the skip script jumps
+  into.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a list of cutscene macros that clear event flags, call native functions, stop the
+    camera script and unlock the player. This is a cutscene script.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^cutscenescript_808F7E0::?' bn6f/data/dat24.s
+  result: 'definition and first lines: cutscenescript_808F7E0: / cs_clear_event_flag byte1=0xFF event16_2=EVENT_BE5
+    / cs_call_native_with_return_value ptr1=ow_setEventFlagForCurr / cs_call_native_with_return_value
+    ptr1=sub_808FCE4+1 / cs_clear_event_flag byte1=0xFF event16_2=EVENT_BF0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: weatherCompCutsceneSkipScript_808F800 does cs_jump to this label when the player skips, so this
+    is the main script that the skip path targets.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808F7E0' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from weatherCompCutsceneSkipScript_808F800'
+open_questions:
+- Which map script starts this cutscene, since no starter caller is in the context.
+sources:
+- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,32 @@
+name: cutscenescript_8088A28
+address: '0x08088A28'
+kind: data
+status: hypothesis
+summary: A cutscene script that locks the player, shows NPC and text content, runs camera scripts, and
+  sets up a skip script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is made of cutscene-script macros (cs_ commands) such as cs_lock_player, cs_decomp_text_archive,
+    cs_run_cutscene_camera_script, cs_spawn_ow_npc_objects_from_list and cs_set_cutscene_skip_script.
+    This is cutscene script data.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8088A28::?' bn6f/data/dat22.s
+  result: 'definition and first lines: cutscenescript_8088A28: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87B2A98 + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is started by ms_start_cutscene in the CentralTown map data at bn6f/maps/CentralTown/data.s:987,
+    so it is a cutscene script used as a map event.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8088A28' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat22.s, bn6f/maps/CentralTown/data.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The exact story content of the cutscene is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

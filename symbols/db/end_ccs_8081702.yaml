@@ -1,0 +1,27 @@
+name: end_ccs_8081702
+address: '0x08081702'
+kind: data
+status: hypothesis
+summary: Two zero bytes that close the cutscene script that comes before it, ending the block before CutsceneScriptStory2NewGameArriveCentralTown.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two .byte 0x00 entries, placed after byte_80816EC and centralTownArriveCameraScript_80816FC
+    and before the CutsceneScriptStory2NewGameArriveCentralTown label. The next label is a cutscene script
+    start, which fits an end marker.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_8081702::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_8081702: / .byte 0x00 / .byte 0x00 /  / CutsceneScriptStory2NewGameArriveCentralTown:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8081702: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8081702' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The context does not show what the zero bytes mean to the script reader, and no code uses this label.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

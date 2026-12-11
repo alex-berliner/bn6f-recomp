@@ -1,0 +1,36 @@
+name: end_cutscenescript_80950B7
+address: '0x080950B6'
+kind: data
+status: hypothesis
+summary: An empty zero-size marker placed right after cutscenescript_80950AE and before sub_80950B8, so
+  it marks a boundary between cutscene script data and code.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only a 4-byte alignment directive and thumb_local_start, with no macros or
+    data bytes. It contains no script content that could be checked against cutscene commands.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_80950B7::?' bn6f/data/dat27.s
+  result: 'definition and first lines: end_cutscenescript_80950B7: / .balign 4, 0 /  / thumb_local_start
+    / sub_80950B8:'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The neighbours show it sits between cutscenescript_80950AE and sub_80950B8. That placement fits
+    an end-of-script marker, but the marker holds no data of its own.
+  refs:
+  - bn6f/data/dat27.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_cutscenescript_80950B7: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80950B7' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the cutscene script before this marker really ends here, or whether the marker only separates
+  unrelated data.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

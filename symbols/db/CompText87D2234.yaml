@@ -1,0 +1,29 @@
+name: CompText87D2234
+address: '0x087D2234'
+kind: data
+status: probable
+summary: A compressed (LZ) text archive, included from data/textscript/compressed/CompText87D2234.s.lz.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8095678 passes this label to cs_decomp_text_archive with COMPRESSED_PTR_FLAG,
+    which loads it as text for the cutscene.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D2234' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat27.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87D2234.s;
+    referenced from CompText87D2234, cutscenescript_8095678'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of the matching .s.lz file, so the data is an LZ-compressed
+    blob.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87D2234::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87D2234:: / .incbin "data/textscript/compressed/CompText87D2234.s.lz"
+    / CompText87D2638:: / .incbin "data/textscript/compressed/CompText87D2638.s.lz" / CompText87D2730::'
+open_questions:
+- The reported size is 0 bytes because the label sits just before its own incbin. The decompressed contents
+  were not checked to confirm they are text.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

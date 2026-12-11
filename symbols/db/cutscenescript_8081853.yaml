@@ -1,0 +1,35 @@
+name: cutscenescript_8081853
+address: '0x08081852'
+kind: data
+status: hypothesis
+summary: A cutscene script that disables skip, fades the screen, moves and shows the overworld player,
+  sets and clears event flags, and re-enables control, then jumps back to itself (a cutscene skip or replay
+  routine).
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a sequence of cutscene-script commands (cs_disable_cutscene_skip_script, cs_set_screen_fade,
+    cs_make_ow_player_visible, cs_set_event_flag, cs_unlock_player_after_non_npc_dialogue_809e122), so
+    it is cutscene script data. The body is only partly shown, and the reference is a self-jump loop after
+    cs_set_chatbox_flags, which suggests a skip or replay path, but the name cutscenescript says nothing
+    about its role.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8081853::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_8081853: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_ow_player_sprite_special_with_arg byte1=0x04
+    byte2=0xFF b'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of cutscenescript_8081853: cutscenescript_8081853.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081853' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081853'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The definition is truncated (10 lines omitted). The name does not say what the script does, and the
+  reference only shows it is reached from a skip-style handler, not what it is for.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

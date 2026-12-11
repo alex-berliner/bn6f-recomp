@@ -1,0 +1,29 @@
+name: end_ccs_80847A6
+address: '0x080847A6'
+kind: data
+status: hypothesis
+summary: Two zero bytes placed between cutscene script labels, plausibly a terminator or padding after
+  a cutscene script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two 0x00 bytes. The preceding labels (ccs_8084794, ccs_808479C) and the following
+    label (cutscenescript_80847A8) are cutscene script blocks, which fits a zero terminator.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_80847A6::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_80847A6: / .byte 0x00 / .byte 0x00 / cutscenescript_80847A8:
+    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_80847A6: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_80847A6' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- No references exist, so nothing shows the preceding block is a cutscene script that ends here. The cutscene
+  macro format that would confirm a 0x00 terminator is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

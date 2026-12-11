@@ -1,0 +1,38 @@
+name: end_cutscenescript_8089E26
+address: '0x08089E26'
+kind: data
+status: hypothesis
+summary: 'Named end_cutscenescript_8089E26; the check found no support for the name. An empty alignment
+  marker: a 4-byte balign directive followed by a thumb_local_start marker, with no data bytes.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition only has '.balign 4, 0' and 'thumb_local_start'. It contains no cutscene macros
+    or script bytes, so it is not a cutscene script end marker, and the name 'end_cutscenescript' is not
+    supported by it.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_8089E26::?' bn6f/data/dat23.s
+  result: 'definition and first lines: end_cutscenescript_8089E26: / .balign 4, 0 /  / thumb_local_start
+    / sub_8089E28:'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The neighbours are beastSpTriggerCutscene_8089DD8, beastRoomOneOffCutscene_8089DF4, sub_8089E28
+    and owBeastSpEncounterCutscene_8089E44. These are code or script names, and the label sits between
+    a beast cutscene and a sub, which points to a code alignment point rather than a cutscene script end.
+  refs:
+  - bn6f/data/dat23.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_cutscenescript_8089E26: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8089E26' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether this is a real end marker for a cutscene script or just a code alignment point is not shown.
+  The label's name should probably change to match its role as a thumb alignment marker.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

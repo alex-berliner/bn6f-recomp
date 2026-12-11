@@ -1,0 +1,30 @@
+name: CompText87B2CEC
+address: '0x087B2CEC'
+kind: data
+status: hypothesis
+summary: A compressed text archive blob (.lz) that is one entry in a run of consecutive compressed text
+  blobs in dat38_87.s.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of CompText87B2CEC.s.lz, a compressed binary file, placed
+    among other consecutive compressed text entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87B2CEC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87B2CEC:: / .incbin "data/textscript/compressed/CompText87B2CEC.s.lz"
+    / CompText87B2FD8:: / .incbin "data/textscript/compressed/CompText87B2FD8.s.lz" / CompText87B330C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8088AD4 passes this label as ptr1 to cs_decomp_text_archive with COMPRESSED_PTR_FLAG,
+    after a screen fade. The label is used as a compressed text archive in a cutscene.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87B2CEC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat22.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87B2CEC.s;
+    referenced from CompText87B2CEC, cutscenescript_8088AD4'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name only says compressed text. The decompressed content and its exact role are not shown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

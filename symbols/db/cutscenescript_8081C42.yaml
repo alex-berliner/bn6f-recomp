@@ -1,15 +1,13 @@
 name: cutscenescript_8081C42
 address: '0x08081C42'
 kind: data
-status: hypothesis
-summary: 'A cutscene script: a short cs_ command stream that unlocks the player, pauses, moves the player
-  one step and ends the cutscene.'
+status: probable
+summary: A cutscene script made of cutscene macros. It unlocks the player, pauses, moves the player in
+  the facing direction, and ends the cutscene.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_ cutscene-command macros (cs_unlock_player_after_non_npc_dialogue_809e122, cs_pause,
-    cs_move_player_in_facing_direction, cs_cutscene_end) and ends with cs_cutscene_end, so it is a cutscene
-    script.
+  detail: The body is cs_ macros and ends with cs_cutscene_end. It is a complete cutscene script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8081C42::?' bn6f/data/dat21.s
@@ -18,16 +16,12 @@ evidence:
     byte2=0xFF byt'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8081BBA reaches this label with cs_jump after cs_start_fixed_battle when the
-    flag is not set, so it runs as the follow-up to a fixed battle in that script.
+  detail: cutscenescript_8081BBA jumps here when the flag EVENT_F9 is set, and the fixed battle path in
+    cutscenescript_8081BCA also jumps here. It is the post-battle continuation of a cutscene.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081C42' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081BBA, cutscenescript_8081BCA'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The reported size is 0 bytes because the label sits inside a larger stream. The exact trigger for the
-  fixed battle is not shown in full.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,34 @@
+name: BattleSettingsList1
+address: '0x080B0D88'
+kind: data
+status: hypothesis
+summary: A table of 16-byte battle setting records, each with fixed leading bytes and a word pointer to
+  further data, used as one of the battle settings lists.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The entries repeat the same 12-byte pattern with a word pointer to another byte_ label after
+    it, so the data is a record table. The name says settings list, which fits the repeating records,
+    but the list does not show what the settings mean.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^BattleSettingsList1::?' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: BattleSettingsList1:: / .byte 0x0, 0x64, 0x15, 0x0, 0x7, 0x0, 0x38,
+    0x0, 0x8C, 0x8,  / .word byte_80B1989 / .byte 0x0, 0x64, 0x15, 0x0, 0x7, 0x0, 0x38, 0x0, 0x8C, 0x8,  /
+    .word byte_80B1992'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'clearBattleStateCounter_800A908 loads BattleSettingsList1 as a base and indexes it with a stride
+    of 0x10 (mov r1, #0x10, mul r1, r0, add r0). So the table is indexed by entry, with 16-byte entries,
+    which matches the 16-byte record size in the data.'
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BattleSettingsList1' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/data/BattleSettings.s; referenced from clearBattleStateCounter_800A908'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name says settings but the records are only used as a stride-indexed table in this function. The
+  fields inside each record are not identified, and the table is about 3073 bytes, so its full extent
+  is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

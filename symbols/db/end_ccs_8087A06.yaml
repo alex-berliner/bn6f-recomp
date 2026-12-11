@@ -1,0 +1,28 @@
+name: end_ccs_8087A06
+address: '0x08087A06'
+kind: data
+status: hypothesis
+summary: Two zero bytes after ccs_80879F4, sitting between it and the label byte_80879FC.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two 0x00 bytes placed after the cutscene script ccs_80879F4. This matches
+    a terminator position, but the context does not show the script's end convention.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^end_ccs_8087A06::?' bn6f/data/dat22.s
+  result: 'definition and first lines: end_ccs_8087A06: / .byte 0x00 / .byte 0x00 / cutscenescript_8087A08:
+    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8087A06: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8087A06' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the preceding script actually ends at these bytes and whether the two-byte size is a terminator
+  or padding.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

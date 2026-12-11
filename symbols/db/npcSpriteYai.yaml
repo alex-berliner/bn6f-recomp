@@ -1,0 +1,33 @@
+name: npcSpriteYai
+address: '0x083D346C'
+kind: data
+status: hypothesis
+summary: Sprite data block for an NPC sprite, listed in the NPC sprite pointer table at index 0x3.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npcSpritePtrs lists npcSpriteYai as entry 0x3 (.word npcSpriteYai // 0x3), so it is one of the
+    NPC sprite entries indexed by ID. The table comment calls the family characters NPC sprites, which
+    supports the NPC part of the name.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npcSpriteYai' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from npcSpritePtrs'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is raw bytes, not macros. It starts with a small count-like value and then a run of
+    little-endian 32-bit words that look like offsets into the same block. Nothing in the shown bytes
+    names the character.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -n -A8 -E '^npcSpriteYai::?' bn6f/data/dat38_33.s
+  result: 'definition and first lines: npcSpriteYai:: / .byte 0x9, 0x0, 0x1, 0x1A, 0x68, 0x0, 0x0, 0x0,
+    0x7C, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0xA4, 0x0, 0x0, 0x0, 0xB8, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xE0,
+    0x0, 0x0, 0x0, 0xF4, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x80, 0x1, 0x0, 0x0, 0xF8, 0x1, 0x0, 0x0, 0x70,
+    0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The character identity comes only from the label name and the table comment. The data does not confirm
+  that this sprite is Yai.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

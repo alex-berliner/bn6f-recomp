@@ -1,0 +1,31 @@
+name: LibInfoText_FU_MBOOT
+address: '0x081C03D8'
+kind: data
+status: hypothesis
+summary: Named LibInfoText_FU_MBOOT; the check found no support for the name. A zero-length empty label
+  in a group of LibInfoText labels. It holds no text, so the FU_MBOOT part of the name is not shown by
+  the data.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only a 4-byte alignment directive with no data. It sits among other LibInfoText
+    labels and the rfuLLSFParamTable before it, which suggests a library info area, but nothing here shows
+    the FU_MBOOT content.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^LibInfoText_FU_MBOOT::?' bn6f/data/dat37.s
+  result: 'definition and first lines: LibInfoText_FU_MBOOT:: .asciz "FU-MBOOT" / .balign 4, 0x00 / LibInfoText_aNintendosio32i::
+    .asciz "NINTENDOSio32ID_030820 / .byte 0x0 / LibInfoText_SRAM_V113:: .asciz "SRAM_V113"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of LibInfoText_FU_MBOOT: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LibInfoText_FU_MBOOT' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat37.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Which data, if any, belongs to FU_MBOOT, and whether this label is meant to start a text block that
+  is defined elsewhere.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

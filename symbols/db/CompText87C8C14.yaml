@@ -1,0 +1,32 @@
+name: CompText87C8C14
+address: '0x087C8C14'
+kind: data
+status: hypothesis
+summary: A compressed (LZ) text script blob stored in the CompText87 text archive run, referenced as a
+  text archive by a cutscene script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of a compressed .s.lz file, so the data is compressed text,
+    not a cutscene script. The name's 'CompText' part fits this, but 'CompText' is only a naming prefix;
+    the content itself is not visible here.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87C8C14::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87C8C14:: / .incbin "data/textscript/compressed/CompText87C8C14.s.lz"
+    / CompText87C97A8:: / .incbin "data/textscript/compressed/CompText87C97A8.s.lz" / CompText87CA1C0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8091F48 calls cs_decomp_text_archive with this label plus COMPRESSED_PTR_FLAG,
+    so the label is a compressed text archive that the cutscene decompresses and shows as dialogue.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87C8C14' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat25.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87C8C14.s;
+    referenced from CompText87C8C14, cutscenescript_8091F48'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The decompressed contents (text strings or a pointer table) are not shown, so it is unknown whether
+  this is one dialogue page or a bundle of several.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

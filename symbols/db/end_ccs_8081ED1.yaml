@@ -1,0 +1,30 @@
+name: end_ccs_8081ED1
+address: '0x08081ED0'
+kind: data
+status: hypothesis
+summary: Alignment padding (balign 4) after the script that ends at this point. It contains no terminator
+  bytes.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only '.balign 4, 0' with about 0 bytes. It marks the boundary after ccs_8081EBD
+    and firstTimeSchoolCameraScrollScript_8081EC7 before CutsceneScriptStory11FirstTimeEnteringSchool_8081ED4,
+    but holds no end opcode itself.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_8081ED1::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_8081ED1: / .balign 4, 0 /  / CutsceneScriptStory11FirstTimeEnteringSchool_8081ED4:
+    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8081ED1: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8081ED1' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the preceding script ends with its own terminator earlier in its data is not shown. The name
+  suggests an end marker, but this label is only alignment.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: ccs_8088260
+address: '0x08088260'
+kind: data
+status: probable
+summary: A camera cutscene script that writes a camera field (ptr to eOverworldNPCObject0_Coords) and
+  ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only ccs_write_camera_field_03_14 followed by ccs_end, which is camera-script
+    macro content.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^ccs_8088260::?' bn6f/data/dat22.s
+  result: 'definition and first lines: ccs_8088260: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord
+    / ccs_end /  / end_ccs_8088266:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The 88-byte block byte_8088268 runs it through cs_run_cutscene_camera_script ptr1=ccs_8088260
+    in the CentralTown map data, so it is used as a camera script.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8088260' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from byte_8088268'
+open_questions:
+- The using block byte_8088268 is itself marked as unidentified, so the caller's exact role is not confirmed.
+  The reported size of 0 bytes looks wrong.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

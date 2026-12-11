@@ -1,0 +1,27 @@
+name: comp_87E7368
+address: '0x087E7368'
+kind: data
+status: probable
+summary: Compressed BBS board graphics data for one board, selected through a pointer table.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reqBBS_vram_813E6D0 uses this label with COMPRESSED_PTR_FLAG. The byte at [r5+4] picks the board,
+    and the pointer is reached through off_813E6F8 and byte_813E6FC.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_87E7368' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_vram_813E6D0'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a long irregular word stream, not plain tile rows, which fits compressed data.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^comp_87E7368::?' bn6f/data/dat38_92.s
+  result: 'definition and first lines: comp_87E7368:: / .word 0x00048410, 0x04840003, 0xF0333300, 0x03019001,
+    0x7777 / .word 0x03501133, 0x33990521, 0x00889111, 0x1E502203, 0x6016 / .word 0x1FF04444, 0x12001F00,
+    0x19881111, 0xD5221111, 0x1F60 / .word 0x11632003, 0x07402491, 0x285F0350, 0x10290300, 0xF063'
+open_questions:
+- The compression format and the decompressed layout are not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

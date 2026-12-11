@@ -1,0 +1,29 @@
+name: comp_86D3D70
+address: '0x086D3D70'
+kind: data
+status: probable
+summary: A compressed asset blob, decompressed into eDecompBuffer2013A00 for the Navi Customizer background.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_loadNaviCustomizerGfx passes this label with COMPRESSED_PTR_FLAG and eDecompBuffer2013A00
+    as the destination, so the data is decompressed before use.
+  refs:
+  - bn6f/data/dat38_73.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D3D70' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_73.s; referenced from battle_loadNaviCustomizerGfx'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The first word 0x24610 has the low byte 0x10, which matches the GBA BIOS LZ77 header (type byte
+    plus 24-bit size). The body is not raw tile data.
+  refs:
+  - bn6f/data/dat38_73.s
+  reproduce: grep -n -A8 -E '^comp_86D3D70::?' bn6f/data/dat38_73.s
+  result: 'definition and first lines: comp_86D3D70:: / .word 0x24610, 0x2460000, 0x1420000, 0xb20200b2,
+    0xb204b203, / .word 0xb20bb20a, 0x4200b20c, 0xd015080, 0xfb20eb2, 0xb20010 / .word 0x18b217b2, 0x218081,
+    0x1ab21942, 0x4001f042, 0x1c1f60 / .word 0x22407221, 0x72230100, 0x72257224, 0x50822620, 0x2852'
+open_questions:
+- The exact decompressed content (which tile layer it feeds) and whether the format is strictly LZ77 are
+  not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

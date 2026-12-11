@@ -1,0 +1,28 @@
+name: ccs_8091447
+address: '0x08091446'
+kind: data
+status: probable
+summary: A cutscene camera script that runs one simple camera scroll and then ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is one ccs_simple_scroll macro with fixed scroll values followed by ccs_end, which
+    is camera-script data matching the ccs_ prefix.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^ccs_8091447::?' bn6f/data/dat25.s
+  result: 'definition and first lines: ccs_8091447: / ccs_simple_scroll hword1=0x002C hword3=0xFF80 hword5=0xFF80  /
+    ccs_end /  / // symdb: Proposed name: cutsceneCameraScrollA_8091451. Came'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8091470 runs it with cs_run_cutscene_camera_script ptr1=ccs_8091447 after a cs_wait_var_equal
+    check, so a cutscene plays it as a camera script.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8091447' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8091470'
+open_questions:
+- The symdb note proposes the name cutsceneCameraScrollA_8091451, but that address is the next label,
+  not this one. The note may point at the wrong label and should be checked.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,13 +1,14 @@
 name: cutscenescript_808E76A
 address: '0x0808E76A'
 kind: data
-status: hypothesis
-summary: A cutscene script loop that calls a native routine each frame and jumps back to itself.
+status: probable
+summary: A looping cutscene script that calls a native routine and then pauses and jumps back to its own
+  start.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_call_native_with_return_value on sub_808E798+1, cs_pause, and cs_jump to its
-    own label, so it is a cutscene-script macro loop.
+  detail: The body is cs_call_native_with_return_value on sub_808E798+1, cs_pause, and a cs_jump back
+    to the label itself.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808E76A::?' bn6f/data/dat24.s
@@ -15,15 +16,14 @@ evidence:
     / cs_pause byte1=0xFF byte2=0x01 / cs_jump destination1=cutscenescript_808E76A / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808E608 spawns it with cs_spawn_cutscene_process, so it runs as its own cutscene
-    process next to cutscenescript_808E777.
+  detail: cutscenescript_808E608, the main SkyTown event script, starts it with cs_spawn_cutscene_process,
+    so it runs as a separate cutscene process.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E76A' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808E608, cutscenescript_808E76A'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- What sub_808E798 does.
+- What sub_808E798 does is not shown.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

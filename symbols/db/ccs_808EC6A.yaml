@@ -2,12 +2,12 @@ name: ccs_808EC6A
 address: '0x0808EC6A'
 kind: data
 status: hypothesis
-summary: A camera script that writes a camera field from an NPC object's coordinates and then ends.
+summary: A short camera script that writes a camera field from the NPC coordinates object and then ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_write_camera_field_03_14 with ptr1=eOverworldNPCObject0_Coords followed by ccs_end,
-    so it is a camera-script macro sequence.
+  detail: The body is ccs_write_camera_field_03_14 followed by ccs_end, which are camera script commands,
+    so the ccs_ prefix matches the data.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^ccs_808EC6A::?' bn6f/data/dat24.s
@@ -15,15 +15,16 @@ evidence:
     / ccs_end /  / // symdb: Proposed name: cutsceneCameraScrollScript_808EC70.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808ECBC runs this label with cs_run_cutscene_camera_script in two places, so
-    it is used as a cutscene camera script.
+  detail: cutscenescript_808ECBC runs this label with cs_run_cutscene_camera_script in two places, which
+    confirms it is a camera script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808EC6A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808ECBC'
 open_questions:
 - 'Whether the name fits: the check said yes.'
-- The attached note proposes a scrolling name for the neighbouring address 808EC70. The body here only
-  writes a camera field, and no scrolling is visible in this data.
+- The symdb note proposes the name cutsceneCameraScrollScript_808EC70, but that address is the next label,
+  not 808EC6A, so the note may be attached to the wrong label. The meaning of camera field 03/14 is not
+  known from the context.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

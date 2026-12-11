@@ -1,0 +1,29 @@
+name: sprite_8336D54
+address: '0x08336D54'
+kind: data
+status: probable
+summary: Battle sprite data block, a sprite entry referenced by the battle sprite pointer table.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: off_8031E00 is a table of sprite pointers indexed by sprite id, and sprite_8336D54 sits at index
+    0x4f in it. This shows the data is a sprite entry.
+  refs:
+  - bn6f/data/dat38_30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8336D54' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_30.s; referenced from off_8031E00'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a long run of small byte and word values with repeated word patterns, which fits
+    sprite or animation data for the table entry.
+  refs:
+  - bn6f/data/dat38_30.s
+  reproduce: grep -n -A8 -E '^sprite_8336D54::?' bn6f/data/dat38_30.s
+  result: 'definition and first lines: sprite_8336D54:: / .byte 0x24, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x90, 0x0, 0x / .byte 0x0, 0x0, 0xC8, 0x12, 0x0, 0x0, 0x1C, 0x13, 0x0, 0x0,  / .byte 0x90, 0x0, 0x0,
+    0x0, 0x44, 0x12, 0x0, 0x0, 0xD4, 0x12, / .byte 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xF4, 0x2, 0x0, 0x0,
+    0x4'
+open_questions:
+- The internal format of the sprite data is not identified from this context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

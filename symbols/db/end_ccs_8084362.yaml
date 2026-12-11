@@ -1,0 +1,33 @@
+name: end_ccs_8084362
+address: '0x08084362'
+kind: data
+status: hypothesis
+summary: Two zero bytes of padding that close a cutscene-camera or cutscene-script area.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two '.byte 0x00' lines, which is only padding. The 'ccs_' prefix matches the
+    cutscene-script family, but the bytes carry no script opcodes.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_8084362::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_8084362: / .byte 0x00 / .byte 0x00 /  / cutscenescript_8084364:'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The neighbours are cutsceneCameraAltPosScript_8084347 and cutsceneCameraDualScrollScript_808434F
+    before it, and cutscenescript_8084364 and cutscenescript_80844D9 after it. The preceding labels are
+    camera scripts, so this may close a camera script block, not a general cutscene script.
+  refs:
+  - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8084362: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8084362' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether this label closes the camera scripts before it or is just alignment padding before cutscenescript_8084364.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

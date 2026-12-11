@@ -1,0 +1,32 @@
+name: cutscenescript_8098916
+address: '0x08098916'
+kind: data
+status: probable
+summary: 'A cutscene script body for the jack-out question path: it waits for the chatbox, pauses, spawns
+  and moves the overworld player, plays a sound, fades the screen, warps, and then jumps to cutscenescript_809894C.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is made only of cs_ commands (cs_wait_chatbox, cs_pause, cs_spawn_ow_map_object_rel_to_ow_player,
+    cs_play_sound, cs_set_screen_fade, cs_warp_cmd_8038040_2, cs_jump), which is the cutscene script command
+    set.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8098916::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8098916: / cs_wait_chatbox byte1=0x80 / cs_pause
+    byte1=0xFF byte2=0x0A / cs_spawn_ow_map_object_rel_to_ow_player nybble1=0x00 byte2=0 / cs_offset_ow_player_fixed_anim_select_8037dac
+    byte2=0xFF byt'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CutsceneScriptAskJackOut_80988E4 reaches this label through a cs_switch_case_from_chatbox_flags
+    branch (destination1), so the label is a script target chosen by the player's answer.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8098916' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from CutsceneScriptAskJackOut_80988E4'
+open_questions:
+- The meaning of the warp (cs_warp_cmd_8038040_2 with a NULL pointer) and the exact result of the jack-out
+  are not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

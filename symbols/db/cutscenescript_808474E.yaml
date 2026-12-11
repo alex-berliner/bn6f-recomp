@@ -1,0 +1,31 @@
+name: cutscenescript_808474E
+address: '0x0808474E'
+kind: data
+status: hypothesis
+summary: 'A cutscene script that ends a skip-enabled sequence: it disables the skip script, fades, sets
+  an event flag, gives an item, plays a pet effect, warps via a second script, and re-enables player control.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_* cutscene commands, and it contains cs_give_item, cs_set_event_flag and cs_warp_cmd,
+    so it is a cutscene script that does more than a plain wait or camera move.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_808474E::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_808474E: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_509'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached only by cs_jump from cutscenescript_8084772, which sets the chatbox flags and
+    then jumps here, so it is a shared continuation tail rather than a separate entry.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808474E' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8084772'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name is generic. The label is a continuation reached by a jump, and it ends with a map reload, so
+  it could be named after the reward or the warp it performs.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: CompText87D10D0
+address: '0x087D10D0'
+kind: data
+status: probable
+summary: A compressed text archive, stored as a single LZ-compressed .s.lz blob included from data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87D10D0.s.lz, a compressed
+    text file in the same series as its neighbours.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87D10D0::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87D10D0:: / .incbin "data/textscript/compressed/CompText87D10D0.s.lz"
+    / CompText87D1144:: / .incbin "data/textscript/compressed/CompText87D1144.s.lz" / CompText87D16D0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8094894 passes CompText87D10D0 with COMPRESSED_PTR_FLAG to cs_decomp_text_archive,
+    so the data is loaded and decompressed as text.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D10D0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat27.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87D10D0.s;
+    referenced from CompText87D10D0, cutscenescript_8094894'
+open_questions:
+- The reported size of 0 bytes is the label's position between two incbins. The real size of the blob
+  is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

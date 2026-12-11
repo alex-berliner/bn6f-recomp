@@ -1,0 +1,27 @@
+name: text_873EA50
+address: '0x0873EA50'
+kind: data
+status: hypothesis
+summary: A text script, included from data/textscript/TextScript873EA50.s.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .include of TextScript873EA50.s. The file name says text script, which
+    fits the prefix, but gives no detail on the content.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^text_873EA50::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: text_873EA50: / .include "data/textscript/TextScript873EA50.s"
+    / CompText873ECC8:: / .incbin "data/textscript/compressed/CompText873ECC8.s.lz" / CompText873F008::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of text_873EA50: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_873EA50' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_87.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- What the text says and whether any code reads it, since there are no references.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

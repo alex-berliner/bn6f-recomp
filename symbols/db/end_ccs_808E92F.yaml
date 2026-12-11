@@ -1,0 +1,26 @@
+name: end_ccs_808E92F
+address: '0x0808E92E'
+kind: data
+status: hypothesis
+summary: A single zero byte after the ccs block at 808E91C and 808E922, possibly a terminator.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is one .byte 0x00. The neighbours are ccs_808E91C and ccs_808E922 before and
+    cutscenescript_808E930 after, so the byte sits between two script labels.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^end_ccs_808E92F::?' bn6f/data/dat24.s
+  result: 'definition and first lines: end_ccs_808E92F: / .byte 0x00 /  / cutscenescript_808E930: / cs_lock_player_for_non_npc_dialogue_809e0b0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No references are listed, so no using function shows how this byte is read.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808E92F' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the ccs format treats 0x00 as a terminator, or whether this is padding before the next script.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

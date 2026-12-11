@@ -1,0 +1,27 @@
+name: cutscenescript_8087FF0
+address: '0x08087FF0'
+kind: data
+status: probable
+summary: 'A cutscene script that finishes the event: it disables the skip script, sets and clears event
+  flags, writes a gamestate byte, respawns NPCs and moves the player.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_* cutscene commands such as cs_disable_cutscene_skip_script, cs_set_event_flag,
+    cs_write_gamestate_byte, cs_spawn_ow_npc_objects_from_map and cs_ow_player_coord_special.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8087FF0::?' bn6f/data/dat22.s
+  result: 'definition and first lines: cutscenescript_8087FF0: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_28'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached by cs_jump from cutscenescript_8088043, the skip script, so it is run as a cutscene
+    script.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8087FF0' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8088043'
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

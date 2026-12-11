@@ -1,0 +1,29 @@
+name: end_ccs_808760E
+address: '0x0808760E'
+kind: data
+status: hypothesis
+summary: Two zero bytes placed after the cutscene script at cutscenescript_80875FD, likely a terminator
+  or padding.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two 0x00 bytes, positioned between ccs_8087608 and the preceding script. The
+    position suggests an end marker, but the two-byte size is not explained by the context.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^end_ccs_808760E::?' bn6f/data/dat22.s
+  result: 'definition and first lines: end_ccs_808760E: / .byte 0x00 / .byte 0x00 / cutscenescript_8087610:
+    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_808760E: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808760E' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the two zero bytes are a terminator for the script before them or only alignment padding before
+  the next script.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

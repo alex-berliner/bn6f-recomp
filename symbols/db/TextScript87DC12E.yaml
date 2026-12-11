@@ -1,0 +1,29 @@
+name: TextScript87DC12E
+address: '0x087DC130'
+kind: data
+status: probable
+summary: 'A text script: a sequence of message-box commands (ts_msg_open, mugshot display, key waits,
+  string text) for a dialogue line about beating the EvilSpirits.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is built from text_archive_start, def_text_script and ts_* macros with .string
+    lines, which is the text script format, not cutscene script or compressed data.
+  refs:
+  - bn6f/data/textscript/TextScript87DC12E.s
+  reproduce: grep -n -A8 -E '^TextScript87DC12E::?' bn6f/data/textscript/TextScript87DC12E.s
+  result: 'definition and first lines: TextScript87DC12E:: / text_archive_start /  / def_text_script TextScript87DC12E_unk0
+    / ts_msg_open'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: byte_8097A48 calls cs_decomp_text_archive with ptr1=TextScript87DC12E, so the cutscene engine
+    loads it as a text archive to show the dialogue.
+  refs:
+  - bn6f/data/textscript/TextScript87DC12E.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript87DC12E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/data/dat27.s, bn6f/data/dat38_87.s, bn6f/data/textscript/TextScript87DC12E.s;
+    referenced from byte_8097A48, text_87DA85C'
+open_questions:
+- The exact game event that triggers this dialogue is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

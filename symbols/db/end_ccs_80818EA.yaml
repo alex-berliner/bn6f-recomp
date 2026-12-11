@@ -1,0 +1,26 @@
+name: end_ccs_80818EA
+address: '0x080818EA'
+kind: data
+status: hypothesis
+summary: A 2-byte zero terminator placed right after ccs_80818E0, so it can close that block.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two zero bytes, which is consistent with a script terminator. No macro or
+    cutscene command shows that ccs_80818E0 is a cutscene script or that this is its end.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_80818EA::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_80818EA: / .byte 0x00 / .byte 0x00 /  / CutsceneScriptStory4TutJackInRoboDog:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_80818EA: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_80818EA' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Does ccs_80818E0 end exactly at this label, and does a cutscene reader stop on the 0x00 0x00 pair?
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

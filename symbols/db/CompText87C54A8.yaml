@@ -1,0 +1,29 @@
+name: CompText87C54A8
+address: '0x087C54A8'
+kind: data
+status: probable
+summary: Compressed text archive, stored as an LZ-compressed file and loaded by the cutscene text-decompress
+  macro.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87C54A8.s.lz, so the
+    data is a compressed blob.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87C54A8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87C54A8:: / .incbin "data/textscript/compressed/CompText87C54A8.s.lz"
+    / CompText87C56CC:: / .incbin "data/textscript/compressed/CompText87C56CC.s.lz" / CompText87C5CD8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: byte_80911A0 calls cs_decomp_text_archive with ptr1=CompText87C54A8 + COMPRESSED_PTR_FLAG, and
+    it is read by the ACDCTown map data, which fits a text archive used for dialogue.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87C54A8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat25.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87C54A8.s;
+    referenced from CompText87C54A8, byte_80911A0'
+open_questions:
+- The decompressed contents were not inspected, so the text itself is not confirmed beyond the macro name.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

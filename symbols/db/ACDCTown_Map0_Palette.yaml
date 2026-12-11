@@ -1,0 +1,29 @@
+name: ACDCTown_Map0_Palette
+address: '0x084FF308'
+kind: data
+status: probable
+summary: Palette data for ACDC Town map 0, a block of 16-bit colour values.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a plain run of bytes in pairs that look like 15-bit GBA colour values, about
+    420 bytes in size.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^ACDCTown_Map0_Palette::?' bn6f/data/dat38_59.s
+  result: 'definition and first lines: ACDCTown_Map0_Palette:: / .byte 0x0, 0x2, 0x0, 0x0, 0xEB, 0x77,
+    0xBF, 0x67, 0x5C, 0x5F / .byte 0x5B, 0xD6, 0x52, 0x94, 0x4A, 0x72, 0x4A, 0x8D, 0x31,  / .byte 0x86,
+    0x14, 0x9B, 0x6B, 0xF8, 0x2F, 0x92, 0x23, 0x6D,  / .byte 0x2A, 0xC4, 0x19, 0x8D, 0x4E, 0x91, 0x4A,
+    0xCD, 0x31, '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: acdcTownMapBgDescriptors (SpritePointersList.s:885) stores this label as palette_ptr in the
+    map_bg_descriptor_struct for the same map, so it is used as that map's palette.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ACDCTown_Map0_Palette' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from acdcTownMapBgDescriptors'
+open_questions:
+- The colour format is inferred from the byte pairs, since the definition does not label it as a palette.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

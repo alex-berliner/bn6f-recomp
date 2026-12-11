@@ -1,13 +1,12 @@
 name: cutscenescript_808603A
 address: '0x0808603A'
 kind: data
-status: hypothesis
-summary: Short cutscene script stub that sets chatbox flags and jumps to byte_8085FFF, used as a cutscene
-  skip script.
+status: probable
+summary: A short cutscene skip script that sets chatbox flags and jumps to the main cutscene body at byte_8085FFF.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is cutscene script macros: cs_set_chatbox_flags followed by cs_jump to byte_8085FFF.'
+  detail: The body is only cs_set_chatbox_flags and cs_jump, both cs_ commands, so it is a cutscene script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_808603A::?' bn6f/data/dat21.s
@@ -15,15 +14,12 @@ evidence:
     destination1=byte_8085FFF /  / cutscenescript_8086042:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8085F0C passes this label to cs_set_cutscene_skip_script at two places, so it
-    runs as a skip script.
+  detail: cutscenescript_8085F0C passes this label as ptr1 to cs_set_cutscene_skip_script, so it runs
+    as a cutscene skip script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808603A' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8085F0C'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- What byte_8085FFF contains and what the rest of the cutscene does is not shown.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: CompText87BF404
+address: '0x087BF404'
+kind: data
+status: probable
+summary: A compressed (.lz) text archive for a cutscene, decompressed at runtime.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87BF404.s.lz, so the
+    block is compressed text data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87BF404::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87BF404:: / .incbin "data/textscript/compressed/CompText87BF404.s.lz"
+    / CompText87BF4B8:: / .incbin "data/textscript/compressed/CompText87BF4B8.s.lz" / CompText87BF570::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808E298 calls cs_decomp_text_archive with ptr1=CompText87BF404 plus COMPRESSED_PTR_FLAG,
+    so the label is loaded and decompressed as a text archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87BF404' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat24.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87BF404.s;
+    referenced from CompText87BF404, cutscenescript_808E298'
+open_questions:
+- The label name only adds the address. The decompressed text content and the exact size are not shown
+  in the context.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

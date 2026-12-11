@@ -1,14 +1,14 @@
 name: cutscenescript_8097B37
 address: '0x08097B36'
 kind: data
-status: hypothesis
-summary: A cutscene script that resets the player sprite and map objects, runs a short dialogue and fade,
-  then unlocks the player and ends.
+status: probable
+summary: A cutscene script that restores the player sprite and visibility, spawns NPC objects, pauses,
+  fades the screen, unlocks the player and ends the cutscene.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_ cutscene macros (player sprite and visibility, NPC spawn, camera stop, chatbox
-    command, pause, fade, unlock player, end for map reload).
+  detail: The body is made of cs_ commands (cs_make_ow_player_visible, cs_spawn_ow_npc_objects_from_map,
+    cs_set_screen_fade, cs_wait_screen_fade, cs_unlock_player_after_non_npc_dialogue_809e122, cs_end_for_map_reload_maybe_8037c64).
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8097B37::?' bn6f/data/dat27.s
@@ -17,16 +17,13 @@ evidence:
     / cs_spawn_ow_npc_objects_from_map'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8097B0F and cutsceneVar4BranchPlayerMove_8097B1E both move the player and then
-    cs_jump into this label, so it is the shared ending of those branches.
+  detail: cutscenescript_8097B0F and cutsceneVar4BranchPlayerMove_8097B1E both cs_jump to this label after
+    moving the player, so it is the shared ending of cutscene scripts.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097B37' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutsceneVar4BranchPlayerMove_8097B1E,
     cutscenescript_8097B0F'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The exact dialogue or event it handles is not shown.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

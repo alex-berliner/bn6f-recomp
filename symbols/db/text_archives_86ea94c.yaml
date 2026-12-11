@@ -1,0 +1,29 @@
+name: text_archives_86ea94c
+address: '0x086EA94C'
+kind: data
+status: probable
+summary: 'A collection of battle and chip text script archives: chip names and descriptions, battle run
+  dialog, virus chip names, and Navi chip names.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a series of includes for chip names, chip descriptions, battle run dialog,
+    virus and Navi chip names, which matches the plural archive name.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^text_archives_86ea94c::?' bn6f/data/dat38_85.s
+  result: 'definition and first lines: text_archives_86ea94c: / .include "data/textscript/TextScriptChipNames0.s"
+    / .include "data/textscript/TextScriptChipNames1.s" / .include "data/textscript/TextScriptChipDescriptions0.s"
+    / .include "data/textscript/TextScriptChipDesc1.s"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of text_archives_86ea94c: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_archives_86ea94c' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_85.s; line 1 is the definition'
+open_questions:
+- The symdb note after the includes concerns the next label dword_86F1340 (a tile), not this label. No
+  references are shown to confirm how the archives are read.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

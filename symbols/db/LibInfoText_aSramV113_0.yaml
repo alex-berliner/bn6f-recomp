@@ -1,0 +1,31 @@
+name: LibInfoText_aSramV113_0
+address: '0x081C1F4C'
+kind: data
+status: hypothesis
+summary: Named LibInfoText_aSramV113_0; the check found no support for the name. A binary table of short
+  records with word pointers to other labels, not a text string.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is mostly repeated 0x14, 0x08 pairs with bytes like 0x1D, 0xF4 and 0x41, 0xF4, and
+    it contains `.word` pointers to byte_815031D, byte_8150331 and similar labels. This is not readable
+    SRAM or version text.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^LibInfoText_aSramV113_0::?' bn6f/data/dat37.s
+  result: 'definition and first lines: LibInfoText_aSramV113_0:: .asciz "SRAM_V113" / .balign 4, 0x00
+    / .byte 0x1D, 0xF4, 0x14, 0x8, 0x41, 0xF4, 0x14, 0x8, 0xE5, 0x / .byte 0x14, 0x8, 0x15, 0xF5, 0x14,
+    0x8, 0xB5, 0xFB, 0x14, 0x / .byte 0x2D, 0xFC, 0x14, 0x8, 0x4D, 0xFC, 0x14, 0x8, 0x69, 0x'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of LibInfoText_aSramV113_0: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LibInfoText_aSramV113_0' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat37.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- What the record fields mean and which code reads this table. The context has no references.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

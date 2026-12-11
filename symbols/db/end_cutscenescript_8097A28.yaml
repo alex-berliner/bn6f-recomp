@@ -1,0 +1,39 @@
+name: end_cutscenescript_8097A28
+address: '0x08097A28'
+kind: data
+status: hypothesis
+summary: Named end_cutscenescript_8097A28; the check found no support for the name. A cutscene camera
+  script that sets a fixed camera position and then ends. It is not a cutscene script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body uses camera macros (ccs_set_camera_pos, ccs_end), not cutscene script macros, so the
+    cutscenescript part of the name does not match the data.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_8097A28::?' bn6f/data/dat27.s
+  result: 'definition and first lines: end_cutscenescript_8097A28: / ccs_set_camera_pos hword1=0x0F00
+    hword3=0xE9A0 hword5=0x0000 / ccs_end /  / // symdb: Proposed name: cutsceneCameraPosScript_8097A30.
+    Ca'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8097B68 passes this label to cs_run_cutscene_camera_script, which shows it is
+    a camera script.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8097A28' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097B68'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The end_ prefix suggests the label is the end of some other data, but the body shows no such
+    relation, only a terminator macro at its own end.
+  refs:
+  - bn6f/data/dat27.s
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether the end_ prefix refers to something in the neighbouring data is not shown. The symdb note proposes
+  cutsceneCameraPosScript_8097A30 for a neighbouring label, which is a separate name and not part of this
+  check.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

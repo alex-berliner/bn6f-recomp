@@ -1,0 +1,29 @@
+name: cutscenescript_8083828
+address: '0x08083828'
+kind: data
+status: probable
+summary: A cutscene script that locks the player, fades the screen, runs camera script ccs_8083820 and
+  spawns NPCs from a list.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is made of cs_ cutscene-script commands, including cs_run_cutscene_camera_script
+    with ccs_8083820, which matches the name.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8083828::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_8083828: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_disable_cutscene_skip_script'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The map script in bn6f/maps/RobotControlComp/data.s at line 210 starts it with ms_start_cutscene,
+    so it is played as a cutscene.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8083828' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/RobotControlComp/data.s; line 1 is the definition'
+open_questions:
+- The reported size of about 0 bytes looks wrong, so the exact extent of the label is unverified.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

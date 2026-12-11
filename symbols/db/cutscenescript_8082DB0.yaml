@@ -1,13 +1,14 @@
 name: cutscenescript_8082DB0
 address: '0x08082DB0'
 kind: data
-status: hypothesis
-summary: A cutscene script block made of cs_ macros that runs a text, camera, and graphics sequence.
+status: probable
+summary: A long cutscene script of cs_ commands for a scene with text, camera scripts, graphics loads
+  and event flags, started from other cutscene scripts.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is only cs_ cutscene-script macros: a flag-range jump, text archive decompression,
-    text script run, camera scripts, graphics animation loads, and pauses.'
+  detail: 'The body is cs_ commands: a conditional cs_jump_if_flag_range_clear, cs_decomp_text_archive,
+    text script calls, cs_run_cutscene_camera_script, cs_load_gfx_anim and cs_pause, so the name fits.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8082DB0::?' bn6f/data/dat21.s
@@ -16,8 +17,9 @@ evidence:
     byte2=0x1E / cs_run_text_script_not_from_mem byte2=0x00'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Three cutscene scripts each set a different event flag, then start this block with cs_spawn_cutscene_process
-    and wait for it with cs_wait_cutscene_process.
+  detail: Three cutscene scripts (cutscenescript_80838F8, cutscenescript_80839C8 and cutscenescript_8083A98)
+    each run it with cs_spawn_cutscene_process ptr2=cutscenescript_8082DB0 followed by cs_wait_cutscene_process,
+    so it is used as a child cutscene process.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082DB0' bn6f | grep -v '//
@@ -25,6 +27,7 @@ evidence:
   result: '4 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80838F8, cutscenescript_80839C8,
     cutscenescript_8083A98'
 open_questions:
-- 'Whether the name fits: the check said yes.'
+- The meaning of the scene itself is not clear from the commands alone, and only the three callers are
+  shown.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

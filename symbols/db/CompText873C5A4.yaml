@@ -1,0 +1,31 @@
+name: CompText873C5A4
+address: '0x0873C5A4'
+kind: data
+status: probable
+summary: A compressed text script, included as a binary blob from an .lz file, that begins the text block
+  at this location.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText873C5A4.s.lz, so the
+    data is compressed text script bytes. The comp prefix and the textscript path match the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText873C5A4::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText873C5A4:: / .incbin "data/textscript/compressed/CompText873C5A4.s.lz"
+    / text_873D108: / .include "data/textscript/TextScript873D108.s" / text_873D9FC:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only reference is in the surrounding file's include listing, where the label sits between
+    other compressed text blocks and is followed by text_873D108, which is a text script include. No using
+    function is shown that reads this label directly.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText873C5A4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText873C5A4.s;
+    referenced from CompText873C5A4'
+open_questions:
+- No function in the context reads CompText873C5A4 directly, so its decompression and use at runtime are
+  not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

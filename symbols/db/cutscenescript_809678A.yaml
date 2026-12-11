@@ -1,14 +1,15 @@
 name: cutscenescript_809678A
 address: '0x0809678A'
 kind: data
-status: hypothesis
-summary: 'A short cutscene script: plays a sound, shakes the camera, pauses, loops to itself, and ends
-  for a map reload.'
+status: probable
+summary: A cutscene script of cs_ commands that shakes the camera, plays a sound, pauses, and then loops
+  back to itself until the map reloads.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only cutscene-script macros (cs_do_camera_shake, cs_play_sound, cs_pause, cs_jump,
-    cs_end_for_map_reload_maybe_8037c64), so it is a cutscene script.
+  detail: The body is only cs_do_camera_shake, cs_play_sound, cs_pause, a cs_jump back to its own label,
+    and cs_end_for_map_reload_maybe_8037c64 entries. The body is cutscene script commands, so the name
+    fits.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_809678A::?' bn6f/data/dat27.s
@@ -16,16 +17,15 @@ evidence:
     byte3=0x00 / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_809678A'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80964C0 passes this label to cs_spawn_cutscene_process at two places, so it runs
-    as a spawned cutscene process.
+  detail: cutscenescript_80964C0 starts this label twice with cs_spawn_cutscene_process ptr2=cutscenescript_809678A,
+    so it is run as a cutscene process.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_809678A' bn6f | grep -v '//
     symdb:'
   result: '5 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_80964C0, cutscenescript_809678A'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- The name does not say what the effect is for. The sound ID 0x00E3 and the purpose of the camera shake
-  are not identified.
+- The symdb note calls this a warp parameter block, but the body is cs_ commands, so that note does not
+  match the data.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

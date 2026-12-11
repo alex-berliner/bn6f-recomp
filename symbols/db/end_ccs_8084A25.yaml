@@ -1,0 +1,29 @@
+name: end_ccs_8084A25
+address: '0x08084A24'
+kind: data
+status: hypothesis
+summary: Three zero bytes that likely end the cutscene script ccs_8084A18 just before the 164-byte cutscene
+  macro block byte_8084A28.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is three 0x00 bytes. The label falls right where ccs_8084A18 ends and byte_8084A28
+    begins, and the symdb note says byte_8084A28 is a block of cs_pause, cs_set_var and cs_wait_var macros.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_8084A25::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_8084A25: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb:
+    Unidentified 164-byte data block (11 x macro cs_pa'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8084A25: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8084A25' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The symdb note describes the following block, not this zero run. Nothing in the context confirms that
+  these three bytes terminate ccs_8084A18 and are not padding before byte_8084A28.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,33 @@
+name: end_ccs_8095432
+address: '0x08095432'
+kind: data
+status: hypothesis
+summary: A two-byte zero block just before cutscenescript_8095434, following the ccs_8095424 and ccs_809542C
+  labels. It could be a script terminator or padding.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two .byte 0x00 entries. That is consistent with an end marker, but with no
+    macros there is no direct proof of a cutscene script.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^end_ccs_8095432::?' bn6f/data/dat27.s
+  result: 'definition and first lines: end_ccs_8095432: / .byte 0x00 / .byte 0x00 /  / cutscenescript_8095434:'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The neighbours show ccs_8095424 and ccs_809542C before it and cutscenescript_8095434 after it.
+    The two bytes end exactly at the next label, so they may be padding rather than script data.
+  refs:
+  - bn6f/data/dat27.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8095432: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8095432' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether these two zero bytes terminate the preceding cutscene script or are only padding before cutscenescript_8095434.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

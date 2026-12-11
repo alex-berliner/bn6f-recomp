@@ -1,0 +1,30 @@
+name: cutscenescript_80942F3
+address: '0x080942F2'
+kind: data
+status: probable
+summary: A short cutscene script that sets chatbox flags, jumps to cutscenescript_80942BE and ends the
+  map reload.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_set_chatbox_flags, a cs_jump to cutscenescript_80942BE, and cs_end_for_map_reload_maybe,
+    all cutscene macros.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^cutscenescript_80942F3::?' bn6f/data/dat26.s
+  result: 'definition and first lines: cutscenescript_80942F3: / cs_set_chatbox_flags byte2=0x40 / cs_jump
+    destination1=cutscenescript_80942BE / cs_end_for_map_reload_maybe_8037c64 / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8094214 passes this label as ptr1 to cs_set_cutscene_skip_script, so the engine
+    runs it as a cutscene skip script.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80942F3' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8094214'
+open_questions:
+- The name is correct, but the label is a small skip stub that only jumps onward, so it may be more specific
+  than a general cutscene script. The meaning of the trailing cs_end_for_map_reload_maybe is also unclear.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

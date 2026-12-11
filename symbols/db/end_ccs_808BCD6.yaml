@@ -1,0 +1,27 @@
+name: end_ccs_808BCD6
+address: '0x0808BCD6'
+kind: data
+status: hypothesis
+summary: Two zero bytes after ccs labels, probably a cutscene script terminator or padding.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is two 0x00 bytes. The labels before it are ccs_808BCC4 and ccs_808BCCC, and cutscenescript_808BCD8
+    follows, so the zeros close a cutscene script block.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^end_ccs_808BCD6::?' bn6f/data/dat23.s
+  result: 'definition and first lines: end_ccs_808BCD6: / .byte 0x00 / .byte 0x00 / cutscenescript_808BCD8:
+    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No references are listed, so nothing shows how the zero bytes are read.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808BCD6' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Is this a script terminator read by the cutscene parser, or only alignment before the next script?
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

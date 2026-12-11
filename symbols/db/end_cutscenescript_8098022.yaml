@@ -1,0 +1,31 @@
+name: end_cutscenescript_8098022
+address: '0x08098022'
+kind: data
+status: hypothesis
+summary: Named end_cutscenescript_8098022; the check found no support for the name. Empty alignment padding
+  (balign 4) followed by a thumb_local_start marker, marking the end of a region rather than holding data.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition contains only a 4-byte alignment directive and a thumb_local_start marker, with
+    no script content. The name calls it an end of a cutscene script, which the padding alone does not
+    show.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_8098022::?' bn6f/data/dat27.s
+  result: 'definition and first lines: end_cutscenescript_8098022: / .balign 4, 0 /  / thumb_local_start
+    / sub_8098024:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_cutscenescript_8098022: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8098022' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- It is unclear whether this padding closes the cutscene script before it, since no references or using
+  functions are given.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

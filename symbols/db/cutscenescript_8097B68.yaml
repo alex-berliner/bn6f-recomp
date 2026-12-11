@@ -1,0 +1,28 @@
+name: cutscenescript_8097B68
+address: '0x08097B68'
+kind: data
+status: probable
+summary: 'Main cutscene script: it disables skip, checks a flag, sets an event flag, runs a camera script,
+  spawns NPC objects, shows text and ends.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a long sequence of cutscene macros (cs_disable_cutscene_skip_script, cs_run_cutscene_camera_script,
+    cs_spawn_ow_npc_objects_from_list, cs_run_text_script_not_from_mem, cs_cutscene_end).
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8097B68::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8097B68: / cs_disable_cutscene_skip_script / cs_jump_if_flag_range_clear
+    byte1=0x03 event16_2=EVENT_FDC d / cs_set_event_flag_range byte1=0x09 event16_2=EVENT_FD3 / cs_pause
+    byte1=0xFF byte2=0x28'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8097AB3 starts it with cs_spawn_cutscene_process and later waits on it with cs_wait_cutscene_process,
+    so it runs as a cutscene process.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097B68' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097AB3'
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

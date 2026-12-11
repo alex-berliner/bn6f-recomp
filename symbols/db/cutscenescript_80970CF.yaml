@@ -1,0 +1,29 @@
+name: cutscenescript_80970CF
+address: '0x080970CE'
+kind: data
+status: probable
+summary: A cutscene script that sets chatbox flags, loads graphics animations, fades the screen out and
+  back in, pauses, then jumps to cutscenescript_8097096.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is made only of cs_ cutscene-script macros (cs_set_chatbox_flags, cs_load_gfx_anims,
+    cs_set_screen_fade, cs_wait_screen_fade, cs_pause) and ends with cs_jump to another cutscene script.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_80970CF::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_80970CF: / cs_set_chatbox_flags byte2=0x40 / cs_load_gfx_anims
+    ptr1=off_80348FC / cs_set_screen_fade byte1=0xFF byte2=0x18 byte3=0xFF / cs_wait_screen_fade'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8096EB4 registers it with cs_set_cutscene_skip_script ptr1=cutscenescript_80970CF,
+    so it runs as the skip script of that cutscene.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80970CF' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8096EB4'
+open_questions:
+- What cutscenescript_8097096 does after the jump, and what the loaded graphics animations are.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

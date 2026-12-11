@@ -1,0 +1,31 @@
+name: cutscenescript_808863D
+address: '0x0808863C'
+kind: data
+status: hypothesis
+summary: A short cutscene script that sets chatbox flags, jumps to another cutscene script, and then ends
+  with map-reload end commands.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is only a chatbox flag set, a jump to cutscenescript_808861D, and three cs_end_for_map_reload
+    commands. It has no direct cutscene content of its own.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^cutscenescript_808863D::?' bn6f/data/dat22.s
+  result: 'definition and first lines: cutscenescript_808863D: / cs_set_chatbox_flags byte2=0x40 / cs_jump
+    destination1=cutscenescript_808861D / cs_end_for_map_reload_maybe_8037c64 / cs_end_for_map_reload_maybe_8037c64'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is referenced only as cs_set_cutscene_skip_script ptr1 inside cutscenescript_80885D0, so
+    it acts as a skip target, not a normal cutscene body.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808863D' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_80885D0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The label name says cutscene script, but the data is really a skip script that forwards to another script.
+  Whether cutscenescript_808861D is the real body is not shown here.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

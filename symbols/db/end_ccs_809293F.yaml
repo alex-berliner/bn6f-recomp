@@ -1,0 +1,28 @@
+name: end_ccs_809293F
+address: '0x0809293E'
+kind: data
+status: hypothesis
+summary: Named end_ccs_809293F; the check found no support for the name. A single zero byte, possibly
+  a script terminator, with no visible use.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single 0x00 byte, sitting between ccs_809293E and cutscenescript_8092940.
+    A lone zero byte is consistent with a terminator, but the context does not show it being read as one.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^end_ccs_809293F::?' bn6f/data/dat26.s
+  result: 'definition and first lines: end_ccs_809293F: / .byte 0x00 / cutscenescript_8092940: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_809293F: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_809293F' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat26.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Is the preceding ccs_809293E script read up to this byte, and are there any references to this label?
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

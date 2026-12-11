@@ -1,0 +1,28 @@
+name: cutscenescript_8081AB9
+address: '0x08081AB8'
+kind: data
+status: probable
+summary: A cutscene script chunk that pauses, moves the player's overworld coordinates, waits for the
+  screen fade, shows a text archive and branches on the battle result.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_ cutscene-script macros (pause, player coordinate move, wait screen fade, text
+    archive, battle-result jump, skip script, text script, chatbox wait), which matches the name.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8081AB9::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_8081AB9: / cs_pause byte1=0xFF byte2=0x01 / cs_ow_player_coord_special
+    byte1=0x00 byte2=0xFF byte3=0x01  / cs_wait_screen_fade / cs_decomp_text_archive ptr1=CompText87A4EA8
+    + COMPRESSED_PTR'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CutsceneScriptStory6TutThirdBattle reaches this label through cs_jump destination1, so it is
+    a jump target in the map cutscene flow.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081AB9' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory6TutThirdBattle'
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

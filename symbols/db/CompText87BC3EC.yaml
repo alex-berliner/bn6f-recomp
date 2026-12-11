@@ -1,0 +1,29 @@
+name: CompText87BC3EC
+address: '0x087BC3EC'
+kind: data
+status: probable
+summary: Compressed text archive blob, stored as an LZ-compressed text script that the game decompresses
+  at runtime.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87BC3EC.s.lz, so the label
+    marks a compressed text file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87BC3EC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87BC3EC:: / .incbin "data/textscript/compressed/CompText87BC3EC.s.lz"
+    / CompText87BC4C4:: / .incbin "data/textscript/compressed/CompText87BC4C4.s.lz" / CompText87BC58C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_808BEFC calls cs_decomp_text_archive with this label and COMPRESSED_PTR_FLAG, so the data
+    is decompressed as a text archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87BC3EC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm24.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87BC3EC.s;
+    referenced from CompText87BC3EC, sub_808BEFC'
+open_questions:
+- The decompressed contents and the compressed byte length were not inspected.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

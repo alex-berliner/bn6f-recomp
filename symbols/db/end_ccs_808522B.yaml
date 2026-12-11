@@ -1,0 +1,27 @@
+name: end_ccs_808522B
+address: '0x0808522A'
+kind: data
+status: hypothesis
+summary: A single zero byte, most likely a terminator that closes the cutscene script before it.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The block is one 0x00 byte placed between ccs_8085221 and cutscenescript_808522C. A lone zero
+    byte is a common end marker, which fits the name.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_808522B::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_808522B: / .byte 0x00 / cutscenescript_808522C: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_808522B: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808522B' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Nothing in the context shows that 0x00 ends a cutscene script here. No reader or caller was given.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

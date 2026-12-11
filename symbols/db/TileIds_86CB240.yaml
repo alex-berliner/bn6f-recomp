@@ -1,0 +1,28 @@
+name: TileIds_86CB240
+address: '0x086CB240'
+kind: data
+status: probable
+summary: An 18-entry halfword table of tile ids for a second background variant, mostly in the 0xF29A
+  to 0xF2B5 range.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The table is 36 bytes of 16-bit tile-id-like values, with repeated and sequential entries.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -n -A8 -E '^TileIds_86CB240::?' bn6f/data/dat38_70.s
+  result: 'definition and first lines: TileIds_86CB240:: / .hword 0xF29A, 0xF2AC, 0xF2AD, 0xF2AE, 0xF2AF,
+    0xF2B0, 0xF2A / .hword 0xF2B3, 0xF2B4, 0xF2B5, 0xF2AA, 0xF2AA, 0xF2AB / TileIds_86CB264:: / .byte
+    0x9A, 0xF2, 0xB6, 0xF2, 0xB7, 0xF2, 0xB8, 0xF2, 0xB9'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CopyBackgroundTiles_onNaviSelect_811F54C reaches it through the off_811F5B8 pointer table as
+    one of four background tile sets, which fits the name.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TileIds_86CB240' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_70.s; referenced from CopyBackgroundTiles_onNaviSelect_811F54C'
+open_questions:
+- The exact visual difference from TileIds_86CB21C is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,13 +1,14 @@
 name: cutscenescript_808E777
 address: '0x0808E776'
 kind: data
-status: hypothesis
-summary: A looping cutscene script that shakes the camera, plays a sound, pauses and jumps back to itself.
+status: probable
+summary: A looping cutscene process that shakes the camera, plays sound 0x00E3 and pauses, then jumps
+  back to its start.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_do_camera_shake, cs_play_sound, cs_pause and a cs_jump to its own start, which
-    is cutscene script data.
+  detail: The body is only cs_ commands (camera shake, sound, pause) ending in cs_jump to its own label,
+    so it is a cutscene script that loops forever.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808E777::?' bn6f/data/dat24.s
@@ -15,16 +16,15 @@ evidence:
     byte3=0x00 / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_808E777'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808E608 spawns this label with cs_spawn_cutscene_process at two places, so it
-    runs as a cutscene process.
+  detail: cutscenescript_808E608 starts it as a process with cs_spawn_cutscene_process byte1=0x24, so
+    it runs as a cutscene process rather than as the main script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E777' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808E608, cutscenescript_808E777'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- The symdb notes propose a more specific name, cutsceneQuakeLoopProcess_808E786, but the data is still
-  a cutscene script, so the current name fits.
+- The proposed name cutsceneQuakeLoopProcess_808E786 is more specific. Whether this label should carry
+  that role name is not shown here.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: mugshotChaud
+address: '0x084E2B40'
+kind: data
+status: hypothesis
+summary: Mugshot sprite data for the character in slot 0x4 of the mugshot table.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only use is a word in mugshotSpritePtrs at index 0x4, a table indexed by mugshot number.
+    This shows a mugshot slot, but the character name rests on the label and not on the context.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'mugshotChaud' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from mugshotSpritePtrs'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body starts with a similar fixed header (0x2C, 0x0, 0x1, 0x1, 0x4 and offset-like fields)
+    followed by long runs of 0xFF and 0xEE bytes, consistent with sprite pixel data. The bytes alone do
+    not identify the character.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^mugshotChaud::?' bn6f/data/dat38_59.s
+  result: 'definition and first lines: mugshotChaud:: / .byte 0x2C, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x18, 0x0, 0x / .byte 0x0, 0x0, 0xC0, 0x5, 0x0, 0x0, 0xC, 0x6, 0x0, 0x0, 0x1 / .byte 0x80, 0x5, 0x0,
+    0x0, 0xD0, 0xFC, 0xFF, 0xFF, 0xCB, 0xF / .byte 0xFF, 0xFF, 0xDC, 0xFF, 0xFF, 0xFF, 0xEC, 0xFE, 0xFF, '
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether slot 0x4 is Chaud, and whether the pixel data depicts Chaud, is not shown by the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

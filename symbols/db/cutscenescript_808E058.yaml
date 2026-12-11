@@ -1,0 +1,30 @@
+name: cutscenescript_808E058
+address: '0x0808E058'
+kind: data
+status: hypothesis
+summary: A cutscene script made of cs_ macros that fades the screen, runs text and camera scripts, spawns
+  NPC objects and sets up a skip script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The visible body is made of cs_ macros for locking the player, screen fades, pauses, text decompression,
+    camera scripts, NPC spawning and the cutscene skip script.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^cutscenescript_808E058::?' bn6f/data/dat24.s
+  result: 'definition and first lines: cutscenescript_808E058: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The SkyTown map data starts it with ms_start_cutscene, behind an event flag check (EVENT_A1A).
+    So it is a map-level cutscene script.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E058' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat24.s, bn6f/maps/SkyTown/data.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- About 30 lines of the body are not shown, so the full content is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

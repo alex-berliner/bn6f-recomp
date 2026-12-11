@@ -1,0 +1,28 @@
+name: end_ccs_808D702
+address: '0x0808D702'
+kind: data
+status: hypothesis
+summary: A 2-byte zero end marker that sits right after the block named cutsceneCameraScrollScript_808D6F8.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two 0x00 bytes, which fits a terminator. The preceding label cutsceneCameraScrollScript_808D6F8
+    suggests the block it ends is a camera scroll script, but the zero bytes alone do not show that.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^end_ccs_808D702::?' bn6f/data/dat24.s
+  result: 'definition and first lines: end_ccs_808D702: / .byte 0x00 / .byte 0x00 /  / cutscenescript_808D704:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: There are no reference lines, so no using function shows how this marker is read or what it
+    ends.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808D702' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Does the preceding block really end here, and is it a camera scroll script? The ccs part only comes
+  from the neighbour's name. The marker could also be padding.
+sources:
+- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,35 @@
+name: end_cutscenescript_8083A8E
+address: '0x08083A8E'
+kind: data
+status: hypothesis
+summary: Two zero bytes placed between cutscenescript_8083A45 and ccs_8083A90, possibly a terminator at
+  the end of the preceding block.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two 0x00 bytes. A zero terminator at the end of a block would fit the name,
+    but the bytes are not shown to be a cutscene command or a terminator.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_8083A8E::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_cutscenescript_8083A8E: / .byte 0x00 / .byte 0x00 /  / ccs_8083A90:'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label sits between two neighbouring labels, which is consistent with an end marker for the
+    preceding block.
+  refs:
+  - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_cutscenescript_8083A8E: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8083A8E' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- No references show how the two zero bytes are read. It is unknown whether they are a script terminator
+  or just padding.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

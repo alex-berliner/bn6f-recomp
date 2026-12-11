@@ -1,0 +1,29 @@
+name: ccs_8092B1C
+address: '0x08092B1C'
+kind: data
+status: probable
+summary: A camera cutscene script that writes the camera field from eOverworldNPCObject0_Coords and then
+  ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is ccs_write_camera_field_03_14 with ptr1=eOverworldNPCObject0_Coords, followed by
+    ccs_end. These are camera-script macros.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^ccs_8092B1C::?' bn6f/data/dat26.s
+  result: 'definition and first lines: ccs_8092B1C: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord
+    / ccs_end /  / ccs_8092B22:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8092B24 passes this label to cs_run_cutscene_camera_script, which runs it as
+    a camera script.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8092B1C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8092B24'
+open_questions:
+- The meaning of the ccs_ prefix is inferred from the macro names and the cs_run_cutscene_camera_script
+  call, not from a stated definition.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

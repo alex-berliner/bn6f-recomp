@@ -1,0 +1,29 @@
+name: end_ccs_808B4F5
+address: '0x0808B4F4'
+kind: data
+status: hypothesis
+summary: A 3-byte block of zeros placed between a cutscene camera script and the next cutscene script,
+  likely a terminator or padding.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is three 0x00 bytes with no macros, so it carries no script content. It sits
+    directly after cutsceneCameraScrollScript_808B4E2 and directly before cutscenescript_808B4F8, which
+    fits an end marker for the preceding script.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^end_ccs_808B4F5::?' bn6f/data/dat23.s
+  result: 'definition and first lines: end_ccs_808B4F5: / .byte 0x00 / .byte 0x00 / .byte 0x00 / cutscenescript_808B4F8:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_808B4F5: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808B4F5' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether 0x00 is the actual end opcode of cutscene scripts or only padding. No reference or macro shows
+  the script reader stopping at this block.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

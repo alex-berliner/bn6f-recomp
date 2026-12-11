@@ -1,0 +1,25 @@
+name: ccs_80838F0
+address: '0x080838F0'
+kind: data
+status: probable
+summary: A camera cutscene script that sets a camera position and ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is only ccs_set_camera_pos followed by ccs_end, so it is a camera script and the ccs
+    prefix fits.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^ccs_80838F0::?' bn6f/data/dat21.s
+  result: 'definition and first lines: ccs_80838F0: / ccs_set_camera_pos hword1=0x0980 hword3=0xF0C0 hword5=0x0000
+    / ccs_end /  / cutscenescript_80838F8:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_80838F8 passes this label to cs_run_cutscene_camera_script, which runs it as
+    the camera script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80838F0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80838F8'
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,33 @@
+name: cutscenescript_8090EFC
+address: '0x08090EFC'
+kind: data
+status: hypothesis
+summary: 'A cutscene skip script: a short cutscene-script sequence that sets chatbox flags, loads graphics
+  animations, fades the screen, then jumps to byte_8090EB3.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is made only of cutscene-script macros (cs_set_chatbox_flags, cs_load_gfx_anims, cs_set_screen_fade,
+    cs_wait_screen_fade, cs_pause, cs_jump), so it is cutscene script data.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8090EFC::?' bn6f/data/dat25.s
+  result: 'definition and first lines: cutscenescript_8090EFC: / cs_set_chatbox_flags byte2=0x40 / cs_load_gfx_anims
+    ptr1=off_8034938 / cs_set_screen_fade byte1=0xFF byte2=0x20 byte3=0xFF / cs_wait_screen_fade'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8090DD0 passes this label to cs_set_cutscene_skip_script, so it runs when the
+    player skips the cutscene. The name 'cutscenescript' is right, but the 'skip' role comes from the
+    caller, not the name.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8090EFC' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8090DD0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The label is only used as a skip target. Whether it is a generic cutscene script or specific to the
+  skip path is not fully shown. The neighbour name cutsceneSkipChatboxScript_8090EF4 suggests a skip-related
+  family.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

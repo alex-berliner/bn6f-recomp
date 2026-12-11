@@ -1,0 +1,29 @@
+name: CompText87B7DE8
+address: '0x087B7DE8'
+kind: data
+status: probable
+summary: A compressed text archive, stored as an .lz blob and decompressed at runtime for a cutscene.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of data/textscript/compressed/CompText87B7DE8.s.lz, so the data
+    is a compressed text blob.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87B7DE8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87B7DE8:: / .incbin "data/textscript/compressed/CompText87B7DE8.s.lz"
+    / CompText87B83EC:: / .incbin "data/textscript/compressed/CompText87B83EC.s.lz" / CompText87B8680::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808AD60 calls cs_decomp_text_archive with this label as a compressed pointer,
+    so the data is decompressed as a text archive during the cutscene.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87B7DE8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat23.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87B7DE8.s;
+    referenced from CompText87B7DE8, cutscenescript_808AD60'
+open_questions:
+- The decompressed contents are not shown, so the text itself is not confirmed. The reported size of 0
+  bytes is not informative.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

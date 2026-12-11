@@ -1,0 +1,27 @@
+name: text_8736D74
+address: '0x08736D74'
+kind: data
+status: hypothesis
+summary: A text script that is pulled in from data/textscript/TextScript8736D74.s.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .include of TextScript8736D74.s, so the body is not shown. The file
+    name says text script, which fits the prefix, but the name does not say what the text is about.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^text_8736D74::?' bn6f/data/dat38_86.s
+  result: 'definition and first lines: text_8736D74: / .include "data/textscript/TextScript8736D74.s"
+    / /*For debugging purposes, connect comment at any range!*/'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of text_8736D74: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_8736D74' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_86.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- What the text says and whether any code reads it, since there are no references.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

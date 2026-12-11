@@ -1,0 +1,32 @@
+name: tileIds86C5790
+address: '0x086C5790'
+kind: data
+status: hypothesis
+summary: A halfword table of mostly incrementing values (0xE280 onward), ending in 0x0000, probably tile
+  or glyph ids.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The bytes form 16-bit values such as 0xE280, 0xE281, 0xE282, and so on, with a 0x0000 terminator.
+    That shape fits an index table, but the run could also be mis-decoded text.
+  refs:
+  - bn6f/data/dat38_65.s
+  reproduce: grep -n -A8 -E '^tileIds86C5790::?' bn6f/data/dat38_65.s
+  result: 'definition and first lines: tileIds86C5790:: / .byte 0x80, 0xE2, 0x81, 0xE2, 0x81, 0xE2, 0x81,
+    0xE2, 0x81 / .byte 0xE2, 0x81, 0xE2, 0x81, 0xE2, 0x81, 0xE2, 0x82, 0xE2 / .byte 0x83, 0xE2, 0x84,
+    0xE2, 0x85, 0xE2, 0x86, 0xE2, 0x87 / .byte 0xE2, 0x88, 0xE2, 0x89, 0xE2, 0x8A, 0xE2, 0x8B, 0xE2'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_809A80C loads the label through the pointer table off_809A850 and the reference is commented
+    as // tileIds. The caller shows only the pointer load and the register setup, not how the entries
+    are indexed.
+  refs:
+  - bn6f/data/dat38_65.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tileIds86C5790' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/data/dat38_65.s; referenced from sub_809A80C'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- How sub_809A80C reads the entries (stride, count, and whether they are tile ids or glyph ids) is not
+  shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

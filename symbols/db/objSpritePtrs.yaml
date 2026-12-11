@@ -1,0 +1,26 @@
+name: objSpritePtrs
+address: '0x08032314'
+kind: data
+status: probable
+summary: A table of about 161 word pointers to sprite data for the obj sprite category, including compressed
+  sprite pointers and named sprite objects.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: Every entry is a .word pointer to a sprite label (sprite_..., objSpriteSkullBarrier, spriteWhiteDot)
+    or a comp_... label with COMPRESSED_PTR_FLAG, so the table holds sprite pointers only.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^objSpritePtrs::?' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: objSpritePtrs:: / .word sprite_849B424 // 0x0 / .word sprite_849BA28
+    // 0x1 / .word sprite_849D164 // 0x2 / .word objSpriteSkullBarrier // 0x3'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The SpritePointersList table places this label at offset 0x1c, between npcSpritePtrs and mugshotSpritePtrs,
+    so it is the obj slot of the per-category sprite pointer lists read by byte offset.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'objSpritePtrs' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from SpritePointersList'
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

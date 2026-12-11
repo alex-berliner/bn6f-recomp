@@ -1,14 +1,14 @@
 name: cutscenescript_808E3B6
 address: '0x0808E3B6'
 kind: data
-status: hypothesis
-summary: Cutscene script of cs_ commands that spawns objects, places and shows the overworld player, plays
-  music, fades and unlocks control. It is the failure exit of a flag-gated fade script.
+status: probable
+summary: A cutscene script variant that positions the overworld player and fades the screen, and is the
+  flag-check fallback target of cutsceneFlagGatedFadeScript_808E385.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made only of cutscene-script macros such as cs_ow_player_coord_special, cs_play_music,
-    cs_set_screen_fade and cs_unlock_player_after_non_npc_dialogue_809e122.
+  detail: The body is a cutscene macro sequence with spawn, fade, pause, music and player coordinate commands,
+    so the cutscene script name matches.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808E3B6::?' bn6f/data/dat24.s
@@ -16,15 +16,14 @@ evidence:
     / cs_chatbox_cmd_8037a70 / cs_ow_player_sprite_special_with_arg byte1=0x04 byte2=0xFF b'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutsceneFlagGatedFadeScript_808E385 uses cs_jump_if_flag_clear with destination4=cutscenescript_808E3B6
-    for flags EVENT_A1C, A1E, A20 and A22, so this script is the jump target when a check fails.
+  detail: cutsceneFlagGatedFadeScript_808E385 uses it as destination4 of cs_jump_if_flag_clear on EVENT_A1C,
+    A1E, A20 and A22, so it is a branch target inside a cutscene script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E3B6' bn6f | grep -v '//
     symdb:'
   result: '5 lines in 1 files: bn6f/data/dat24.s; referenced from cutsceneFlagGatedFadeScript_808E385'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- The story context of the sequence that calls this script is not shown.
+- The reported size is 0 bytes and the listing is truncated, so the full command list is not visible.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

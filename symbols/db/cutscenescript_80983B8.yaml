@@ -1,0 +1,30 @@
+name: cutscenescript_80983B8
+address: '0x080983B8'
+kind: data
+status: probable
+summary: The closing part of an entrance cutscene. It clears EVENT_1726, gives the player control back
+  and ends the cutscene for a map reload.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_clear_event_flag, cs_unlock_player_after_non_npc_dialogue_809e122 and cs_end_for_map_reload_maybe_8037c64,
+    all cutscene macros.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_80983B8::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_80983B8: / cs_clear_event_flag byte1=0xFF event16_2=EVENT_1726
+    / cs_unlock_player_after_non_npc_dialogue_809e122 / cs_end_for_map_reload_maybe_8037c64 / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_809839C reaches it with cs_jump after waiting for the spawned cutscene process,
+    so it is the continuation of that script.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80983B8' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_809839C'
+open_questions:
+- The symdb note in the context is about byte_80983B5 and does not describe this label, so it gives no
+  support here.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

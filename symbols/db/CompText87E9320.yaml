@@ -1,0 +1,29 @@
+name: CompText87E9320
+address: '0x087E9320'
+kind: data
+status: probable
+summary: A compressed text script blob, stored as an LZ-compressed binary file included with .incbin.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is .incbin of data/textscript/compressed/CompText87E9320.s.lz, so the data is
+    an LZ-compressed file in the text script folder. The decompressed content is not shown.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^CompText87E9320::?' bn6f/data/dat38_92.s
+  result: 'definition and first lines: CompText87E9320:: / .incbin "data/textscript/compressed/CompText87E9320.s.lz"
+    / CompText87E9578:: / .incbin "data/textscript/compressed/CompText87E9578.s.lz" / CompText87EA788::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label appears in a .word pointer list next to other CompText labels in dat38_92.s. sub_813DBC0
+    is only described as a BRE5 tag block initializer, so it does not show text use.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87E9320' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm37_0.s, bn6f/data/dat38_92.s, bn6f/data/textscript/compressed/CompText87E9320.s;
+    referenced from CompText87E9320, sub_813DBC0'
+open_questions:
+- The decompressed bytes and the code that reads this pointer list are not shown, so text content is inferred
+  from the path and file name.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

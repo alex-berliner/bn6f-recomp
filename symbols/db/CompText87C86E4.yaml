@@ -1,0 +1,28 @@
+name: CompText87C86E4
+address: '0x087C86E4'
+kind: data
+status: probable
+summary: A compressed text archive, stored as an LZ-compressed .s.lz file and decompressed at runtime.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of data/textscript/compressed/CompText87C86E4.s.lz, so the body
+    is raw compressed text data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87C86E4::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87C86E4:: / .incbin "data/textscript/compressed/CompText87C86E4.s.lz"
+    / CompText87C8C14:: / .incbin "data/textscript/compressed/CompText87C8C14.s.lz" / CompText87C97A8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8091E34 runs cs_decomp_text_archive with ptr1=CompText87C86E4 plus COMPRESSED_PTR_FLAG,
+    which decompresses it as a text archive before the NPC spawn.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87C86E4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat25.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87C86E4.s;
+    referenced from CompText87C86E4, cutscenescript_8091E34'
+open_questions:
+- Which dialogue lines the archive holds is not shown by the context.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

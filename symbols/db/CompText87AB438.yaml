@@ -1,0 +1,29 @@
+name: CompText87AB438
+address: '0x087AB438'
+kind: data
+status: probable
+summary: A compressed (.lz) text archive that cutscene scripts decompress and show as dialogue.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText87AB438.s.lz, so the
+    data is a compressed file.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87AB438::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87AB438:: / .incbin "data/textscript/compressed/CompText87AB438.s.lz"
+    / CompText87AB570:: / .incbin "data/textscript/compressed/CompText87AB570.s.lz" / CompText87AB96C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8084CD8 calls cs_decomp_text_archive with ptr1=CompText87AB438 + COMPRESSED_PTR_FLAG,
+    so the game decompresses this label as a text archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87AB438' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat21.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87AB438.s;
+    referenced from CompText87AB438, cutscenescript_8084CD8'
+open_questions:
+- The decompressed text itself was not inspected. The reported size of about 0 bytes looks like a tool
+  artifact, not the real file size.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

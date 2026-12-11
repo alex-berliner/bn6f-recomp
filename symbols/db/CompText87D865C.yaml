@@ -1,0 +1,29 @@
+name: CompText87D865C
+address: '0x087D865C'
+kind: data
+status: probable
+summary: An LZ-compressed text archive, stored as a single incbin of data/textscript/compressed/CompText87D865C.s.lz.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of an LZ-compressed file under the textscript/compressed path,
+    so the data is compressed, not plain bytes or script code.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87D865C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87D865C:: / .incbin "data/textscript/compressed/CompText87D865C.s.lz"
+    / CompText87D8938:: / .incbin "data/textscript/compressed/CompText87D8938.s.lz" / CompText87D8FA8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8097DDC calls cs_decomp_text_archive with ptr1=CompText87D865C + COMPRESSED_PTR_FLAG,
+    so the cutscene decompresses this label as a text archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D865C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat27.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87D865C.s;
+    referenced from CompText87D865C, cutscenescript_8097DDC'
+open_questions:
+- The decompressed text itself is not shown, so the text content is inferred from the macro and file path
+  rather than from the bytes.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

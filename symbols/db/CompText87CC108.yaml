@@ -1,0 +1,29 @@
+name: CompText87CC108
+address: '0x087CC108'
+kind: data
+status: probable
+summary: A compressed text archive, stored as an LZ-compressed .lz file and decompressed at runtime.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87CC108.s.lz, so the
+    body is compressed text data.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87CC108::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87CC108:: / .incbin "data/textscript/compressed/CompText87CC108.s.lz"
+    / CompText87CC1E4:: / .incbin "data/textscript/compressed/CompText87CC1E4.s.lz" / CompText87CC3AC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8092C78 passes this label to cs_decomp_text_archive with COMPRESSED_PTR_FLAG,
+    then ends the minigame effect and clears EVENT_D31, which shows the text is loaded as an archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CC108' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat26.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CC108.s;
+    referenced from CompText87CC108, cutscenescript_8092C78'
+open_questions:
+- The reported size of about 0 bytes does not reflect the real .lz length, so the exact size is unknown
+  from this context.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

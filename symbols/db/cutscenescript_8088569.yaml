@@ -1,0 +1,28 @@
+name: cutscenescript_8088569
+address: '0x08088568'
+kind: data
+status: probable
+summary: The main cutscene macro script of the Home Pages NPC cutscene, which the skip script jumps into.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'The body is a long list of cutscene macros: screen fades, event flag and gamestate writes,
+    mail, pauses and map fade settings. This is a cutscene script.'
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8088569::?' bn6f/data/dat22.s
+  result: 'definition and first lines: cutscenescript_8088569: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_write_gamestate_byte byte1=0x06 byte2=0x24'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: homePagesNpcCutsceneSkipScript_80885A5 does cs_jump to this label when the player skips. This
+    shows it is the main script that the skip path targets.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8088569' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from homePagesNpcCutsceneSkipScript_80885A5'
+open_questions:
+- Which map or NPC starts this script first, since no starter caller is in the context.
+sources:
+- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)

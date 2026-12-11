@@ -1,0 +1,30 @@
+name: CompText87CF638
+address: '0x087CF638'
+kind: data
+status: probable
+summary: A compressed text archive, stored as an LZ-compressed .s.lz file and decompressed at runtime
+  by a cutscene command.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is only an .incbin of data/textscript/compressed/CompText87CF638.s.lz, so the name
+    matches the compressed text file it includes.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87CF638::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87CF638:: / .incbin "data/textscript/compressed/CompText87CF638.s.lz"
+    / CompText87CF8EC:: / .incbin "data/textscript/compressed/CompText87CF8EC.s.lz" / CompText87CF9B8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8093C20 passes this label as ptr1 to cs_decomp_text_archive with COMPRESSED_PTR_FLAG,
+    followed by a pause and a pet effect, which fits a text archive used in a cutscene.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CF638' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat26.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CF638.s;
+    referenced from CompText87CF638, cutscenescript_8093C20'
+open_questions:
+- The decompressed contents were not inspected, so the exact text format is not confirmed. The label size
+  is reported as about 0 bytes, so the raw size is unknown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

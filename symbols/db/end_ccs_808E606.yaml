@@ -1,0 +1,27 @@
+name: end_ccs_808E606
+address: '0x0808E606'
+kind: data
+status: hypothesis
+summary: Two zero bytes after the ccs_808E600 block, probably a terminator for a cutscene script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The two 0x00 bytes sit between ccs_808E600 and cutscenescript_808E608, which fits a terminator
+    after a cutscene-named block.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^end_ccs_808E606::?' bn6f/data/dat24.s
+  result: 'definition and first lines: end_ccs_808E606: / .byte 0x00 / .byte 0x00 /  / cutscenescript_808E608:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_808E606: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808E606' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Zero padding would look the same. No symdb note or caller shows that the preceding block is read as
+  a cutscene script up to this point.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

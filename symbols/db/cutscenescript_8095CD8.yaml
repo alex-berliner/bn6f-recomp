@@ -1,0 +1,29 @@
+name: cutscenescript_8095CD8
+address: '0x08095CD8'
+kind: data
+status: probable
+summary: A cutscene script that runs when the PavilionComp map is entered, built from cutscene (cs_) commands.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is made of cs_ cutscene commands such as cs_pause, cs_set_screen_fade, cs_spawn_ow_map_object
+    and cs_set_cutscene_skip_script, which matches the name.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8095CD8::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8095CD8: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87D2B9C + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is started by ms_start_cutscene in the PavilionComp map data at top level, so it is a map-entry
+    cutscene script.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8095CD8' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat27.s, bn6f/maps/PavilionComp/data.s; line 1 is the definition'
+open_questions:
+- The definition is cut off after about 42 more lines, so the full sequence of the script is not visible.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

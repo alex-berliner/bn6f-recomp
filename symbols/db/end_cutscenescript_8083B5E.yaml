@@ -1,0 +1,37 @@
+name: end_cutscenescript_8083B5E
+address: '0x08083B5E'
+kind: data
+status: hypothesis
+summary: 'Named end_cutscenescript_8083B5E; the check found no support for the name. Zero-size end marker:
+  only a .balign 4 directive, with no data and no references.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only '.balign 4, 0', which emits no bytes. The label has about 0 bytes and
+    0 references, so nothing shows what script data it closes.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_8083B5E::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_cutscenescript_8083B5E: / .balign 4, 0 /  / ccs_8083B60: /
+    ccs_set_camera_pos hword1=0x12E0 hword3=0xFAA0 hword5=0x0000'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The neighbours are cutscenescript_8083B15 and cutscenescript_8083B55 before it, and ccs_8083B60
+    and CutsceneScriptStory22PanickingProgman_8083B68 after it. The name 'end_cutscenescript' only fits
+    if the label closes the script labelled before it, and this context does not confirm that.
+  refs:
+  - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_cutscenescript_8083B5E: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8083B5E' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether this label truly marks the end of cutscenescript_8083B55 or of another script, and whether it
+  is used as a bound anywhere.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

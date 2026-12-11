@@ -1,0 +1,31 @@
+name: end_cutscenescript_80851DA
+address: '0x080851DA'
+kind: data
+status: hypothesis
+summary: A short 10-byte block of two words and two bytes (0xE0, 0xFF), probably the tail of the cutscene
+  script before it.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The block is two 32-bit words (0x96, 0x36) followed by bytes 0xE0 and 0xFF. The words look like
+    parameters, not a lone terminator, so the block may not be an end marker by itself. It sits right
+    after cutscenescript_80851C9.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_80851DA::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_cutscenescript_80851DA: / .word 0x00000096, 0x00000036 / .byte
+    0xE0 / .byte 0xFF / ccs_80851E4:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_cutscenescript_80851DA: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80851DA' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether 0xE0 0xFF is a script end command, and whether the words belong to the script or to the next
+  label. No references were given.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

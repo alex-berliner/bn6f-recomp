@@ -1,0 +1,30 @@
+name: sprite_8348E80
+address: '0x08348E80'
+kind: data
+status: probable
+summary: Battle sprite graphics data, one entry of the sprite pointer table indexed by sprite id.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a block of small 32-bit words followed by 4bpp-style tile bytes (for example 0x33,
+    0x55, 0xDD patterns), which is the layout of sprite graphics data rather than code or text.
+  refs:
+  - bn6f/data/dat38_31.s
+  reproduce: grep -n -A8 -E '^sprite_8348E80::?' bn6f/data/dat38_31.s
+  result: 'definition and first lines: sprite_8348E80:: / .byte 0x21, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0,
+    0x1C, 0x0, 0x / .byte 0x0, 0x0, 0x14, 0x8, 0x0, 0x0, 0x58, 0x8, 0x0, 0x0, 0x / .byte 0x2, 0x0, 0x80,
+    0x0, 0xF0, 0x3, 0x0, 0x0, 0x14, 0x8, 0 / .byte 0x0, 0x0, 0xB8, 0x8, 0x0, 0x0, 0x3, 0x0, 0x0, 0x0,
+    0x6'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only reference is an entry in off_8031E00 at sprite id 0x58, in a table of sprite pointers
+    indexed by sprite id. This shows it is stored and looked up as a sprite.
+  refs:
+  - bn6f/data/dat38_31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8348E80' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_31.s; referenced from off_8031E00'
+open_questions:
+- The exact meaning of the header and offset words, and whether the entry is compressed, is not shown.
+  The name only encodes the address.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

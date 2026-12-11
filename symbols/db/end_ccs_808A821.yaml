@@ -1,0 +1,27 @@
+name: end_ccs_808A821
+address: '0x0808A820'
+kind: data
+status: hypothesis
+summary: A 3-byte zero-filled block placed between a cutscene script and the following label.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is three 0x00 bytes. It follows ccs_808A80D and byte_808A817, so the position
+    fits a terminator, but zero bytes do not by themselves identify a cutscene script end.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^end_ccs_808A821::?' bn6f/data/dat23.s
+  result: 'definition and first lines: end_ccs_808A821: / .byte 0x00 / .byte 0x00 / .byte 0x00 / cutscenescript_808A824:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No reference lines exist in the context, so no function shows how the block is read.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808A821' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether this block ends ccs_808A80D or whether byte_808A817 is part of the same data and the zeros are
+  padding.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,14 +1,14 @@
 name: cutscenescript_8095A35
 address: '0x08095A34'
 kind: data
-status: hypothesis
-summary: A cutscene process script that repeats a camera shake and a pause in an endless loop, ending
-  with map-reload end commands.
+status: probable
+summary: A short cutscene script that shakes the camera, pauses, and loops back to itself forever until
+  the map reloads.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cutscene-script commands (cs_do_camera_shake, cs_pause, cs_jump, cs_end_for_map_reload_maybe_8037c64),
-    and the jump at the end points back to the label itself.
+  detail: The body is only cs_ cutscene-script macros (camera shake, pause, cs_jump to its own start,
+    and cs_end_for_map_reload_maybe_8037c64). This is cutscene script code, not a data block.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8095A35::?' bn6f/data/dat27.s
@@ -16,16 +16,16 @@ evidence:
     byte3=0x00 / cs_pause byte1=0xFF byte2=0x06 / cs_jump destination1=cutscenescript_8095A35 / cs_end_for_map_reload_maybe_8037c64'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8095948 starts this label with cs_spawn_cutscene_process after cs_wait_var_equal
-    and cs_disable_cutscene_skip_script, so it is run as a separate cutscene process.
+  detail: cutscenescript_8095948 starts it with cs_spawn_cutscene_process ptr2=cutscenescript_8095A35,
+    so it runs as a cutscene process as the name says.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8095A35' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8095948, cutscenescript_8095A35'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- The meaning of the camera shake parameters and of the end-for-map-reload commands is not shown in the
-  context, and it is unclear what ends the endless loop.
+- The symdb proposal cutsceneWarpTargetData_8095A44 is not supported here, since the body is a looping
+  script and not warp destination data. The label may be only partly described by the neighbouring byte_8095A44
+  label, which is outside this context.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

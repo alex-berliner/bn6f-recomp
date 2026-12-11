@@ -1,0 +1,27 @@
+name: text_873D108
+address: '0x0873D108'
+kind: data
+status: probable
+summary: An uncompressed text script, included from TextScript873D108.s, used by NPC scripting.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .include of data/textscript/TextScript873D108.s, which is a text script
+    source file and not compressed data. The text_ prefix matches.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^text_873D108::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: text_873D108: / .include "data/textscript/TextScript873D108.s"
+    / text_873D9FC: / .include "data/textscript/TextScript873D9FC.s" / CompText873DE4C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_mystery_data_npc stores A_text_873D108 into the NPC's TextScriptPtr field, so the NPC
+    uses this label as its text script pointer. This matches the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_873D108' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_87.s; referenced from setup_mystery_data_npc'
+open_questions:
+- The content of the text script itself is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

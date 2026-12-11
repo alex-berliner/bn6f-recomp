@@ -1,0 +1,31 @@
+name: CompText87F1E10
+address: '0x087F1E10'
+kind: data
+status: hypothesis
+summary: Named CompText87F1E10; the check found no support for the name. Per-frame sub-hitbox panel point
+  data used for object hitbox overlap tests, not text.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_updateHitboxPanelOverlap_804692C reads this label as the object's current-frame
+    panel list and tests each point against the panel grid. The data is not text.
+  refs:
+  - bn6f/data/dat38_95.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87F1E10' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_95.s, bn6f/data/textscript/compressed/CompText87F1E10.s;
+    referenced from CompText87F1E10, battleObject_updateHitboxPanelOverlap_804692C'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a single .incbin of a compressed blob. It appears as a word pointer in a table
+    with 8-byte records and values 0x3C0 and 0x400, matching the hitbox caller.
+  refs:
+  - bn6f/data/dat38_95.s
+  reproduce: grep -n -A8 -E '^CompText87F1E10::?' bn6f/data/dat38_95.s
+  result: 'definition and first lines: CompText87F1E10:: / .incbin "data/textscript/compressed/CompText87F1E10.s.lz"
+    / CompText87F2094:: / .incbin "data/textscript/compressed/CompText87F2094.s.lz" / /*For debugging
+    purposes, connect comment at any range!*/'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- The exact layout of the decompressed panel list is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

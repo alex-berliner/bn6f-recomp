@@ -1,0 +1,27 @@
+name: ccs_80958D8
+address: '0x080958D8'
+kind: data
+status: probable
+summary: A camera cutscene script that sets the camera position and ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is ccs_set_camera_pos with fixed coordinates followed by ccs_end, which are camera-script
+    macros.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^ccs_80958D8::?' bn6f/data/dat27.s
+  result: 'definition and first lines: ccs_80958D8: / ccs_set_camera_pos hword1=0xFA40 hword3=0xE440 hword5=0x0000
+    / ccs_end /  / cutscenescript_80958E0:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_80958E0 runs it with cs_run_cutscene_camera_script, which is how camera scripts
+    are started.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80958D8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_80958E0'
+open_questions:
+- The exact scene that uses this camera position is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: end_ccs_8085CCF
+address: '0x08085CCE'
+kind: data
+status: hypothesis
+summary: A single 0x00 byte, placed right after the ccs_8085CBC and ccs_8085CC9 script data, so it looks
+  like a terminator.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is one .byte 0x00, which is a common end marker. The label sits directly after
+    the ccs_ labels, which supports the name.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_8085CCF::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_8085CCF: / .byte 0x00 /  / cutscenescript_8085CD0: / cs_lock_player_for_non_npc_dialogue_809e0b0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8085CCF: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8085CCF' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- No reference shows that the byte is read as the end of a cutscene script. The ccs link comes only from
+  the neighbouring labels, and the ccs abbreviation is not defined here.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

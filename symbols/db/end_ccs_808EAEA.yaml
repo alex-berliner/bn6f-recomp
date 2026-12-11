@@ -1,0 +1,27 @@
+name: end_ccs_808EAEA
+address: '0x0808EAEA'
+kind: data
+status: hypothesis
+summary: Two zero bytes after the ccs block at 808EAD8 and 808EAE0, which may be a terminator or alignment
+  padding.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two .byte 0x00 entries. Two zero bytes are as likely to be alignment padding
+    before owCutsceneBattleScriptA31_808EB31 as a script end.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^end_ccs_808EAEA::?' bn6f/data/dat24.s
+  result: 'definition and first lines: end_ccs_808EAEA: / .byte 0x00 / .byte 0x00 /  / cutscenescript_808EAEC:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No references are listed, so no using function confirms the purpose of these bytes.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808EAEA' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether these two bytes are a script terminator or only padding before the next label.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

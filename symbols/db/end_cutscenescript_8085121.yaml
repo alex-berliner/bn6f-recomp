@@ -1,0 +1,30 @@
+name: end_cutscenescript_8085121
+address: '0x08085120'
+kind: data
+status: hypothesis
+summary: A word 0x080000FF, which looks like a ROM address, followed by three zero bytes, so it may be
+  a jump or pointer rather than a plain end marker.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The word 0x080000FF has the GBA ROM address high byte 0x08, so it looks like a pointer. That
+    does not match a simple end-of-script marker, though the trailing zeros fit one.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_8085121::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_cutscenescript_8085121: / .word 0x080000FF / .byte 0x00 / .byte
+    0x00 / .byte 0x00'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_cutscenescript_8085121: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8085121' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- It is unknown whether the pointer is a jump target within the script or unrelated data, and no references
+  confirm its use.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

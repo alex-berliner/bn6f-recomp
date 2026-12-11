@@ -1,14 +1,14 @@
 name: cutscenescript_8091738
 address: '0x08091738'
 kind: data
-status: hypothesis
-summary: A looping cutscene process that repeats a camera shake, a sound effect and a pause, then jumps
-  back to itself until it is ended.
+status: probable
+summary: A looping cutscene process that shakes the camera and plays sound 0x00E3, then jumps back to
+  its start, with a cs_end_for_map_reload_maybe_8037c64 line after the jump.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cutscene macros (cs_do_camera_shake, cs_play_sound, cs_pause) ending in cs_jump
-    to its own start and cs_end_for_map_reload_maybe_8037c64.
+  detail: The body is cs_ commands for camera shake, sound and pause followed by a cs_jump to its own
+    label, so it is a cutscene script that loops.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^cutscenescript_8091738::?' bn6f/data/dat25.s
@@ -16,15 +16,15 @@ evidence:
     byte3=0x00 / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_8091738'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8091470 starts it with cs_spawn_cutscene_process at two points, each after setting
-    a var and before a cs_wait_var_equal, so it runs as a spawned cutscene process.
+  detail: cutscenescript_8091470 spawns it twice with cs_spawn_cutscene_process byte1=0x20, so it runs
+    as a cutscene process in that cutscene.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8091738' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8091470, cutscenescript_8091738'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- Which event the spawned process is meant to represent; the name does not say it loops.
+- The cs_end_for_map_reload_maybe_8037c64 line follows an unconditional jump, so its effect is not clear
+  from this context.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

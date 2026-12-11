@@ -1,0 +1,34 @@
+name: end_ccs_80855AB
+address: '0x080855AA'
+kind: data
+status: hypothesis
+summary: A single zero byte that closes the cutscene script before it and sits just before byte_80855AC.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The block is one 0x00 byte placed after cutsceneCameraScrollScript_8085597 and ccs_80855A1.
+    This fits a terminator for the preceding script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^end_ccs_80855AB::?' bn6f/data/dat21.s
+  result: 'definition and first lines: end_ccs_80855AB: / .byte 0x00 / // symdb: Unidentified data: Opening
+    cutscene script for Sea / // symdb: hypothesis; evidence and how to reproduce it: reco / byte_80855AC::'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The attached symdb note says the data at byte_80855AC is an opening cutscene script for Seaside
+    Town. That note describes the next label, so it does not contradict this label being an end marker.
+  refs:
+  - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_80855AB: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_80855AB' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The symdb note is a hypothesis and its evidence file is not in the context. It is unclear whether this
+  single zero byte is a terminator or just a separator.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

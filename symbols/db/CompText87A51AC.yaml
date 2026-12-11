@@ -1,0 +1,29 @@
+name: CompText87A51AC
+address: '0x087A51AC'
+kind: data
+status: hypothesis
+summary: A compressed text archive (LZ-compressed text script) included as a single binary blob.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is one .incbin of a compressed .s.lz text file, so the data is a compressed text
+    archive as the name states.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A51AC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A51AC:: / .incbin "data/textscript/compressed/CompText87A51AC.s.lz"
+    / CompText87A536C:: / .incbin "data/textscript/compressed/CompText87A536C.s.lz" / CompText87A54E4::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50 calls cs_decomp_text_archive
+    on it with COMPRESSED_PTR_FLAG, so it is loaded as text during a cutscene.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A51AC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat21.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A51AC.s;
+    referenced from CompText87A51AC, CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name only says compressed text. The specific dialogue content is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

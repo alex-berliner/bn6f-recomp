@@ -1,0 +1,30 @@
+name: CompText87CC78C
+address: '0x087CC78C'
+kind: data
+status: probable
+summary: A compressed text script blob, included as a binary .lz file from the textscript/compressed data
+  folder.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87CC78C.s.lz, so the
+    data is a compressed (.lz) text script file, which matches the name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87CC78C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87CC78C:: / .incbin "data/textscript/compressed/CompText87CC78C.s.lz"
+    / CompText87CC82C:: / .incbin "data/textscript/compressed/CompText87CC82C.s.lz" / CompText87CC910::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It sits in a run of similar .incbin lines in dat38_87.s, each pointing to a compressed text
+    script file. No using function is shown in the context, so the run is only seen from the file layout.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CC78C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CC78C.s;
+    referenced from CompText87CC78C'
+open_questions:
+- The decompressed content and the function that reads this blob are not in the context. The size is also
+  not measured (shown as 0 bytes).
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

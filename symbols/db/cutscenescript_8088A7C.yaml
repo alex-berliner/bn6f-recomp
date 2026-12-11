@@ -1,0 +1,29 @@
+name: cutscenescript_8088A7C
+address: '0x08088A7C'
+kind: data
+status: probable
+summary: A cutscene script body that disables skip, fades the screen, sets gamestate bytes, spawns NPC
+  objects, moves the player and sets or clears event flags.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a sequence of cs_ macros such as cs_disable_cutscene_skip_script, cs_set_screen_fade
+    and cs_spawn_ow_npc_objects_from_map, which matches a cutscene script.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8088A7C::?' bn6f/data/dat22.s
+  result: 'definition and first lines: cutscenescript_8088A7C: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_write_gamestate_byte byte1=0x06 byte2=0x25'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only reference is an 11-byte block in cutscenescript_8088AC1 that holds a pointer to this
+    label as the cutscene skip script argument, so it is used as a cutscene script.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8088A7C' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8088AC1'
+open_questions:
+- The label is only reached through the skip-script block, so the exact trigger that runs it is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

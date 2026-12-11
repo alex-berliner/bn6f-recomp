@@ -1,0 +1,29 @@
+name: CompText87B9D10
+address: '0x087B9D10'
+kind: data
+status: probable
+summary: A compressed text archive, stored as an LZ-compressed binary blob that is included from its own
+  .s.lz file.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is defined by an .incbin of data/textscript/compressed/CompText87B9D10.s.lz, so the
+    bytes are an LZ-compressed file, sitting in a run of similar compressed text archives in dat38_87.s.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87B9D10::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87B9D10:: / .incbin "data/textscript/compressed/CompText87B9D10.s.lz"
+    / CompText87BA318:: / .incbin "data/textscript/compressed/CompText87BA318.s.lz" / CompText87BA470::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808B5DC runs cs_decomp_text_archive with ptr1=CompText87B9D10 + COMPRESSED_PTR_FLAG,
+    so the game decompresses this data as a text archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87B9D10' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat23.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87B9D10.s;
+    referenced from CompText87B9D10, cutscenescript_808B5DC'
+open_questions:
+- The decompressed contents are not shown, so the exact text format is inferred from the command name.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

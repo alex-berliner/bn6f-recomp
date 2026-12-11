@@ -1,0 +1,28 @@
+name: ccs_8096EAC
+address: '0x08096EAC'
+kind: data
+status: hypothesis
+summary: A camera script that sets one fixed camera position and ends, run after a sequence of event flags
+  is cleared.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a single ccs_set_camera_pos with fixed coordinates followed by ccs_end.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^ccs_8096EAC::?' bn6f/data/dat27.s
+  result: 'definition and first lines: ccs_8096EAC: / ccs_set_camera_pos hword1=0xFDC0 hword3=0x0960 hword5=0x0000
+    / ccs_end /  / cutscenescript_8096EB4:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8096EB4 clears EVENT_138 and EVENT_139, runs this camera script, waits for it,
+    and then sets a variable, which fits a camera reset near the end of the cutscene.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8096EAC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8096EB4'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The context does not say what EVENT_138 and EVENT_139 mean.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

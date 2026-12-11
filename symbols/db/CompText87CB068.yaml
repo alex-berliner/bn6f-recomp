@@ -1,0 +1,28 @@
+name: CompText87CB068
+address: '0x087CB068'
+kind: data
+status: probable
+summary: A compressed text archive, stored as an LZ-compressed file and decompressed by a cutscene command.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87CB068.s.lz, so the data
+    is a compressed blob of text.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87CB068::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87CB068:: / .incbin "data/textscript/compressed/CompText87CB068.s.lz"
+    / CompText87CB1C0:: / .incbin "data/textscript/compressed/CompText87CB1C0.s.lz" / CompText87CB3F8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_80925FC calls cs_decomp_text_archive with ptr1=CompText87CB068 + COMPRESSED_PTR_FLAG,
+    after locking the player for non-NPC dialogue.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CB068' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat26.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CB068.s;
+    referenced from CompText87CB068, cutscenescript_80925FC'
+open_questions:
+- The decompressed contents and the exact size are not shown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

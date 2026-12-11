@@ -1,0 +1,24 @@
+name: ccs_80879E2
+address: '0x080879E2'
+kind: data
+status: probable
+summary: 'A cutscene camera script: a ccs_simple_scroll macro followed by ccs_end.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is camera-script macros (ccs_simple_scroll, ccs_end), matching the ccs prefix.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^ccs_80879E2::?' bn6f/data/dat22.s
+  result: 'definition and first lines: ccs_80879E2: / ccs_simple_scroll hword1=0x00CC hword3=0x0100 hword5=0xFF00  /
+    ccs_end /  / ccs_80879EC:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8087A08 passes this label to cs_run_cutscene_camera_script and then waits on
+    cs_wait_camera_script.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80879E2' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8087A08'
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

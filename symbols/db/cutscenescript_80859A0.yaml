@@ -1,0 +1,31 @@
+name: cutscenescript_80859A0
+address: '0x080859A0'
+kind: data
+status: hypothesis
+summary: A full cutscene script that locks the player, fades, loads text, runs a camera script, spawns
+  NPCs, and sets a skip script. It is started from the Seaside Town map script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is cs_ cutscene-script macros (cs_lock_player, cs_set_screen_fade, cs_decomp_text_archive,
+    cs_run_cutscene_camera_script, cs_spawn_ow_npc_objects_from_list, cs_set_cutscene_skip_script), which
+    matches the name.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_80859A0::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_80859A0: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The map script in bn6f/maps/SeasideTown/data.s calls ms_start_cutscene with ptr1=cutscenescript_80859A0,
+    so this label is the cutscene that the map starts.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80859A0' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/SeasideTown/data.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The body is longer than the shown lines, so the full set of commands was not checked.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

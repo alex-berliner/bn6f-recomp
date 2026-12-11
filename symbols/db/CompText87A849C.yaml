@@ -1,0 +1,29 @@
+name: CompText87A849C
+address: '0x087A849C'
+kind: data
+status: probable
+summary: An LZ-compressed text archive, included as a raw .s.lz file and decompressed by a cutscene command.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only a .incbin of data/textscript/compressed/CompText87A849C.s.lz, matching
+    the label name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87A849C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87A849C:: / .incbin "data/textscript/compressed/CompText87A849C.s.lz"
+    / CompText87A880C:: / .incbin "data/textscript/compressed/CompText87A880C.s.lz" / CompText87A8928::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8082FB4 calls cs_decomp_text_archive with ptr1=CompText87A849C + COMPRESSED_PTR_FLAG,
+    so the data is used as a compressed text archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A849C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat21.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A849C.s;
+    referenced from CompText87A849C, cutscenescript_8082FB4'
+open_questions:
+- The decompressed format is not shown here. The 0-byte size is a symbol artifact, so the real size is
+  unknown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

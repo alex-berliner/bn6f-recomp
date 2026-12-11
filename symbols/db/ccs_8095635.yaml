@@ -1,0 +1,28 @@
+name: ccs_8095635
+address: '0x08095634'
+kind: data
+status: probable
+summary: A camera cutscene script with one simple scroll move, then end. Second camera script in the same
+  cutscene. Proposed name cutsceneCameraScrollScriptB_809563F.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a single ccs_simple_scroll followed by ccs_end, the same camera script macro format
+    as the other scripts.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^ccs_8095635::?' bn6f/data/dat27.s
+  result: 'definition and first lines: ccs_8095635: / ccs_simple_scroll hword1=0x0040 hword3=0xFF00 hword5=0x0000  /
+    ccs_end /  / // symdb: Proposed name: cutsceneCameraScrollScriptB_809563F'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8095678 runs it with cs_run_cutscene_camera_script after a cs_kill_cutscene_process
+    and a pause, and waits with cs_wait_camera_script.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8095635' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8095678'
+open_questions:
+- The B suffix follows the call order in the cutscene. The purpose of the scroll is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

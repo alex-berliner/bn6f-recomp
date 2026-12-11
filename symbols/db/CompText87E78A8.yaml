@@ -1,0 +1,32 @@
+name: CompText87E78A8
+address: '0x087E78A8'
+kind: data
+status: hypothesis
+summary: Named CompText87E78A8; the check found no support for the name. A compressed (LZ) blob included
+  with incbin, part of an offset table with CompText87E7B30 and CompText87E9320. Its contents are not
+  text shown in the context.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only .incbin of a .s.lz file, so the raw bytes are compressed and the context
+    does not show decompressed text.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^CompText87E78A8::?' bn6f/data/dat38_92.s
+  result: 'definition and first lines: CompText87E78A8:: / .incbin "data/textscript/compressed/CompText87E78A8.s.lz"
+    / CompText87E7B30:: / .incbin "data/textscript/compressed/CompText87E7B30.s.lz" / CompText87E9320::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_813DBC0 is a BRE5 tag block initializer and its context does not reference this label as
+    text. The label sits in an offset table (off_813E04C) with other compressed blobs.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87E78A8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm37_0.s, bn6f/data/dat38_92.s, bn6f/data/textscript/compressed/CompText87E78A8.s;
+    referenced from CompText87E78A8, sub_813DBC0'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Whether the decompressed data is a text script is not shown; the name CompText suggests compressed text
+  but the context does not confirm the content.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

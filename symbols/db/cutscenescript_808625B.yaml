@@ -1,14 +1,14 @@
 name: cutscenescript_808625B
 address: '0x0808625A'
 kind: data
-status: hypothesis
-summary: Shared cutscene script tail that disables skip, fades the screen, spawns NPC objects, and restores
-  the player sprite and visibility.
+status: probable
+summary: A long cutscene script body that disables skip, fades the screen, spawns OW NPCs, sets the player
+  sprite and position, and ends the cutscene. Skip scripts jump into it.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long run of cutscene script macros such as cs_disable_cutscene_skip_script, cs_set_screen_fade,
-    cs_spawn_ow_npc_objects_from_map, and cs_make_ow_player_visible.
+  detail: The definition is made of cs_ commands such as cs_disable_cutscene_skip_script, cs_set_screen_fade,
+    cs_spawn_ow_npc_objects_from_map and cs_make_ow_player_visible.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_808625B::?' bn6f/data/dat21.s
@@ -16,15 +16,12 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8086299 and cutsceneSkipScript_80862A1 both jump to this label, so it is the
-    shared tail of the skip path.
+  detail: cutscenescript_8086299 and cutsceneSkipScript_80862A1 both end with cs_jump destination1=cutscenescript_808625B,
+    so it is the shared cutscene body they jump to.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808625B' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutsceneSkipScript_80862A1, cutscenescript_8086299'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The 8 truncated lines of the body are not shown, so the full set of effects is not confirmed.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

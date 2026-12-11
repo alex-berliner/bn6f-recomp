@@ -1,14 +1,14 @@
 name: cutscenescript_8096DDE
 address: '0x08096DDE'
 kind: data
-status: hypothesis
-summary: A long main cutscene script that disables skip, fades the screen, frees map objects, sets event
-  flag EVENT_E4D, warps, restores player control, and ends for map reload.
+status: probable
+summary: 'A cutscene script for the end part of a skipped or finished cutscene: it fades the screen, frees
+  map objects, sets an event flag, warps, restores player control, and ends the map reload.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a sequence of cs macros that ends with cs_end_for_map_reload_maybe_8037c64, so it
-    is a full cutscene script.
+  detail: The body is a long list of cs_ cutscene-script macros (screen fade, camera shake, free map objects,
+    set event flag, warp, unlock player). This is cutscene script code.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8096DDE::?' bn6f/data/dat27.s
@@ -17,16 +17,15 @@ evidence:
     byte3=0x00'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenesSkipScript_8096E05 jumps to this label after setting chatbox flags, and cutscenescript_8096E0D
-    jumps to it after a screen fade.
+  detail: cutscenesSkipScript_8096E05 jumps to it with cs_jump destination1=cutscenescript_8096DDE after
+    setting chatbox flags, so it is the main script that the skip path enters.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8096DDE' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenesSkipScript_8096E05, cutscenescript_8096E0D'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- The listing is cut off (2 more lines), so the full body is not seen. What cs_warp_cmd_8038040_2 warps
-  to is not shown.
+- The listing was cut off with 2 more lines not shown, so the full end of the body is unknown. The exact
+  role of the event flag EVENT_E4D is not shown here.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

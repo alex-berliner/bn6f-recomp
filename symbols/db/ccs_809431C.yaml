@@ -1,0 +1,24 @@
+name: ccs_809431C
+address: '0x0809431C'
+kind: data
+status: probable
+summary: A camera script run by a cutscene, made of two scroll steps and ending with ccs_end.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is only ccs_simple_scroll steps followed by ccs_end, which are camera-script macros.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^ccs_809431C::?' bn6f/data/dat26.s
+  result: 'definition and first lines: ccs_809431C: / ccs_simple_scroll hword1=0x0046 hword3=0xFF00 hword5=0x0000  /
+    ccs_simple_scroll hword1=0x0040 hword3=0xFF00 hword5=0x0100  / ccs_end / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_80943B8 passes this label as ptr1 to cs_run_cutscene_camera_script and then waits
+    with cs_wait_camera_script, so it is run as a camera script.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_809431C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_80943B8'
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

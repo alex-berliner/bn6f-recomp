@@ -1,14 +1,14 @@
 name: cutscenescript_808174F
 address: '0x0808174E'
 kind: data
-status: hypothesis
-summary: 'A cutscene script: a stream of cs_ command macros for the story 2 Central Town arrival cutscene,
-  reached by a jump from the skip script.'
+status: probable
+summary: A cutscene script made of cutscene macros. It is the skip script body for the Story 2 Central
+  Town arrival cutscene.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made of cs_ cutscene-command macros (cs_disable_cutscene_skip_script, cs_set_screen_fade,
-    cs_spawn_ow_npc_objects_from_map, cs_set_event_flag and so on), which is what a cutscene script is.
+  detail: 'The body is a run of cs_ macros: disable skip, screen fade, spawn NPC objects, stop camera
+    script, set event flag, make player visible and similar. This is cutscene script content.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_808174F::?' bn6f/data/dat21.s
@@ -16,17 +16,15 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutsceneSkipScriptStory2 sets chatbox flags and then cs_jump to this label, and the label is
-    also the fall-through target of cutscenescript_8081795, so it is the main script the skip path returns
-    into.
+  detail: cutscenescript_8081795 ends with cs_jump to this label, and cutsceneSkipScriptStory2 also jumps
+    here. Both are skip-script paths for the same arrival cutscene.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808174F' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutsceneSkipScriptStory2, cutscenescript_8081795'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- The reported size is 0 bytes because the label sits inside a larger stream. The end of the script is
-  not shown in the context.
+- The skip-script role comes from the callers and their proposed names. The body alone does not say it
+  is a skip script.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

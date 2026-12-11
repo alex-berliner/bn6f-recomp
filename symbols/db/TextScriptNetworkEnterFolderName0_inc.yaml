@@ -1,0 +1,34 @@
+name: TextScriptNetworkEnterFolderName0_inc
+address: '0x087F2808'
+kind: data
+status: hypothesis
+summary: Named TextScriptNetworkEnterFolderName0_inc; the check found no support for the name. An include
+  of a text script file for the network enter-folder-name text, with the file body not shown.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition only includes data/textscript/TextScriptNetworkEnterFolderName0.s, so the path
+    suggests a text script. The symdb comment below it proposes the name paletteColorData_87F28DC and
+    describes packed 15-bit color words, which contradicts the current name. It is unclear whether that
+    comment refers to this label or to the neighbouring one.
+  refs:
+  - bn6f/data/dat38_96.s
+  reproduce: grep -n -A8 -E '^TextScriptNetworkEnterFolderName0_inc::?' bn6f/data/dat38_96.s
+  result: 'definition and first lines: TextScriptNetworkEnterFolderName0_inc: / .include "data/textscript/TextScriptNetworkEnterFolderName0.
+    /  / // symdb: Proposed name: paletteColorData_87F28DC. Packed 15 / // symdb: probable; evidence and
+    how to reproduce it: recomp'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of TextScriptNetworkEnterFolderName0_inc: only its definition and pointer tables name
+    it.'
+  refs:
+  - bn6f/data/dat38_96.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNetworkEnterFolderName0_inc' bn6f
+    | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_96.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Does the included file hold text script commands or packed palette colors? The file contents and the
+  references are not in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

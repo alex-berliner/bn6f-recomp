@@ -1,0 +1,27 @@
+name: text_86CB360
+address: '0x086CB360'
+kind: data
+status: hypothesis
+summary: Text script data made of the map names include file, not a generic text blob.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The only content is an include of data/textscript/TextScriptMapNames.s, so the body is map name
+    text. The name says only text, which is correct but too general.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -n -A8 -E '^text_86CB360::?' bn6f/data/dat38_70.s
+  result: 'definition and first lines: text_86CB360: / .include "data/textscript/TextScriptMapNames.s"
+    /  / sprite_86CBB7C:: / .byte 0x24, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0, 0x'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of text_86CB360: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_86CB360' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_70.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- No references are shown, so it is unknown which code reads the map names.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

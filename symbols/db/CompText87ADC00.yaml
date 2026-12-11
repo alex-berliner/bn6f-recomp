@@ -1,0 +1,29 @@
+name: CompText87ADC00
+address: '0x087ADC00'
+kind: data
+status: probable
+summary: A compressed text archive (LZ-packed .lz file) that a cutscene script decompresses at run time.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText87ADC00.s.lz, a compressed
+    file in the textscript folder, which matches the CompText prefix.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87ADC00::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87ADC00:: / .incbin "data/textscript/compressed/CompText87ADC00.s.lz"
+    / CompText87AE030:: / .incbin "data/textscript/compressed/CompText87AE030.s.lz" / CompText87AE4C8::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8086088 calls cs_decomp_text_archive with ptr1=CompText87ADC00 + COMPRESSED_PTR_FLAG,
+    followed by a pause and a pet effect, so the data is decompressed as text during the scene.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87ADC00' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat21.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87ADC00.s;
+    referenced from CompText87ADC00, cutscenescript_8086088'
+open_questions:
+- The contents of the .lz file and the decompressed text were not shown, and the reported size of 0 bytes
+  is only the incbin label, not the real length.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

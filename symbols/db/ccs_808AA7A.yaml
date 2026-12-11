@@ -1,0 +1,27 @@
+name: ccs_808AA7A
+address: '0x0808AA7A'
+kind: data
+status: probable
+summary: A short cutscene camera script that sets the camera position and then ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'The body is two camera macros: ccs_set_camera_pos with fixed coordinates, then ccs_end.'
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^ccs_808AA7A::?' bn6f/data/dat23.s
+  result: 'definition and first lines: ccs_808AA7A: / ccs_set_camera_pos hword1=0xFB20 hword3=0x05A0 hword5=0x0000
+    / ccs_end /  / // symdb: Proposed name: cutsceneCameraPosScript_808AA82. Sh'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808AAA4 runs it with cs_run_cutscene_camera_script, which matches the ccs_ prefix
+    for camera scripts.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808AA7A' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808AAA4'
+open_questions:
+- The symdb proposal cutsceneCameraPosScript_808AA82 refers to a different address, so it does not settle
+  this name.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

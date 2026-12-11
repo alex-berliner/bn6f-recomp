@@ -1,0 +1,30 @@
+name: cutscenescript_8093B0F
+address: '0x08093B0E'
+kind: data
+status: hypothesis
+summary: 'A cutscene script body made of cs_ macros that runs as the skip script for the Central Town
+  cutscene: it fades the screen, spawns objects, restores the player and sets EVENT_E0B.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a sequence of cs_ cutscene macros (screen fade, cs_spawn_ow_npc_objects_from_map,
+    cs_make_ow_player_visible, cs_set_event_flag EVENT_E0B), which matches the name.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8093B0F::?' bn6f/data/dat26.s
+  result: 'definition and first lines: cutscenescript_8093B0F: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_add_bbs_message_range hword1=0x1877 byte3=0x04'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label is reached through cutscenescript_8093B4E, which is set in byte_8093A64 as the cutscene
+    skip script, so this body is the script that runs when the cutscene is skipped.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8093B0F' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8093B4E'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- Whether this is always the skip path or also runs in some other case is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

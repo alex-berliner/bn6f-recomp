@@ -1,0 +1,33 @@
+name: comp_86C4AA8
+address: '0x086C4AA8'
+kind: data
+status: hypothesis
+summary: A compressed data blob, decompressed into a buffer and then copied to a second address. The content
+  shown in the body looks like a palette-like run of BGR555 colours with a grey ramp.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8138768 references comp_86C4AA8 with COMPRESSED_PTR_FLAG and uses it as the source to decompress
+    into eDecompBuffer2013A00, then copies from that buffer to byte_2016A00. The data is compressed and
+    is decompressed before use.
+  refs:
+  - bn6f/data/dat38_63.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86C4AA8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_63.s; referenced from sub_8138768'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is short and has many paired-nibble values with a repeating step pattern, which looks
+    like a compressed stream rather than a raw palette. The symdb note on the neighbouring dword_86C4B38
+    is only a hypothesis and is not confirmed here.
+  refs:
+  - bn6f/data/dat38_63.s
+  reproduce: grep -n -A8 -E '^comp_86C4AA8::?' bn6f/data/dat38_63.s
+  result: 'definition and first lines: comp_86C4AA8:: / .word 0xAC10 / .word 0xAC0002, 0x70E30100, 0x880201,
+    0x4E30303, 0xE3051180 / .word 0x7E30006, 0x9E308E3, 0xE3000AE3, 0xE30CE30B, 0xE00EE3 / .word 0x1F01D80,
+    0xE30F0130, 0x11E310, 0x13E312E3, 0x15E314E'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The symdb note suggests a 16-colour palette, but that is a hypothesis about the decompressed data and
+  is not shown by this context. Its content after decompression is unknown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

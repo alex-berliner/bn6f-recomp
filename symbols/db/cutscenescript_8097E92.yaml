@@ -1,0 +1,31 @@
+name: cutscenescript_8097E92
+address: '0x08097E92'
+kind: data
+status: hypothesis
+summary: 'A small 14-byte cutscene script record: a 3-word header (0x0006015A, 0x1506FF02, pointer 0x08097E92
+  to itself) followed by two zero bytes.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is three .word values plus two .byte 0x00, so it is a data block with a self-referencing
+    pointer, which fits a cutscene script header. The first two words look like command/parameter data,
+    not clear script opcodes.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8097E92::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8097E92: / .word 0x0006015A, 0x1506FF02, 0x08097E92
+    / .byte 0x00 / .byte 0x00 / ccs_8097EA0:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of cutscenescript_8097E92: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097E92' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- No references are listed, so it is unknown which code loads this script. The first two words are not
+  confirmed as cutscene script commands, so the name is plausible but unverified.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

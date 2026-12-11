@@ -1,12 +1,12 @@
 name: ccs_808AA70
 address: '0x0808AA70'
 kind: data
-status: hypothesis
-summary: A camera script that performs a simple scroll and then ends.
+status: probable
+summary: A cutscene camera script that runs a simple camera scroll and then ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a ccs_simple_scroll macro followed by ccs_end, both camera-script commands.
+  detail: The body is ccs_simple_scroll followed by ccs_end, a camera script shape that fits the ccs prefix.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^ccs_808AA70::?' bn6f/data/dat23.s
@@ -14,13 +14,11 @@ evidence:
     ccs_end /  / ccs_808AA7A:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808AAA4 runs it with cs_run_cutscene_camera_script in two places, each followed
-    by a wait.
+  detail: cutscenescript_808AAA4 runs it with cs_run_cutscene_camera_script and waits with cs_wait_camera_script,
+    twice, in the GreenTown event.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808AA70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808AAA4'
-open_questions:
-- 'Whether the name fits: the check said yes.'
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

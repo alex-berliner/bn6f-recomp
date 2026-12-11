@@ -1,14 +1,14 @@
 name: cutscenescript_8082E18
 address: '0x08082E18'
 kind: data
-status: hypothesis
-summary: A cutscene script body that checks an event flag range, runs two camera scripts with pauses,
-  and clears an event flag.
+status: probable
+summary: A cutscene script that checks an event flag range, pauses, runs two camera scripts, clears an
+  event flag and pauses again.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is made of cs_ cutscene macros: cs_jump_if_flag_range_clear, cs_pause, cs_run_cutscene_camera_script,
-    and cs_clear_event_flag. This is cutscene script bytecode.'
+  detail: The body is made only of cs_ cutscene macros (cs_jump_if_flag_range_clear, cs_pause, cs_run_cutscene_camera_script,
+    cs_clear_event_flag), which is the cutscene script format.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8082E18::?' bn6f/data/dat21.s
@@ -17,9 +17,8 @@ evidence:
     / cs_pause byte1=0xFF byte2=0x1E'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Four cutscene scripts (cutscenescript_80835B8, cutscenescript_8083688, cutscenescript_8083758,
-    cutscenescript_8083828) each wait for a variable value, set an event flag, and then run this label
-    through cs_spawn_cutscene_process and cs_wait_cutscene_process.
+  detail: Four cutscene scripts each set an event flag and then call cs_spawn_cutscene_process with ptr2=cutscenescript_8082E18
+    followed by cs_wait_cutscene_process. So it is run as a child cutscene process.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082E18' bn6f | grep -v '//
@@ -27,7 +26,6 @@ evidence:
   result: '5 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80835B8, cutscenescript_8083688,
     cutscenescript_8083758, cutscenescript_8083828'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- The body does not end with cs_cutscene_end, so it may rely on the spawning process to end it.
+- The name is generic. Its specific purpose is not shown beyond the camera and flag steps.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

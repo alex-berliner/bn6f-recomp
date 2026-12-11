@@ -1,0 +1,28 @@
+name: ccs_808850C
+address: '0x0808850C'
+kind: data
+status: probable
+summary: A camera cutscene script that writes the camera field to the overworld NPC object coordinates,
+  then ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is ccs_write_camera_field_03_14 with a pointer to eOverworldNPCObject0_Coords, followed
+    by ccs_end. These are camera-script macros, matching the ccs prefix.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^ccs_808850C::?' bn6f/data/dat22.s
+  result: 'definition and first lines: ccs_808850C: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord
+    / ccs_end /  / end_ccs_8088512:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: homePagesNpcCutsceneScript_8088514 passes this label to cs_run_cutscene_camera_script, so the
+    label is used as a camera script.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808850C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from homePagesNpcCutsceneScript_8088514'
+open_questions:
+- What the ccs prefix abbreviates is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

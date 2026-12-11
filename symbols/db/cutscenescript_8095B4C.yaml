@@ -1,0 +1,34 @@
+name: cutscenescript_8095B4C
+address: '0x08095B4C'
+kind: data
+status: hypothesis
+summary: A cutscene script (macro sequence of cs_ commands) that locks the player, fades the screen, spawns
+  NPC objects, runs camera and text scripts, and sets a skip script; it is one of the ExpoSite event scripts
+  started by ms_start_cutscene.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is made only of cs_ cutscene-script macros (cs_lock_player_for_non_npc_dialogue_809e0b0,
+    cs_set_screen_fade, cs_run_cutscene_camera_script, cs_spawn_ow_npc_objects_from_list, cs_set_cutscene_skip_script),
+    which fits a cutscene script body.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8095B4C::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8095B4C: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only reference is in the ExpoSite map data, where ms_start_cutscene ptr1=cutscenescript_8095B4C
+    is issued after an event flag check (EVENT_E3E), so the label is started as a cutscene from the map
+    script.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8095B4C' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat27.s, bn6f/maps/ExpoSite/data.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The label is about 0 bytes by the tool count and has 44 more lines not shown, so the full content is
+  unverified. The name is fine as a generic term, but it does not say what this particular event is about.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: CompText87CB9BC
+address: '0x087CB9BC'
+kind: data
+status: probable
+summary: A compressed (LZ) text archive, included as raw bytes from data/textscript/compressed.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of a .s.lz file, so the data is a compressed text blob, which
+    matches the CompText prefix.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87CB9BC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87CB9BC:: / .incbin "data/textscript/compressed/CompText87CB9BC.s.lz"
+    / CompText87CBB50:: / .incbin "data/textscript/compressed/CompText87CBB50.s.lz" / CompText87CBD04::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8092834 calls cs_decomp_text_archive with this label plus COMPRESSED_PTR_FLAG,
+    so the label is a text archive decompressed by the cutscene script.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CB9BC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat26.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CB9BC.s;
+    referenced from CompText87CB9BC, cutscenescript_8092834'
+open_questions:
+- The decompressed layout of the text archive is not shown in the context.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

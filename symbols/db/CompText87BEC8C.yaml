@@ -1,0 +1,28 @@
+name: CompText87BEC8C
+address: '0x087BEC8C'
+kind: data
+status: probable
+summary: A compressed text archive, stored as an LZ-compressed file included with .incbin.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87BEC8C.s.lz, so the
+    label marks one compressed text blob in the sequence of CompText entries.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87BEC8C::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87BEC8C:: / .incbin "data/textscript/compressed/CompText87BEC8C.s.lz"
+    / CompText87BED60:: / .incbin "data/textscript/compressed/CompText87BED60.s.lz" / CompText87BEE84::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: byte_808DC88 passes CompText87BEC8C with COMPRESSED_PTR_FLAG to cs_decomp_text_archive, so the
+    data is decompressed as a text archive before use.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87BEC8C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat24.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87BEC8C.s;
+    referenced from CompText87BEC8C, byte_808DC88'
+open_questions:
+- The decompressed contents of the .s.lz file are not shown, so the text content itself is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

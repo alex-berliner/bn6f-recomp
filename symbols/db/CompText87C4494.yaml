@@ -1,0 +1,29 @@
+name: CompText87C4494
+address: '0x087C4494'
+kind: data
+status: probable
+summary: Compressed text archive, stored as an LZ-compressed file and loaded by the cutscene text-decompress
+  macro.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87C4494.s.lz, so the
+    data is a compressed blob.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87C4494::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87C4494:: / .incbin "data/textscript/compressed/CompText87C4494.s.lz"
+    / CompText87C4C14:: / .incbin "data/textscript/compressed/CompText87C4C14.s.lz" / CompText87C4F68::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8090DD0 calls cs_decomp_text_archive with ptr1=CompText87C4494 + COMPRESSED_PTR_FLAG,
+    the same pattern used for text archives.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87C4494' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat25.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87C4494.s;
+    referenced from CompText87C4494, cutscenescript_8090DD0'
+open_questions:
+- The decompressed contents were not inspected, so the text itself is not confirmed beyond the macro name.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

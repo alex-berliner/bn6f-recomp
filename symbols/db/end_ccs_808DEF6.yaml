@@ -1,0 +1,32 @@
+name: end_ccs_808DEF6
+address: '0x0808DEF6'
+kind: data
+status: hypothesis
+summary: Two zero bytes that end the CentralTown cutscene script ccs_808DEEC.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The two 0x00 bytes sit at 808DEF6 to 808DEF8, directly after ccs_808DEEC and before byte_808DEF8.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^end_ccs_808DEF6::?' bn6f/data/dat24.s
+  result: 'definition and first lines: end_ccs_808DEF6: / .byte 0x00 / .byte 0x00 / // symdb: Unidentified
+    data: Cutscene script for a CentralTo / // symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The symdb note says the preceding data is a CentralTown cutscene script started from the map's
+    top-level script. This matches an end marker for a cutscene script.
+  refs:
+  - bn6f/data/dat24.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_808DEF6: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808DEF6' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The symdb note is a hypothesis. No reference lines confirm how the script is read up to the zero bytes.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

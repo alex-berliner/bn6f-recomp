@@ -1791,6 +1791,23 @@ MNEMONIC = re.compile(r"^(push|pop|ldr[bh]?|ldrs[bh]|str[bh]?|mov[s]?|add[s]?|su
                       r"and[s]?|orr[s]?|eor[s]?|bic[s]?|tst|neg[s]?|mvn[s]?|ldmia|stmia|nop|svc|swi|ror[s]?|adc[s]?|sbc[s]?)\b")
 
 
+PREFIX_ALIAS = {"ccs": "cutscene camera", "cs": "cutscene", "ts": "text script"}
+
+
+def name_fits_words(label: str, meaning: str) -> bool:
+    """The meaning mentions what the name says: a name word (camelCase split, or the run-together prefix such as
+    cutscenescript) is inside the meaning, or a meaning word is inside the prefix, or the prefix has a known alias."""
+    low = re.sub(r"[^a-z]", "", meaning.lower())
+    prefix = re.split(r"_|\d", label, maxsplit=1)[0].lower()
+    if prefix and prefix in PREFIX_ALIAS:
+        return all(w in meaning.lower() for w in PREFIX_ALIAS[prefix].split())
+    if words_of(label) & words_of(meaning):
+        return True
+    if any(len(w) >= 4 and w in low for w in words_of(label) | {prefix}):
+        return True
+    return any(len(w) >= 5 and w in prefix for w in words_of(meaning))
+
+
 def code_labels() -> set[str]:
     """Labels of bn6f/data whose definition starts with an instruction (or follows thumb_func_start/thumb_local_start):
     routines and labels inside them, not data. (nm marks the whole ROM as text, so the ELF type cannot tell.)"""
@@ -1864,7 +1881,7 @@ def cmd_document_data(a) -> None:
                     reason = "no evidence"
                 elif any("symdb" in clean(e.get("detail")).lower() for e in ev):
                     reason = "evidence cites a symdb comment (circular)"
-                elif not (words_of(l) & words_of(clean(p["meaning"])) or l.split("_")[0].lower() in clean(p["meaning"]).lower()):
+                elif not name_fits_words(l, clean(p["meaning"])):
                     reason = "meaning shares no word with the name"
                 status = "probable" if reason is None else "hypothesis"
                 if reason and p.get("fits") == "no":

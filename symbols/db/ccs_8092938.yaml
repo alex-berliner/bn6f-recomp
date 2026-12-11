@@ -1,0 +1,27 @@
+name: ccs_8092938
+address: '0x08092938'
+kind: data
+status: hypothesis
+summary: A short camera script that writes a camera field from the NPC object coordinates and then ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is ccs_write_camera_field_03_14 with eOverworldNPCObject0_Coords, followed by ccs_end,
+    which is the camera-script form the ccs prefix names.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^ccs_8092938::?' bn6f/data/dat26.s
+  result: 'definition and first lines: ccs_8092938: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord
+    / ccs_end /  / ccs_809293E:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8092940 passes this label to cs_run_cutscene_camera_script, so it is run as a
+    camera script inside that cutscene.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8092938' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8092940'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

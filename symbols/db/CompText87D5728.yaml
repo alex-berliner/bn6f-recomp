@@ -1,0 +1,28 @@
+name: CompText87D5728
+address: '0x087D5728'
+kind: data
+status: probable
+summary: An LZ-compressed text archive, loaded into memory by cutscene script commands.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label is a plain .incbin of data/textscript/compressed/CompText87D5728.s.lz, so the body
+    is compressed data with no script macros.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87D5728::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87D5728:: / .incbin "data/textscript/compressed/CompText87D5728.s.lz"
+    / CompText87D5D48:: / .incbin "data/textscript/compressed/CompText87D5D48.s.lz" / CompText87D676C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8096EB4 uses cs_decomp_text_archive on this label with COMPRESSED_PTR_FLAG, followed
+    by a pause and a pet effect, which fits dialogue text being shown.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D5728' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat27.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87D5728.s;
+    referenced from CompText87D5728, cutscenescript_8096EB4'
+open_questions:
+- The decompressed text content was not shown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

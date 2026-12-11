@@ -1,0 +1,29 @@
+name: comp_87EFD14
+address: '0x087EFD14'
+kind: data
+status: probable
+summary: A short compressed data block, about 100 bytes, that reqBBS_813FDA8 loads as a compressed pointer
+  for the BBS request board.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reqBBS_813FDA8 uses comp_87EFD14 + COMPRESSED_PTR_FLAG in its load table, so the scene init
+    decompresses this block.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_87EFD14' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_813FDA8'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a raw .word stream of packed values with no macros, which fits compressed
+    data.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^comp_87EFD14::?' bn6f/data/dat38_92.s
+  result: 'definition and first lines: comp_87EFD14:: / .word 0x20c10, 0x20c0001, 0x34303300, 0x80a001f0,
+    0x11e03501 / .word 0x33f03a11, 0x33e033f0, 0x25303b1c, 0x1f001f0, 0x303c0 / .word 0xff67f001, 0x1f015f0,
+    0x1f067f0, 0x67f001f0, 0x1f001f / .word 0x300041'
+open_questions:
+- The decompressed target and the compression scheme are unknown from this context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

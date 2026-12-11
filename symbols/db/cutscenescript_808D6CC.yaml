@@ -1,14 +1,13 @@
 name: cutscenescript_808D6CC
 address: '0x0808D6CC'
 kind: data
-status: hypothesis
-summary: A looping cutscene script that plays sound 0xE4, waits, repeats itself, and ends for map reload.
-  It runs as a spawned cutscene process.
+status: probable
+summary: A looping cutscene process that plays sound 0xE4, waits 0x20 frames and jumps back to itself.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_play_sound, cs_pause, cs_jump back to its own label, and cs_end_for_map_reload_maybe_8037c64,
-    which is a cutscene script made of cutscene macros.
+  detail: The body is cs_play_sound, cs_pause, cs_jump and cs_end_for_map_reload_maybe_8037c64, and the
+    jump goes back to the label itself, so it loops.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808D6CC::?' bn6f/data/dat24.s
@@ -16,14 +15,14 @@ evidence:
     byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_808D6CC / cs_end_for_map_reload_maybe_8037c64'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808D534 starts this label with cs_spawn_cutscene_process, so it is run as a separate
-    cutscene process.
+  detail: cutscenescript_808D534 starts it with cs_spawn_cutscene_process, so it runs as a separate background
+    process.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808D6CC' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808D534, cutscenescript_808D6CC'
 open_questions:
-- 'Whether the name fits: the check said yes.'
+- When the loop is stopped, since the caller shows only the spawn and no kill.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

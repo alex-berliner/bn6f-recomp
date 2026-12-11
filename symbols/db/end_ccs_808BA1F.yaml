@@ -1,0 +1,28 @@
+name: end_ccs_808BA1F
+address: '0x0808BA1E'
+kind: data
+status: hypothesis
+summary: Named end_ccs_808BA1F; the check found no support for the name. A single zero byte placed between
+  generic byte_ labels and the next cutscene script, not after a cutscene script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is one 0x00 byte. The labels before it are byte_808BA08 and byte_808BA15, not ccs labels,
+    so it does not follow a cutscene script block.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^end_ccs_808BA1F::?' bn6f/data/dat23.s
+  result: 'definition and first lines: end_ccs_808BA1F: / .byte 0x00 /  / cutscenescript_808BA20: / cs_lock_player_for_non_npc_dialogue_809e0b0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No references are listed, so nothing shows that this byte ends a cutscene script.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808BA1F' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said no.'
+- Is this zero byte the end of the byte_ data before it, or a terminator for a cutscene script that is
+  not visible here?
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

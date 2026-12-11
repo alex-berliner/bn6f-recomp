@@ -1,0 +1,31 @@
+name: sprite_83822F0
+address: '0x083822F0'
+kind: data
+status: hypothesis
+summary: A sprite data block with a header and offset table, followed by tile-like rows of 0x10 and 0x11
+  bytes, used as an enemy sprite entry.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the entry at index 0x39 in the sprite pointer table off_8031FA4, so the table uses it
+    as sprite data.
+  refs:
+  - bn6f/data/dat38_32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_83822F0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_32.s; referenced from off_8031FA4'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body has runs of 0x10 and 0x11 bytes, which look like repeated graphics or tile data. This
+    is consistent with sprite graphics but does not prove the format.
+  refs:
+  - bn6f/data/dat38_32.s
+  reproduce: grep -n -A8 -E '^sprite_83822F0::?' bn6f/data/dat38_32.s
+  result: 'definition and first lines: sprite_83822F0:: / .byte 0xC, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0,
+    0x80, 0x0, 0x0 / .byte 0x0, 0x20, 0x5, 0x0, 0x0, 0x44, 0x5, 0x0, 0x0, 0x98, 0 / .byte 0x0, 0x0, 0x18,
+    0x2, 0x0, 0x0, 0x20, 0x5, 0x0, 0x0, 0x / .byte 0x5, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x9C, 0x3, 0x0,
+    0x0'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the 0x10 and 0x11 runs are pixel or tile data is not shown. The name is only the address.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

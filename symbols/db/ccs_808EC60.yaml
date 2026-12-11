@@ -1,0 +1,29 @@
+name: ccs_808EC60
+address: '0x0808EC60'
+kind: data
+status: hypothesis
+summary: A camera script that performs a simple scroll with ccs_simple_scroll and then ends.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is ccs_simple_scroll with its parameters followed by ccs_end, a camera-script command
+    set.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^ccs_808EC60::?' bn6f/data/dat24.s
+  result: 'definition and first lines: ccs_808EC60: / ccs_simple_scroll hword1=0x0048 hword3=0x0000 hword5=0x0100  /
+    ccs_end /  / ccs_808EC6A:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808ECBC runs it with cs_run_cutscene_camera_script ptr1=ccs_808EC60 and then
+    waits with cs_wait_camera_script, which fits a timed camera motion.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808EC60' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808ECBC'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The context does not expand the ccs prefix, so the exact meaning of the abbreviation is not confirmed
+  here.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

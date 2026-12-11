@@ -1,0 +1,30 @@
+name: ccs_808A1F5
+address: '0x0808A1F4'
+kind: data
+status: probable
+summary: 'A cutscene camera script: one simple camera scroll command followed by ccs_end.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The body is a ccs_simple_scroll macro with ccs_end, so the data is made of camera script commands
+    as the ccs prefix says.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808A1F5' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808A220'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: byte_808A220 at dat23.s:676 uses it through cs_run_cutscene_camera_script ptr1=ccs_808A1F5,
+    followed by cs_wait_camera_script, which is the normal way a cutscene runs a camera script.
+  refs:
+  - bn6f/data/dat23.s
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'Definition read: 1 x macro ccs_simple_scroll, 1 x macro ccs_end.'
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^ccs_808A1F5::?' bn6f/data/dat23.s
+  result: 'definition and first lines: ccs_808A1F5: / ccs_simple_scroll hword1=0x00B8 hword3=0x0100 hword5=0x0000  /
+    ccs_end /  / ccs_808A1FF:'
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

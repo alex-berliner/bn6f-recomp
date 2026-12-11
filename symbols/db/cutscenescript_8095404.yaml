@@ -1,0 +1,29 @@
+name: cutscenescript_8095404
+address: '0x08095404'
+kind: data
+status: probable
+summary: A cutscene script made of cs_ macros that disables skip, sets an event flag, starts a fixed battle,
+  and ends for a map reload.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a list of cs_ cutscene-script macros (cs_disable_cutscene_skip_script, cs_set_event_flag,
+    cs_start_fixed_battle, cs_end_for_map_reload_maybe_8037c64), so it is cutscene script data.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8095404::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8095404: / cs_disable_cutscene_skip_script / cs_set_event_flag
+    byte1=0xFF event16_2=EVENT_E31 / cs_pause byte1=0xFF byte2=0x14 / cs_start_fixed_battle hword1=0x0081'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutsceneSkipHandlerScript_809541B reaches it with cs_jump destination1=cutscenescript_8095404
+    after setting chatbox flags, so it is the tail part of the skip path.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8095404' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutsceneSkipHandlerScript_809541B'
+open_questions:
+- The name is generic. The script's exact role in the skip path beyond the battle start is not fully clear.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

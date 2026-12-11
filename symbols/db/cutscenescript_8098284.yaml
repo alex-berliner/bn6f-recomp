@@ -1,0 +1,31 @@
+name: cutscenescript_8098284
+address: '0x08098284'
+kind: data
+status: hypothesis
+summary: A cutscene script that runs when the Underground map is entered. It locks the player, shows text,
+  runs a camera script, spawns NPC and map objects, and sets a skip script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is made only of cs_* cutscene macros, such as cs_lock_player_for_non_npc_dialogue,
+    cs_run_cutscene_camera_script and cs_set_cutscene_skip_script. This matches the name.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8098284::?' bn6f/data/dat27.s
+  result: 'definition and first lines: cutscenescript_8098284: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87D9F50 + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The top-level Underground map data calls it with ms_start_cutscene right after a fade and a
+    map-script flag write. It is started as a cutscene, as the name says.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8098284' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat27.s, bn6f/maps/Underground/data.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- Only the first 20 body lines are shown, so the full script is not checked.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

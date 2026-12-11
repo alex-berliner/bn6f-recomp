@@ -1,0 +1,32 @@
+name: end_ccs_8095CD6
+address: '0x08095CD6'
+kind: data
+status: hypothesis
+summary: Two zero bytes, which could be a script terminator plus a padding byte, or only padding.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is two 0x00 bytes, which is consistent with a cutscene script end but also with
+    alignment padding. It sits between ccs_8095CC8 and ccs_8095CD0 on one side and cutscenescript_8095CD8
+    on the other.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^end_ccs_8095CD6::?' bn6f/data/dat27.s
+  result: 'definition and first lines: end_ccs_8095CD6: / .byte 0x00 / .byte 0x00 /  / cutscenescript_8095CD8:'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The label has no references in the context, so no caller shows how these bytes are read.
+  refs:
+  - bn6f/data/dat27.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8095CD6: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8095CD6' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether one of the two bytes ends the script or both are padding is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

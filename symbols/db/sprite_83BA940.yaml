@@ -1,0 +1,32 @@
+name: sprite_83BA940
+address: '0x083BA940'
+kind: data
+status: hypothesis
+summary: A block of raw sprite-related byte data, referenced as entry 0x1a of a sprite pointer table.
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only reference is an entry in the sprite pointer table off_8032114 at index 0x1a, in the
+    sub-table between other sprite pointer lists and the npc and obj lists. The table itself is not identified,
+    so this shows the block is a sprite pointer target but not what it contains.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_83BA940' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from off_8032114'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The block starts with a small count-like byte (0x17) followed by many little-endian 16-bit values
+    such as 0xA1C and 0xA40 that look like offsets or pointers. The internal format is not identified.
+  refs:
+  - bn6f/data/dat38_33.s
+  reproduce: grep -n -A8 -E '^sprite_83BA940::?' bn6f/data/dat38_33.s
+  result: 'definition and first lines: sprite_83BA940:: / .byte 0x17, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x68, 0x0, 0x / .byte 0x0, 0x0, 0x40, 0xA, 0x0, 0x0, 0x7C, 0xA, 0x0, 0x0, 0x / .byte 0x4C, 0x3, 0x0,
+    0x0, 0x1C, 0xA, 0x0, 0x0, 0x4C, 0xA, 0 / .byte 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0x30, 0x6, 0x0, 0x0,
+    0x1'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- What the internal structure of the block is and what kind of sprite it describes. The name only says
+  it is sprite data.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

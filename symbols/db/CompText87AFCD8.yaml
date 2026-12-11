@@ -1,0 +1,29 @@
+name: CompText87AFCD8
+address: '0x087AFCD8'
+kind: data
+status: probable
+summary: Compressed (LZ) text script archive, decompressed at runtime by cs_decomp_text_archive.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87AFCD8.s.lz, so the
+    body is compressed text data under the same name.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87AFCD8::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87AFCD8:: / .incbin "data/textscript/compressed/CompText87AFCD8.s.lz"
+    / CompText87AFF2C:: / .incbin "data/textscript/compressed/CompText87AFF2C.s.lz" / CompText87B0614::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8087918 calls cs_decomp_text_archive with ptr1=CompText87AFCD8 + COMPRESSED_PTR_FLAG,
+    so the data is read as a compressed text archive.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87AFCD8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/data/dat22.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87AFCD8.s;
+    referenced from CompText87AFCD8, cutscenescript_8087918'
+open_questions:
+- The reported size is about 0 bytes, so the real length of the compressed block is not confirmed. It
+  is also not confirmed that the hex address in the name matches the ROM offset.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

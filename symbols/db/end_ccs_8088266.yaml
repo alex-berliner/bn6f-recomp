@@ -1,0 +1,31 @@
+name: end_ccs_8088266
+address: '0x08088266'
+kind: data
+status: hypothesis
+summary: Two zero bytes, probably the terminator or padding that ends the script block at ccs_8088260
+  before byte_8088268.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is two .byte 0x00 entries placed after ccs_8088260 and before byte_8088268. The symdb
+    note in the definition describes an 88-byte cutscene macro block at 8088268 (byte_8088268.yaml), so
+    it describes the next block, not these two bytes.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^end_ccs_8088266::?' bn6f/data/dat22.s
+  result: 'definition and first lines: end_ccs_8088266: / .byte 0x00 / .byte 0x00 / // symdb: Unidentified
+    88-byte data block (8 x macro cs_paus / // symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of end_ccs_8088266: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8088266' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- No references exist, so it is unknown whether the two zero bytes end the cutscene script before them
+  or are only padding. The symdb note is a hypothesis about the following block and does not confirm this
+  label.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

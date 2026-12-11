@@ -1,0 +1,30 @@
+name: cutscenescript_8084ACC
+address: '0x08084ACC'
+kind: data
+status: hypothesis
+summary: A long cutscene script of main script commands (screen fade, event flags, player movement, warp,
+  chatbox) that is reached from a cutscene skip script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is made of cs_ cutscene commands such as cs_set_screen_fade, cs_set_event_flag, cs_warp_cmd_8038040_2
+    and cs_enable_ow_player_wall_collision_809e248, which matches the cutscenescript name.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^cutscenescript_8084ACC::?' bn6f/data/dat21.s
+  result: 'definition and first lines: cutscenescript_8084ACC: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_3A'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_8084B06 jumps to this label with cs_jump, and byte_8084A28 sets cutscenescript_8084B06
+    as the cutscene skip script, so this script is run from the skip path.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8084ACC' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8084B06'
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The listing is truncated with 3 more lines, so the full command set is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

@@ -2,11 +2,13 @@ name: ccs_8091425
 address: '0x08091424'
 kind: data
 status: hypothesis
-summary: A camera script that sets the camera position and then ends.
+summary: A one-command camera script that sets the camera position (hword1=0x10C0, hword3=0x0260, hword5=0x0400)
+  and ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_set_camera_pos followed by ccs_end, so it is a camera-script (ccs) sequence.
+  detail: The body is a single ccs_set_camera_pos command followed by ccs_end, so it is a camera script,
+    not a cutscene script with cs_ commands.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^ccs_8091425::?' bn6f/data/dat25.s
@@ -14,14 +16,15 @@ evidence:
     / ccs_end /  / ccs_809142D:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8091470 runs it twice with cs_run_cutscene_camera_script ptr1=ccs_8091425 followed
-    by cs_wait_camera_script, which matches a camera script being run and waited on.
+  detail: cutscenescript_8091470 runs it with cs_run_cutscene_camera_script and then waits with cs_wait_camera_script,
+    so it is a camera script called from a cutscene script.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8091425' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8091470'
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- What the camera position values mean in game terms is not shown.
+- 'Whether the name fits: the check said partly.'
+- Whether the prefix ccs_ means cutscene camera script or something else is not stated in the context.
+  The name is about right but does not say it only sets a camera position.
 sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

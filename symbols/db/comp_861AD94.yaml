@@ -1,0 +1,37 @@
+name: comp_861AD94
+address: '0x0861AD94'
+kind: data
+status: hypothesis
+summary: A block of about 1416 bytes of .byte records in groups of 3 or 4 bytes, possibly a component
+  table or composition list.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is a long list of .byte values arranged in repeating patterns, such as 0x9A, 0x74,
+    0xE4, then 0x3, 0x5. The records look like fixed-width entries with tile or sprite indices and coordinates.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^comp_861AD94::?' bn6f/data/dat38_60.s
+  result: 'definition and first lines: comp_861AD94:: / .byte 0x10, 0x20, 0x6, 0x0, 0x0, 0xF8, 0x0, 0x0,
+    0x0, 0x9A,  / .byte 0x3, 0x5, 0x9B, 0x74, 0xE8, 0x3, 0x9C, 0x0, 0x3, 0x9D, / .byte 0x55, 0x9E, 0x0,
+    0x3, 0x9F, 0x0, 0x3, 0xA0, 0x0, 0x3,  / .byte 0x3, 0x0, 0xA2, 0x74, 0xEC, 0x3, 0x98, 0x75, 0xF0, 0x3'
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The name says comp, which suggests a composition or component list. The repeating 0x3 and 0x55
+    markers hint at attribute bytes per entry, but the context does not confirm the meaning of the markers.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Uses of comp_861AD94: only its definition and pointer tables name it.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_861AD94' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat38_60.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- No references exist and no using function is shown. The exact record format and whether 'comp' means
+  composition, component, or compressed data are unknown. The name is too specific if the data is only
+  a generic byte table.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

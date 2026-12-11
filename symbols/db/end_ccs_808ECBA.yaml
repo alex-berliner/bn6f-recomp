@@ -1,0 +1,31 @@
+name: end_ccs_808ECBA
+address: '0x0808ECBA'
+kind: data
+status: hypothesis
+summary: Two zero bytes placed between a ccs block and a cutscenescript block, most likely a terminator
+  or padding.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is only two 0x00 bytes, which fits a script end marker or alignment padding. The neighbouring
+    labels are ccs_808ECAA before and cutscenescript_808ECBC after, which places it at a boundary between
+    scripts.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^end_ccs_808ECBA::?' bn6f/data/dat24.s
+  result: 'definition and first lines: end_ccs_808ECBA: / .byte 0x00 / .byte 0x00 / cutscenescript_808ECBC:
+    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No function references this label, so nothing shows how the data is read or that it ends a cutscene
+    script.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808ECBA' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether these zeros terminate the preceding ccs block or are just padding, since no reader of the label
+  is known.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

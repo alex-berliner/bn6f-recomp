@@ -1,0 +1,29 @@
+name: CompText87CC3AC
+address: '0x087CC3AC'
+kind: data
+status: probable
+summary: Compressed (LZ) text script data, included from data/textscript/compressed/CompText87CC3AC.s.lz.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87CC3AC.s.lz, so the
+    body is a compressed text script file with the same name as the label.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -n -A8 -E '^CompText87CC3AC::?' bn6f/data/dat38_87.s
+  result: 'definition and first lines: CompText87CC3AC:: / .incbin "data/textscript/compressed/CompText87CC3AC.s.lz"
+    / CompText87CC4FC:: / .incbin "data/textscript/compressed/CompText87CC4FC.s.lz" / CompText87CC60C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only reference is in the neighbouring label chain in dat38_87.s, not in a function that
+    reads the text. No using function is shown.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CC3AC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CC3AC.s;
+    referenced from CompText87CC3AC'
+open_questions:
+- The size is listed as about 0 bytes, so the real size is unknown. It is not shown that the decompressed
+  data is text, or which code reads it.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
