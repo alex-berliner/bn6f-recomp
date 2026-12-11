@@ -2633,6 +2633,61 @@ Next object_setPanelAllianceTimerLong(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_setPanelAllianceTimerShort ── */
+/* unk_2034010 holds one 8-byte record per alliance; the halfword at +6 is its panel timer. */
+#define ALLIANCE_PANEL_RECORD_SIZE 8
+#define ALLIANCE_PANEL_TIMER_OFFSET 6
+#define SHORT_PANEL_ALLIANCE_TIMER 1
+
+/* Cut the given alliance's panel timer down to a single tick.
+ * Returns the address of that alliance's record. */
+static u32 set_panel_alliance_timer_short(u32 alliance) {
+    u32 record = A_unk_2034010 + alliance * ALLIANCE_PANEL_RECORD_SIZE;
+    ST16(record + ALLIANCE_PANEL_TIMER_OFFSET, SHORT_PANEL_ALLIANCE_TIMER);
+    return record;
+}
+
+/* object_setPanelAllianceTimerShort(r0 = alliance) -> r1 = record, r2 = timer value */
+Next object_setPanelAllianceTimerShort(void) {
+    R1 = set_panel_alliance_timer_short(R0);
+    R2 = SHORT_PANEL_ALLIANCE_TIMER;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_setPanelTypeBlink ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getPanelDataOffset_result_object_setPanelTypeBlink;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_setPanelTypeBlink call_object_getPanelDataOffset_object_setPanelTypeBlink(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_setPanelTypeBlink){ R0 };
+}
+
+/* Make the panel at (panelX, panelY) blink: set its blink flag, store the blink parameter and
+ * the secondary panel type used for the blink.
+ * Returns the address of the panel's data. */
+static u32 set_panel_type_blink(u32 panelX, u32 panelY, u8 blinkParam, u8 secondaryPanelType) {
+    u32 panelData = call_object_getPanelDataOffset_object_setPanelTypeBlink(panelX, panelY).r0;
+
+    ST8(panelData + oPanelData_TypeBlinkFlag, 1);
+    ST8(panelData + oPanelData_BlinkParamA, blinkParam);
+    ST8(panelData + oPanelData_BlinkPanelTypeSecondary, secondaryPanelType);
+    return panelData;
+}
+
+/* object_setPanelTypeBlink(r0 = panel x, r1 = panel y, r2 = blink parameter,
+ * r3 = secondary panel type) -> r0 = panel data, r1 = 1; r2 and r3 are kept */
+Next object_setPanelTypeBlink(void) {
+    u32 blinkParam = R2, secondaryPanelType = R3;
+    R0 = set_panel_type_blink(R0, R1, blinkParam, secondaryPanelType);
+    R1 = 1; /* the blink flag value is left in r1 */
+    R2 = blinkParam;
+    R3 = secondaryPanelType;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_isCurrentPanelValid ── */
 /* object_isCurrentPanelValid(r5 = battle object):
  * checks whether the panel the object currently occupies is a valid
@@ -5720,6 +5775,33 @@ Next battle_slowTickTimers(void) {
     SlowTickResult res = battle_slowTickTimers_typed(R5);
     R0 = res.unchanged;
     R2 = res.collPtr;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_setInvulnerableTime ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_object_setFlag1_result_object_setInvulnerableTime;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_object_setInvulnerableTime call_object_setFlag1_object_setInvulnerableTime(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_object_setInvulnerableTime){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Make a battle object invulnerable for `frames` frames: start its invulnerability
+ * timer and raise the matching object flag. */
+static void set_invulnerable_time(u32 obj, u16 frames) {
+    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+
+    ST16(collision + oCollisionData_InvulnerabilityTimer, frames);
+    call_object_setFlag1_object_setInvulnerableTime(OBJECT_FLAGS_INVULNERABLE, obj);
+}
+
+/* object_setInvulnerableTime(r0 = frames, r5 = battle object).
+ * r0, r1, r2 and the N/Z flags are left as the object_setFlag1 call leaves them. */
+Next object_setInvulnerableTime(void) {
+    set_invulnerable_time(R5, (u16)R0);
     RETURN_TO_CALLER();
 }
 

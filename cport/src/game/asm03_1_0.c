@@ -4085,7 +4085,9 @@ Next clearWorkBuffer_2000DC0_80356EC(void) {
 
 /* ── req_enqueue ── */
 #define REQ_QUEUE_SLOTS 0x20   /* 32 request slots */
-#define REQ_SLOT_SIZE   8      /* [+0] head word (0 = free), [+4] payload */
+#define REQ_SLOT_SIZE   8      /* one slot: head word, then payload */
+/* Byte offset of the payload word inside a slot. No bn6f struct describes this queue entry, so it is named locally. */
+#define REQ_SLOT_PAYLOAD 4
 
 /* Store a request in the first free slot of the queue at A_dword_2000DC0.
  * Returns 0 if a slot was taken. Otherwise returns the head word of the last
@@ -4097,7 +4099,8 @@ static u32 enqueue_request(u32 payload, u32 head_word) {
     for (u32 i = 0; i < REQ_QUEUE_SLOTS; i++) {
         word = LD32(slot);
         if (word == 0) {
-            ST32(slot + 4, payload);
+            u32 payload_addr = slot + REQ_SLOT_PAYLOAD;
+            ST32(payload_addr, payload);   /* payload is written before the head word, as in the original */
             ST32(slot, head_word);
             return 0;
         }
@@ -4106,8 +4109,8 @@ static u32 enqueue_request(u32 payload, u32 head_word) {
     return word;
 }
 
-/* req_enqueue(r0 = payload, r1 = head word, lr = return) -> r3.
- * The original's push/pop restores r4, r5, r7, so the adapter leaves them alone. */
+/* req_enqueue: the adapter passes the payload and head word, then writes the result to the result register.
+ * The original's push/pop restores the saved registers, so the adapter leaves them alone. */
 Next req_enqueue(void) {
     R3 = enqueue_request(R0, R1);
     RETURN_TO_CALLER();

@@ -5370,21 +5370,22 @@ Next folderEdit_AConfirmPress_8134A3C(void) {
 }
 
 /* ── sub_8134ABC ── */
-/* sub_8134ABC(r0 = state, r4 = slot offset, r5 = object base) -> r2 = 2
+/* record_timing_pair(state, slot_offset, object) -> 2
  * Saves the state and a pair of timing values in the object. The pair is the
  * default one, or the alternate one when state == 1. Their sum goes into the
- * slot at slot_offset + 2. Returns 2, which the original leaves in r2. */
-static u32 record_timing_pair(u32 state, u32 slot_offset, u32 base) {
-    u32 first = LD16(base + 0x2A);
-    u32 second = LD16(base + 0x2E);
+ * slot at slot_offset + oBattleObject_Type. Returns 2, the value the adapter
+ * writes to its output register. */
+static u32 record_timing_pair(u32 state, u32 slot_offset, u32 object) {
+    u32 first = LD16(object + oBattleObject_Chip);
+    u32 second = LD16(object + oBattleObject_StaminaDamageCounterDisabler);
     if (state == 1) {
-        first = LD16(base + 0x20);
-        second = LD16(base + 0x24);
+        first = LD16(object + oBattleObject_Timer);
+        second = LD16(object + oBattleObject_HP);
     }
-    ST32(base + 0x40, state);
-    ST16(base + 0x3C, first);
-    ST16(base + 0x3E, second);
-    ST16(base + slot_offset + 2, first + second);
+    ST32(object + oBattleObject_XVelocity, state);
+    ST16(object + oBattleObject_Z, first);
+    ST16(object + oBattleObject_Z16, second);
+    ST16(object + slot_offset + oBattleObject_Type, first + second);
     return 2;
 }
 
@@ -6572,23 +6573,25 @@ Next folder_chipMoveError(void) {
 }
 
 /* ── tickDualTimer_8135244 ── */
-/* Counts down the 16-bit timer at +0x2A. Once it has reached zero, counts down
- * the timer at +0x2E instead, stopping at zero. Leaves the object's other
- * fields and the caller's r0-r2 untouched. */
-void tick_countdowns(u32 obj) {
-    u16 primary = LD16(obj + 0x2A);
-    if (primary != 0) {
-        ST16(obj + 0x2A, primary - 1);
+/* Counts down the frame timer at oBattleObject_Chip of the object. Once that
+ * timer has reached zero, counts down the second timer at
+ * oBattleObject_StaminaDamageCounterDisabler instead, stopping at zero. The
+ * object's other fields are left untouched. The battle-object struct is
+ * assumed from the object's use; the field names are the nearest offset
+ * matches. */
+void tick_countdowns(u32 object) {
+    u16 primary_timer = LD16(object + oBattleObject_Chip);
+    if (primary_timer != 0) {
+        ST16(object + oBattleObject_Chip, primary_timer - 1);
         return;
     }
-    u16 secondary = LD16(obj + 0x2E);
-    if (secondary != 0)
-        ST16(obj + 0x2E, secondary - 1);
+    u16 secondary_timer = LD16(object + oBattleObject_StaminaDamageCounterDisabler);
+    if (secondary_timer != 0)
+        ST16(object + oBattleObject_StaminaDamageCounterDisabler, secondary_timer - 1);
 }
 
-/* tickDualTimer_8135244(r5 = object) -> nothing; r0-r2 and lr are preserved.
- * The original saves and restores r0-r2 around the countdown; the port
- * simply does not touch them. */
+/* tickDualTimer_8135244(object) -> nothing. The caller's other registers are
+ * left as they were. */
 Next tickDualTimer_8135244(void) {
     tick_countdowns(R5);
     RETURN_TO_CALLER();
@@ -8789,16 +8792,23 @@ Next navicust_hasBoardJackInKeyItem(void) {
 }
 
 /* ── navicust_setObjPoseFromTable_81362F8 ── */
-/* Look up a 2-byte entry in byte_8136310 using the byte at obj+0xF as the index,
- * and store its two bytes as halfwords at obj+0x28 and obj+0x2C. */
-void set_pose_from_table(u32 obj) {
-    u32 table_index = LD8(obj + 0xF);
-    u32 entry = A_byte_8136310 + table_index * 2;
-    ST16(obj + 0x28, LD8(entry));
-    ST16(obj + 0x2C, LD8(entry + 1));
+/* Read one byte of the pose table at byte_8136310. The table index is a byte offset. */
+static u32 pose_table_byte(u32 table_offset) {
+    return LD8(A_byte_8136310 + table_offset);
 }
 
-/* navicust_setObjPoseFromTable_81362F8(r5 = obj) -> nothing (r0/r1 are scratch and are clobbered) */
+/* Look up a 2-byte pose entry in byte_8136310, indexed by the object's
+ * ContactState byte, and store its two bytes as halfwords at the object's
+ * NameID and Damage fields.
+ */
+void set_pose_from_table(u32 obj) {
+    u32 table_index = LD8(obj + oBattleObject_ContactState);
+    u32 entry_offset = table_index * 2;
+    ST16(obj + oBattleObject_NameID, pose_table_byte(entry_offset));
+    ST16(obj + oBattleObject_Damage, pose_table_byte(entry_offset + 1));
+}
+
+/* navicust_setObjPoseFromTable_81362F8(object pointer argument) -> nothing (r0/r1 are scratch and are clobbered) */
 Next navicust_setObjPoseFromTable_81362F8(void) {
     set_pose_from_table(R5);
     RETURN_TO_CALLER();
@@ -12764,6 +12774,42 @@ static u32 clear_type25_and_advance(u32 r4, u32 controller, u32 r6, u32 r7) {
 /* object_clearType25AndAdvance(r4, r5 = controller, r6, r7) -> r0 = 1 */
 Next object_clearType25AndAdvance(void) {
     R0 = clear_type25_and_advance(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_setStateAndWaitFrames ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_countdownTimer has no typed C interface yet */
+static inline void call_object_countdownTimer(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_countdownTimer);
+}
+
+/* Battle object fields used by this command (r5 = the object). */
+#define OBJ_STATE_OFFSET      0x03  /* current state byte */
+#define OBJ_WAIT_TIMER_OFFSET 0x06  /* frames left to wait (halfword) */
+#define OBJ_SCRIPT_PTR_OFFSET 0x1C  /* address of the next command to run */
+
+enum {
+    OBJECT_STATE_WAIT_FRAMES = 8,
+    WAIT_COMMAND_SIZE = 2            /* opcode byte + frame count byte */
+};
+
+/* Command handler: start waiting for the number of frames given in the command's
+ * second byte, tick the timer once right away, and move the object's command
+ * pointer past this command. Always returns 1. */
+static u32 set_state_and_wait_frames(u32 command, u32 object) {
+    ST16(object + OBJ_WAIT_TIMER_OFFSET, LD8(command + 1));
+    ST8(object + OBJ_STATE_OFFSET, OBJECT_STATE_WAIT_FRAMES);
+    call_object_countdownTimer(object);
+
+    ST32(object + OBJ_SCRIPT_PTR_OFFSET, command + WAIT_COMMAND_SIZE);
+    return 1;
+}
+
+/* object_setStateAndWaitFrames(r3 = command, r5 = object) -> r0 */
+Next object_setStateAndWaitFrames(void) {
+    R0 = set_state_and_wait_frames(R3, R5);
     RETURN_TO_CALLER();
 }
 

@@ -2718,6 +2718,33 @@ Next battle_spawnEnemyDecompressSprite(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_setFlag80000 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_object_setFlag2_result;
+/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
+static inline call_object_setFlag2_result call_object_setFlag2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag2);
+    return (call_object_setFlag2_result){ R1, R2 };
+}
+
+#define OBJECT_FLAG_80000 0x80000
+
+/* Set object flag 0x80000 on a battle object. */
+static void object_set_flag_80000(u32 object) {
+    call_object_setFlag2(OBJECT_FLAG_80000, object);
+}
+
+/* object_setFlag80000(r0 = battle object); the caller's r5 is kept */
+Next object_setFlag80000(void) {
+    u32 saved_r5 = R5;
+    SET_FLAGS_ADD(R0, 0);   /* `mov r5, r0` leaves C and V clear */
+    object_set_flag_80000(R0);
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getEnemySpriteBySlot ── */
 /* Look up the enemy sprite for the object's current slot:
  * the byte at +5 selects an entry in the word table starting at +0x30. */

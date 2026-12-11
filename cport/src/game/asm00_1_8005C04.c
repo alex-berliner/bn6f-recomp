@@ -1958,22 +1958,26 @@ Next gameState_GetUnk74_8006DEC(void) {
 
 /* ── encryption_xorBufferWithKey_8006df6 ── */
 /* XOR every byte of a buffer, from the last byte down to the first, with the
- * low byte of the key word stored at eUnusedExtraToolkitPtrsOffset + 4. The key
- * is written back afterwards, unchanged. The loop always runs once, so a
- * length of 0 touches the byte just before the buffer, as the original does. */
+ * low byte of the cipher key word. The key word is written back afterwards,
+ * unchanged. The loop always runs once, so a length of 0 touches the byte just
+ * before the buffer, as the original does. */
 static void encryption_xor_buffer(u32 buffer, u32 length) {
-    u32 key = LD32(A_eUnusedExtraToolkitPtrsOffset + 4);
-    u32 i = length - 1;
+    /* Cipher key word, 4 bytes into the unused extra toolkit pointers block.
+     * No named field of that block sits at this offset. */
+    u32 key_addr = A_eUnusedExtraToolkitPtrsOffset + 4;
+    u32 key = LD32(key_addr);
+    u32 index = length - 1;
 
     for (;;) {
-        u8 byte = LD8(buffer + i);
-        ST8(buffer + i, byte ^ (u8)key);
-        if ((s32)i < 1)     /* original: bge taken only while the old index is >= 1 */
+        u8 byte = LD8(buffer + index);
+        ST8(buffer + index, byte ^ (u8)key);
+        /* Signed compare: a length of 0 wraps the index to -1, which stops the loop. */
+        if ((s32)index < 1)
             break;
-        i--;
+        index--;
     }
 
-    ST32(A_eUnusedExtraToolkitPtrsOffset + 4, key);
+    ST32(key_addr, key);
 }
 
 /* sub_8006DF6(r0 = buffer, r1 = length) -> no results, no flags */

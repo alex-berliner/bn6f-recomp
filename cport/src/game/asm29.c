@@ -1938,22 +1938,23 @@ Next ow_testCameraInMapRegions_80A5690(void) {
 }
 
 /* ── owMap_getHotspotBoundaryForMapGroup_80A5724 ── */
-/* Two boundary values for a map group. The group's byte at +5 indexes two
- * 4-entry tables: the first table's entry goes to r0, the second's to r1. */
+/* Two hotspot boundary values for the current map. The game state's map number
+ * picks an entry in two 4-entry tables: one gives the first boundary, the
+ * other the second. */
 typedef struct {
     u32 first;
     u32 second;
 } HotspotBoundary;
 
-static HotspotBoundary get_hotspot_boundary_for_map_group(u32 map_group) {
-    u32 index = LD8(map_group + 5);
+static HotspotBoundary get_hotspot_boundary_for_map_group(u32 game_state) {
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
     HotspotBoundary boundary;
-    boundary.first = LD8(A_dword_80A573C + index);
-    boundary.second = LD8(A_dword_80A5740 + index);
+    boundary.first = LD8(A_dword_80A573C + map_number);
+    boundary.second = LD8(A_dword_80A5740 + map_number);
     return boundary;
 }
 
-/* owMap_getHotspotBoundaryForMapGroup_80A5724(r6 = map group) -> r0, r1; r4 preserved */
+/* owMap_getHotspotBoundaryForMapGroup_80A5724(r6 = game state) -> r0, r1; r4 preserved */
 Next owMap_getHotspotBoundaryForMapGroup_80A5724(void) {
     HotspotBoundary boundary = get_hotspot_boundary_for_map_group(R6);
     R0 = boundary.first;
@@ -3839,47 +3840,49 @@ Next battle_emptyReturnZero_80A6E4A(void) {
 /* ── sprite_setAnimPtrFromId ── */
 /* sprite_setAnimPtrFromId: 080A6E50-080A6E70 THUMB, bn6f asm29.s:3548
  *
- * Stores the animation pointer for the object at r5 into the slot at r5 + r6.
- * If r6 == 0x24, the index comes from byte [r5+4] and the table is PtrTable_80A6050.
- * Otherwise the index comes from byte [r5+5] and the table is off_80A619C.
+ * Stores the animation pointer for the object into the slot at object + slot id.
+ * If the slot id is 0x24, the index comes from byte Param1 of the object and the
+ * table is PtrTable_80A6050. Otherwise the index comes from byte Param2 and the
+ * table is off_80A619C.
  *
- * Final flags: C is always 0, since the LSL #2 shifts a byte and so carries out 0.
- * V is the signed overflow of the earlier CMP r6, #0x24. The adapter reproduces both
- * with ADDS of a probe value and 1: probe 0x7FFFFFFF gives V=1, C=0; probe 0 gives V=0, C=0.
+ * Final flags: C is always 0, since the index scaling shifts a byte and so carries
+ * out 0. V is the signed overflow of the earlier compare of the slot id with 0x24.
+ * The adapter reproduces both with ADDS of a probe value and 1: probe 0x7FFFFFFF
+ * gives V=1, C=0; probe 0 gives V=0, C=0.
  */
 
 struct AnimPtrResult {
-    u32 table;       /* returned in r1 */
+    u32 table;       /* returned to the caller as the table address */
     u32 flag_probe;  /* 0x7FFFFFFF if V should be set, else 0 */
 };
 
 static struct AnimPtrResult set_anim_ptr_from_id(u32 object, u32 slot_id) {
     struct AnimPtrResult result;
-    u32 index;
+    u32 anim_index;
     u32 anim_ptr;
     u32 diff;
     u32 overflow;
 
     if (slot_id == 0x24) {
-        index = LD8(object + 4);
+        anim_index = LD8(object + oBattleObject_Param1);
         result.table = A_PtrTable_80A6050;
     } else {
-        index = LD8(object + 5);
+        anim_index = LD8(object + oBattleObject_Param2);
         result.table = A_off_80A619C;
     }
 
     /* Each table entry is a 32-bit pointer. */
-    anim_ptr = LD32(result.table + index * 4);
+    anim_ptr = LD32(result.table + anim_index * 4);
     ST32(object + slot_id, anim_ptr);
 
-    /* Signed overflow of slot_id - 0x24, as CMP would set V. */
+    /* Signed overflow of slot_id - 0x24, as a compare would set V. */
     diff = slot_id - 0x24;
     overflow = ((slot_id ^ 0x24) & (slot_id ^ diff)) >> 31;
     result.flag_probe = overflow ? 0x7FFFFFFF : 0;
     return result;
 }
 
-/* sprite_setAnimPtrFromId(r5 = object, r6 = slot id) -> r1, sets C and V */
+/* sprite_setAnimPtrFromId(object, slot id) -> table address, sets C and V */
 Next sprite_setAnimPtrFromId(void) {
     struct AnimPtrResult result = set_anim_ptr_from_id(R5, R6);
     R1 = result.table;
@@ -7209,20 +7212,22 @@ Next object_waitThenSetAnim(void) {
 }
 
 /* ── sub_80A7EBE ── */
-/* Updates the entry at r7 from its level byte (+2) and clears the owner byte (+9).
- * Sets +6 to 0 if the level is positive, else to 8. Writes happen in the original order. */
+/* Updates the AI entry at `entry` from its level byte (stored in the SubState field) and clears
+ * the CurAction byte of the owning battle object. Sets the entry's StepCounter byte to 0 if the
+ * level is positive, else to 8. Writes happen in the original order. */
 static void update_entry_state(u32 owner, u32 entry) {
-    s32 level = (s32)LD8(entry + 2);
+    s32 level = (s32)LD8(entry + oAIState_SubState);
 
     if (level > 0) {
-        ST8(entry + 6, 0);
+        ST8(entry + oAIState_StepCounter, 0);
     } else {
-        ST8(entry + 6, 8);
+        ST8(entry + oAIState_StepCounter, 8);
     }
-    ST8(owner + 9, 0);
+    ST8(owner + oBattleObject_CurAction, 0);
 }
 
-/* sub_80A7EBE(r5 = owner, r7 = entry); no results, so only the clobbered r0 and flags change. */
+/* Adapter: the owner object and the AI entry are passed in; no results, so only the clobbered
+ * scratch register and the flags change. */
 Next sub_80A7EBE(void) {
     update_entry_state(R5, R7);
     RETURN_TO_CALLER();

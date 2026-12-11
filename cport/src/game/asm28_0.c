@@ -2425,6 +2425,40 @@ Next ow_mapObject_initFromTableEntry_809B800(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_setEventFlagsLoadRecord ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_object_setEventFlagsLoadRecord;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_object_setEventFlagsLoadRecord call_SetEventFlagFromImmediate_object_setEventFlagsLoadRecord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_object_setEventFlagsLoadRecord){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define OBJECT_RECORD_INDEX_OFFSET 0x08   /* byte: which record this object uses */
+#define OBJECT_RECORD_PTR_OFFSET   0x34   /* word: address of that record */
+#define OBJECT_RECORD_SIZE         0x34
+
+/* Point the object at its ROM record, then set event flags 0x38 and 0x39. */
+static void set_event_flags_and_load_record(u32 object) {
+    u32 record_index = LD8(object + OBJECT_RECORD_INDEX_OFFSET);
+    u32 record = A_byte_809B174 + record_index * OBJECT_RECORD_SIZE;
+
+    ST32(object + OBJECT_RECORD_PTR_OFFSET, record);
+
+    /* The setter takes a flag number split into high and low bytes. */
+    call_SetEventFlagFromImmediate_object_setEventFlagsLoadRecord(EVENT_38 >> 8, EVENT_38 & 0xFF);
+    call_SetEventFlagFromImmediate_object_setEventFlagsLoadRecord(EVENT_39 >> 8, EVENT_39 & 0xFF);
+}
+
+/* object_setEventFlagsLoadRecord(r5 = object); r1 and r3 are left as the last flag call set them */
+Next object_setEventFlagsLoadRecord(void) {
+    set_event_flags_and_load_record(R5);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── cutscene_stepMoveByPhaseTableThenSound_809B890 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r6; } call_cutscene_addPhaseTableStepToXY_809B9EC_result;

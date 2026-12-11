@@ -1553,11 +1553,13 @@ Next battle_drawChipCountsOAMWithRetvalZero_801C078(void) {
 
 /* ── easeStepTowardTarget_801C1D0 ── */
 /* Snap a value toward a target by 1/8 of the remaining distance (plus 2),
- * and record "state 2, counter 10" in the object at r4.
+ * and record "state 2, counter 10" in the battle object.
  * Returns the adjusted value, clamped so it never passes the target. */
-static u32 step_toward_target(u32 value, u32 target, u32 work) {
-    ST8(work + 8, 2);   /* state = 2 */
-    ST8(work + 9, 10);  /* timer = 10 */
+static u32 step_toward_target(u32 value, u32 target, u32 object) {
+    /* The struct is inferred from the summary (a battle object with a state
+     * byte and a counter byte). The counter byte is at the CurAction offset. */
+    ST8(object + oBattleObject_CurState, 2);   /* state = 2 */
+    ST8(object + oBattleObject_CurAction, 10); /* counter = 10 */
 
     s32 diff = (s32)((u32)target - value);
     u32 result = value + (u32)((diff >> 3) + 2);
@@ -1567,7 +1569,7 @@ static u32 step_toward_target(u32 value, u32 target, u32 work) {
     return result;
 }
 
-/* easeStepTowardTarget_801C1D0(r0 = value, r1 = target, r4 = work object) -> r0 */
+/* easeStepTowardTarget_801C1D0(value, target, object) -> adjusted value */
 Next easeStepTowardTarget_801C1D0(void) {
     R0 = step_toward_target(R0, R1, R4);
     RETURN_TO_CALLER();

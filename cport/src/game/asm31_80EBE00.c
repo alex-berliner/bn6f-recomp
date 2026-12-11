@@ -8744,6 +8744,38 @@ Next object_checkPanelOppositeFacing(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_savePanelPosAndRefreshCollision ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r6, r7; bool z, n, c, v; } call_object_updateCollisionData_result_object_savePanelPosAndRefreshCollision;
+/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
+static inline call_object_updateCollisionData_result_object_savePanelPosAndRefreshCollision call_object_updateCollisionData_object_savePanelPosAndRefreshCollision(u32 r1, u32 r2, u32 r3, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionData);
+    return (call_object_updateCollisionData_result_object_savePanelPosAndRefreshCollision){ R0, R1, R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Remember which panel the object is on (as two words in its ExtraVars),
+ * then refresh its collision data. */
+static void save_panel_pos_and_refresh_collision(u32 object) {
+    u32 panel_x = LD8(object + oBattleObject_PanelX);
+    u32 panel_y = LD8(object + oBattleObject_PanelY);
+
+    ST32(object + oBattleObject_ExtraVars, panel_x);
+    ST32(object + oBattleObject_ExtraVars + 4, panel_y);
+
+    /* The registers and flags this function returns are the ones this call leaves. */
+    call_object_updateCollisionData_object_savePanelPosAndRefreshCollision(0x35, 2, 3, object);
+}
+
+/* object_savePanelPosAndRefreshCollision(r5 = battle object) */
+Next object_savePanelPosAndRefreshCollision(void) {
+    save_panel_pos_and_refresh_collision(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getAiAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_battle_getAiAttackDuration;
